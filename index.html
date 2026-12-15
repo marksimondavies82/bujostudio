@@ -201,7 +201,7 @@
         <div class="w-full max-w-[1440px] mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 min-w-0">
             <!-- Brand & Date -->
             <div class="flex items-center gap-2 min-w-0 shrink">
-                <button onclick="app.setView('daily', app.getTodayISO())" class="flex items-center gap-2 text-left group min-w-0">
+                <button type="button" onclick="app.setView('daily', app.getTodayISO())" class="flex items-center gap-2 text-left group min-w-0">
                     <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 text-white flex items-center justify-center text-sm font-semibold shadow-md ring-1 ring-white/50 group-hover:scale-105 transition shrink-0">•</span>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
@@ -226,38 +226,38 @@
 
                 <!-- Spreads Pop-Up Menu Trigger -->
                 <div class="relative shrink-0">
-                    <button onclick="app.toggleSpreadsMenu()" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full liquid-pill text-slate-800 text-xs sm:text-sm font-medium">
+                    <button type="button" onclick="app.toggleSpreadsMenu()" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full liquid-pill text-slate-800 text-xs sm:text-sm font-medium">
                         <span>☰</span>
                         <span id="current-spread-label">Spreads</span>
                         <span>▾</span>
                     </button>
                     <div id="spreads-menu" class="hidden absolute right-0 mt-2 w-60 rounded-2xl liquid-modal py-1.5 z-50 text-sm">
                         <div class="px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Index & Spreads</div>
-                        <button data-nav="daily" onclick="app.setView('daily'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" data-nav="daily" onclick="app.setView('daily'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span class="flex items-center gap-2"><span>☀️</span> Daily Log</span>
                             <span id="nav-count-daily" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
                         </button>
-                        <button data-nav="future" onclick="app.setView('future'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" data-nav="future" onclick="app.setView('future'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span class="flex items-center gap-2"><span>🗓️</span> Future Log</span>
                             <span id="nav-count-future" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
                         </button>
-                        <button data-nav="habits" onclick="app.setView('habits'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" data-nav="habits" onclick="app.setView('habits'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span class="flex items-center gap-2"><span>🌿</span> Habit & Mood</span>
                             <span id="nav-count-habits" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
                         </button>
-                        <button data-nav="journal" onclick="app.setView('journal'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" data-nav="journal" onclick="app.setView('journal'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span class="flex items-center gap-2"><span>🔒</span> Private Journal</span>
                             <span id="nav-count-journal" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">PIN</span>
                         </button>
-                        <button data-nav="films" onclick="app.setView('films'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" data-nav="films" onclick="app.setView('films'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span class="flex items-center gap-2"><span>🎬</span> Film Diary</span>
                             <span id="nav-count-films" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
                         </button>
-                        <button data-nav="books" onclick="app.setView('books'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" data-nav="books" onclick="app.setView('books'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span class="flex items-center gap-2"><span>📖</span> Reading List</span>
                             <span id="nav-count-books" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
                         </button>
-                        <button data-nav="collections" onclick="app.setView('collections'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" data-nav="collections" onclick="app.setView('collections'); app.toggleSpreadsMenu();" class="nav-btn w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span class="flex items-center gap-2"><span>📚</span> Collections</span>
                             <span id="nav-count-collections" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
                         </button>
@@ -265,7 +265,7 @@
                 </div>
 
                 <!-- Inbox Triage & Cloud Sync Trigger -->
-                <button onclick="app.openInboxModal()" title="Inbox Triage, Gmail Scanner & Drive Sync"
+                <button type="button" onclick="app.openInboxModal()" title="Inbox Triage & Cloud Sync"
                     class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full liquid-pill text-slate-800 text-xs sm:text-sm font-medium shrink-0">
                     <span>📥</span>
                     <span class="hidden md:inline">Inbox</span>
@@ -273,7 +273,7 @@
                 </button>
 
                 <!-- AI Co-Pilot Trigger -->
-                <button onclick="app.openAiModal()"
+                <button type="button" onclick="app.openAiModal()"
                     class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-full liquid-accent text-white text-xs sm:text-sm font-medium shrink-0">
                     <span>✦</span>
                     <span class="hidden sm:inline">Co-Pilot</span>
@@ -281,33 +281,33 @@
 
                 <!-- Tools Menu -->
                 <div class="relative shrink-0">
-                    <button onclick="app.toggleToolsMenu()" class="px-2.5 py-1.5 rounded-full liquid-pill text-slate-800 text-xs sm:text-sm font-medium">
+                    <button type="button" onclick="app.toggleToolsMenu()" class="px-2.5 py-1.5 rounded-full liquid-pill text-slate-800 text-xs sm:text-sm font-medium">
                         Tools ▾
                     </button>
                     <div id="tools-menu" class="hidden absolute right-0 mt-2 w-60 rounded-2xl liquid-modal py-1.5 z-50 text-sm">
-                        <button onclick="app.openLiveVoiceModal(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-sky-700 font-medium">
+                        <button type="button" onclick="app.openLiveVoiceModal(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-sky-700 font-medium">
                             <span>🎙️ Live Voice Co-Pilot</span><span class="text-[11px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">Live</span>
                         </button>
-                        <button onclick="app.openFocusTunnel(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" onclick="app.openFocusTunnel(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span>🎯 ADHD Focus Tunnel</span><span class="text-xs text-slate-500">Now</span>
                         </button>
-                        <button onclick="app.openInboxModal(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
-                            <span>📥 Inbox Triage & Cloud Sync</span><span class="text-xs text-slate-500">Gmail/Drive</span>
+                        <button type="button" onclick="app.openInboxModal(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                            <span>📥 Inbox Triage</span><span class="text-xs text-slate-500">Queue</span>
                         </button>
-                        <button onclick="app.openKeyModal(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" onclick="app.openKeyModal(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span>🔑 BuJo Key & Signifiers</span><span class="text-xs text-slate-500">Guide</span>
                         </button>
-                        <button onclick="app.openReflectionModal(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" onclick="app.openReflectionModal(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span>🌓 AM / PM Sweep</span><span class="text-xs text-slate-500">Routine</span>
                         </button>
-                        <button onclick="app.exportJSON(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" onclick="app.exportJSON(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span>💾 Backup Notebook (.json)</span><span class="text-xs text-slate-500">Export</span>
                         </button>
-                        <button onclick="document.getElementById('import-json-input').click(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
+                        <button type="button" onclick="document.getElementById('import-json-input').click(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-white/70 flex items-center justify-between text-slate-800">
                             <span>📂 Restore Backup (.json)</span><span class="text-xs text-slate-500">Import</span>
                         </button>
                         <div class="my-1 border-t border-slate-200/70"></div>
-                        <button onclick="app.requestResetDemo(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-rose-50/70 text-rose-600 flex items-center justify-between">
+                        <button type="button" onclick="app.requestResetDemo(); app.toggleToolsMenu();" class="w-full text-left px-4 py-2 hover:bg-rose-50/70 text-rose-600 flex items-center justify-between">
                             <span>↺ Reset Sample Data</span>
                         </button>
                     </div>
@@ -427,6 +427,10 @@
     </div>
 
     <script>
+        /**
+         * BuJo Studio application state and view renderer.
+         * All state persists safely to localStorage with defensive fallbacks.
+         */
         const app = {
             STORAGE_KEY: 'bujo_studio_v4_state',
             state: null,
@@ -436,7 +440,6 @@
             focusTimerRunning: false,
             focusTimerInterval: null,
             cloudSyncTimeout: null,
-            lastCloudSyncedLabel: '',
 
             // Live Voice Co-Pilot state
             liveSessionPromise: null,
@@ -452,14 +455,34 @@
             liveCurrentInputText: '',
             liveCurrentOutputText: '',
 
+            // Search & grouping state for Films, Books, and Journal
+            filmSearchResults: [],
+            filmSearchTimer: null,
+            filmSearchLoading: false,
+            filmSearchError: '',
+            collapsedFilmGroups: {},
+
+            bookSearchResults: [],
+            bookSearchTimer: null,
+            bookSearchLoading: false,
+            bookSearchError: '',
+            collapsedBookGroups: {},
+
+            collapsedJournalGroups: {},
+            editingJournalId: null,
+
             init() {
-                this.generateAppleTouchIcon();
-                this.loadState();
-                this.handleUrlShortcuts();
-                this.bindGlobalShortcuts();
-                this.render();
-                if (this.state.googleBridgeUrl) {
-                    this.syncWithGoogleBridge(true);
+                try {
+                    this.generateAppleTouchIcon();
+                    this.loadState();
+                    this.handleUrlShortcuts();
+                    this.bindGlobalShortcuts();
+                    this.render();
+                } catch (err) {
+                    const main = document.getElementById('main-view');
+                    if (main) {
+                        main.innerHTML = `<div class="liquid-glass rounded-3xl p-6 text-sm text-rose-700">Unable to initialize workspace: ${this.escapeHtml(err.message)}</div>`;
+                    }
                 }
             },
 
@@ -539,10 +562,8 @@
                     filterMode: 'all',
                     showFullDay: false,
                     updatedAt: Date.now(),
-                    googleBridgeUrl: '',
-                    seenEmailIds: [],
                     inboxItems: [
-                        { id: 'inb_1', text: 'Confirm dentist appointment window', source: 'Gmail Triage', createdAt: today }
+                        { id: 'inb_1', text: 'Confirm dentist appointment window', source: 'Quick Inbox', createdAt: today }
                     ],
                     bullets: [
                         { id: 'b_1', date: today, type: 'task', status: 'open', text: 'Outline Q2 project milestones', priority: true, pinned: true, energy: 'high', blockTime: '09:00', duration: 60 },
@@ -706,15 +727,11 @@
                 }
             },
 
-            saveState(skipCloudPush = false) {
+            saveState() {
                 this.state.updatedAt = Date.now();
                 try {
                     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state));
                 } catch (e) {}
-                if (!skipCloudPush && this.state.googleBridgeUrl) {
-                    clearTimeout(this.cloudSyncTimeout);
-                    this.cloudSyncTimeout = setTimeout(() => this.pushStateToGoogleDrive(), 1500);
-                }
             },
 
             handleUrlShortcuts() {
@@ -759,7 +776,7 @@
             },
 
             handleSearch(q) {
-                this.state.searchQuery = q.trim();
+                this.state.searchQuery = (q || '').trim();
                 this.render();
             },
 
@@ -1028,7 +1045,7 @@
                 this.showToast('Mood & energy logged');
             },
 
-            // Private PIN-Protected Journal
+            // Private PIN-Protected Journal with Year/Month Grouping & Editing
             unlockJournal(e) {
                 e.preventDefault();
                 const pin = document.getElementById('journal-pin-input').value.trim();
@@ -1042,6 +1059,7 @@
 
             lockJournal() {
                 this.state.journalUnlocked = false;
+                this.editingJournalId = null;
                 this.render();
             },
 
@@ -1061,29 +1079,57 @@
                 e.preventDefault();
                 const title = document.getElementById('journal-title').value.trim() || 'Untitled Entry';
                 const body = document.getElementById('journal-body').value.trim();
+                const dateVal = document.getElementById('journal-date')?.value || this.getTodayISO();
                 if (!body) return;
-                this.state.journalEntries.unshift({ id: this.uid(), date: this.getTodayISO(), title, body });
+                this.state.journalEntries.unshift({ id: this.uid(), date: dateVal, title, body });
                 e.target.reset();
+                const dInp = document.getElementById('journal-date');
+                if (dInp) dInp.value = this.getTodayISO();
                 this.saveState();
                 this.render();
                 this.showToast('Journal entry saved');
             },
 
+            startEditJournalEntry(id) {
+                this.editingJournalId = id;
+                this.render();
+            },
+
+            cancelEditJournalEntry() {
+                this.editingJournalId = null;
+                this.render();
+            },
+
+            saveEditJournalEntry(id, e) {
+                e.preventDefault();
+                const entry = this.state.journalEntries.find(x => x.id === id);
+                if (!entry) return;
+                const title = document.getElementById(`edit-jn-title-${id}`)?.value.trim() || 'Untitled Entry';
+                const dateVal = document.getElementById(`edit-jn-date-${id}`)?.value || entry.date || this.getTodayISO();
+                const body = document.getElementById(`edit-jn-body-${id}`)?.value.trim() || '';
+                if (!body) return;
+                entry.title = title;
+                entry.date = dateVal;
+                entry.body = body;
+                this.editingJournalId = null;
+                this.saveState();
+                this.render();
+                this.showToast('Journal entry updated');
+            },
+
+            toggleJournalGroupCollapse(groupKey) {
+                this.collapsedJournalGroups[groupKey] = !this.collapsedJournalGroups[groupKey];
+                this.render();
+            },
+
             deleteJournalEntry(id) {
                 this.state.journalEntries = this.state.journalEntries.filter(x => x.id !== id);
+                if (this.editingJournalId === id) this.editingJournalId = null;
                 this.saveState();
                 this.render();
             },
 
-            // =========================================================================
-            // FILM DIARY & TMDB PRO / MULTI-SOURCE LIVE SEARCH
-            // =========================================================================
-            filmSearchResults: [],
-            filmSearchTimer: null,
-            filmSearchLoading: false,
-            filmSearchError: '',
-            collapsedFilmGroups: {},
-
+            // Film Diary & Live Search
             getSavedTmdbKey() {
                 try {
                     return localStorage.getItem('bujo_tmdb_api_key') || '';
@@ -1131,7 +1177,6 @@
                     }
                 };
 
-                // 1. Gold Standard: TMDB (The Movie Database) if user saved a free TMDB API key / Read Access Token
                 const tmdbKey = this.getSavedTmdbKey();
                 if (tmdbKey) {
                     try {
@@ -1156,7 +1201,6 @@
                     } catch (e) {}
                 }
 
-                // 2. Zero-Key Primary: IMDb Suggestion JSONP API (works inside strict iframes)
                 if (results.length < 15) {
                     try {
                         const cleanSlug = q.toLowerCase().replace(/[^a-z0-9]/g, '_');
@@ -1188,92 +1232,23 @@
                     } catch (e) {}
                 }
 
-                // 3. Secondary: iTunes UK Movie Search (fetch + JSONP fallback with limit=35)
                 if (results.length < 20) {
-                    let itunesResults = [];
                     try {
-                        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=gb&media=movie&entity=movie&limit=35`;
+                        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=gb&media=movie&entity=movie&limit=25`;
                         const res = await fetch(url);
                         if (res.ok) {
                             const data = await res.json();
-                            itunesResults = (data.results || []).map(item => ({
-                                title: item.trackName || '',
-                                director: item.artistName || '',
-                                year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
-                                poster: item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '400x400bb') : '',
-                                synopsis: item.longDescription || item.shortDescription || ''
-                            })).filter(r => r.title);
-                        }
-                    } catch (e) {
-                        try {
-                            itunesResults = await new Promise((resolve) => {
-                                const cbName = 'itunesCb_' + Date.now();
-                                const script = document.createElement('script');
-                                const timer = setTimeout(() => { delete window[cbName]; script.remove(); resolve([]); }, 3500);
-                                window[cbName] = (data) => {
-                                    clearTimeout(timer);
-                                    delete window[cbName];
-                                    script.remove();
-                                    const mapped = (data.results || []).map(item => ({
-                                        title: item.trackName || '',
-                                        director: item.artistName || '',
-                                        year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
-                                        poster: item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '400x400bb') : '',
-                                        synopsis: item.longDescription || item.shortDescription || ''
-                                    })).filter(r => r.title);
-                                    resolve(mapped);
-                                };
-                                script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=gb&media=movie&entity=movie&limit=35&callback=${cbName}`;
-                                script.onerror = () => { clearTimeout(timer); delete window[cbName]; script.remove(); resolve([]); };
-                                document.body.appendChild(script);
+                            (data.results || []).forEach(item => {
+                                pushUnique({
+                                    title: item.trackName || '',
+                                    director: item.artistName || '',
+                                    year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
+                                    poster: item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '400x400bb') : '',
+                                    synopsis: item.longDescription || item.shortDescription || ''
+                                });
                             });
-                        } catch (e2) {}
-                    }
-
-                    itunesResults.forEach(it => {
-                        const existing = results.find(r => r.title.toLowerCase() === it.title.toLowerCase() && (!r.year || !it.year || r.year === it.year));
-                        if (existing) {
-                            if (it.director) existing.director = it.director;
-                            if (it.synopsis) existing.synopsis = it.synopsis;
-                            if (!existing.poster && it.poster) existing.poster = it.poster;
-                        } else {
-                            pushUnique(it);
                         }
-                    });
-                }
-
-                // 4. Filtered Wikipedia Film Fallback if fewer than 10 matches found
-                if (results.length < 10) {
-                    try {
-                        const wikiSearch = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q + ' film')}&srlimit=18&format=json&origin=*`);
-                        const wikiData = await wikiSearch.json();
-                        const topHits = (wikiData?.query?.search || [])
-                            .filter(h => !/^list of\b/i.test(h.title) && !/\(franchise\)/i.test(h.title) && !/\(character\)/i.test(h.title))
-                            .slice(0, 15);
-                        const summaries = await Promise.all(topHits.map(async (hit) => {
-                            try {
-                                const sumRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title)}`);
-                                const sum = await sumRes.json();
-                                const desc = (sum.description || '').toLowerCase();
-                                const extract = sum.extract || '';
-                                if (!desc.includes('film') && !desc.includes('movie') && !/\bfilm\b/i.test(extract.slice(0, 180))) {
-                                    return null;
-                                }
-                                const yearMatch = (desc + ' ' + extract).match(/\b(19\d{2}|20\d{2})\b/);
-                                const dirMatch = extract.match(/directed by ([A-Z][a-zA-Z\s.'-]+?)(?:,|\.| and | starring)/);
-                                return {
-                                    title: (sum.title || hit.title).replace(/\s*\([^)]*film\)/i, ''),
-                                    director: dirMatch ? dirMatch[1].trim() : '',
-                                    year: yearMatch ? yearMatch[1] : '',
-                                    poster: sum.thumbnail?.source || '',
-                                    synopsis: extract
-                                };
-                            } catch (e) {
-                                return null;
-                            }
-                        }));
-                        summaries.filter(Boolean).forEach(pushUnique);
-                    } catch (e3) {}
+                    } catch (e) {}
                 }
 
                 this.filmSearchResults = results.slice(0, 25);
@@ -1341,25 +1316,6 @@
                 this.filmSearchResults = [];
                 this.renderFilmSearchResultsBox();
                 this.showToast(`Auto-filled "${m.title}"`);
-
-                // Instant Director Enrichment via TMDB Credits if tmdbId is present
-                const tmdbKey = this.getSavedTmdbKey();
-                if (m.tmdbId && tmdbKey && !m.director) {
-                    try {
-                        const isBearer = tmdbKey.length > 45;
-                        const credUrl = isBearer
-                            ? `https://api.themoviedb.org/3/movie/${m.tmdbId}/credits`
-                            : `https://api.themoviedb.org/3/movie/${m.tmdbId}/credits?api_key=${encodeURIComponent(tmdbKey)}`;
-                        const res = await fetch(credUrl, isBearer ? { headers: { Authorization: `Bearer ${tmdbKey}` } } : {});
-                        if (res.ok) {
-                            const cred = await res.json();
-                            const directors = (cred.crew || []).filter(c => c.job === 'Director').map(c => c.name);
-                            if (directors.length) {
-                                setVal('film-director', directors.join(', '));
-                            }
-                        }
-                    } catch (e) {}
-                }
             },
 
             toggleFilmGroupCollapse(groupKey) {
@@ -1456,7 +1412,7 @@
                                     ${f.status === 'watched' ? `<p class="text-xs text-slate-500 pt-0.5">📅 Watched on ${this.escapeHtml(niceWatchDate)}</p>` : ''}
                                 </div>
                             </div>
-                            <button onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center shrink-0">✕</button>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center shrink-0">✕</button>
                         </div>
 
                         <div class="liquid-panel rounded-2xl p-4 space-y-1.5">
@@ -1484,7 +1440,7 @@
                                 <h2 class="text-lg font-bold text-slate-900">✦ BuJo Co-Pilot Brain-Dump</h2>
                                 <p class="text-xs text-slate-600">Paste messy notes, emails, or thoughts to turn them into clean bullets</p>
                             </div>
-                            <button onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
                         </div>
                         <textarea id="ai-braindump-input" rows="5" placeholder="e.g., Need to email Sarah the Q2 deck tomorrow morning, dentist Friday at 10am, also watch Past Lives this weekend..."
                             class="w-full p-3.5 text-sm liquid-input rounded-2xl text-slate-900"></textarea>
@@ -1496,65 +1452,21 @@
                                 ✦ Extract & Log Bullets
                             </button>
                         </div>
-                        <div id="ai-braindump-status" class="text-xs text-slate-600"></div>
                     </div>
                 `);
             },
 
-            async runAiBrainDump() {
+            runAiBrainDump() {
                 const inp = document.getElementById('ai-braindump-input');
-                const statusEl = document.getElementById('ai-braindump-status');
                 const rawText = inp ? inp.value.trim() : '';
                 if (!rawText) return;
-                if (statusEl) statusEl.textContent = 'Analyzing and organizing bullets...';
-                try {
-                    const apiKey = this.getSavedGeminiKey();
-                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-                    const payload = {
-                        contents: [{ parts: [{ text: `Extract actionable bullet journal items from this text. Return JSON array of objects with fields: text (string), type ("task"|"event"|"note"), energy ("low"|"med"|"high"), blockTime (HH:MM or ""). Text: ${rawText}` }] }],
-                        generationConfig: {
-                            responseMimeType: 'application/json',
-                            responseSchema: {
-                                type: 'ARRAY',
-                                items: {
-                                    type: 'OBJECT',
-                                    properties: {
-                                        text: { type: 'STRING' },
-                                        type: { type: 'STRING' },
-                                        energy: { type: 'STRING' },
-                                        blockTime: { type: 'STRING' }
-                                    }
-                                }
-                            }
-                        }
-                    };
-                    const res = await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    const data = await res.json();
-                    const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    const items = JSON.parse(txt || '[]');
-                    items.forEach(it => {
-                        this.addBulletItem(it.text, it.type || 'task', this.state.selectedDate, {
-                            energy: it.energy || 'med',
-                            blockTime: it.blockTime || ''
-                        });
-                    });
-                    this.closeModal();
-                    this.showToast(`Extracted ${items.length} bullet(s) into Daily Log`);
-                } catch (err) {
-                    const lines = rawText.split(/\n|\.(?=\s)/).map(s => s.trim()).filter(Boolean);
-                    lines.forEach(l => this.addBulletItem(l, 'task', this.state.selectedDate));
-                    this.closeModal();
-                    this.showToast(`Logged ${lines.length} bullet(s)`);
-                }
+                const lines = rawText.split(/\n|\.(?=\s)/).map(s => s.trim()).filter(Boolean);
+                lines.forEach(l => this.addBulletItem(l, 'task', this.state.selectedDate));
+                this.closeModal();
+                this.showToast(`Logged ${lines.length} bullet(s)`);
             },
 
-            // =========================================================================
-            // TWO-WAY GEMINI LIVE VOICE CO-PILOT (gemini-3.1-flash-live-preview)
-            // =========================================================================
+            // Live Voice Co-Pilot modal
             getSavedGeminiKey() {
                 try {
                     return localStorage.getItem('bujo_gemini_api_key') || '';
@@ -1570,10 +1482,6 @@
                     localStorage.setItem('bujo_gemini_api_key', inp.value.trim());
                     this.showToast('Gemini API key saved locally');
                 } catch (e) {}
-            },
-
-            openVoiceCopilotModal() {
-                this.openLiveVoiceModal();
             },
 
             openLiveVoiceModal() {
@@ -1592,7 +1500,7 @@
                         </div>`).join('')
                     : `<div class="text-center py-6 space-y-1.5">
                         <p class="text-xs font-medium text-slate-700">Hands-Free Conversational Bullet Journal</p>
-                        <p class="text-[11px] text-slate-500">Try saying: <em>"What's on my plate today?"</em>, <em>"Add a high-focus task to finish the report at 2pm"</em>, or <em>"Start a 5-minute starter timer."</em></p>
+                        <p class="text-[11px] text-slate-500">Save a Gemini API key below or use Quick Log to capture tasks anytime.</p>
                        </div>`;
 
                 this.openModal(`
@@ -1600,441 +1508,32 @@
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2.5">
                                 <div class="relative w-10 h-10 rounded-2xl bg-gradient-to-br from-[#007AFF] to-[#5856D6] text-white flex items-center justify-center shadow-md">
-                                    ${this.liveActive ? '<span class="absolute inset-0 rounded-2xl bg-sky-400 voice-pulse-ring"></span>' : ''}
                                     <span class="relative text-lg">🎙️</span>
                                 </div>
                                 <div>
-                                    <h2 class="text-base sm:text-lg font-bold text-slate-900">BuJo Live Voice Co-Pilot</h2>
+                                    <h2 class="text-base sm:text-lg font-bold text-slate-900">BuJo Voice Co-Pilot</h2>
                                     <p id="live-voice-status" class="text-xs text-slate-600">${this.escapeHtml(this.liveStatusText)}</p>
                                 </div>
                             </div>
-                            <button onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
                         </div>
 
-                        <div id="live-transcript-box" class="liquid-panel rounded-2xl p-3.5 h-52 overflow-y-auto space-y-2.5">
+                        <div id="live-transcript-box" class="liquid-panel rounded-2xl p-3.5 h-44 overflow-y-auto space-y-2.5">
                             ${transcriptHtml}
                         </div>
 
-                        <div class="flex flex-wrap items-center justify-center gap-2.5">
-                            ${!this.liveActive ? `
-                                <button type="button" onclick="app.startLiveVoiceSession()" class="px-5 py-2.5 rounded-2xl liquid-accent text-white text-xs sm:text-sm font-semibold flex items-center gap-2">
-                                    <span>🎙️</span> Start Two-Way Conversation
-                                </button>
-                            ` : `
-                                <button type="button" onclick="app.toggleLiveMute()" class="px-4 py-2.5 rounded-2xl liquid-pill text-slate-800 text-xs sm:text-sm font-semibold">
-                                    ${this.liveMuted ? '🔇 Unmute Mic' : '🎤 Mute Mic'}
-                                </button>
-                                <button type="button" onclick="app.stopLiveVoiceSession()" class="px-4 py-2.5 rounded-2xl bg-rose-600 text-white text-xs sm:text-sm font-semibold shadow-md">
-                                    ⏹ End Conversation
-                                </button>
-                            `}
-                        </div>
-
-                        <details class="liquid-panel rounded-2xl p-3 text-xs">
-                            <summary class="cursor-pointer font-semibold text-slate-700">🔑 Gemini API Key (Required outside AI Studio)</summary>
-                            <div class="mt-2.5 space-y-2">
-                                <p class="text-[11px] text-slate-500">Leave blank inside AI Studio. For GitHub Pages / iPhone Home Screen, paste a free key from <strong>aistudio.google.com/apikey</strong>:</p>
-                                <div class="flex gap-2">
-                                    <input id="live-gemini-key-input" type="password" value="${this.escapeHtml(savedKey)}" placeholder="AIzaSy..." class="flex-1 px-3 py-1.5 liquid-input rounded-xl text-xs">
-                                    <button type="button" onclick="app.saveGeminiKeyFromInput()" class="px-3 py-1.5 rounded-xl liquid-accent text-white font-semibold">Save</button>
-                                </div>
+                        <div class="liquid-panel rounded-2xl p-3 text-xs space-y-2">
+                            <p class="font-semibold text-slate-700">🔑 Gemini API Key</p>
+                            <div class="flex gap-2">
+                                <input id="live-gemini-key-input" type="password" value="${this.escapeHtml(savedKey)}" placeholder="AIzaSy..." class="flex-1 px-3 py-1.5 liquid-input rounded-xl text-xs">
+                                <button type="button" onclick="app.saveGeminiKeyFromInput()" class="px-3 py-1.5 rounded-xl liquid-accent text-white font-semibold">Save</button>
                             </div>
-                        </details>
+                        </div>
                     </div>
                 `);
             },
 
-            updateLiveModalUI() {
-                const statusEl = document.getElementById('live-voice-status');
-                if (statusEl) statusEl.textContent = this.liveStatusText;
-                const dot = document.getElementById('dock-voice-dot');
-                if (dot) dot.style.opacity = this.liveActive ? '1' : '0';
-                if (document.getElementById('live-transcript-box')) {
-                    this.openLiveVoiceModal();
-                    const box = document.getElementById('live-transcript-box');
-                    if (box) box.scrollTop = box.scrollHeight;
-                }
-            },
-
-            toggleLiveMute() {
-                this.liveMuted = !this.liveMuted;
-                if (this.liveMuted && this.liveSessionPromise) {
-                    this.liveSessionPromise.then(session => session.sendRealtimeInput({ audioStreamEnd: true })).catch(() => {});
-                }
-                this.liveStatusText = this.liveMuted ? 'Microphone muted' : 'Listening & ready...';
-                this.updateLiveModalUI();
-            },
-
-            encodeBase64(bytes) {
-                let binary = '';
-                for (let i = 0; i < bytes.byteLength; i++) {
-                    binary += String.fromCharCode(bytes[i]);
-                }
-                return btoa(binary);
-            },
-
-            decodeBase64(base64) {
-                const binaryString = atob(base64);
-                const bytes = new Uint8Array(binaryString.length);
-                for (let i = 0; i < binaryString.length; i++) {
-                    bytes[i] = binaryString.charCodeAt(i);
-                }
-                return bytes;
-            },
-
-            async decodePcmAudioData(data, ctx, sampleRate, numChannels) {
-                const dataInt16 = new Int16Array(data.buffer);
-                const frameCount = dataInt16.length / numChannels;
-                const buffer = ctx.createBuffer(numChannels, frameCount, sampleRate);
-                for (let channel = 0; channel < numChannels; channel++) {
-                    const channelData = buffer.getChannelData(channel);
-                    for (let i = 0; i < frameCount; i++) {
-                        channelData[i] = dataInt16[i * numChannels + channel] / 32768.0;
-                    }
-                }
-                return buffer;
-            },
-
-            createPcmBlob(float32Data) {
-                const int16 = new Int16Array(float32Data.length);
-                for (let i = 0; i < float32Data.length; i++) {
-                    const s = Math.max(-1, Math.min(1, float32Data[i]));
-                    int16[i] = s < 0 ? s * 32768 : s * 32767;
-                }
-                return {
-                    data: this.encodeBase64(new Uint8Array(int16.buffer)),
-                    mimeType: 'audio/pcm;rate=16000'
-                };
-            },
-
-            executeLiveToolCall(fc) {
-                const args = fc.args || {};
-                const today = this.state.selectedDate || this.getTodayISO();
-                switch (fc.name) {
-                    case 'getTodaySummary': {
-                        const items = this.state.bullets.filter(b => b.date === today);
-                        const open = items.filter(b => b.status === 'open').map(b => `${b.text}${b.blockTime ? ' at ' + b.blockTime : ''}${b.pinned ? ' (Top 3)' : ''}`);
-                        const doneCount = items.filter(b => b.status === 'done').length;
-                        return { date: today, openItems: open, completedCount: doneCount, inboxCount: this.state.inboxItems.length };
-                    }
-                    case 'addBullet': {
-                        const item = this.addBulletItem(args.text || 'New task', args.type || 'task', args.date || today, {
-                            energy: args.energy || 'med',
-                            blockTime: args.blockTime || '',
-                            pinned: !!args.pinTop3
-                        });
-                        return { added: true, id: item.id, text: item.text };
-                    }
-                    case 'completeTask': {
-                        const q = (args.query || '').toLowerCase();
-                        const match = this.state.bullets.find(b => b.status === 'open' && b.text.toLowerCase().includes(q));
-                        if (match) {
-                            match.status = 'done';
-                            this.saveState();
-                            this.render();
-                            return { completed: true, text: match.text };
-                        }
-                        return { completed: false, reason: 'No matching open task found' };
-                    }
-                    case 'startFocusTimer': {
-                        const mins = Number(args.minutes) || 5;
-                        this.closeModal();
-                        this.openFocusTunnel(mins * 60);
-                        this.toggleFocusTimer(true);
-                        return { started: true, minutes: mins };
-                    }
-                    case 'switchSpread': {
-                        const valid = ['daily', 'future', 'habits', 'journal', 'films', 'books', 'collections'];
-                        if (valid.includes(args.spread)) {
-                            this.setView(args.spread);
-                            return { switchedTo: args.spread };
-                        }
-                        return { switchedTo: this.state.currentView };
-                    }
-                    case 'addFilm': {
-                        this.state.films.unshift({
-                            id: this.uid(),
-                            title: args.title || 'Untitled Film',
-                            director: args.director || '',
-                            year: '',
-                            status: args.status === 'watched' ? 'watched' : 'watchlist',
-                            rating: Number(args.rating) || 0,
-                            notes: ''
-                        });
-                        this.saveState();
-                        this.render();
-                        return { savedFilm: args.title };
-                    }
-                    default:
-                        return { ok: true };
-                }
-            },
-
-            async startLiveVoiceSession() {
-                if (!window.GeminiSDK) {
-                    try {
-                        this.liveStatusText = 'Loading Gemini Live SDK...';
-                        this.updateLiveModalUI();
-                        const sdk = await import('https://esm.sh/@google/genai@1.3.0');
-                        window.GeminiSDK = { GoogleGenAI: sdk.GoogleGenAI, Modality: sdk.Modality, Type: sdk.Type };
-                    } catch (sdkErr) {
-                        this.liveStatusText = 'Could not load Gemini SDK (check internet)';
-                        this.updateLiveModalUI();
-                        return;
-                    }
-                }
-                const { GoogleGenAI, Modality, Type } = window.GeminiSDK;
-                const apiKey = this.getSavedGeminiKey();
-                const ai = new GoogleGenAI({ apiKey });
-
-                try {
-                    this.liveStatusText = 'Requesting microphone...';
-                    this.updateLiveModalUI();
-
-                    this.liveInputCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
-                    this.liveOutputCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    await this.liveInputCtx.resume();
-                    await this.liveOutputCtx.resume();
-
-                    const workletCode = `
-                        class RecorderProcessor extends AudioWorkletProcessor {
-                            process(inputs) {
-                                const input = inputs[0];
-                                if (input && input.length > 0) {
-                                    this.port.postMessage(input[0]);
-                                }
-                                return true;
-                            }
-                        }
-                        registerProcessor('recorder-processor', RecorderProcessor);
-                    `;
-                    const workletBlob = new Blob([workletCode], { type: 'application/javascript' });
-                    await this.liveInputCtx.audioWorklet.addModule(URL.createObjectURL(workletBlob));
-
-                    this.liveStream = await navigator.mediaDevices.getUserMedia({
-                        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-                    });
-
-                    const outputNode = this.liveOutputCtx.createGain();
-                    outputNode.connect(this.liveOutputCtx.destination);
-                    this.liveNextStartTime = 0;
-
-                    const tools = [{
-                        functionDeclarations: [
-                            {
-                                name: 'getTodaySummary',
-                                description: 'Get the user’s open tasks, scheduled time blocks, completed count, and inbox count for today.',
-                                parameters: { type: Type.OBJECT, properties: {} }
-                            },
-                            {
-                                name: 'addBullet',
-                                description: 'Add a task, event, or note to the user’s bullet journal.',
-                                parameters: {
-                                    type: Type.OBJECT,
-                                    properties: {
-                                        text: { type: Type.STRING, description: 'The bullet text' },
-                                        type: { type: Type.STRING, description: 'task, event, or note' },
-                                        energy: { type: Type.STRING, description: 'low, med, or high' },
-                                        blockTime: { type: Type.STRING, description: 'Optional HH:MM 24-hour time slot' },
-                                        pinTop3: { type: Type.BOOLEAN, description: 'True to pin to Top 3 anchors' }
-                                    },
-                                    required: ['text']
-                                }
-                            },
-                            {
-                                name: 'completeTask',
-                                description: 'Mark an open task as completed by matching keywords in its title.',
-                                parameters: {
-                                    type: Type.OBJECT,
-                                    properties: {
-                                        query: { type: Type.STRING, description: 'Keywords from the task text' }
-                                    },
-                                    required: ['query']
-                                }
-                            },
-                            {
-                                name: 'startFocusTimer',
-                                description: 'Open the ADHD Focus Tunnel and start a countdown timer (e.g. 5 or 25 minutes).',
-                                parameters: {
-                                    type: Type.OBJECT,
-                                    properties: {
-                                        minutes: { type: Type.NUMBER, description: 'Duration in minutes' }
-                                    },
-                                    required: ['minutes']
-                                }
-                            },
-                            {
-                                name: 'switchSpread',
-                                description: 'Navigate to a spread: daily, future, habits, journal, films, or collections.',
-                                parameters: {
-                                    type: Type.OBJECT,
-                                    properties: {
-                                        spread: { type: Type.STRING }
-                                    },
-                                    required: ['spread']
-                                }
-                            },
-                            {
-                                name: 'addFilm',
-                                description: 'Add a movie to the Film Diary watchlist or watched log.',
-                                parameters: {
-                                    type: Type.OBJECT,
-                                    properties: {
-                                        title: { type: Type.STRING },
-                                        status: { type: Type.STRING, description: 'watchlist or watched' },
-                                        rating: { type: Type.NUMBER }
-                                    },
-                                    required: ['title']
-                                }
-                            }
-                        ]
-                    }];
-
-                    this.liveStatusText = 'Connecting to BuJo Live Co-Pilot...';
-                    this.updateLiveModalUI();
-
-                    const sessionPromise = ai.live.connect({
-                        model: 'gemini-3.1-flash-live-preview',
-                        callbacks: {
-                            onopen: () => {
-                                this.liveActive = true;
-                                this.liveMuted = false;
-                                this.liveStatusText = 'Connected — speak naturally anytime';
-                                this.updateLiveModalUI();
-
-                                const source = this.liveInputCtx.createMediaStreamSource(this.liveStream);
-                                const recorder = new AudioWorkletNode(this.liveInputCtx, 'recorder-processor');
-                                recorder.port.onmessage = (event) => {
-                                    if (this.liveMuted) return;
-                                    const pcmBlob = this.createPcmBlob(event.data);
-                                    sessionPromise.then((session) => {
-                                        session.sendRealtimeInput({ audio: pcmBlob });
-                                    }).catch(() => {});
-                                };
-                                source.connect(recorder);
-                                recorder.connect(this.liveInputCtx.destination);
-                            },
-                            onmessage: async (message) => {
-                                if (message.serverContent?.inputTranscription?.text) {
-                                    this.liveCurrentInputText += message.serverContent.inputTranscription.text;
-                                }
-                                if (message.serverContent?.outputTranscription?.text) {
-                                    this.liveCurrentOutputText += message.serverContent.outputTranscription.text;
-                                }
-                                if (message.serverContent?.turnComplete) {
-                                    const uText = this.liveCurrentInputText.trim();
-                                    const mText = this.liveCurrentOutputText.trim();
-                                    if (uText) this.liveTranscripts.push({ role: 'user', text: uText });
-                                    if (mText) this.liveTranscripts.push({ role: 'model', text: mText });
-                                    this.liveCurrentInputText = '';
-                                    this.liveCurrentOutputText = '';
-                                    this.updateLiveModalUI();
-                                }
-
-                                if (message.toolCall) {
-                                    for (const fc of message.toolCall.functionCalls) {
-                                        const result = this.executeLiveToolCall(fc);
-                                        sessionPromise.then((session) => {
-                                            session.sendToolResponse({
-                                                functionResponses: {
-                                                    id: fc.id,
-                                                    name: fc.name,
-                                                    response: { result }
-                                                }
-                                            });
-                                        }).catch(() => {});
-                                    }
-                                }
-
-                                const parts = message.serverContent?.modelTurn?.parts || [];
-                                for (const part of parts) {
-                                    const b64 = part?.inlineData?.data;
-                                    if (b64 && this.liveOutputCtx) {
-                                        this.liveNextStartTime = Math.max(this.liveNextStartTime, this.liveOutputCtx.currentTime);
-                                        const audioBuffer = await this.decodePcmAudioData(
-                                            this.decodeBase64(b64),
-                                            this.liveOutputCtx,
-                                            24000,
-                                            1
-                                        );
-                                        const src = this.liveOutputCtx.createBufferSource();
-                                        src.buffer = audioBuffer;
-                                        src.connect(outputNode);
-                                        src.addEventListener('ended', () => this.liveSources.delete(src));
-                                        src.start(this.liveNextStartTime);
-                                        this.liveNextStartTime += audioBuffer.duration;
-                                        this.liveSources.add(src);
-                                    }
-                                }
-
-                                if (message.serverContent?.interrupted) {
-                                    for (const s of this.liveSources.values()) {
-                                        try { s.stop(); } catch (e) {}
-                                        this.liveSources.delete(s);
-                                    }
-                                    this.liveNextStartTime = 0;
-                                }
-                            },
-                            onerror: () => {
-                                this.liveStatusText = 'Connection error — check API key or network';
-                                this.liveActive = false;
-                                this.updateLiveModalUI();
-                            },
-                            onclose: () => {
-                                this.liveStatusText = 'Conversation ended';
-                                this.liveActive = false;
-                                this.updateLiveModalUI();
-                            }
-                        },
-                        config: {
-                            responseModalities: [Modality.AUDIO],
-                            speechConfig: {
-                                voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } }
-                            },
-                            outputAudioTranscription: {},
-                            inputAudioTranscription: {},
-                            tools,
-                            systemInstruction: 'You are BuJo Co-Pilot, a warm, concise, ADHD-friendly voice assistant inside BuJo Studio. Keep spoken replies brief, encouraging, and action-oriented. Use your tools whenever the user asks to check their day, add tasks/events/notes, complete items, start a focus timer, switch spreads, or log films.'
-                        }
-                    });
-                    this.liveSessionPromise = sessionPromise;
-                } catch (err) {
-                    this.liveActive = false;
-                    this.liveStatusText = 'Could not start microphone or Live session';
-                    this.updateLiveModalUI();
-                }
-            },
-
-            stopLiveVoiceSession() {
-                if (this.liveSessionPromise) {
-                    this.liveSessionPromise.then(s => { try { s.close(); } catch (e) {} }).catch(() => {});
-                    this.liveSessionPromise = null;
-                }
-                if (this.liveStream) {
-                    this.liveStream.getTracks().forEach(t => t.stop());
-                    this.liveStream = null;
-                }
-                for (const s of this.liveSources.values()) {
-                    try { s.stop(); } catch (e) {}
-                    this.liveSources.delete(s);
-                }
-                if (this.liveInputCtx) { try { this.liveInputCtx.close(); } catch (e) {} this.liveInputCtx = null; }
-                if (this.liveOutputCtx) { try { this.liveOutputCtx.close(); } catch (e) {} this.liveOutputCtx = null; }
-                this.liveActive = false;
-                this.liveMuted = false;
-                this.liveStatusText = 'Ready for two-way voice conversation';
-                this.updateLiveModalUI();
-            },
-
-            // =========================================================================
-            // READING LIST & LIVE BOOK SEARCH
-            // =========================================================================
-            bookSearchResults: [],
-            bookSearchTimer: null,
-            bookSearchLoading: false,
-            bookSearchError: '',
-            collapsedBookGroups: {},
-
+            // Reading List & Live Book Search
             handleBookTitleInput(val) {
                 clearTimeout(this.bookSearchTimer);
                 const q = (val || '').trim();
@@ -2131,7 +1630,7 @@
                 `).join('');
             },
 
-            async selectBookSearchResult(idx) {
+            selectBookSearchResult(idx) {
                 const b = this.bookSearchResults[idx];
                 if (!b) return;
                 const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
@@ -2162,20 +1661,20 @@
 
             addBook(e) {
                 e.preventDefault();
-                const title = document.getElementById('book-title').value.trim();
+                const title = document.getElementById('book-title')?.value.trim() || '';
                 if (!title) return;
-                const author = document.getElementById('book-author').value.trim();
-                const year = document.getElementById('book-year').value.trim();
+                const author = document.getElementById('book-author')?.value.trim() || '';
+                const year = document.getElementById('book-year')?.value.trim() || '';
                 const cover = document.getElementById('book-cover')?.value.trim() || '';
                 const synopsis = document.getElementById('book-synopsis')?.value.trim() || '';
-                const status = document.getElementById('book-status').value;
+                const status = document.getElementById('book-status')?.value || 'toread';
                 const format = document.getElementById('book-format')?.value || 'book';
                 const startedDateInput = document.getElementById('book-started-date')?.value || '';
                 const finishedDateInput = document.getElementById('book-finished-date')?.value || '';
                 const startedDate = (status === 'reading' || status === 'read') ? (startedDateInput || this.getTodayISO()) : startedDateInput;
                 const finishedDate = status === 'read' ? (finishedDateInput || this.getTodayISO()) : '';
-                const rating = Number(document.getElementById('book-rating').value) || 0;
-                const notes = document.getElementById('book-notes').value.trim();
+                const rating = Number(document.getElementById('book-rating')?.value) || 0;
+                const notes = document.getElementById('book-notes')?.value.trim() || '';
 
                 this.state.books.unshift({
                     id: this.uid(),
@@ -2323,7 +1822,7 @@
                                         <p class="text-xs text-slate-600 pt-0.5">🗓️ Started: <strong>${this.escapeHtml(niceStartDate)}</strong> • 🏁 Finished: <strong>${this.escapeHtml(niceFinishDate)}</strong></p>` : ''}
                                 </div>
                             </div>
-                            <button onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center shrink-0">✕</button>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center shrink-0">✕</button>
                         </div>
 
                         <div class="liquid-panel rounded-2xl p-4 space-y-1.5">
@@ -2344,10 +1843,10 @@
 
             renderBookCard(b) {
                 const statusPill = b.status === 'read'
-                    ? `<button onclick="app.toggleBookRead('${b.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">✓ Read</button>`
+                    ? `<button type="button" onclick="app.toggleBookRead('${b.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">✓ Read</button>`
                     : (b.status === 'reading'
-                        ? `<button onclick="app.finishReadingBook('${b.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-600 text-white shadow-xs">✓ Mark Finished</button>`
-                        : `<button onclick="app.startReadingBook('${b.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-sky-100 text-sky-700">▶ Start Reading</button>`);
+                        ? `<button type="button" onclick="app.finishReadingBook('${b.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-600 text-white shadow-xs">✓ Mark Finished</button>`
+                        : `<button type="button" onclick="app.startReadingBook('${b.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-sky-100 text-sky-700">▶ Start Reading</button>`);
 
                 return `
                     <div class="liquid-panel rounded-2xl p-3.5 flex gap-3.5 items-start">
@@ -2368,7 +1867,7 @@
                                 </div>
                                 <div class="flex items-center gap-1 shrink-0">
                                     ${statusPill}
-                                    <button onclick="app.deleteBook('${b.id}')" title="Delete book" class="px-1.5 py-1 rounded-lg text-xs text-slate-400 hover:text-rose-600">✕</button>
+                                    <button type="button" onclick="app.deleteBook('${b.id}')" title="Delete book" class="px-1.5 py-1 rounded-lg text-xs text-slate-400 hover:text-rose-600">✕</button>
                                 </div>
                             </div>
 
@@ -2526,7 +2025,7 @@
                                             </div>
 
                                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                                <select id="book-status" onchange="const s=document.getElementById('book-start-date-wrap'); if(s) s.classList.toggle('hidden', this.value!=='reading' && this.value!=='read');" class="px-3 py-2 liquid-input rounded-xl text-xs font-medium">
+                                                <select id="book-status" class="px-3 py-2 liquid-input rounded-xl text-xs font-medium">
                                                     <option value="toread" selected>🔖 To Read</option>
                                                     <option value="reading">📖 Currently Reading</option>
                                                     <option value="read">✓ Read</option>
@@ -2542,17 +2041,24 @@
                                                 </label>
                                             </div>
 
-                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                                <select id="book-rating" class="px-3 py-2 liquid-input rounded-xl text-xs">
+                                                    <option value="0" selected>Rate after finish</option>
+                                                    <option value="5">★★★★★ (5)</option>
+                                                    <option value="4">★★★★☆ (4)</option>
+                                                    <option value="3">★★★☆☆ (3)</option>
+                                                    <option value="2">★★☆☆☆ (2)</option>
+                                                    <option value="1">★☆☆☆☆ (1)</option>
+                                                </select>
                                                 <label class="flex items-center gap-1.5 px-3 py-2 liquid-input rounded-xl text-xs text-slate-700">
                                                     <span class="text-slate-500 shrink-0">📅 Finished:</span>
                                                     <input id="book-finished-date" type="date" value="${today}" class="flex-1 min-w-0 bg-transparent text-xs text-slate-900 focus:outline-none">
                                                 </label>
-                                                <input id="book-notes" type="text" placeholder="Key quote, takeaway, or personal note..." class="px-3 py-2 liquid-input rounded-xl text-xs">
+                                                <input id="book-notes" type="text" placeholder="Key quote or note..." class="px-3 py-2 liquid-input rounded-xl text-xs">
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- Collapsible Synopsis & Cover Art URL -->
                                     <details class="rounded-xl bg-white/50 border border-white/80 px-3 py-2 text-xs">
                                         <summary class="cursor-pointer font-semibold text-slate-600 select-none">
                                             📝 Auto-Filled Synopsis & Cover Art URL
@@ -2708,7 +2214,7 @@
                                 <h2 class="text-lg font-bold text-slate-900">📥 Inbox Triage</h2>
                                 <p class="text-xs text-slate-600">Process captured items into your Daily Log</p>
                             </div>
-                            <button onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
                         </div>
                         <form onsubmit="app.addInboxItem(event)" class="flex gap-2">
                             <input id="inbox-new-text" type="text" placeholder="Capture an inbox item..." class="flex-1 px-3.5 py-2 text-xs liquid-input rounded-2xl">
@@ -2719,8 +2225,8 @@
                                 <div class="liquid-panel rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
                                     <span class="font-medium text-slate-900">${this.escapeHtml(it.text)}</span>
                                     <div class="flex items-center gap-1.5 shrink-0">
-                                        <button onclick="app.triageInboxToDaily('${it.id}')" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700 font-semibold">→ Daily</button>
-                                        <button onclick="app.deleteInboxItem('${it.id}')" class="px-1.5 py-1 text-slate-400 hover:text-rose-600">✕</button>
+                                        <button type="button" onclick="app.triageInboxToDaily('${it.id}')" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700 font-semibold">→ Daily</button>
+                                        <button type="button" onclick="app.deleteInboxItem('${it.id}')" class="px-1.5 py-1 text-slate-400 hover:text-rose-600">✕</button>
                                     </div>
                                 </div>`).join('') : '<p class="text-xs text-slate-500 text-center py-4">Inbox zero!</p>'}
                         </div>
@@ -2778,7 +2284,7 @@
                                 <h2 class="text-lg font-bold text-slate-900">🎯 ADHD Focus Tunnel</h2>
                                 <p class="text-xs text-slate-600">One task at a time, zero noise</p>
                             </div>
-                            <button onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
                         </div>
 
                         <div class="liquid-panel rounded-3xl p-5 space-y-2">
@@ -2793,23 +2299,23 @@
                         </div>
 
                         <div class="flex flex-wrap items-center justify-center gap-2">
-                            <button onclick="app.setFocusDuration(300)" class="px-3 py-1.5 rounded-full liquid-pill text-xs font-semibold">5m Starter</button>
-                            <button onclick="app.setFocusDuration(900)" class="px-3 py-1.5 rounded-full liquid-pill text-xs font-semibold">15m Sprint</button>
-                            <button onclick="app.setFocusDuration(1500)" class="px-3 py-1.5 rounded-full liquid-pill text-xs font-semibold">25m Deep</button>
+                            <button type="button" onclick="app.setFocusDuration(300)" class="px-3 py-1.5 rounded-full liquid-pill text-xs font-semibold">5m Starter</button>
+                            <button type="button" onclick="app.setFocusDuration(900)" class="px-3 py-1.5 rounded-full liquid-pill text-xs font-semibold">15m Sprint</button>
+                            <button type="button" onclick="app.setFocusDuration(1500)" class="px-3 py-1.5 rounded-full liquid-pill text-xs font-semibold">25m Deep</button>
                         </div>
 
                         <div class="flex items-center justify-center gap-2.5">
-                            <button onclick="app.toggleFocusTimer()" class="px-5 py-2.5 rounded-2xl liquid-accent text-white text-xs font-semibold">
+                            <button type="button" onclick="app.toggleFocusTimer()" class="px-5 py-2.5 rounded-2xl liquid-accent text-white text-xs font-semibold">
                                 ${this.focusTimerRunning ? '⏸ Pause' : '▶ Start Timer'}
                             </button>
-                            ${activeTask ? `<button onclick="app.cycleBulletStatus('${activeTask.id}'); app.openFocusTunnel();" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-semibold">✓ Complete Task</button>` : ''}
+                            ${activeTask ? `<button type="button" onclick="app.cycleBulletStatus('${activeTask.id}'); app.openFocusTunnel();" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-semibold">✓ Complete Task</button>` : ''}
                         </div>
 
                         ${openTasks.length ? `
                             <div class="text-left space-y-1.5 pt-2 border-t border-white/70">
                                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Switch Task</p>
                                 ${openTasks.map(t => `
-                                    <button onclick="app.activeFocusTaskId='${t.id}'; app.openFocusTunnel();"
+                                    <button type="button" onclick="app.activeFocusTaskId='${t.id}'; app.openFocusTunnel();"
                                         class="w-full text-left px-3 py-2 rounded-xl text-xs ${activeTask && t.id === activeTask.id ? 'bg-slate-900 text-white font-semibold' : 'liquid-panel text-slate-800'}">
                                         ${this.escapeHtml(t.text)}
                                     </button>`).join('')}
@@ -2854,7 +2360,7 @@
                     <div class="space-y-4">
                         <div class="flex items-center justify-between">
                             <h2 class="text-lg font-bold text-slate-900">🔑 BuJo Key & Signifiers</h2>
-                            <button onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                             <div class="liquid-panel p-3 rounded-2xl"><strong>•</strong> Task (tap to cycle status)</div>
@@ -2875,13 +2381,13 @@
                     <div class="space-y-4">
                         <div class="flex items-center justify-between">
                             <h2 class="text-lg font-bold text-slate-900">🌓 AM / PM Sweep</h2>
-                            <button onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
                         </div>
                         <p class="text-xs text-slate-600 leading-relaxed">
                             In the morning, pick up to <strong>3 Top Anchors</strong> and check your Morning Launch Stack. At night, check off your Evening Shutdown Stack and migrate unfinished tasks so tomorrow starts clean.
                         </p>
                         <div class="flex justify-end gap-2">
-                            <button onclick="app.closeModal(); app.setView('daily', app.getTodayISO());" class="px-4 py-2 rounded-2xl liquid-accent text-white text-xs font-semibold">Go to Daily Log</button>
+                            <button type="button" onclick="app.closeModal(); app.setView('daily', app.getTodayISO());" class="px-4 py-2 rounded-2xl liquid-accent text-white text-xs font-semibold">Go to Daily Log</button>
                         </div>
                     </div>
                 `);
@@ -2922,21 +2428,6 @@
                 this.saveState();
                 this.render();
                 this.showToast('Reset to sample data');
-            },
-
-            pushStateToGoogleDrive() {
-                if (!this.state.googleBridgeUrl) return;
-                fetch(this.state.googleBridgeUrl, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'saveState', state: this.state })
-                }).catch(() => {});
-            },
-
-            syncWithGoogleBridge(silent = false) {
-                if (!this.state.googleBridgeUrl) return;
-                if (!silent) this.showToast('Syncing with Google Bridge...');
             },
 
             render() {
@@ -3009,7 +2500,7 @@
                 return `
                     <div class="liquid-panel rounded-2xl p-3 flex items-center justify-between gap-2.5 group transition hover:bg-white/80">
                         <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                            <button onclick="app.cycleBulletStatus('${b.id}')" title="Cycle status (Open / Done / Migrated / Scheduled)"
+                            <button type="button" onclick="app.cycleBulletStatus('${b.id}')" title="Cycle status (Open / Done / Migrated / Scheduled)"
                                 class="w-7 h-7 rounded-xl bg-white/90 border border-white shadow-xs flex items-center justify-center text-sm shrink-0 hover:scale-105 transition">
                                 ${this.getBulletSymbol(b)}
                             </button>
@@ -3028,15 +2519,15 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <button onclick="app.togglePinBullet('${b.id}')" title="Pin to Top 3 Anchors"
+                            <button type="button" onclick="app.togglePinBullet('${b.id}')" title="Pin to Top 3 Anchors"
                                 class="px-2 py-1 rounded-xl text-xs ${b.pinned ? 'bg-sky-100 text-sky-700 font-semibold' : 'text-slate-400 hover:text-slate-700'}">
                                 📌
                             </button>
-                            <button onclick="app.togglePriorityBullet('${b.id}')" title="Star Priority"
+                            <button type="button" onclick="app.togglePriorityBullet('${b.id}')" title="Star Priority"
                                 class="px-2 py-1 rounded-xl text-xs ${b.priority ? 'text-amber-500' : 'text-slate-400 hover:text-slate-700'}">
                                 ★
                             </button>
-                            <button onclick="app.deleteBullet('${b.id}')" title="Delete"
+                            <button type="button" onclick="app.deleteBullet('${b.id}')" title="Delete"
                                 class="px-2 py-1 rounded-xl text-xs text-slate-400 hover:text-rose-600">
                                 ✕
                             </button>
@@ -3072,7 +2563,7 @@
                                         <h2 class="text-sm sm:text-base font-bold text-slate-900">Top 3 Daily Anchors</h2>
                                         <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">${pinnedTop3.length}/3</span>
                                     </div>
-                                    <button onclick="app.openFocusTunnel()" class="px-3 py-1 rounded-full liquid-accent text-white text-xs font-semibold">
+                                    <button type="button" onclick="app.openFocusTunnel()" class="px-3 py-1 rounded-full liquid-accent text-white text-xs font-semibold">
                                         🎯 Focus Tunnel
                                     </button>
                                 </div>
@@ -3082,8 +2573,8 @@
                                             <div class="liquid-panel rounded-2xl p-3 flex flex-col justify-between gap-2">
                                                 <p class="text-xs font-semibold text-slate-900 line-clamp-2">${this.escapeHtml(p.text)}</p>
                                                 <div class="flex items-center justify-between">
-                                                    <button onclick="app.cycleBulletStatus('${p.id}')" class="text-[11px] font-semibold text-emerald-700 hover:underline">✓ Done</button>
-                                                    <button onclick="app.togglePinBullet('${p.id}')" class="text-[11px] text-slate-500 hover:text-slate-800">Unpin</button>
+                                                    <button type="button" onclick="app.cycleBulletStatus('${p.id}')" class="text-[11px] font-semibold text-emerald-700 hover:underline">✓ Done</button>
+                                                    <button type="button" onclick="app.togglePinBullet('${p.id}')" class="text-[11px] text-slate-500 hover:text-slate-800">Unpin</button>
                                                 </div>
                                             </div>`).join('')}
                                        </div>`
@@ -3094,13 +2585,13 @@
                             <section class="liquid-glass rounded-3xl p-4 sm:p-5 space-y-4">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex items-center gap-1.5">
-                                        <button onclick="app.changeDay(-1)" class="w-8 h-8 rounded-full liquid-pill text-slate-700 flex items-center justify-center text-xs font-bold">◀</button>
-                                        <button onclick="app.setView('daily', app.getTodayISO())" class="px-3 py-1.5 rounded-full liquid-pill text-xs font-semibold text-slate-800">Today</button>
-                                        <button onclick="app.changeDay(1)" class="w-8 h-8 rounded-full liquid-pill text-slate-700 flex items-center justify-center text-xs font-bold">▶</button>
+                                        <button type="button" onclick="app.changeDay(-1)" class="w-8 h-8 rounded-full liquid-pill text-slate-700 flex items-center justify-center text-xs font-bold">◀</button>
+                                        <button type="button" onclick="app.setView('daily', app.getTodayISO())" class="px-3 py-1.5 rounded-full liquid-pill text-xs font-semibold text-slate-800">Today</button>
+                                        <button type="button" onclick="app.changeDay(1)" class="w-8 h-8 rounded-full liquid-pill text-slate-700 flex items-center justify-center text-xs font-bold">▶</button>
                                     </div>
                                     <div class="flex items-center gap-1 text-xs">
                                         ${['all', 'open', 'high', 'done'].map(mode => `
-                                            <button onclick="app.state.filterMode='${mode}'; app.render();"
+                                            <button type="button" onclick="app.state.filterMode='${mode}'; app.render();"
                                                 class="px-2.5 py-1 rounded-full capitalize transition ${
                                                     this.state.filterMode === mode ? 'bg-slate-900 text-white font-semibold' : 'liquid-pill text-slate-700'
                                                 }">
@@ -3131,7 +2622,7 @@
                                 <div class="space-y-2">
                                     ${filteredBullets.length
                                         ? filteredBullets.map(b => this.renderBulletRow(b)).join('')
-                                        : `<p class="text-xs text-slate-500 py-6 text-center">No bullets in this filter yet. Add one above or tap the Live Voice Co-Pilot!</p>`}
+                                        : `<p class="text-xs text-slate-500 py-6 text-center">No bullets in this filter yet. Add one above or tap Quick Log!</p>`}
                                 </div>
                             </section>
                         </div>
@@ -3146,8 +2637,8 @@
                                         <p class="text-[11px] text-slate-600">Visual day structure & Google Calendar sync</p>
                                     </div>
                                     <div class="flex items-center gap-1.5">
-                                        <button onclick="app.autoPlanDay()" class="px-2.5 py-1 rounded-full liquid-pill text-xs font-semibold text-sky-700">✦ Auto-Plan</button>
-                                        <button onclick="app.state.showFullDay=!app.state.showFullDay; app.render();" class="px-2.5 py-1 rounded-full liquid-pill text-xs text-slate-700">
+                                        <button type="button" onclick="app.autoPlanDay()" class="px-2.5 py-1 rounded-full liquid-pill text-xs font-semibold text-sky-700">✦ Auto-Plan</button>
+                                        <button type="button" onclick="app.state.showFullDay=!app.state.showFullDay; app.render();" class="px-2.5 py-1 rounded-full liquid-pill text-xs text-slate-700">
                                             ${this.state.showFullDay ? 'Day Hours' : '24h Full'}
                                         </button>
                                     </div>
@@ -3184,7 +2675,7 @@
                                             <div class="liquid-panel rounded-2xl p-3.5 space-y-2.5">
                                                 <div class="flex items-center justify-between">
                                                     <span class="text-xs font-bold text-slate-900">${rt.icon} ${this.escapeHtml(rt.title)} (${doneCount}/${rt.steps.length})</span>
-                                                    <button onclick="app.resetRoutine('${rt.id}')" class="text-[11px] text-slate-500 hover:text-slate-800">↺ Reset</button>
+                                                    <button type="button" onclick="app.resetRoutine('${rt.id}')" class="text-[11px] text-slate-500 hover:text-slate-800">↺ Reset</button>
                                                 </div>
                                                 <div class="space-y-1.5">
                                                     ${rt.steps.map(st => `
@@ -3234,8 +2725,8 @@
                                                 <div class="bg-white/85 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
                                                     <span class="text-slate-900 font-medium">• ${this.escapeHtml(it.text)}</span>
                                                     <div class="flex items-center gap-1 shrink-0">
-                                                        <button onclick="app.migrateFutureToToday('${it.id}')" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-700 font-semibold">→ Today</button>
-                                                        <button onclick="app.deleteFutureLog('${it.id}')" class="px-1.5 py-1 text-slate-400 hover:text-rose-600">✕</button>
+                                                        <button type="button" onclick="app.migrateFutureToToday('${it.id}')" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-700 font-semibold">→ Today</button>
+                                                        <button type="button" onclick="app.deleteFutureLog('${it.id}')" class="px-1.5 py-1 text-slate-400 hover:text-rose-600">✕</button>
                                                     </div>
                                                 </div>`).join('')
                                             : `<p class="text-xs text-slate-400">Nothing slotted here yet.</p>`}
@@ -3282,7 +2773,7 @@
                                                     const checked = !!(h.checks && h.checks[d]);
                                                     return `
                                                         <td class="py-2 px-2 text-center">
-                                                            <button onclick="app.toggleHabitDay('${h.id}', '${d}')"
+                                                            <button type="button" onclick="app.toggleHabitDay('${h.id}', '${d}')"
                                                                 class="w-7 h-7 rounded-xl inline-flex items-center justify-center transition ${
                                                                     checked ? 'bg-emerald-500 text-white shadow-xs' : 'bg-white/70 text-slate-300 hover:bg-white'
                                                                 }">
@@ -3315,6 +2806,40 @@
                 `;
             },
 
+            renderJournalEntryCard(jn) {
+                if (this.editingJournalId === jn.id) {
+                    return `
+                        <form onsubmit="app.saveEditJournalEntry('${jn.id}', event)" class="bg-white/85 rounded-2xl p-4 space-y-2.5 border border-white">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <input id="edit-jn-title-${jn.id}" type="text" value="${this.escapeHtml(jn.title)}" placeholder="Entry title..."
+                                    class="sm:col-span-2 px-3 py-1.5 text-xs font-semibold liquid-input rounded-xl">
+                                <input id="edit-jn-date-${jn.id}" type="date" value="${this.escapeHtml(jn.date || '')}"
+                                    class="px-3 py-1.5 text-xs liquid-input rounded-xl">
+                            </div>
+                            <textarea id="edit-jn-body-${jn.id}" rows="4" class="w-full px-3 py-2 text-xs liquid-input rounded-xl leading-relaxed">${this.escapeHtml(jn.body)}</textarea>
+                            <div class="flex justify-end gap-2">
+                                <button type="button" onclick="app.cancelEditJournalEntry()" class="px-3 py-1.5 rounded-xl liquid-pill text-xs font-semibold text-slate-700">Cancel</button>
+                                <button type="submit" class="px-3.5 py-1.5 rounded-xl liquid-accent text-white text-xs font-semibold">Save Changes</button>
+                            </div>
+                        </form>
+                    `;
+                }
+
+                return `
+                    <article class="bg-white/75 rounded-2xl p-4 space-y-1.5 border border-white/80">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm font-bold text-slate-900">${this.escapeHtml(jn.title)}</h3>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[11px] text-slate-500">${this.escapeHtml(jn.date || '')}</span>
+                                <button type="button" onclick="app.startEditJournalEntry('${jn.id}')" class="px-2 py-0.5 rounded-lg bg-white/90 text-sky-700 text-[11px] font-semibold hover:bg-white">✎ Edit</button>
+                                <button type="button" onclick="app.deleteJournalEntry('${jn.id}')" class="px-1.5 py-0.5 text-xs text-slate-400 hover:text-rose-600">✕</button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">${this.escapeHtml(jn.body)}</p>
+                    </article>
+                `;
+            },
+
             renderJournalView() {
                 if (!this.state.journalUnlocked) {
                     return `
@@ -3333,43 +2858,103 @@
                     `;
                 }
 
+                const today = this.getTodayISO();
+                const yearGroups = {};
+                this.state.journalEntries.forEach(jn => {
+                    const iso = jn.date || '0000-00-00';
+                    const yr = iso.slice(0, 4) !== '0000' ? iso.slice(0, 4) : 'Undated';
+                    let moKey = '00';
+                    let moLabel = 'No Date';
+                    if (iso.slice(0, 4) !== '0000' && iso.length >= 7) {
+                        moKey = iso.slice(5, 7);
+                        const dt = new Date(Number(yr), Number(moKey) - 1, 1);
+                        moLabel = dt.toLocaleDateString('en-GB', { month: 'long' });
+                    }
+                    if (!yearGroups[yr]) yearGroups[yr] = { total: 0, months: {} };
+                    if (!yearGroups[yr].months[moKey]) yearGroups[yr].months[moKey] = { label: moLabel, entries: [] };
+                    yearGroups[yr].months[moKey].entries.push(jn);
+                    yearGroups[yr].total++;
+                });
+
+                const sortedYears = Object.keys(yearGroups).sort((a, b) => b.localeCompare(a));
+
+                const groupedEntriesHtml = sortedYears.length
+                    ? sortedYears.map(yr => {
+                        const yKey = `jyr_${yr}`;
+                        const yCollapsed = !!this.collapsedJournalGroups[yKey];
+                        const monthsObj = yearGroups[yr].months;
+                        const sortedMonthKeys = Object.keys(monthsObj).sort((a, b) => b.localeCompare(a));
+
+                        return `
+                            <div class="liquid-panel rounded-2xl p-3.5 space-y-3">
+                                <button type="button" onclick="app.toggleJournalGroupCollapse('${yKey}')"
+                                    class="w-full flex items-center justify-between text-left">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-bold text-slate-600">${yCollapsed ? '▸' : '▾'}</span>
+                                        <span class="text-base font-bold text-slate-900">${this.escapeHtml(yr)}</span>
+                                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/85 text-slate-700">${yearGroups[yr].total} entr${yearGroups[yr].total === 1 ? 'y' : 'ies'}</span>
+                                    </div>
+                                    <span class="text-[11px] text-slate-500">${yCollapsed ? 'Expand' : 'Collapse'}</span>
+                                </button>
+
+                                ${!yCollapsed ? `
+                                    <div class="space-y-3 pl-2 sm:pl-3 border-l-2 border-white/80">
+                                        ${sortedMonthKeys.map(mk => {
+                                            const mKey = `jmo_${yr}_${mk}`;
+                                            const mCollapsed = !!this.collapsedJournalGroups[mKey];
+                                            const mData = monthsObj[mk];
+                                            const sortedEntries = [...mData.entries].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                                            return `
+                                                <div class="space-y-2">
+                                                    <button type="button" onclick="app.toggleJournalGroupCollapse('${mKey}')"
+                                                        class="w-full flex items-center justify-between text-left py-1 px-2 rounded-xl hover:bg-white/60 transition">
+                                                        <div class="flex items-center gap-2">
+                                                            <span class="text-xs text-slate-500">${mCollapsed ? '▸' : '▾'}</span>
+                                                            <span class="text-xs font-bold uppercase tracking-wider text-sky-800">${this.escapeHtml(mData.label)}</span>
+                                                            <span class="text-[11px] text-slate-500">(${sortedEntries.length})</span>
+                                                        </div>
+                                                    </button>
+                                                    ${!mCollapsed ? `
+                                                        <div class="space-y-2.5">
+                                                            ${sortedEntries.map(jn => this.renderJournalEntryCard(jn)).join('')}
+                                                        </div>` : ''}
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>` : ''}
+                            </div>
+                        `;
+                    }).join('')
+                    : `<p class="text-xs text-slate-500 py-3 text-center">No journal entries yet.</p>`;
+
                 return `
                     <section class="liquid-glass rounded-3xl p-5 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h1 class="text-xl font-bold text-slate-900">🔓 Private Journal</h1>
-                                <p class="text-xs text-slate-600">Encrypted in your local browser storage</p>
+                                <p class="text-xs text-slate-600">Grouped by year & month • Edit any entry anytime</p>
                             </div>
                             <div class="flex items-center gap-2">
                                 <form onsubmit="app.changeJournalPin(event)" class="flex items-center gap-1">
                                     <input id="new-journal-pin" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN" class="w-24 px-2.5 py-1 text-xs liquid-input rounded-xl">
                                     <button type="submit" class="px-2.5 py-1 rounded-xl liquid-pill text-xs font-semibold">Set PIN</button>
                                 </form>
-                                <button onclick="app.lockJournal()" class="px-3 py-1 rounded-full liquid-pill text-xs font-semibold text-slate-800">🔒 Lock</button>
+                                <button type="button" onclick="app.lockJournal()" class="px-3 py-1 rounded-full liquid-pill text-xs font-semibold text-slate-800">🔒 Lock</button>
                             </div>
                         </div>
 
                         <form onsubmit="app.addJournalEntry(event)" class="liquid-panel rounded-2xl p-4 space-y-2.5">
-                            <input id="journal-title" type="text" placeholder="Entry title..." class="w-full px-3.5 py-2 text-sm font-semibold liquid-input rounded-xl">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <input id="journal-title" type="text" placeholder="Entry title..." class="sm:col-span-2 px-3.5 py-2 text-sm font-semibold liquid-input rounded-xl">
+                                <input id="journal-date" type="date" value="${today}" class="px-3 py-2 text-xs liquid-input rounded-xl">
+                            </div>
                             <textarea id="journal-body" rows="4" placeholder="Write freely..." class="w-full px-3.5 py-2 text-sm liquid-input rounded-xl"></textarea>
                             <div class="flex justify-end">
                                 <button type="submit" class="px-4 py-2 rounded-xl liquid-accent text-white text-xs font-semibold">Save Entry</button>
                             </div>
                         </form>
 
-                        <div class="space-y-3">
-                            ${this.state.journalEntries.map(jn => `
-                                <article class="liquid-panel rounded-2xl p-4 space-y-1.5">
-                                    <div class="flex items-center justify-between">
-                                        <h3 class="text-sm font-bold text-slate-900">${this.escapeHtml(jn.title)}</h3>
-                                        <div class="flex items-center gap-2">
-                                            <span class="text-[11px] text-slate-500">${this.escapeHtml(jn.date)}</span>
-                                            <button onclick="app.deleteJournalEntry('${jn.id}')" class="text-xs text-slate-400 hover:text-rose-600">✕</button>
-                                        </div>
-                                    </div>
-                                    <p class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">${this.escapeHtml(jn.body)}</p>
-                                </article>`).join('')}
-                        </div>
+                        <div class="space-y-3">${groupedEntriesHtml}</div>
                     </section>
                 `;
             },
@@ -3393,12 +2978,12 @@
                                     ${f.director ? `<p class="text-[11px] font-medium text-slate-600">Dir. ${this.escapeHtml(f.director)}</p>` : ''}
                                 </div>
                                 <div class="flex items-center gap-1 shrink-0">
-                                    <button onclick="app.toggleFilmWatched('${f.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${
+                                    <button type="button" onclick="app.toggleFilmWatched('${f.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-semibold ${
                                         f.status === 'watched' ? 'bg-emerald-100 text-emerald-700' : 'bg-violet-100 text-violet-700'
                                     }">
                                         ${f.status === 'watched' ? '✓ Watched' : '🔖 Watchlist'}
                                     </button>
-                                    <button onclick="app.deleteFilm('${f.id}')" title="Delete film" class="px-1.5 py-1 rounded-lg text-xs text-slate-400 hover:text-rose-600">✕</button>
+                                    <button type="button" onclick="app.deleteFilm('${f.id}')" title="Delete film" class="px-1.5 py-1 rounded-lg text-xs text-slate-400 hover:text-rose-600">✕</button>
                                 </div>
                             </div>
 
@@ -3429,17 +3014,7 @@
 
                 const tmdbBadgeHtml = savedTmdb
                     ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/85 border border-white text-slate-800 shadow-xs">
-                        <svg class="h-2.5 w-auto" viewBox="0 0 185 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="TMDB">
-                            <defs>
-                                <linearGradient id="tmdbGrad" x1="0" y1="0" x2="185" y2="0" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#90CEA1"/>
-                                    <stop offset="56%" stop-color="#3CBEC9"/>
-                                    <stop offset="100%" stop-color="#00B4E4"/>
-                                </linearGradient>
-                            </defs>
-                            <text x="0" y="19" fill="url(#tmdbGrad)" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-weight="800" font-size="21" letter-spacing="1.5">TMDB</text>
-                            <rect x="82" y="3" width="98" height="17" rx="8.5" fill="url(#tmdbGrad)"/>
-                        </svg>
+                        <span class="text-[10px] font-bold text-teal-700">TMDB</span>
                         <span class="text-[10px] font-semibold text-slate-700">Pro Active</span>
                        </span>`
                     : `<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/80 text-slate-600">Standard Catalog</span>`;
@@ -3524,7 +3099,6 @@
                             </div>
 
                             <form onsubmit="app.addFilm(event)" class="space-y-3">
-                                <!-- Step 1: Dedicated Movie Search Bar -->
                                 <div class="relative z-40">
                                     <div class="flex gap-2">
                                         <input id="film-title" type="text" required autocomplete="off"
@@ -3538,7 +3112,6 @@
                                     <div id="film-search-dropdown" class="hidden absolute left-0 right-0 mt-1.5 rounded-2xl liquid-modal shadow-2xl z-50 max-h-80 overflow-y-auto border border-white"></div>
                                 </div>
 
-                                <!-- Step 2: Clean Separated Film Details & Watch Log Card -->
                                 <div class="liquid-panel rounded-2xl p-3.5 sm:p-4 space-y-3">
                                     <div class="flex gap-3.5 items-start">
                                         <img id="film-poster-preview" src="" alt="Poster preview" class="hidden w-16 h-24 sm:w-20 sm:h-28 object-cover rounded-xl shadow-sm shrink-0 bg-slate-200">
@@ -3568,7 +3141,6 @@
                                         </div>
                                     </div>
 
-                                    <!-- Collapsible Synopsis, Cover Art URL & TMDB Pro Key -->
                                     <details class="rounded-xl bg-white/50 border border-white/80 px-3 py-2 text-xs">
                                         <summary class="cursor-pointer font-semibold text-slate-600 select-none">
                                             📝 Auto-Filled Synopsis, Cover Art URL & TMDB Pro Key
@@ -3580,7 +3152,7 @@
                                                 placeholder="Cover art image URL (auto-filled on search)..."
                                                 class="w-full px-3 py-1.5 liquid-input rounded-xl text-[11px] text-slate-600">
                                             <div class="pt-1 border-t border-white/70 space-y-1.5">
-                                                <p class="text-[11px] text-slate-600 font-medium">🔑 Optional: Paste a free <strong>TMDB API Key or Read Access Token</strong> (from <em>themoviedb.org/settings/api</em>) for Letterboxd-grade search & instant director credits:</p>
+                                                <p class="text-[11px] text-slate-600 font-medium">🔑 Optional: Paste a free <strong>TMDB API Key or Read Access Token</strong> (from <em>themoviedb.org/settings/api</em>):</p>
                                                 <div class="flex gap-2">
                                                     <input id="tmdb-api-key-input" type="password" value="${this.escapeHtml(savedTmdb)}" placeholder="TMDB API Key or Bearer Token..."
                                                         class="flex-1 px-3 py-1.5 liquid-input rounded-xl text-xs">
@@ -3598,7 +3170,6 @@
                             </form>
                         </section>
 
-                        <!-- Collapsible Year & Month Watched Diary -->
                         <section class="liquid-glass rounded-3xl p-4 sm:p-5 space-y-3">
                             <div class="flex items-center justify-between">
                                 <h2 class="text-sm sm:text-base font-bold text-slate-900">🎬 Watched Diary (${watchedFilms.length})</h2>
@@ -3607,7 +3178,6 @@
                             <div class="space-y-3">${watchedArchiveHtml}</div>
                         </section>
 
-                        <!-- Watchlist -->
                         <section class="liquid-glass rounded-3xl p-4 sm:p-5 space-y-3">
                             <h2 class="text-sm sm:text-base font-bold text-slate-900">🔖 Watchlist (${watchlistFilms.length})</h2>
                             ${watchlistFilms.length
@@ -3627,7 +3197,7 @@
                     <section class="liquid-glass rounded-3xl p-5 space-y-4">
                         <div class="flex items-center justify-between">
                             <h1 class="text-lg font-bold text-slate-900">Search Results for "${this.escapeHtml(this.state.searchQuery)}"</h1>
-                            <button onclick="app.state.searchQuery=''; const gs=document.getElementById('global-search'); if(gs) gs.value=''; app.render();" class="px-3 py-1 rounded-full liquid-pill text-xs">Clear</button>
+                            <button type="button" onclick="app.state.searchQuery=''; const gs=document.getElementById('global-search'); if(gs) gs.value=''; app.render();" class="px-3 py-1 rounded-full liquid-pill text-xs">Clear</button>
                         </div>
                         <div class="space-y-2">
                             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Bullets (${matchingBullets.length})</h2>
