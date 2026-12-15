@@ -517,7 +517,7 @@
     <!-- macOS Liquid Glass Dock -->
     <nav aria-label="macOS Dock" class="fixed bottom-3 inset-x-0 z-40 flex justify-center px-2 pointer-events-none">
         <div class="liquid-dock pointer-events-auto max-w-full rounded-[24px] sm:rounded-[26px] px-3 sm:px-4 py-2 flex items-end justify-center gap-2 sm:gap-3">
-            <button type="button" data-dock-view="daily" onclick="app.setView('daily', app.getTodayISO())"
+            <button type="button" id="mobile-mic-orb" onclick="app.openLiveVoiceModal()" aria-label="Gemini Live Voice Co-Pilot"
                 class="macos-dock-item flex flex-col items-center justify-center group focus:outline-none">
                 <span class="macos-dock-tooltip px-2.5 py-1 rounded-lg bg-slate-900/90 text-white text-[11px] font-medium shadow-md">Today</span>
                 <span class="w-11 h-11 sm:w-12 sm:h-12 rounded-[14px] bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md ring-1 ring-white/75">
@@ -3324,6 +3324,10 @@ function doPost(e) {
             },
 
             toggleVoiceCapture() {
+                this.openLiveVoiceModal();
+            },
+
+            openVoiceCopilotModal() {
                 this.openLiveVoiceModal();
             },
 
