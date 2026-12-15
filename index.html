@@ -255,29 +255,30 @@
             }
         }
         .routine-overdue-flash {
-        /* Swipeable iOS-Style Horizontal Carousel Deck */
-        .today-deck-viewport {
-            position: relative;
-            overflow-x: clip;
-        /* Swipeable Today Card Deck */
+            animation: routineOverduePulse 1.1s ease-in-out infinite;
+        }
+
+        /* Swipeable iOS-Style Horizontal Photo Carousel Deck */
         .today-deck-viewport {
             position: relative;
             overflow: hidden;
-            touch-action: pan-y;
+            touch-action: pan-y pinch-zoom;
         }
         .today-deck-track {
             display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            align-items: flex-start;
             width: 100%;
             transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
         }
-        .today-deck-track.is-dragging {
-            transition: none;
-        }
         .today-deck-slide {
-            width: 100%;
             flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
             min-width: 0;
+            box-sizing: border-box;
         }
     </style>
 </head>
@@ -690,7 +691,7 @@
 
             editingJournalId: null,
             activeTodayCardIndex: 0,
-            todayDeckSwipe: { startX: 0, deltaX: 0, tracking: false },
+            todayDeckSwipe: { startX: 0, startY: 0, deltaX: 0, tracking: false, lockedAxis: null },
 
             init() {
                 try {
@@ -5278,8 +5279,8 @@ Return ONLY JSON: {"description": "1-sentence summary", "milestones": ["step 1",
                         <div id="today-deck-viewport" class="today-deck-viewport rounded-3xl">
                             <div id="today-deck-track"
                                 style="transform: translate3d(-${safeIdx * 100}%, 0, 0); transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);"
-                                class="flex w-full items-start will-change-transform">
-                                ${cards.map(c => `<div class="w-full shrink-0">${c.html}</div>`).join('')}
+                                class="today-deck-track">
+                                ${cards.map(c => `<div class="today-deck-slide">${c.html}</div>`).join('')}
                             </div>
                         </div>
 
@@ -5314,26 +5315,57 @@ Return ONLY JSON: {"description": "1-sentence summary", "milestones": ["step 1",
 
                 const baseIndex = this.activeTodayCardIndex;
 
-                const onStart = (clientX) => {
-                    this.todayDeckSwipe = { startX: clientX, deltaX: 0, tracking: true };
-                    track.style.transition = 'none';
+                const onStart = (clientX, clientY) => {
+                    this.todayDeckSwipe = {
+                        startX: clientX,
+                        startY: clientY,
+                        deltaX: 0,
+                        tracking: true,
+                        lockedAxis: null
+                    };
                 };
 
-                const onMove = (clientX) => {
+                const onMove = (clientX, clientY, e = null) => {
                     if (!this.todayDeckSwipe.tracking) return;
                     const dx = clientX - this.todayDeckSwipe.startX;
-                    this.todayDeckSwipe.deltaX = dx;
-                    const width = viewport.clientWidth || 1;
-                    const pctOffset = -(baseIndex * 100) + (dx / width) * 100;
-                    track.style.transform = `translate3d(${pctOffset}%, 0, 0)`;
+                    const dy = clientY - this.todayDeckSwipe.startY;
+
+                    if (!this.todayDeckSwipe.lockedAxis) {
+                        const absX = Math.abs(dx);
+                        const absY = Math.abs(dy);
+                        if (absX < 8 && absY < 8) return;
+                        if (absX > absY * 1.45) {
+                            this.todayDeckSwipe.lockedAxis = 'x';
+                            track.style.transition = 'none';
+                        } else {
+                            this.todayDeckSwipe.lockedAxis = 'y';
+                            this.todayDeckSwipe.tracking = false;
+                            track.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
+                            track.style.transform = `translate3d(-${baseIndex * 100}%, 0, 0)`;
+                            return;
+                        }
+                    }
+
+                    if (this.todayDeckSwipe.lockedAxis === 'x') {
+                        if (e && e.cancelable) e.preventDefault();
+                        this.todayDeckSwipe.deltaX = dx;
+                        const width = viewport.clientWidth || 1;
+                        const pctOffset = -(baseIndex * 100) + (dx / width) * 100;
+                        track.style.transform = `translate3d(${pctOffset}%, 0, 0)`;
+                    }
                 };
 
                 const onEnd = () => {
-                    if (!this.todayDeckSwipe.tracking) return;
+                    if (!this.todayDeckSwipe.tracking && this.todayDeckSwipe.lockedAxis !== 'x') {
+                        this.todayDeckSwipe.lockedAxis = null;
+                        return;
+                    }
                     const dx = this.todayDeckSwipe.deltaX;
+                    const wasHorizontal = this.todayDeckSwipe.lockedAxis === 'x';
                     this.todayDeckSwipe.tracking = false;
+                    this.todayDeckSwipe.lockedAxis = null;
                     track.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
-                    if (Math.abs(dx) > 55) {
+                    if (wasHorizontal && Math.abs(dx) > 55) {
                         this.swipeTodayCard(dx < 0 ? 1 : -1);
                     } else {
                         track.style.transform = `translate3d(-${baseIndex * 100}%, 0, 0)`;
@@ -5341,17 +5373,22 @@ Return ONLY JSON: {"description": "1-sentence summary", "milestones": ["step 1",
                 };
 
                 viewport.addEventListener('touchstart', (e) => {
-                    if (e.touches && e.touches.length === 1) onStart(e.touches[0].clientX);
+                    if (e.touches && e.touches.length === 1) {
+                        onStart(e.touches[0].clientX, e.touches[0].clientY);
+                    }
                 }, { passive: true });
                 viewport.addEventListener('touchmove', (e) => {
-                    if (e.touches && e.touches.length === 1) onMove(e.touches[0].clientX);
-                }, { passive: true });
+                    if (e.touches && e.touches.length === 1) {
+                        onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+                    }
+                }, { passive: false });
                 viewport.addEventListener('touchend', onEnd);
+                viewport.addEventListener('touchcancel', onEnd);
 
                 viewport.addEventListener('pointerdown', (e) => {
                     if (e.pointerType === 'mouse' && e.button === 0 && !e.target.closest('input, select, textarea, button, a, label')) {
-                        onStart(e.clientX);
-                        const moveHandler = (ev) => onMove(ev.clientX);
+                        onStart(e.clientX, e.clientY);
+                        const moveHandler = (ev) => onMove(ev.clientX, ev.clientY, ev);
                         const upHandler = () => {
                             window.removeEventListener('pointermove', moveHandler);
                             window.removeEventListener('pointerup', upHandler);
