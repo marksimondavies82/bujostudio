@@ -928,11 +928,13 @@
             filmSearchTimer: null,
             filmSearchLoading: false,
             filmSearchError: '',
+            filmAddExpanded: false,
 
             bookSearchResults: [],
             bookSearchTimer: null,
             bookSearchLoading: false,
             bookSearchError: '',
+            bookAddExpanded: false,
 
             editingJournalId: null,
             activeTodayCardIndex: 0,
@@ -1306,6 +1308,23 @@
                 try { return localStorage.getItem('bujo_google_client_id') || ''; } catch (e) { return ''; }
             },
 
+            getSavedTmdbKey() {
+                try { return localStorage.getItem('bujo_tmdb_api_key') || ''; } catch (e) { return ''; }
+            },
+
+            getTmdbLogoSvg() {
+                return `<svg class="h-3.5 sm:h-4 w-auto shrink-0" viewBox="0 0 273.42 35.52" aria-label="The Movie Database (TMDb)" role="img">
+                    <defs>
+                        <linearGradient id="tmdbBlueShortGrad" x1="0" y1="17.76" x2="273.42" y2="17.76" gradientUnits="userSpaceOnUse">
+                            <stop offset="0" stop-color="#90cea1"/>
+                            <stop offset="0.56" stop-color="#3cbec9"/>
+                            <stop offset="1" stop-color="#00b3e5"/>
+                        </linearGradient>
+                    </defs>
+                    <path fill="url(#tmdbBlueShortGrad)" d="M191.85,35.37h63.9A17.67,17.67,0,0,0,273.42,17.7h0A17.67,17.67,0,0,0,255.75,0h-63.9A17.67,17.67,0,0,0,174.18,17.7h0A17.67,17.67,0,0,0,191.85,35.37ZM10.1,35.42h7.8V6.92H28V0H0v6.9H10.1Zm28.1,0H46V8.25h.1L55.05,35.4h6L70,8.25h.1V35.4h7.8V0H66.15l-8.2,23h-.1L49.65,0H38.2ZM89.37.12V35.4h12.7c12.3,0,21.2-6.22,21.2-17.9,0-10.3-8.4-17.37-20.5-17.37Zm7.9,6.78h4.6c7.6,0,13.2,3.7,13.2,10.9,0,6.6-5.6,10.7-13.2,10.7H97.27Zm34.09,28.5h15.1c6,0,12.2-2.5,12.2-9.2,0-5.2-3.6-8.4-8.4-9.3v-.1c3.5-1.2,5.6-3.7,5.6-7.6,0-6.8-5.8-9.1-11.6-9.1H131.36Zm7.9-21.3V6.5h4.3c2.5,0,4.8.7,4.8,3.6,0,3.1-2.5,4-5.2,4Zm0,15V20.4h5.3c3.2,0,6.1.9,6.1,4.6s-3.6,4.1-6.5,4.1Z"/>
+                </svg>`;
+            },
+
             getLastBackupDate() {
                 try { return localStorage.getItem('bujo_last_backup_date') || ''; } catch (e) { return ''; }
             },
@@ -1588,6 +1607,7 @@
 
             openApiSettingsModal() {
                 const gemKey = this.getSavedGeminiKey();
+                const tmdbKey = this.getSavedTmdbKey();
                 const googleClientId = this.getSavedGoogleClientId();
                 this.openModal(`
                     <div class="space-y-4">
@@ -1604,6 +1624,16 @@
                                 <label class="block font-bold text-slate-900">✨ Google Gemini API Key</label>
                                 <p class="text-[11px] text-slate-600">Enables AI Smart Assist, Brain-Dump Chaos-to-Structure, Pattern Oracle, Daily Briefing, Photo OCR &amp; Gemini Live Voice.</p>
                                 <input id="api-gemini-key" type="password" value="${this.escapeHtml(gemKey)}" placeholder="AIzaSy..."
+                                    class="w-full px-3.5 py-2 liquid-input rounded-xl font-mono">
+                            </div>
+
+                            <div class="liquid-panel rounded-2xl p-3.5 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="block font-bold text-slate-900">🎬 TMDb API Key / Read Access Token</label>
+                                    ${tmdbKey ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ Active</span>` : ''}
+                                </div>
+                                <p class="text-[11px] text-slate-600">Connects Film Diary search to The Movie Database for posters, directors, release years, and synopses.</p>
+                                <input id="api-tmdb-key" type="password" value="${this.escapeHtml(tmdbKey)}" placeholder="TMDb v3 API Key or v4 Bearer Token..."
                                     class="w-full px-3.5 py-2 liquid-input rounded-xl font-mono">
                             </div>
 
@@ -1626,14 +1656,18 @@
             saveApiSettingsForm(e) {
                 e.preventDefault();
                 const gem = document.getElementById('api-gemini-key')?.value.trim() || '';
+                const tmdb = document.getElementById('api-tmdb-key')?.value.trim() || '';
                 const gClient = document.getElementById('api-google-client-id')?.value.trim() || '';
                 try {
                     if (gem) localStorage.setItem('bujo_gemini_api_key', gem);
                     else localStorage.removeItem('bujo_gemini_api_key');
+                    if (tmdb) localStorage.setItem('bujo_tmdb_api_key', tmdb);
+                    else localStorage.removeItem('bujo_tmdb_api_key');
                     if (gClient) localStorage.setItem('bujo_google_client_id', gClient);
                     else localStorage.removeItem('bujo_google_client_id');
                 } catch (err) {}
                 this.closeModal();
+                this.render();
                 this.showToast('API settings saved');
             },
 
@@ -4713,10 +4747,10 @@ User note: "${st.reflection.trim()}"`;
 
             addHabit(e) {
                 e.preventDefault();
-                const name = document.getElementById('habit-name').value.trim();
-                const icon = document.getElementById('habit-icon').value.trim() || '✨';
+                const inp = document.getElementById('habit-name');
+                const name = inp ? inp.value.trim() : '';
                 if (!name) return;
-                this.state.habits.push({ id: this.uid(), name, icon, checks: {} });
+                this.state.habits.push({ id: this.uid(), name, icon: '✨', checks: {} });
                 e.target.reset();
                 this.saveState();
                 this.render();
@@ -4887,74 +4921,7 @@ User note: "${st.reflection.trim()}"`;
                 }
             },
 
-            lockJournal() {
-                this.state.journalUnlocked = false;
-                this.editingJournalId = null;
-                this.render();
-            },
-
-            changeJournalPin(e) {
-                e.preventDefault();
-                const nextPin = document.getElementById('new-journal-pin').value.trim();
-                if (nextPin.length < 4) {
-                    this.showToast('Use at least 4 digits');
-                    return;
-                }
-                this.state.journalPin = nextPin;
-                this.saveState();
-                this.showToast('Journal PIN updated');
-            },
-
-            addJournalEntry(e) {
-                e.preventDefault();
-                const title = document.getElementById('journal-title').value.trim() || 'Untitled Entry';
-                const body = document.getElementById('journal-body').value.trim();
-                const dateVal = document.getElementById('journal-date')?.value || this.getTodayISO();
-                if (!body) return;
-                this.state.journalEntries.unshift({ id: this.uid(), date: dateVal, title, body });
-                e.target.reset();
-                const dInp = document.getElementById('journal-date');
-                if (dInp) dInp.value = this.getTodayISO();
-                this.saveState();
-                this.render();
-                this.showToast('Journal entry saved');
-            },
-
-            startEditJournalEntry(id) {
-                this.editingJournalId = id;
-                this.render();
-            },
-
-            cancelEditJournalEntry() {
-                this.editingJournalId = null;
-                this.render();
-            },
-
-            saveEditJournalEntry(id, e) {
-                e.preventDefault();
-                const entry = this.state.journalEntries.find(x => x.id === id);
-                if (!entry) return;
-                const title = document.getElementById(`edit-jn-title-${id}`)?.value.trim() || 'Untitled Entry';
-                const dateVal = document.getElementById(`edit-jn-date-${id}`)?.value || entry.date || this.getTodayISO();
-                const body = document.getElementById(`edit-jn-body-${id}`)?.value.trim() || '';
-                if (!body) return;
-                entry.title = title;
-                entry.date = dateVal;
-                entry.body = body;
-                this.editingJournalId = null;
-                this.saveState();
-                this.render();
-                this.showToast('Journal entry updated');
-            },
-
-            deleteJournalEntry(id) {
-                this.state.journalEntries = this.state.journalEntries.filter(x => x.id !== id);
-                if (this.editingJournalId === id) this.editingJournalId = null;
-                this.saveState();
-                this.render();
-            },
-
-            // Film Diary & Live Search
+            // Film Diary & Live Search (TMDb + iTunes fallback)
             handleFilmTitleInput(val) {
                 clearTimeout(this.filmSearchTimer);
                 const q = (val || '').trim();
@@ -4974,29 +4941,61 @@ User note: "${st.reflection.trim()}"`;
                 this.renderFilmSearchResultsBox();
 
                 let results = [];
-                try {
-                    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=movie&entity=movie&limit=12`;
-                    const res = await fetch(url);
-                    if (res.ok) {
-                        const data = await res.json();
-                        (data.results || []).forEach(item => {
-                            if (!item.trackName) return;
-                            const poster = (item.artworkUrl100 || '').replace('100x100bb', '600x600bb');
-                            results.push({
-                                title: item.trackName || '',
-                                director: item.artistName || '',
-                                year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
-                                poster,
-                                synopsis: item.longDescription || item.shortDescription || ''
+                const tmdbKey = this.getSavedTmdbKey().trim();
+
+                if (tmdbKey) {
+                    try {
+                        const isV4Bearer = tmdbKey.length > 45;
+                        const tmdbUrl = isV4Bearer
+                            ? `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(q)}&include_adult=false&language=en-GB&page=1`
+                            : `https://api.themoviedb.org/3/search/movie?api_key=${encodeURIComponent(tmdbKey)}&query=${encodeURIComponent(q)}&include_adult=false&language=en-GB&page=1`;
+                        const res = await fetch(tmdbUrl, isV4Bearer ? {
+                            headers: { 'Authorization': `Bearer ${tmdbKey}`, 'Accept': 'application/json' }
+                        } : undefined);
+                        if (res.ok) {
+                            const data = await res.json();
+                            (data.results || []).forEach(item => {
+                                if (!item.title) return;
+                                results.push({
+                                    tmdbId: item.id,
+                                    title: item.title || '',
+                                    director: '',
+                                    year: item.release_date ? item.release_date.slice(0, 4) : '',
+                                    poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '',
+                                    synopsis: item.overview || ''
+                                });
                             });
-                        });
-                    }
-                } catch (e) {}
+                        } else if (res.status === 401) {
+                            this.filmSearchError = 'TMDb key unauthorized — check Settings → API Keys.';
+                        }
+                    } catch (e) {}
+                }
+
+                if (!results.length) {
+                    try {
+                        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=movie&entity=movie&limit=12`;
+                        const res = await fetch(url);
+                        if (res.ok) {
+                            const data = await res.json();
+                            (data.results || []).forEach(item => {
+                                if (!item.trackName) return;
+                                const poster = (item.artworkUrl100 || '').replace('100x100bb', '600x600bb');
+                                results.push({
+                                    title: item.trackName || '',
+                                    director: item.artistName || '',
+                                    year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
+                                    poster,
+                                    synopsis: item.longDescription || item.shortDescription || ''
+                                });
+                            });
+                        }
+                    } catch (e) {}
+                }
 
                 this.filmSearchResults = results.slice(0, 12);
                 this.filmSearchLoading = false;
-                if (!this.filmSearchResults.length) {
-                    this.filmSearchError = 'No online matches found — enter details manually below.';
+                if (!this.filmSearchResults.length && !this.filmSearchError) {
+                    this.filmSearchError = 'No online matches found — tap + Details to enter manually.';
                 }
                 this.renderFilmSearchResultsBox();
             },
@@ -5006,7 +5005,7 @@ User note: "${st.reflection.trim()}"`;
                 if (!box) return;
                 if (this.filmSearchLoading) {
                     box.classList.remove('hidden');
-                    box.innerHTML = `<div class="p-3 text-xs text-slate-500">Searching movie catalog...</div>`;
+                    box.innerHTML = `<div class="p-3 text-xs text-slate-500">Searching ${this.getSavedTmdbKey() ? 'TMDb' : 'movie'} catalog...</div>`;
                     return;
                 }
                 if (!this.filmSearchResults.length) {
@@ -5028,25 +5027,59 @@ User note: "${st.reflection.trim()}"`;
                             : `<div class="w-10 h-14 rounded-lg bg-slate-200 flex items-center justify-center text-base shrink-0">🎬</div>`}
                         <div class="min-w-0 flex-1">
                             <p class="text-xs font-bold text-slate-900 truncate">${this.escapeHtml(f.title)} ${f.year ? `<span class="font-normal text-slate-500">(${this.escapeHtml(f.year)})</span>` : ''}</p>
-                            ${f.director ? `<p class="text-[11px] text-slate-600 truncate">Dir. ${this.escapeHtml(f.director)}</p>` : ''}
+                            ${f.director ? `<p class="text-[11px] text-slate-600 truncate">Dir. ${this.escapeHtml(f.director)}</p>` : (f.synopsis ? `<p class="text-[11px] text-slate-500 truncate">${this.escapeHtml(f.synopsis)}</p>` : '')}
                         </div>
                         <span class="text-[11px] font-semibold text-sky-700 shrink-0">Select ↵</span>
                     </button>
                 `).join('');
             },
 
-            selectFilmSearchResult(idx) {
+            async selectFilmSearchResult(idx) {
                 const f = this.filmSearchResults[idx];
                 if (!f) return;
+
+                let director = f.director || '';
+                const tmdbKey = this.getSavedTmdbKey().trim();
+                if (!director && f.tmdbId && tmdbKey) {
+                    try {
+                        const isV4Bearer = tmdbKey.length > 45;
+                        const credUrl = isV4Bearer
+                            ? `https://api.themoviedb.org/3/movie/${f.tmdbId}/credits`
+                            : `https://api.themoviedb.org/3/movie/${f.tmdbId}/credits?api_key=${encodeURIComponent(tmdbKey)}`;
+                        const res = await fetch(credUrl, isV4Bearer ? {
+                            headers: { 'Authorization': `Bearer ${tmdbKey}`, 'Accept': 'application/json' }
+                        } : undefined);
+                        if (res.ok) {
+                            const cred = await res.json();
+                            const dirs = (cred.crew || []).filter(c => c.job === 'Director').map(c => c.name);
+                            if (dirs.length) director = dirs.join(', ');
+                        }
+                    } catch (e) {}
+                }
+
+                this.filmAddExpanded = true;
+                const detailsPanel = document.getElementById('film-details-panel');
+                const toggleBtn = document.getElementById('film-details-toggle');
+                if (detailsPanel) detailsPanel.classList.remove('hidden');
+                if (toggleBtn) toggleBtn.textContent = '▴ Less';
+
                 const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
                 setVal('film-title', f.title);
-                setVal('film-director', f.director);
+                setVal('film-director', director);
                 setVal('film-year', f.year);
                 setVal('film-poster', f.poster);
                 setVal('film-synopsis', f.synopsis);
                 this.filmSearchResults = [];
                 this.renderFilmSearchResultsBox();
                 this.showToast(`Auto-filled "${f.title}"`);
+            },
+
+            toggleFilmAddDetails() {
+                this.filmAddExpanded = !this.filmAddExpanded;
+                const panel = document.getElementById('film-details-panel');
+                const btn = document.getElementById('film-details-toggle');
+                if (panel) panel.classList.toggle('hidden', !this.filmAddExpanded);
+                if (btn) btn.textContent = this.filmAddExpanded ? '▴ Less' : '+ Details';
             },
 
             addFilm(e) {
@@ -5076,6 +5109,7 @@ User note: "${st.reflection.trim()}"`;
                 });
                 e.target.reset();
                 this.filmSearchResults = [];
+                this.filmAddExpanded = false;
                 this.saveState();
                 this.render();
                 this.showToast(`Saved "${title}" to Film Diary`);
@@ -6064,6 +6098,12 @@ Return ONLY valid JSON matching:
             selectBookSearchResult(idx) {
                 const b = this.bookSearchResults[idx];
                 if (!b) return;
+                this.bookAddExpanded = true;
+                const detailsPanel = document.getElementById('book-details-panel');
+                const toggleBtn = document.getElementById('book-details-toggle');
+                if (detailsPanel) detailsPanel.classList.remove('hidden');
+                if (toggleBtn) toggleBtn.textContent = '▴ Less';
+
                 const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
                 setVal('book-title', b.title);
                 setVal('book-author', b.author);
@@ -6073,6 +6113,14 @@ Return ONLY valid JSON matching:
                 this.bookSearchResults = [];
                 this.renderBookSearchResultsBox();
                 this.showToast(`Auto-filled "${b.title}"`);
+            },
+
+            toggleBookAddDetails() {
+                this.bookAddExpanded = !this.bookAddExpanded;
+                const panel = document.getElementById('book-details-panel');
+                const btn = document.getElementById('book-details-toggle');
+                if (panel) panel.classList.toggle('hidden', !this.bookAddExpanded);
+                if (btn) btn.textContent = this.bookAddExpanded ? '▴ Less' : '+ Details';
             },
 
             addBook(e) {
@@ -6103,6 +6151,7 @@ Return ONLY valid JSON matching:
                 });
                 e.target.reset();
                 this.bookSearchResults = [];
+                this.bookAddExpanded = false;
                 this.saveState();
                 this.render();
                 this.showToast(`Saved "${title}" to Reading List`);
@@ -6278,46 +6327,47 @@ Return ONLY valid JSON matching:
                 setTimeout(() => this.bindHorizontalCarousel('books', sections.length, 'activeBookCardIndex'), 0);
 
                 return `
-                    <div class="max-w-4xl mx-auto space-y-4">
-                        <section class="relative z-30 liquid-glass rounded-3xl p-4 sm:p-5 space-y-3.5">
-                            <div>
-                                <h1 class="text-xl font-bold text-slate-900">📖 Reading List</h1>
-                                <p class="text-xs text-slate-600">Search a book below to auto-fill details, then swipe between your reading shelves.</p>
+                    <div class="max-w-4xl mx-auto space-y-3.5">
+                        <section class="relative z-30 liquid-glass rounded-3xl p-3.5 sm:p-4 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <h1 class="text-base sm:text-lg font-bold text-slate-900">📖 Reading List</h1>
+                                <button id="book-details-toggle" type="button" onclick="app.toggleBookAddDetails()"
+                                    class="px-2.5 py-1 rounded-full liquid-pill text-[11px] font-semibold text-slate-700">
+                                    ${this.bookAddExpanded ? '▴ Less' : '+ Details'}
+                                </button>
                             </div>
-                            <form onsubmit="app.addBook(event)" class="space-y-3">
+                            <form onsubmit="app.addBook(event)" class="space-y-2.5">
                                 <div class="relative z-40">
-                                    <div class="flex gap-2">
+                                    <div class="flex gap-1.5">
                                         <input id="book-title" type="text" required autocomplete="off"
                                             oninput="app.handleBookTitleInput(this.value)"
-                                            placeholder="🔍 Search book title..."
-                                            class="flex-1 min-w-0 px-3.5 py-2.5 liquid-input rounded-2xl text-xs sm:text-sm font-medium text-slate-900">
-                                        <button type="button" onclick="app.searchBooksOnline()" class="px-3.5 py-2.5 rounded-2xl liquid-pill text-xs font-semibold text-slate-800 shrink-0">Search</button>
+                                            placeholder="🔍 Search or add book title..."
+                                            class="flex-1 min-w-0 px-3.5 py-2 liquid-input rounded-2xl text-xs sm:text-sm font-medium text-slate-900">
+                                        <button type="button" onclick="app.searchBooksOnline()" class="px-3 py-2 rounded-2xl liquid-pill text-xs font-semibold text-slate-800 shrink-0">Search</button>
+                                        <button type="submit" class="px-3.5 py-2 rounded-2xl liquid-accent text-white text-xs font-semibold shrink-0">+ Add</button>
                                     </div>
                                     <div id="book-search-dropdown" class="hidden absolute left-0 right-0 mt-1.5 rounded-2xl liquid-modal shadow-2xl z-50 max-h-80 overflow-y-auto border border-white"></div>
                                 </div>
-                                <div class="liquid-panel rounded-2xl p-3.5 space-y-2.5">
+                                <div id="book-details-panel" class="${this.bookAddExpanded ? '' : 'hidden'} liquid-panel rounded-2xl p-3 space-y-2">
                                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <input id="book-author" type="text" placeholder="Author" class="sm:col-span-2 px-3 py-2 liquid-input rounded-xl text-xs">
-                                        <input id="book-year" type="text" placeholder="Published Year" class="px-3 py-2 liquid-input rounded-xl text-xs">
+                                        <input id="book-author" type="text" placeholder="Author" class="sm:col-span-2 px-3 py-1.5 liquid-input rounded-xl text-xs">
+                                        <input id="book-year" type="text" placeholder="Published Year" class="px-3 py-1.5 liquid-input rounded-xl text-xs">
                                     </div>
                                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <select id="book-status" class="px-3 py-2 liquid-input rounded-xl text-xs font-medium">
+                                        <select id="book-status" class="px-3 py-1.5 liquid-input rounded-xl text-xs font-medium">
                                             <option value="toread" selected>🔖 To Read</option>
                                             <option value="reading">📖 Currently Reading</option>
                                             <option value="read">✓ Read</option>
                                         </select>
-                                        <select id="book-format" class="px-3 py-2 liquid-input rounded-xl text-xs font-medium">
+                                        <select id="book-format" class="px-3 py-1.5 liquid-input rounded-xl text-xs font-medium">
                                             <option value="book" selected>📘 Book</option>
                                             <option value="kindle">📱 Kindle</option>
                                             <option value="audiobook">🎧 Audiobook</option>
                                         </select>
-                                        <input id="book-started-date" type="date" value="${today}" class="px-3 py-2 liquid-input rounded-xl text-xs">
+                                        <input id="book-started-date" type="date" value="${today}" class="px-3 py-1.5 liquid-input rounded-xl text-xs">
                                     </div>
                                     <input id="book-synopsis" type="hidden">
                                     <input id="book-cover" type="hidden">
-                                    <div class="flex justify-end">
-                                        <button type="submit" class="px-4 py-2 rounded-xl liquid-accent text-white text-xs font-semibold">+ Save Book</button>
-                                    </div>
                                 </div>
                             </form>
                         </section>
@@ -7147,23 +7197,14 @@ Return ONLY valid JSON matching:
 
                 return `
                     <div class="max-w-4xl mx-auto space-y-3.5">
-                        <div class="flex items-center justify-between gap-2 px-1">
-                            <div class="flex items-center gap-2 overflow-x-auto py-0.5">
-                                ${cards.map((c, idx) => `
-                                    <button type="button" onclick="app.selectTodayCard(${idx})" title="${this.escapeHtml(c.title)}" aria-label="${this.escapeHtml(c.title)}"
-                                        class="w-10 h-10 rounded-full text-base flex items-center justify-center shrink-0 transition ${
-                                            idx === safeIdx ? 'bg-slate-900 text-white shadow-sm scale-105' : 'liquid-pill text-slate-700'
-                                        }">
-                                        ${c.icon}
-                                    </button>`).join('')}
-                            </div>
-                            <div class="flex items-center gap-1 shrink-0">
-                                <button type="button" onclick="app.swipeTodayCard(-1)" aria-label="Previous card"
-                                    class="w-8 h-8 rounded-full liquid-pill text-slate-800 flex items-center justify-center text-xs font-bold">←</button>
-                                <span class="text-[11px] font-semibold text-slate-600 px-1.5">${safeIdx + 1}/${cards.length}</span>
-                                <button type="button" onclick="app.swipeTodayCard(1)" aria-label="Next card"
-                                    class="w-8 h-8 rounded-full liquid-pill text-slate-800 flex items-center justify-center text-xs font-bold">→</button>
-                            </div>
+                        <div class="flex items-center gap-2 px-1 overflow-x-auto py-0.5">
+                            ${cards.map((c, idx) => `
+                                <button type="button" onclick="app.selectTodayCard(${idx})" title="${this.escapeHtml(c.title)}" aria-label="${this.escapeHtml(c.title)}"
+                                    class="w-10 h-10 rounded-full text-base flex items-center justify-center shrink-0 transition ${
+                                        idx === safeIdx ? 'bg-slate-900 text-white shadow-sm scale-105' : 'liquid-pill text-slate-700'
+                                    }">
+                                    ${c.icon}
+                                </button>`).join('')}
                         </div>
 
                         <div id="today-deck-viewport" class="today-deck-viewport rounded-3xl">
@@ -7202,25 +7243,15 @@ Return ONLY valid JSON matching:
             // Shared iOS Photos-Style Horizontal Carousel Controls & Gesture Binder
             renderCarouselNav(key, items, safeIdx, total) {
                 return `
-                    <div class="flex items-center justify-between gap-2 px-1">
-                        <div class="flex items-center gap-1.5 overflow-x-auto py-0.5">
-                            ${items.map((it, idx) => `
-                                <button type="button" onclick="app.selectCarouselCard('${key}', ${idx}, ${total})" title="${this.escapeHtml(it.label)}"
-                                    class="px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition ${
-                                        idx === safeIdx ? 'bg-slate-900 text-white shadow-sm' : 'liquid-pill text-slate-700'
-                                    }">
-                                    <span>${it.icon}</span>
-                                    <span class="max-w-[110px] truncate">${this.escapeHtml(it.label)}</span>
-                                </button>`).join('')}
-                        </div>
-                        ${total > 1 ? `
-                            <div class="flex items-center gap-1 shrink-0">
-                                <button type="button" onclick="app.swipeCarouselCard('${key}', -1, ${total})" aria-label="Previous card"
-                                    class="w-8 h-8 rounded-full liquid-pill text-slate-800 flex items-center justify-center text-xs font-bold">←</button>
-                                <span class="text-[11px] font-semibold text-slate-600 px-1.5">${safeIdx + 1}/${total}</span>
-                                <button type="button" onclick="app.swipeCarouselCard('${key}', 1, ${total})" aria-label="Next card"
-                                    class="w-8 h-8 rounded-full liquid-pill text-slate-800 flex items-center justify-center text-xs font-bold">→</button>
-                            </div>` : ''}
+                    <div class="flex items-center gap-1.5 overflow-x-auto px-1 py-0.5">
+                        ${items.map((it, idx) => `
+                            <button type="button" onclick="app.selectCarouselCard('${key}', ${idx}, ${total})" title="${this.escapeHtml(it.label)}"
+                                class="px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition ${
+                                    idx === safeIdx ? 'bg-slate-900 text-white shadow-sm' : 'liquid-pill text-slate-700'
+                                }">
+                                <span>${it.icon}</span>
+                                <span class="max-w-[110px] truncate">${this.escapeHtml(it.label)}</span>
+                            </button>`).join('')}
                     </div>
                 `;
             },
@@ -7545,8 +7576,7 @@ Return ONLY valid JSON matching:
                                     <p class="text-xs text-slate-600">Tap any habit name to view its 30-day history & streak analytics</p>
                                 </div>
                                 <form onsubmit="app.addHabit(event)" class="flex items-center gap-1.5">
-                                    <input id="habit-icon" type="text" placeholder="✨" maxlength="2" class="w-12 text-center py-1.5 text-sm liquid-input rounded-xl">
-                                    <input id="habit-name" type="text" placeholder="New habit..." class="w-36 sm:w-48 px-3 py-1.5 text-xs liquid-input rounded-xl">
+                                    <input id="habit-name" type="text" placeholder="New habit..." class="w-40 sm:w-52 px-3 py-1.5 text-xs liquid-input rounded-xl">
                                     <button type="submit" class="px-3 py-1.5 rounded-xl liquid-accent text-white text-xs font-semibold">+ Add</button>
                                 </form>
                             </div>
@@ -8311,14 +8341,11 @@ Return ONLY valid JSON:
 
                 return `
                     <div class="max-w-4xl mx-auto space-y-3.5">
-                        <section class="liquid-glass rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
+                        <section class="liquid-glass rounded-3xl p-4 sm:p-5">
                             <div>
                                 <h1 class="text-xl font-bold text-slate-900">📊 Review &amp; Insights Hub</h1>
                                 <p class="text-xs text-slate-600">Monthly Wrapped, Pattern Oracle, Daily Reviews &amp; Notebook Stats in one place</p>
                             </div>
-                            <button type="button" onclick="app.openMomentLogModal()" class="px-3.5 py-2 rounded-full liquid-pill text-xs font-semibold text-amber-800">
-                                😊 Log Moment
-                            </button>
                         </section>
 
                         ${this.renderCarouselNav('insights', cards, safeIdx, cards.length)}
@@ -8464,6 +8491,7 @@ Return ONLY valid JSON:
 
             renderFilmsView() {
                 const today = this.getTodayISO();
+                const hasTmdb = !!this.getSavedTmdbKey().trim();
                 const watchedFilms = this.state.films.filter(f => f.status === 'watched');
                 const watchlistFilms = this.state.films.filter(f => f.status !== 'watched');
 
@@ -8489,36 +8517,49 @@ Return ONLY valid JSON:
                 setTimeout(() => this.bindHorizontalCarousel('films', sections.length, 'activeFilmCardIndex'), 0);
 
                 return `
-                    <div class="max-w-4xl mx-auto space-y-4">
-                        <section class="relative z-30 liquid-glass rounded-3xl p-4 sm:p-5 space-y-3.5">
-                            <div>
-                                <h1 class="text-xl font-bold text-slate-900">🎬 Film Diary & Watchlist</h1>
-                                <p class="text-xs text-slate-600">Search a movie below to auto-fill details, then swipe between your Watched Diary and Watchlist.</p>
+                    <div class="max-w-4xl mx-auto space-y-3.5">
+                        <section class="relative z-30 liquid-glass rounded-3xl p-3.5 sm:p-4 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">🎬 Film Diary</h1>
+                                    ${hasTmdb ? `
+                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-900/90 text-white" title="Powered by The Movie Database (TMDb)">
+                                            ${this.getTmdbLogoSvg()}
+                                        </span>
+                                    ` : `
+                                        <button type="button" onclick="app.openApiSettingsModal()" class="text-[11px] font-semibold text-sky-700 hover:underline shrink-0">+ TMDb API</button>
+                                    `}
+                                </div>
+                                <button id="film-details-toggle" type="button" onclick="app.toggleFilmAddDetails()"
+                                    class="px-2.5 py-1 rounded-full liquid-pill text-[11px] font-semibold text-slate-700 shrink-0">
+                                    ${this.filmAddExpanded ? '▴ Less' : '+ Details'}
+                                </button>
                             </div>
 
-                            <form onsubmit="app.addFilm(event)" class="space-y-3">
+                            <form onsubmit="app.addFilm(event)" class="space-y-2.5">
                                 <div class="relative z-40">
-                                    <div class="flex gap-2">
+                                    <div class="flex gap-1.5">
                                         <input id="film-title" type="text" required autocomplete="off"
                                             oninput="app.handleFilmTitleInput(this.value)"
-                                            placeholder="🔍 Search movie title..."
-                                            class="flex-1 min-w-0 px-3.5 py-2.5 liquid-input rounded-2xl text-xs sm:text-sm font-medium text-slate-900">
-                                        <button type="button" onclick="app.searchFilmsOnline()" class="px-3.5 py-2.5 rounded-2xl liquid-pill text-xs font-semibold text-slate-800 shrink-0">Search</button>
+                                            placeholder="🔍 Search ${hasTmdb ? 'TMDb ' : ''}or add movie title..."
+                                            class="flex-1 min-w-0 px-3.5 py-2 liquid-input rounded-2xl text-xs sm:text-sm font-medium text-slate-900">
+                                        <button type="button" onclick="app.searchFilmsOnline()" class="px-3 py-2 rounded-2xl liquid-pill text-xs font-semibold text-slate-800 shrink-0">Search</button>
+                                        <button type="submit" class="px-3.5 py-2 rounded-2xl liquid-accent text-white text-xs font-semibold shrink-0">+ Add</button>
                                     </div>
                                     <div id="film-search-dropdown" class="hidden absolute left-0 right-0 mt-1.5 rounded-2xl liquid-modal shadow-2xl z-50 max-h-80 overflow-y-auto border border-white"></div>
                                 </div>
 
-                                <div class="liquid-panel rounded-2xl p-3.5 space-y-2.5">
+                                <div id="film-details-panel" class="${this.filmAddExpanded ? '' : 'hidden'} liquid-panel rounded-2xl p-3 space-y-2">
                                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <input id="film-director" type="text" placeholder="Director" class="sm:col-span-2 px-3 py-2 liquid-input rounded-xl text-xs">
-                                        <input id="film-year" type="text" placeholder="Release Year" class="px-3 py-2 liquid-input rounded-xl text-xs">
+                                        <input id="film-director" type="text" placeholder="Director" class="sm:col-span-2 px-3 py-1.5 liquid-input rounded-xl text-xs">
+                                        <input id="film-year" type="text" placeholder="Release Year" class="px-3 py-1.5 liquid-input rounded-xl text-xs">
                                     </div>
                                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <select id="film-status" class="px-3 py-2 liquid-input rounded-xl text-xs font-medium">
+                                        <select id="film-status" class="px-3 py-1.5 liquid-input rounded-xl text-xs font-medium">
                                             <option value="watched" selected>✓ Diary (Watched)</option>
                                             <option value="watchlist">🔖 To-Watch List</option>
                                         </select>
-                                        <select id="film-rating" class="px-3 py-2 liquid-input rounded-xl text-xs">
+                                        <select id="film-rating" class="px-3 py-1.5 liquid-input rounded-xl text-xs">
                                             <option value="5">★★★★★ (5)</option>
                                             <option value="4">★★★★☆ (4)</option>
                                             <option value="3">★★★☆☆ (3)</option>
@@ -8526,14 +8567,11 @@ Return ONLY valid JSON:
                                             <option value="1">★☆☆☆☆ (1)</option>
                                             <option value="0">Unrated</option>
                                         </select>
-                                        <input id="film-watched-date" type="date" value="${today}" class="px-3 py-2 liquid-input rounded-xl text-xs">
+                                        <input id="film-watched-date" type="date" value="${today}" class="px-3 py-1.5 liquid-input rounded-xl text-xs">
                                     </div>
-                                    <input id="film-notes" type="text" placeholder="Key quote, takeaway, or personal note..." class="w-full px-3 py-2 liquid-input rounded-xl text-xs">
+                                    <input id="film-notes" type="text" placeholder="Key quote, takeaway, or personal note..." class="w-full px-3 py-1.5 liquid-input rounded-xl text-xs">
                                     <input id="film-synopsis" type="hidden">
                                     <input id="film-poster" type="hidden">
-                                    <div class="flex justify-end gap-2 pt-1">
-                                        <button type="submit" class="px-4 py-2 rounded-xl liquid-accent text-white text-xs font-semibold">+ Save Film</button>
-                                    </div>
                                 </div>
                             </form>
                         </section>
