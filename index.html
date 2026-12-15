@@ -10,9 +10,9 @@
     <meta name="theme-color" content="#E6E9EF">
     <title>BuJo Studio — iOS Liquid Glass</title>
     <link rel="apple-touch-icon" id="ios-touch-icon" href="">
-    <link rel="manifest" id="pwa-manifest" href="">
+    <link rel="manifest" href="./manifest.json">
     <script>
-        (function setupStandalonePWA() {
+        (function setupStandaloneIcon() {
             try {
                 const canvas = document.createElement('canvas');
                 canvas.width = 180;
@@ -36,24 +36,8 @@
                     ctx.lineTo(114, 76);
                     ctx.stroke();
 
-                    const iconUrl = canvas.toDataURL('image/png');
                     const touchLink = document.getElementById('ios-touch-icon');
-                    if (touchLink) touchLink.href = iconUrl;
-
-                    const manifest = {
-                        name: 'BuJo Studio',
-                        short_name: 'BuJo Studio',
-                        start_url: window.location.href.split('#')[0],
-                        display: 'standalone',
-                        orientation: 'portrait',
-                        background_color: '#E6E9EF',
-                        theme_color: '#E6E9EF',
-                        icons: [{ src: iconUrl, sizes: '180x180', type: 'image/png', purpose: 'any' }]
-                    };
-                    const manifestLink = document.getElementById('pwa-manifest');
-                    if (manifestLink) {
-                        manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-                    }
+                    if (touchLink) touchLink.href = canvas.toDataURL('image/png');
                 }
             } catch (e) {}
         })();
