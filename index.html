@@ -873,6 +873,16 @@
             },
             momentSpeechRec: null,
 
+            // Habit & Mood Swipe Deck + Check-In Draft state
+            activeHabitCardIndex: 0,
+            moodDraft: {
+                mood: '🙂 Calm & Focused',
+                energy: 4,
+                useCustomTime: false,
+                customTime: '',
+                note: ''
+            },
+
             // Image / Screenshot OCR Triage state
             triageImageScanning: false,
             triageImageStatus: '',
@@ -1388,6 +1398,7 @@
                     futureLogs: mergeById(newer.futureLogs, older.futureLogs),
                     habits: Array.from(habitMap.values()),
                     moods: mergedMoods,
+                    moments: mergeById(newer.moments, older.moments),
                     joyJar: mergeById(newer.joyJar, older.joyJar),
                     journalEntries: mergeById(newer.journalEntries, older.journalEntries),
                     films: mergeById(newer.films, older.films),
@@ -2576,16 +2587,22 @@ Return ONLY valid JSON:
                     ],
                     moods: {
                         [today]: [
-                            { id: 'md_1', time: '08:45', mood: 'Calm & Focused', energy: 4, note: 'Steady morning momentum.' }
+                            { id: 'md_1', time: '08:45', mood: '🙂 Calm & Focused', energy: 4, note: 'Steady morning momentum.' }
                         ],
                         [this.getOffsetISO(-1)]: [
-                            { id: 'md_2', time: '09:15', mood: 'Energized', energy: 5, note: 'Great deep work session in the morning.' },
-                            { id: 'md_3', time: '19:30', mood: 'Calm & Focused', energy: 4, note: 'Good walk & tidy shutdown.' }
+                            { id: 'md_2', time: '09:15', mood: '😄 Energized', energy: 5, note: 'Great deep work session in the morning.' },
+                            { id: 'md_3', time: '19:30', mood: '🙂 Calm & Focused', energy: 4, note: 'Good walk & tidy shutdown.' }
                         ],
                         [this.getOffsetISO(-2)]: [
-                            { id: 'md_4', time: '10:00', mood: 'Steady', energy: 3, note: 'Quiet admin & catch-up day.' }
+                            { id: 'md_4', time: '10:00', mood: '😐 Steady', energy: 3, note: 'Quiet admin & catch-up day.' }
                         ]
                     },
+                    moments: [
+                        { id: 'mm_1', date: today, time: '12:30', valence: 'happy', emoji: '😊', label: 'Happy Moment', reason: 'Good focus session' }
+                    ],
+                    joyJar: [
+                        { id: 'jj_1', date: this.getOffsetISO(-3), time: '16:20', reason: 'Laughing together at the park after school' }
+                    ],
                     journalPin: '1234',
                     journalUnlocked: false,
                     journalEntries: [
@@ -2720,6 +2737,7 @@ Return ONLY valid JSON:
                         if (!Array.isArray(this.state.inboxItems)) this.state.inboxItems = def.inboxItems;
                         if (!Array.isArray(this.state.futureLogs)) this.state.futureLogs = def.futureLogs;
                         if (!Array.isArray(this.state.journalEntries)) this.state.journalEntries = def.journalEntries;
+                        if (!Array.isArray(this.state.moments)) this.state.moments = def.moments;
                         if (!Array.isArray(this.state.joyJar)) {
                             this.state.joyJar = [
                                 { id: 'jj_1', date: this.getOffsetISO(-3), time: '16:20', reason: 'Laughing together at the park after school' }
@@ -2737,7 +2755,7 @@ Return ONLY valid JSON:
                                     this.state.moods[dt] = [{
                                         id: val.id || this.uid(),
                                         time: val.time || '09:00',
-                                        mood: val.mood || 'Steady',
+                                        mood: val.mood || '😐 Steady',
                                         energy: Number(val.energy) || 3,
                                         note: val.note || ''
                                     }];
@@ -3340,12 +3358,12 @@ Return ONLY valid JSON:
             // =========================================================================
             openEveningSweepModal() {
                 const today = this.state.selectedDate || this.getTodayISO();
-                const existingMood = this.getLatestMoodForDate(today) || { mood: 'Calm & Focused', energy: 4 };
+                const existingMood = this.getLatestMoodForDate(today) || { mood: '🙂 Calm & Focused', energy: 4 };
                 this.eveningSweepState = {
                     stepIndex: 0,
                     decisions: {},
                     reflection: '',
-                    mood: existingMood.mood || 'Calm & Focused',
+                    mood: existingMood.mood || '🙂 Calm & Focused',
                     energy: existingMood.energy || 4,
                     saving: false,
                     completedSummary: null
@@ -3429,7 +3447,7 @@ Return ONLY valid JSON:
                             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Quick Wind-Down Check-In</span>
                             <div class="grid grid-cols-2 gap-2">
                                 <select onchange="app.eveningSweepState.mood=this.value" class="px-3 py-2 text-xs liquid-input rounded-xl">
-                                    ${['Calm & Focused', 'Energized', 'Steady', 'Tired / Foggy', 'Overwhelmed'].map(m =>
+                                    ${['🙂 Calm & Focused', '😄 Energized', '😐 Steady', '😕 Tired / Foggy', '😣 Overwhelmed'].map(m =>
                                         `<option value="${m}" ${st.mood === m ? 'selected' : ''}>${m}</option>`).join('')}
                                 </select>
                                 <select onchange="app.eveningSweepState.energy=Number(this.value)" class="px-3 py-2 text-xs liquid-input rounded-xl">
@@ -3554,7 +3572,7 @@ User note: "${st.reflection.trim()}"`;
             },
 
             // =========================================================================
-            // QUICK MOMENT LOG (😊 / 😢) & JOY JAR
+            // QUICK MOMENT LOG (😊 / 😢) & JOY JAR (SEPARATE FROM 1–5 ENERGY)
             // =========================================================================
             openMomentLogModal(reset = true) {
                 if (reset) {
@@ -3576,7 +3594,7 @@ User note: "${st.reflection.trim()}"`;
                         <div class="flex items-center justify-between gap-2">
                             <div>
                                 <h2 class="text-lg font-bold text-slate-900">Quick Moment Check-In</h2>
-                                <p class="text-xs text-slate-600">Timestamped log • Feeds into Mood Timeline &amp; Pattern Oracle</p>
+                                <p class="text-xs text-slate-600">Timestamped binary log • Kept separate from 1–5 Energy stats</p>
                             </div>
                             <button type="button" onclick="app.stopMomentVoiceDictation(); app.closeModal();" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
                         </div>
@@ -3772,23 +3790,31 @@ User note: "${st.reflection.trim()}"`;
                         body: reason || `${label} logged privately.`
                     });
                 } else {
-                    if (!Array.isArray(this.state.moods[today])) {
-                        this.state.moods[today] = this.getMoodListForDate(today);
+                    if (!Array.isArray(this.state.moments)) {
+                        this.state.moments = [];
                     }
-                    this.state.moods[today].push({
+                    this.state.moments.unshift({
                         id: this.uid(),
+                        date: today,
                         time: nowTime,
-                        mood: `${emoji} ${label}`,
-                        energy: isHappy ? 4 : 2,
-                        note: reason
+                        valence: isHappy ? 'happy' : 'sad',
+                        emoji,
+                        label,
+                        reason
                     });
-                    this.state.moods[today].sort((a, b) => (a.time || '00:00').localeCompare(b.time || '00:00'));
                 }
 
                 this.saveState();
                 this.closeModal();
                 this.render();
                 this.showToast(isPrivate ? 'Saved privately to Journal' : `Logged ${emoji} ${label} at ${nowTime}`);
+            },
+
+            deleteMomentEntry(momentId) {
+                this.state.moments = (this.state.moments || []).filter(m => m.id !== momentId);
+                this.saveState();
+                this.render();
+                this.showToast('Moment removed');
             },
 
             parseNaturalTimeRange(rawText) {
@@ -4876,10 +4902,12 @@ User note: "${st.reflection.trim()}"`;
             saveMoodToday(e) {
                 e.preventDefault();
                 const today = this.getTodayISO();
-                const time = document.getElementById('mood-time')?.value || this.getNowTimeHHMM();
-                const mood = document.getElementById('mood-label').value;
-                const energy = Number(document.getElementById('mood-energy').value) || 3;
-                const note = document.getElementById('mood-note').value.trim();
+                const time = (this.moodDraft.useCustomTime && this.moodDraft.customTime)
+                    ? this.moodDraft.customTime
+                    : this.getNowTimeHHMM();
+                const mood = this.moodDraft.mood || '🙂 Calm & Focused';
+                const energy = Math.max(1, Math.min(5, Number(this.moodDraft.energy) || 4));
+                const note = (document.getElementById('mood-note')?.value ?? this.moodDraft.note ?? '').trim();
                 const existing = this.getMoodListForDate(today);
                 existing.push({
                     id: this.uid(),
@@ -4890,11 +4918,40 @@ User note: "${st.reflection.trim()}"`;
                 });
                 existing.sort((a, b) => (a.time || '00:00').localeCompare(b.time || '00:00'));
                 this.state.moods[today] = existing;
+                this.moodDraft.note = '';
+                this.moodDraft.useCustomTime = false;
+                this.moodDraft.customTime = '';
                 const noteInp = document.getElementById('mood-note');
                 if (noteInp) noteInp.value = '';
                 this.saveState();
                 this.render();
-                this.showToast(`Logged check-in at ${time}`);
+                this.showToast(`Logged ${mood} (${energy}/5) at ${time}`);
+            },
+
+            selectMoodDraftOption(moodLabel) {
+                this.moodDraft.mood = moodLabel;
+                this.render();
+            },
+
+            selectMoodDraftEnergy(level) {
+                this.moodDraft.energy = Math.max(1, Math.min(5, Number(level) || 3));
+                this.render();
+            },
+
+            toggleMoodCustomTime() {
+                this.moodDraft.useCustomTime = !this.moodDraft.useCustomTime;
+                if (this.moodDraft.useCustomTime && !this.moodDraft.customTime) {
+                    this.moodDraft.customTime = this.getNowTimeHHMM();
+                }
+                this.render();
+            },
+
+            applyMoodQuickChip(chipText) {
+                const inp = document.getElementById('mood-note');
+                const cur = (inp ? inp.value : (this.moodDraft.note || '')).trim();
+                const next = cur ? `${cur} • ${chipText}` : chipText;
+                this.moodDraft.note = next;
+                if (inp) inp.value = next;
             },
 
             deleteMoodCheckIn(isoDate, checkInId) {
@@ -4919,6 +4976,70 @@ User note: "${st.reflection.trim()}"`;
                 } else {
                     this.showToast('Incorrect PIN (default is 1234)');
                 }
+            },
+
+            lockJournal() {
+                this.state.journalUnlocked = false;
+                this.editingJournalId = null;
+                this.render();
+            },
+
+            changeJournalPin(e) {
+                e.preventDefault();
+                const inp = document.getElementById('new-journal-pin');
+                const val = inp ? inp.value.trim() : '';
+                if (!val || val.length < 4) {
+                    this.showToast('Enter a 4–8 digit PIN');
+                    return;
+                }
+                this.state.journalPin = val;
+                inp.value = '';
+                this.saveState();
+                this.showToast('Journal PIN updated');
+            },
+
+            addJournalEntry(e) {
+                e.preventDefault();
+                const title = document.getElementById('journal-title')?.value.trim() || 'Untitled Reflection';
+                const date = document.getElementById('journal-date')?.value || this.getTodayISO();
+                const body = document.getElementById('journal-body')?.value.trim() || '';
+                if (!body) return;
+                this.state.journalEntries.unshift({ id: this.uid(), date, title, body });
+                e.target.reset();
+                this.saveState();
+                this.render();
+                this.showToast('Saved to Private Journal');
+            },
+
+            startEditJournalEntry(id) {
+                this.editingJournalId = id;
+                this.render();
+            },
+
+            cancelEditJournalEntry() {
+                this.editingJournalId = null;
+                this.render();
+            },
+
+            saveEditJournalEntry(id, e) {
+                if (e) e.preventDefault();
+                const jn = (this.state.journalEntries || []).find(x => x.id === id);
+                if (!jn) return;
+                jn.title = document.getElementById(`edit-jn-title-${id}`)?.value.trim() || jn.title;
+                jn.date = document.getElementById(`edit-jn-date-${id}`)?.value || jn.date;
+                jn.body = document.getElementById(`edit-jn-body-${id}`)?.value.trim() || jn.body;
+                this.editingJournalId = null;
+                this.saveState();
+                this.render();
+                this.showToast('Journal entry updated');
+            },
+
+            deleteJournalEntry(id) {
+                this.state.journalEntries = (this.state.journalEntries || []).filter(x => x.id !== id);
+                if (this.editingJournalId === id) this.editingJournalId = null;
+                this.saveState();
+                this.render();
+                this.showToast('Journal entry deleted');
             },
 
             // Film Diary & Live Search (TMDb + iTunes fallback)
@@ -6548,7 +6669,6 @@ Return ONLY valid JSON matching:
                 const linkedProject = b.projectId ? (this.state.projects || []).find(p => p.id === b.projectId) : null;
                 const subtasks = Array.isArray(b.subtasks) ? b.subtasks : [];
 
-                // Text-free vertical color band immediately to the left of the bullet point
                 const bandStyle = b.energy === 'high'
                     ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.45)]'
                     : (b.energy === 'low'
@@ -6558,7 +6678,6 @@ Return ONLY valid JSON matching:
 
                 return `
                     <div class="relative liquid-panel rounded-2xl px-3 py-2.5 transition ${isExpanded ? 'task-card-expanded-focus space-y-3 p-4 sm:p-5' : 'hover:bg-white/85'}">
-                        <!-- Single-Line Row: Vertical Color Band + Bullet Dropdown + Title + Expand + Context Menu -->
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2 min-w-0 flex-1">
                                 <span title="${bandTitle}" class="w-1.5 h-6 rounded-full shrink-0 ${bandStyle}"></span>
@@ -7262,7 +7381,8 @@ Return ONLY valid JSON matching:
                     collections: 'activeCollectionCardIndex',
                     films: 'activeFilmCardIndex',
                     books: 'activeBookCardIndex',
-                    insights: 'activeInsightsCardIndex'
+                    insights: 'activeInsightsCardIndex',
+                    habits: 'activeHabitCardIndex'
                 };
                 return map[key] || 'activeProjectCardIndex';
             },
@@ -7545,8 +7665,24 @@ Return ONLY valid JSON matching:
                 const days = Array.from({ length: 7 }, (_, i) => this.getOffsetISO(i - 6));
                 const today = this.getTodayISO();
                 const todayCheckIns = this.getMoodListForDate(today);
-                const latestTodayMood = this.getLatestMoodForDate(today) || { mood: 'Calm & Focused', energy: 4 };
-                const nowTime = this.getNowTimeHHMM();
+                const todayMoments = (this.state.moments || []).filter(m => m.date === today);
+                const draft = this.moodDraft;
+
+                const moodOptions = [
+                    { emoji: '😄', name: 'Energized', full: '😄 Energized' },
+                    { emoji: '🙂', name: 'Calm & Focused', full: '🙂 Calm & Focused' },
+                    { emoji: '😐', name: 'Steady', full: '😐 Steady' },
+                    { emoji: '😕', name: 'Tired / Foggy', full: '😕 Tired / Foggy' },
+                    { emoji: '😣', name: 'Overwhelmed', full: '😣 Overwhelmed' }
+                ];
+
+                const energyLevels = [
+                    { val: 1, label: '1 • Depleted', activeClass: 'bg-rose-500 text-white border-rose-400 shadow-sm' },
+                    { val: 2, label: '2 • Low', activeClass: 'bg-orange-500 text-white border-orange-400 shadow-sm' },
+                    { val: 3, label: '3 • Steady', activeClass: 'bg-amber-500 text-white border-amber-400 shadow-sm' },
+                    { val: 4, label: '4 • Good', activeClass: 'bg-emerald-500 text-white border-emerald-400 shadow-sm' },
+                    { val: 5, label: '5 • Peak', activeClass: 'bg-sky-600 text-white border-sky-500 shadow-sm' }
+                ];
 
                 const moodEntries = Object.keys(this.state.moods || {})
                     .sort((a, b) => b.localeCompare(a))
@@ -7567,148 +7703,269 @@ Return ONLY valid JSON matching:
                 });
                 const topMood = Object.entries(moodFreq).sort((a, b) => b[1] - a[1])[0]?.[0] || '—';
 
-                return `
-                    <div class="space-y-5">
-                        <section class="liquid-glass rounded-3xl p-4 sm:p-5 space-y-4">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <h1 class="text-xl font-bold text-slate-900">🌿 Habit & Streak Tracker</h1>
-                                    <p class="text-xs text-slate-600">Tap any habit name to view its 30-day history & streak analytics</p>
+                const sections = [
+                    {
+                        icon: '🌿',
+                        label: `Habits (${(this.state.habits || []).length})`,
+                        html: `
+                            <section class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">🌿 Habit &amp; Streak Tracker</h2>
+                                        <p class="text-xs text-slate-600">Tap any habit name to view its 30-day history &amp; streak analytics</p>
+                                    </div>
+                                    <form onsubmit="app.addHabit(event)" class="flex items-center gap-1.5">
+                                        <input id="habit-name" type="text" placeholder="New habit..." class="w-40 sm:w-52 px-3 py-1.5 text-xs liquid-input rounded-xl">
+                                        <button type="submit" class="px-3 py-1.5 rounded-xl liquid-accent text-white text-xs font-semibold">+ Add</button>
+                                    </form>
                                 </div>
-                                <form onsubmit="app.addHabit(event)" class="flex items-center gap-1.5">
-                                    <input id="habit-name" type="text" placeholder="New habit..." class="w-40 sm:w-52 px-3 py-1.5 text-xs liquid-input rounded-xl">
-                                    <button type="submit" class="px-3 py-1.5 rounded-xl liquid-accent text-white text-xs font-semibold">+ Add</button>
-                                </form>
-                            </div>
 
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left border-collapse text-xs">
-                                    <thead>
-                                        <tr class="text-slate-500 border-b border-white/70">
-                                            <th class="py-2 pr-3 font-semibold">Habit (click for stats)</th>
-                                            ${days.map(d => `<th class="py-2 px-1.5 text-center font-mono">${d.slice(5)}</th>`).join('')}
-                                            <th class="py-2 pl-2 text-right font-semibold">Del</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-white/50">
-                                        ${this.state.habits.map(h => {
-                                            const stats = this.computeHabitStats(h);
-                                            return `
-                                                <tr>
-                                                    <td class="py-2.5 pr-3">
-                                                        <button type="button" onclick="app.openHabitDetailModal('${h.id}')"
-                                                            class="inline-flex items-center gap-2 text-left font-semibold text-slate-900 hover:text-sky-700 transition">
-                                                            <span>${h.icon} ${this.escapeHtml(h.name)}</span>
-                                                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${stats.currentStreak}d 🔥</span>
-                                                        </button>
-                                                    </td>
-                                                    ${days.map(d => {
-                                                        const checked = !!(h.checks && h.checks[d]);
-                                                        return `
-                                                            <td class="py-2 px-1.5 text-center">
-                                                                <button type="button" onclick="app.toggleHabitDay('${h.id}', '${d}')"
-                                                                    class="w-7 h-7 rounded-xl inline-flex items-center justify-center transition ${
-                                                                        checked ? 'bg-emerald-500 text-white shadow-xs' : 'bg-white/70 text-slate-300 hover:bg-white'
-                                                                    }">
-                                                                    ✓
-                                                                </button>
-                                                            </td>`;
-                                                    }).join('')}
-                                                    <td class="py-2 pl-2 text-right">
-                                                        <button type="button" onclick="app.deleteHabit('${h.id}')" title="Delete habit"
-                                                            class="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600">✕</button>
-                                                    </td>
-                                                </tr>`;
-                                        }).join('')}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </section>
-
-                        <section class="liquid-glass rounded-3xl p-4 sm:p-5 space-y-4">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <h2 class="text-base font-bold text-slate-900">🌤️ Mood &amp; Energy Check-In</h2>
-                                    <p class="text-xs text-slate-600">Log multiple check-ins across the day to track morning-to-evening shifts</p>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse text-xs">
+                                        <thead>
+                                            <tr class="text-slate-500 border-b border-white/70">
+                                                <th class="py-2 pr-3 font-semibold">Habit (click for stats)</th>
+                                                ${days.map(d => `<th class="py-2 px-1.5 text-center font-mono">${d.slice(5)}</th>`).join('')}
+                                                <th class="py-2 pl-2 text-right font-semibold">Del</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-white/50">
+                                            ${this.state.habits.map(h => {
+                                                const stats = this.computeHabitStats(h);
+                                                return `
+                                                    <tr>
+                                                        <td class="py-2.5 pr-3">
+                                                            <button type="button" onclick="app.openHabitDetailModal('${h.id}')"
+                                                                class="inline-flex items-center gap-2 text-left font-semibold text-slate-900 hover:text-sky-700 transition">
+                                                                <span>${h.icon} ${this.escapeHtml(h.name)}</span>
+                                                                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${stats.currentStreak}d 🔥</span>
+                                                            </button>
+                                                        </td>
+                                                        ${days.map(d => {
+                                                            const checked = !!(h.checks && h.checks[d]);
+                                                            return `
+                                                                <td class="py-2 px-1.5 text-center">
+                                                                    <button type="button" onclick="app.toggleHabitDay('${h.id}', '${d}')"
+                                                                        class="w-7 h-7 rounded-xl inline-flex items-center justify-center transition ${
+                                                                            checked ? 'bg-emerald-500 text-white shadow-xs' : 'bg-white/70 text-slate-300 hover:bg-white'
+                                                                        }">
+                                                                        ✓
+                                                                    </button>
+                                                                </td>`;
+                                                        }).join('')}
+                                                        <td class="py-2 pl-2 text-right">
+                                                            <button type="button" onclick="app.deleteHabit('${h.id}')" title="Delete habit"
+                                                                class="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600">✕</button>
+                                                        </td>
+                                                    </tr>`;
+                                            }).join('')}
+                                        </tbody>
+                                    </table>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
-                                    ${todayCheckIns.length} check-in${todayCheckIns.length === 1 ? '' : 's'} today
-                                </span>
-                            </div>
-
-                            ${todayCheckIns.length ? `
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    ${todayCheckIns.map((ci, idx) => `
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 border border-white text-xs text-slate-800 shadow-2xs">
-                                            <span class="font-mono text-[11px] font-bold text-sky-700">${this.escapeHtml(ci.time || '09:00')}</span>
-                                            <span class="font-semibold">${this.escapeHtml(ci.mood)}</span>
-                                            <span class="text-[10px] font-bold text-amber-700">⚡${ci.energy}/5</span>
-                                            ${idx < todayCheckIns.length - 1 ? '<span class="text-slate-400 pl-0.5">→</span>' : ''}
+                            </section>
+                        `
+                    },
+                    {
+                        icon: '🌤️',
+                        label: `Mood & Energy (${todayCheckIns.length})`,
+                        html: `
+                            <section class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">🌤️ Mood &amp; Energy Check-In</h2>
+                                        <p class="text-xs text-slate-600">Tap how you feel, set your energy 1–5, and log in seconds</p>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="app.openMomentLogModal()"
+                                            class="px-2.5 py-1 rounded-full liquid-pill text-[11px] font-bold text-amber-800">
+                                            😊 / 😢 Moment (${(this.state.moments || []).length})
+                                        </button>
+                                        <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                                            ${todayCheckIns.length} today
                                         </span>
-                                    `).join('')}
-                                </div>
-                            ` : ''}
-
-                            <form onsubmit="app.saveMoodToday(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
-                                <input id="mood-time" type="time" value="${nowTime}" required class="px-3 py-2 text-xs font-mono liquid-input rounded-2xl">
-                                <select id="mood-label" class="sm:col-span-2 px-3 py-2 text-xs liquid-input rounded-2xl">
-                                    ${['Calm & Focused', 'Energized', 'Steady', 'Tired / Foggy', 'Overwhelmed'].map(m =>
-                                        `<option value="${m}" ${latestTodayMood.mood === m ? 'selected' : ''}>${m}</option>`).join('')}
-                                </select>
-                                <select id="mood-energy" class="px-3 py-2 text-xs liquid-input rounded-2xl">
-                                    ${[5, 4, 3, 2, 1].map(lvl =>
-                                        `<option value="${lvl}" ${Number(latestTodayMood.energy) === lvl ? 'selected' : ''}>Energy: ${lvl}/5</option>`).join('')}
-                                </select>
-                                <input id="mood-note" type="text" placeholder="What shifted or sparked this?" class="sm:col-span-2 px-3.5 py-2 text-xs liquid-input rounded-2xl">
-                                <button type="submit" class="sm:col-span-6 py-2.5 rounded-2xl liquid-accent text-white text-xs font-semibold">+ Log Timestamped Check-In</button>
-                            </form>
-
-                            <div class="pt-3 border-t border-white/70 space-y-3">
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Mood & Energy Statistics & Intraday History</h3>
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-                                    <div class="liquid-panel rounded-2xl p-3">
-                                        <div class="text-base sm:text-lg font-bold text-amber-600">${avgEnergy}/5</div>
-                                        <div class="text-[11px] text-slate-600">Average Energy</div>
-                                    </div>
-                                    <div class="liquid-panel rounded-2xl p-3">
-                                        <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">${this.escapeHtml(topMood)}</div>
-                                        <div class="text-[11px] text-slate-600 mt-0.5">Top Mood</div>
-                                    </div>
-                                    <div class="liquid-panel rounded-2xl p-3">
-                                        <div class="text-base sm:text-lg font-bold text-emerald-600">${highEnergyCount}</div>
-                                        <div class="text-[11px] text-slate-600">High-Energy Logs</div>
-                                    </div>
-                                    <div class="liquid-panel rounded-2xl p-3">
-                                        <div class="text-base sm:text-lg font-bold text-sky-600">${totalMoodCount}</div>
-                                        <div class="text-[11px] text-slate-600">Total Check-Ins</div>
                                     </div>
                                 </div>
 
-                                <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-                                    ${moodEntries.length ? moodEntries.map(entry => `
-                                        <div class="liquid-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                            <div class="flex items-center gap-2 min-w-0 flex-1">
-                                                <span class="font-mono text-[11px] text-slate-500 shrink-0">${this.escapeHtml(entry.date)}</span>
-                                                <span class="px-2 py-0.5 rounded-md bg-sky-100/90 text-sky-800 font-mono text-[10px] font-bold shrink-0">${this.escapeHtml(entry.time || '09:00')}</span>
-                                                <span class="font-semibold text-slate-900">${this.escapeHtml(entry.mood)}</span>
-                                                ${entry.note ? `<span class="text-slate-600 italic truncate">— “${this.escapeHtml(entry.note)}”</span>` : ''}
+                                ${(todayCheckIns.length || todayMoments.length) ? `
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        ${todayCheckIns.map((ci, idx) => `
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 border border-white text-xs text-slate-800 shadow-2xs">
+                                                <span class="font-mono text-[11px] font-bold text-sky-700">${this.escapeHtml(ci.time || '09:00')}</span>
+                                                <span class="font-semibold">${this.escapeHtml(ci.mood)}</span>
+                                                <span class="text-[10px] font-bold text-amber-700">⚡${ci.energy}/5</span>
+                                                ${idx < todayCheckIns.length - 1 ? '<span class="text-slate-400 pl-0.5">→</span>' : ''}
+                                            </span>
+                                        `).join('')}
+                                        ${todayMoments.map(m => `
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50/90 border border-amber-200/80 text-xs text-slate-800">
+                                                <span class="font-mono text-[11px] font-bold text-amber-800">${this.escapeHtml(m.time || '')}</span>
+                                                <span>${this.escapeHtml(m.emoji || '😊')}</span>
+                                                <span class="font-semibold">${this.escapeHtml(m.reason || m.label)}</span>
+                                            </span>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
+
+                                <form onsubmit="app.saveMoodToday(event)" class="space-y-3.5">
+                                    <!-- Large Tactile Face-Emoji Mood Cards -->
+                                    <div class="space-y-1.5">
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1 block">How are you feeling?</span>
+                                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                                            ${moodOptions.map(opt => {
+                                                const isSelected = draft.mood === opt.full || draft.mood === opt.name;
+                                                return `
+                                                    <button type="button" onclick="app.selectMoodDraftOption('${this.escapeHtml(opt.full)}')"
+                                                        class="rounded-3xl p-3 sm:p-3.5 flex flex-col items-center justify-center gap-1.5 transition border ${
+                                                            isSelected
+                                                                ? 'bg-gradient-to-br from-sky-100/95 to-indigo-50/90 border-sky-400 shadow-md scale-[1.02]'
+                                                                : 'liquid-panel border-white/80 opacity-80 hover:opacity-100'
+                                                        }">
+                                                        <span class="text-3xl sm:text-4xl leading-none select-none">${opt.emoji}</span>
+                                                        <span class="text-[11px] font-bold text-slate-900 text-center leading-tight">${this.escapeHtml(opt.name)}</span>
+                                                    </button>`;
+                                            }).join('')}
+                                        </div>
+                                    </div>
+
+                                    <!-- Interactive 1–5 Segmented Energy Bar -->
+                                    <div class="space-y-1.5">
+                                        <div class="flex items-center justify-between px-1">
+                                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">⚡ Energy Level</span>
+                                            <span class="text-xs font-bold text-slate-800">${draft.energy} / 5</span>
+                                        </div>
+                                        <div class="grid grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-white/60 border border-white/85">
+                                            ${energyLevels.map(lvl => {
+                                                const active = Number(draft.energy) === lvl.val;
+                                                return `
+                                                    <button type="button" onclick="app.selectMoodDraftEnergy(${lvl.val})"
+                                                        class="py-2 px-1 rounded-xl text-[11px] font-bold transition border ${
+                                                            active ? lvl.activeClass : 'bg-white/75 text-slate-700 border-transparent hover:bg-white'
+                                                        }">
+                                                        ${lvl.label}
+                                                    </button>`;
+                                            }).join('')}
+                                        </div>
+                                    </div>
+
+                                    <!-- Context Chips + Note + Auto-Time ("Now" default with optional toggle) -->
+                                    <div class="space-y-2">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Context / Trigger Chips</span>
+                                            <div class="flex items-center gap-1.5">
+                                                ${draft.useCustomTime ? `
+                                                    <input type="time" value="${this.escapeHtml(draft.customTime || this.getNowTimeHHMM())}"
+                                                        onchange="app.moodDraft.customTime=this.value"
+                                                        class="px-2.5 py-1 text-xs font-mono liquid-input rounded-full">
+                                                    <button type="button" onclick="app.toggleMoodCustomTime()"
+                                                        class="px-2.5 py-1 rounded-full liquid-pill text-[11px] font-semibold text-slate-700">
+                                                        Use Now
+                                                    </button>
+                                                ` : `
+                                                    <button type="button" onclick="app.toggleMoodCustomTime()"
+                                                        class="px-2.5 py-1 rounded-full liquid-pill text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1">
+                                                        <span>🕒 Time: <strong>Now</strong></span>
+                                                        <span class="text-sky-700">(Edit)</span>
+                                                    </button>
+                                                `}
                                             </div>
-                                            <div class="flex items-center gap-1.5 shrink-0">
-                                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">⚡ ${entry.energy}/5</span>
-                                                <button type="button" onclick="app.deleteMoodCheckIn('${entry.date}', '${entry.id}')" title="Remove check-in" class="text-slate-400 hover:text-rose-600 px-1">✕</button>
+                                        </div>
+
+                                        <div class="flex flex-wrap gap-1.5">
+                                            ${(this.getPreferences().momentQuickChips || []).map(chip => `
+                                                <button type="button" onclick="app.applyMoodQuickChip('${this.escapeHtml(chip).replace(/'/g, "\\'")}')"
+                                                    class="px-2.5 py-1 rounded-full liquid-pill text-[11px] font-medium text-slate-800 hover:scale-105 transition">
+                                                    + ${this.escapeHtml(chip)}
+                                                </button>`).join('')}
+                                        </div>
+
+                                        <input id="mood-note" type="text" value="${this.escapeHtml(draft.note)}"
+                                            oninput="app.moodDraft.note=this.value"
+                                            placeholder="What shifted or sparked this? (optional)"
+                                            class="w-full px-3.5 py-2.5 text-xs sm:text-sm liquid-input rounded-2xl">
+                                    </div>
+
+                                    <button type="submit" class="w-full py-2.5 rounded-2xl liquid-accent text-white text-xs sm:text-sm font-semibold">
+                                        + Log Check-In (${draft.useCustomTime && draft.customTime ? draft.customTime : 'Now'})
+                                    </button>
+                                </form>
+
+                                <div class="pt-3 border-t border-white/70 space-y-3">
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Mood &amp; Energy Statistics &amp; Intraday History</h3>
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                                        <div class="liquid-panel rounded-2xl p-3">
+                                            <div class="text-base sm:text-lg font-bold text-amber-600">${avgEnergy}/5</div>
+                                            <div class="text-[11px] text-slate-600">Average Energy</div>
+                                        </div>
+                                        <div class="liquid-panel rounded-2xl p-3">
+                                            <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">${this.escapeHtml(topMood)}</div>
+                                            <div class="text-[11px] text-slate-600 mt-0.5">Top Mood</div>
+                                        </div>
+                                        <div class="liquid-panel rounded-2xl p-3">
+                                            <div class="text-base sm:text-lg font-bold text-emerald-600">${highEnergyCount}</div>
+                                            <div class="text-[11px] text-slate-600">High-Energy Logs</div>
+                                        </div>
+                                        <div class="liquid-panel rounded-2xl p-3">
+                                            <div class="text-base sm:text-lg font-bold text-sky-600">${totalMoodCount}</div>
+                                            <div class="text-[11px] text-slate-600">Energy Check-Ins</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                                        ${moodEntries.length ? moodEntries.map(entry => `
+                                            <div class="liquid-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                <div class="flex items-center gap-2 min-w-0 flex-1">
+                                                    <span class="font-mono text-[11px] text-slate-500 shrink-0">${this.escapeHtml(entry.date)}</span>
+                                                    <span class="px-2 py-0.5 rounded-md bg-sky-100/90 text-sky-800 font-mono text-[10px] font-bold shrink-0">${this.escapeHtml(entry.time || '09:00')}</span>
+                                                    <span class="font-semibold text-slate-900">${this.escapeHtml(entry.mood)}</span>
+                                                    ${entry.note ? `<span class="text-slate-600 italic truncate">— “${this.escapeHtml(entry.note)}”</span>` : ''}
+                                                </div>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">⚡ ${entry.energy}/5</span>
+                                                    <button type="button" onclick="app.deleteMoodCheckIn('${entry.date}', '${entry.id}')" title="Remove check-in" class="text-slate-400 hover:text-rose-600 px-1">✕</button>
+                                                </div>
+                                            </div>`).join('') : `<p class="text-xs text-slate-500">No mood &amp; energy check-ins logged yet.</p>`}
+                                    </div>
+
+                                    ${(this.state.moments || []).length ? `
+                                        <div class="pt-2 border-t border-white/60 space-y-1.5">
+                                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">😊 / 😢 Quick Moments Stream (${this.state.moments.length})</h4>
+                                            <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                                                ${(this.state.moments || []).map(m => `
+                                                    <div class="liquid-panel rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                                                            <span class="font-mono text-[11px] text-slate-500 shrink-0">${this.escapeHtml(m.date)}</span>
+                                                            <span class="px-2 py-0.5 rounded-md bg-amber-100/90 text-amber-900 font-mono text-[10px] font-bold shrink-0">${this.escapeHtml(m.time || '')}</span>
+                                                            <span>${this.escapeHtml(m.emoji || '😊')}</span>
+                                                            <span class="font-semibold text-slate-900 truncate">${this.escapeHtml(m.reason || m.label)}</span>
+                                                        </div>
+                                                        <button type="button" onclick="app.deleteMomentEntry('${m.id}')" title="Remove moment" class="text-slate-400 hover:text-rose-600 px-1 shrink-0">✕</button>
+                                                    </div>`).join('')}
                                             </div>
-                                        </div>`).join('') : `<p class="text-xs text-slate-500">No mood check-ins logged yet.</p>`}
+                                        </div>
+                                    ` : ''}
                                 </div>
+                            </section>
+                        `
+                    }
+                ];
+
+                const safeIdx = Math.max(0, Math.min(this.activeHabitCardIndex, sections.length - 1));
+                this.activeHabitCardIndex = safeIdx;
+                setTimeout(() => this.bindHorizontalCarousel('habits', sections.length, 'activeHabitCardIndex'), 0);
+
+                return `
+                    <div class="max-w-4xl mx-auto space-y-3.5">
+                        ${this.renderCarouselNav('habits', sections, safeIdx, sections.length)}
+
+                        <div id="carousel-viewport-habits" class="today-deck-viewport rounded-3xl">
+                            <div id="carousel-track-habits"
+                                style="transform: translate3d(-${safeIdx * 100}%, 0, 0); transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);"
+                                class="today-deck-track">
+                                ${sections.map(sec => `<div class="today-deck-slide">${sec.html}</div>`).join('')}
                             </div>
-                        </section>
-
-                        <div class="flex justify-center">
-                            <button type="button" onclick="app.setView('insights')"
-                                class="px-4 py-2 rounded-full liquid-pill text-xs font-semibold text-indigo-800 inline-flex items-center gap-1.5">
-                                <span>📊</span>
-                                <span>Open Pattern Oracle &amp; Monthly Wrapped in Review Hub →</span>
-                            </button>
                         </div>
+
+                        <p class="text-center text-[11px] text-slate-500">Swipe left or right to switch between Habits &amp; Mood &amp; Energy</p>
                     </div>
                 `;
             },
