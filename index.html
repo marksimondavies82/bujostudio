@@ -71,6 +71,19 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
         }
 
+        /* Expanded Task Card Focus Isolation (Rendered in Top-Level Overlay Above Blur) */
+        .task-card-expanded-focus {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.99) 0%, rgba(248, 250, 252, 0.98) 100%) !important;
+            border: 1px solid rgba(255, 255, 255, 1) !important;
+            box-shadow: 0 28px 64px -12px rgba(15, 23, 42, 0.38), 0 0 0 1px rgba(14, 165, 233, 0.25) !important;
+        }
+        html.dark-theme .task-card-expanded-focus {
+            background: linear-gradient(155deg, rgba(30, 41, 59, 0.99) 0%, rgba(15, 23, 42, 0.98) 100%) !important;
+            border-color: rgba(255, 255, 255, 0.25) !important;
+        }
+
         /* Tactile Glass Pill & Button */
         .liquid-pill {
             background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.62) 100%);
@@ -222,24 +235,7 @@
             transform: scale(0.94);
         }
         .macos-dock-tooltip {
-            position: absolute;
-            bottom: calc(100% + 12px);
-            left: 50%;
-            transform: translateX(-50%) translateY(4px);
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.16s ease, transform 0.16s ease;
-            white-space: nowrap;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.75) 100%);
-            backdrop-filter: blur(24px) saturate(180%);
-            -webkit-backdrop-filter: blur(24px) saturate(180%);
-            border: 1px solid rgba(255, 255, 255, 0.98);
-            color: #0F172A;
-            box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 1);
-        }
-        .macos-dock-item:hover .macos-dock-tooltip {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
+            display: none;
         }
 
         /* Overdue Routine Step Red Flashing Indicator */
@@ -612,12 +608,20 @@
     </div>
 
     <!-- Main Workspace Layout (padded top for frozen header) -->
-    <div class="w-full max-w-[1280px] mx-auto px-3 sm:px-6 pt-20 sm:pt-24 pb-28 space-y-4 overflow-x-clip">
+    <div id="main-workspace-wrapper" class="w-full max-w-[1280px] mx-auto px-3 sm:px-6 pt-20 sm:pt-24 pb-28 space-y-4 overflow-x-clip">
         <main id="main-view" class="w-full min-w-0 space-y-5"></main>
     </div>
 
+    <!-- Full-Viewport Backdrop Blur Behind Expanded Task Card (z-[52] strictly below z-[56] expanded card overlay) -->
+    <div id="expanded-bullet-backdrop" onclick="app.collapseAllBullets()"
+        class="hidden fixed inset-0 z-[52] bg-slate-950/35 backdrop-blur-md transition-opacity"></div>
+
+    <!-- Top-Level Unblurred Focus Overlay for Expanded Task Card (z-[56] strictly ABOVE z-[52] blur) -->
+    <div id="expanded-bullet-overlay" onclick="if(event.target===this) app.collapseAllBullets()"
+        class="hidden fixed inset-0 z-[56] flex items-center justify-center p-4 overflow-y-auto"></div>
+
     <!-- Top-Level Floating Popover Layer (above all cards & deck overflow clipping) -->
-    <div id="floating-popover-layer" class="fixed inset-0 z-50 pointer-events-none"></div>
+    <div id="floating-popover-layer" class="fixed inset-0 z-[65] pointer-events-none"></div>
 
     <!-- Backdrop Blur for Expanded Bottom More Pop-up (z-40 strictly BELOW the z-50 dock container!) -->
     <div id="dock-more-backdrop" onclick="app.toggleDockMore(false)"
@@ -1078,7 +1082,6 @@
                         </div>
 
                         <form onsubmit="app.savePreferencesForm(event)" class="space-y-3.5 text-xs">
-                            <!-- 1. Appearance & Readability -->
                             <div class="liquid-panel rounded-2xl p-3.5 space-y-2.5">
                                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">🌓 Appearance &amp; Readability</span>
                                 <div class="grid grid-cols-3 gap-1.5">
@@ -1114,7 +1117,6 @@
                                 </label>
                             </div>
 
-                            <!-- 2. Daily Schedule & Focus Defaults -->
                             <div class="liquid-panel rounded-2xl p-3.5 space-y-2.5">
                                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">⏰ Daily Schedule &amp; Focus Defaults</span>
                                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1173,7 +1175,6 @@
                                 </label>
                             </div>
 
-                            <!-- 3. Personal Context & Moment Check-In Chips -->
                             <div class="liquid-panel rounded-2xl p-3.5 space-y-2.5">
                                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">📍 Personal Context &amp; Quick Moment Chips</span>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1301,6 +1302,10 @@
                 try { return localStorage.getItem('bujo_github_gist_id') || ''; } catch (e) { return ''; }
             },
 
+            getSavedGoogleClientId() {
+                try { return localStorage.getItem('bujo_google_client_id') || ''; } catch (e) { return ''; }
+            },
+
             getLastBackupDate() {
                 try { return localStorage.getItem('bujo_last_backup_date') || ''; } catch (e) { return ''; }
             },
@@ -1330,7 +1335,6 @@
                     return Array.from(map.values());
                 };
 
-                // Merge habits including union of all historical checked dates so no streak/history is ever lost
                 const habitMap = new Map();
                 (older.habits || []).forEach(h => { if (h && h.id) habitMap.set(h.id, { ...h, checks: { ...(h.checks || {}) } }); });
                 (newer.habits || []).forEach(h => {
@@ -1343,7 +1347,6 @@
                     });
                 });
 
-                // Merge dated mood check-in arrays by date & check-in id
                 const mergedMoods = {};
                 const allMoodDates = new Set([...Object.keys(older.moods || {}), ...Object.keys(newer.moods || {})]);
                 allMoodDates.forEach(dt => {
@@ -1402,7 +1405,6 @@
                 try {
                     let gistId = this.getSavedGithubGistId().trim();
 
-                    // Auto-discover existing private backup gist on this GitHub account if ID isn't saved on this device yet
                     if (!gistId) {
                         const listRes = await fetch('https://api.github.com/gists?per_page=30', { headers });
                         if (!listRes.ok) throw new Error(`GitHub auth failed (${listRes.status})`);
@@ -1494,7 +1496,6 @@
                             <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
                         </div>
 
-                        <!-- Browser Storage & Local Backup Health -->
                         <div class="liquid-panel rounded-2xl p-3.5 space-y-2 text-xs">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="font-bold text-slate-900">🛡️ Device Storage Guardrails</span>
@@ -1514,7 +1515,6 @@
                             </div>
                         </div>
 
-                        <!-- Private GitHub Gist Sync Form -->
                         <form onsubmit="app.saveGithubSyncSettings(event)" class="liquid-panel rounded-2xl p-4 space-y-3">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-xs font-bold text-slate-900">🐙 Private GitHub Gist Auto-Sync</span>
@@ -1586,6 +1586,349 @@
                 this.showToast('GitHub Gist sync disconnected');
             },
 
+            openApiSettingsModal() {
+                const gemKey = this.getSavedGeminiKey();
+                const googleClientId = this.getSavedGoogleClientId();
+                this.openModal(`
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">🔑 API Keys &amp; Integrations</h2>
+                                <p class="text-xs text-slate-600">Stored locally in your browser only — never sent to third-party servers</p>
+                            </div>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
+                        </div>
+
+                        <form onsubmit="app.saveApiSettingsForm(event)" class="space-y-3.5 text-xs">
+                            <div class="liquid-panel rounded-2xl p-3.5 space-y-2">
+                                <label class="block font-bold text-slate-900">✨ Google Gemini API Key</label>
+                                <p class="text-[11px] text-slate-600">Enables AI Smart Assist, Brain-Dump Chaos-to-Structure, Pattern Oracle, Daily Briefing, Photo OCR &amp; Gemini Live Voice.</p>
+                                <input id="api-gemini-key" type="password" value="${this.escapeHtml(gemKey)}" placeholder="AIzaSy..."
+                                    class="w-full px-3.5 py-2 liquid-input rounded-xl font-mono">
+                            </div>
+
+                            <div class="liquid-panel rounded-2xl p-3.5 space-y-2">
+                                <label class="block font-bold text-slate-900">📅 Google OAuth Client ID (Optional)</label>
+                                <p class="text-[11px] text-slate-600">For one-tap Google Calendar &amp; Gmail read-only import.</p>
+                                <input id="api-google-client-id" type="text" value="${this.escapeHtml(googleClientId)}" placeholder="123456789-abc.apps.googleusercontent.com"
+                                    class="w-full px-3.5 py-2 liquid-input rounded-xl font-mono">
+                            </div>
+
+                            <div class="flex justify-end gap-2 pt-1">
+                                <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-2xl liquid-pill font-semibold text-slate-700">Cancel</button>
+                                <button type="submit" class="px-5 py-2.5 rounded-2xl liquid-accent text-white font-semibold">✓ Save Keys</button>
+                            </div>
+                        </form>
+                    </div>
+                `);
+            },
+
+            saveApiSettingsForm(e) {
+                e.preventDefault();
+                const gem = document.getElementById('api-gemini-key')?.value.trim() || '';
+                const gClient = document.getElementById('api-google-client-id')?.value.trim() || '';
+                try {
+                    if (gem) localStorage.setItem('bujo_gemini_api_key', gem);
+                    else localStorage.removeItem('bujo_gemini_api_key');
+                    if (gClient) localStorage.setItem('bujo_google_client_id', gClient);
+                    else localStorage.removeItem('bujo_google_client_id');
+                } catch (err) {}
+                this.closeModal();
+                this.showToast('API settings saved');
+            },
+
+            openGoogleSyncModal() {
+                const today = this.state.selectedDate || this.getTodayISO();
+                const dayEvents = this.getCombinedBulletsForDate(today).filter(b => b.status === 'open');
+                this.openModal(`
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">📅 Google Calendar &amp; Gmail Sync</h2>
+                                <p class="text-xs text-slate-600">Export/import .ics calendar files or send tasks straight to Google Calendar</p>
+                            </div>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                            <button type="button" onclick="app.exportICSFile()" class="liquid-panel rounded-2xl p-3.5 text-left hover:bg-white/80 space-y-1">
+                                <span class="font-bold text-slate-900 block">📤 Export Day to .ics</span>
+                                <span class="text-slate-600">Download standard .ics file for Apple or Google Calendar</span>
+                            </button>
+                            <button type="button" onclick="document.getElementById('import-ics-input').click()" class="liquid-panel rounded-2xl p-3.5 text-left hover:bg-white/80 space-y-1">
+                                <span class="font-bold text-slate-900 block">📥 Import .ics Calendar</span>
+                                <span class="text-slate-600">Import events into your Daily Log</span>
+                            </button>
+                        </div>
+
+                        <div class="space-y-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">Quick Add to Google Calendar (${today})</span>
+                            <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs">
+                                ${dayEvents.length ? dayEvents.map(ev => `
+                                    <div class="liquid-panel rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                                        <span class="font-medium text-slate-800 truncate">${this.escapeHtml(ev.text)}</span>
+                                        <a href="${this.escapeHtml(this.buildGoogleCalendarLink(ev))}" target="_blank" rel="noopener"
+                                            class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-semibold shrink-0 hover:bg-sky-200">+ GCal ↗</a>
+                                    </div>`).join('') : `<p class="text-xs text-slate-500 px-1">No open entries on ${today}.</p>`}
+                            </div>
+                        </div>
+                    </div>
+                `);
+            },
+
+            exportICSFile() {
+                const today = this.state.selectedDate || this.getTodayISO();
+                const items = this.getCombinedBulletsForDate(today).filter(b => b.status === 'open');
+                const dtClean = today.replace(/-/g, '');
+                const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BuJo Studio//EN'];
+                items.forEach(it => {
+                    const start = it.blockTime ? it.blockTime.replace(':', '') + '00' : '090000';
+                    lines.push('BEGIN:VEVENT', `UID:${it.id}@bujostudio`, `DTSTART:${dtClean}T${start}`, `SUMMARY:${it.text.replace(/[,;]/g, ' ')}`, 'END:VEVENT');
+                });
+                lines.push('END:VCALENDAR');
+                const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `bujo-${today}.ics`;
+                a.click();
+                URL.revokeObjectURL(url);
+                this.showToast('Exported .ics calendar file');
+            },
+
+            importICSFile(event) {
+                const file = event.target?.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const txt = String(e.target.result || '');
+                    const summaries = [...txt.matchAll(/SUMMARY:(.+)/g)].map(m => m[1].trim());
+                    summaries.forEach(s => this.addBulletItem(s, 'event', this.state.selectedDate));
+                    this.closeModal();
+                    this.showToast(`Imported ${summaries.length} calendar event(s)`);
+                };
+                reader.readAsText(file);
+                event.target.value = '';
+            },
+
+            async extractActionFromEmailContent(title, dateHint = '', rawBody = '') {
+                const cleanTitle = (title || rawBody || '').trim();
+                if (!cleanTitle) return null;
+                const isEvent = /\b(appointment|meeting|sync|call|dinner|lunch|flight|train|clinic|dentist|doctor|at \d{1,2}[:.]\d{2})\b/i.test(cleanTitle);
+                const timeMatch = cleanTitle.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
+                const isoMatch = cleanTitle.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+                const placeMatch = cleanTitle.match(/\b(?:at|to|near)\s+([A-Z][a-zA-Z0-9'&\s-]{2,28})/);
+                return {
+                    type: isEvent ? 'event' : 'task',
+                    title: cleanTitle,
+                    date: dateHint || (isoMatch ? isoMatch[1] : ''),
+                    time: timeMatch ? `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}` : '',
+                    location: placeMatch ? placeMatch[1].trim() : ''
+                };
+            },
+
+            openCreateEntryModal() {
+                const d = this.createDraft;
+                const projects = this.state.projects || [];
+                const isDump = this.createModalMode === 'dump';
+
+                this.openModal(`
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">${isDump ? '🧠 Brain-Dump Chaos-to-Structure' : '+ New Bullet Entry'}</h2>
+                                <p class="text-xs text-slate-600">${isDump ? 'Paste messy thoughts, messages, or multi-line tasks to split & log' : 'Rapid log a task, event, or note with optional time & project'}</p>
+                            </div>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
+                        </div>
+
+                        <div class="inline-flex rounded-full bg-white/75 p-1 border border-white text-xs font-bold">
+                            <button type="button" onclick="app.createModalMode='single'; app.openCreateEntryModal();"
+                                class="px-3.5 py-1.5 rounded-full transition ${!isDump ? 'bg-slate-900 text-white' : 'text-slate-600'}">
+                                • Single Entry
+                            </button>
+                            <button type="button" onclick="app.createModalMode='dump'; app.openCreateEntryModal();"
+                                class="px-3.5 py-1.5 rounded-full transition ${isDump ? 'bg-slate-900 text-white' : 'text-slate-600'}">
+                                🧠 Brain-Dump Split
+                            </button>
+                        </div>
+
+                        ${isDump ? `
+                            <div class="space-y-3 text-xs">
+                                <textarea id="brain-dump-modal-text" rows="5" oninput="app.brainDumpText=this.value"
+                                    placeholder="Dump everything on your mind — one per line or separated by commas (e.g. 'Dentist at High Street Clinic at 14:30, Email Alex about Q2 launch, Order water filters')..."
+                                    class="w-full px-3.5 py-3 liquid-input rounded-2xl text-xs sm:text-sm">${this.escapeHtml(this.brainDumpText)}</textarea>
+                                <div class="flex justify-end gap-2">
+                                    <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-2xl liquid-pill font-semibold">Cancel</button>
+                                    <button type="button" onclick="app.processBrainDumpModal()" class="px-5 py-2.5 rounded-2xl liquid-accent text-white font-semibold">
+                                        ✦ Structure &amp; Add to Today
+                                    </button>
+                                </div>
+                            </div>
+                        ` : `
+                            <form onsubmit="app.submitCreateEntryForm(event)" class="space-y-3 text-xs">
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    ${[{ id: 'task', label: '• Task' }, { id: 'event', label: 'o Event' }, { id: 'note', label: '– Note' }].map(t => `
+                                        <button type="button" onclick="app.createDraft.type='${t.id}'; app.openCreateEntryModal();"
+                                            class="py-2 rounded-xl font-bold ${d.type === t.id ? 'bg-slate-900 text-white' : 'liquid-pill text-slate-700'}">${t.label}</button>`).join('')}
+                                </div>
+                                <input id="create-entry-text" type="text" required placeholder="What needs doing or remembering? (e.g. 'Team sync 2pm to 3:30pm')"
+                                    class="w-full px-3.5 py-2.5 text-sm liquid-input rounded-2xl">
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    ${[{ id: 'high', label: '🔴 High Priority' }, { id: 'med', label: '🟡 Steady' }, { id: 'low', label: '🟢 Low Lift' }].map(en => `
+                                        <button type="button" onclick="app.createDraft.energy='${en.id}'; app.openCreateEntryModal();"
+                                            class="py-2 rounded-xl font-semibold ${d.energy === en.id ? 'liquid-accent text-white' : 'liquid-pill text-slate-700'}">${en.label}</button>`).join('')}
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input id="create-entry-time" type="time" class="px-3 py-2 liquid-input rounded-xl">
+                                    <input id="create-entry-location" type="text" placeholder="📍 Place (optional)" class="px-3 py-2 liquid-input rounded-xl">
+                                </div>
+                                ${projects.length ? `
+                                    <select id="create-entry-project" class="w-full px-3 py-2 liquid-input rounded-xl">
+                                        <option value="">Link to Project (optional)...</option>
+                                        ${projects.map(p => `<option value="${p.id}">${p.icon} ${this.escapeHtml(p.title)}</option>`).join('')}
+                                    </select>` : ''}
+                                <label class="flex items-center gap-2 px-1 cursor-pointer">
+                                    <input type="checkbox" ${d.pinned ? 'checked' : ''} onchange="app.createDraft.pinned=this.checked" class="rounded text-sky-600">
+                                    <span class="font-semibold text-slate-800">📌 Pin to Top 3 Daily Anchors</span>
+                                </label>
+                                <div class="flex justify-end gap-2 pt-1">
+                                    <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-2xl liquid-pill font-semibold">Cancel</button>
+                                    <button type="submit" class="px-5 py-2.5 rounded-2xl liquid-accent text-white font-semibold">Save Entry</button>
+                                </div>
+                            </form>
+                        `}
+                    </div>
+                `);
+                setTimeout(() => {
+                    const el = document.getElementById(isDump ? 'brain-dump-modal-text' : 'create-entry-text');
+                    if (el) el.focus();
+                }, 40);
+            },
+
+            submitCreateEntryForm(e) {
+                e.preventDefault();
+                const rawText = document.getElementById('create-entry-text')?.value.trim() || '';
+                if (!rawText) return;
+                const parsed = this.parseNaturalTimeRange(rawText);
+                const manualTime = document.getElementById('create-entry-time')?.value || '';
+                this.addBulletItem(parsed.text, this.createDraft.type, this.state.selectedDate, {
+                    energy: this.createDraft.energy,
+                    pinned: this.createDraft.pinned,
+                    blockTime: manualTime || parsed.blockTime,
+                    endTime: parsed.endTime,
+                    location: document.getElementById('create-entry-location')?.value.trim() || '',
+                    projectId: document.getElementById('create-entry-project')?.value || ''
+                });
+                this.closeModal();
+                this.showToast('Added to Daily Log');
+            },
+
+            processBrainDumpModal() {
+                const raw = (document.getElementById('brain-dump-modal-text')?.value || this.brainDumpText || '').trim();
+                if (!raw) {
+                    this.showToast('Enter some notes or tasks first');
+                    return;
+                }
+                const lines = raw.split(/\r?\n|,\s+/).map(l => l.replace(/^[-*•\d.)\s]+/, '').trim()).filter(Boolean);
+                lines.forEach(line => {
+                    const parsed = this.parseNaturalTimeRange(line);
+                    const isEvent = /\b(appointment|meeting|sync|call|dinner|lunch|flight|train|clinic|dentist|doctor)\b/i.test(line);
+                    this.addBulletItem(parsed.text, isEvent ? 'event' : 'task', this.state.selectedDate, {
+                        blockTime: parsed.blockTime,
+                        endTime: parsed.endTime
+                    });
+                });
+                this.brainDumpText = '';
+                this.createModalMode = 'single';
+                this.closeModal();
+                this.showToast(`Added ${lines.length} structured item(s) to Today`);
+            },
+
+            async openDailyBriefingModal(forceRefresh = false) {
+                const date = this.state.selectedDate || this.getTodayISO();
+                const openItems = this.getCombinedBulletsForDate(date).filter(b => b.status === 'open');
+                const latestMood = this.getLatestMoodForDate(date);
+                const loc = this.getPreferences().location || 'Nuneaton, UK';
+
+                const prefs = this.getPreferences();
+                const startH = Number(prefs.dayStartHour) || 7;
+                const slots = [
+                    `${String(Math.max(8, startH + 1)).padStart(2, '0')}:00`,
+                    `${String(Math.max(10, startH + 3)).padStart(2, '0')}:00`,
+                    '13:30',
+                    '15:30',
+                    '17:00'
+                ];
+                const sorted = [...openItems].sort((a, b) => {
+                    const rank = { high: 0, med: 1, low: 2 };
+                    return (rank[a.energy] ?? 1) - (rank[b.energy] ?? 1);
+                });
+                const baseline = {
+                    date,
+                    weatherHeadline: `${loc} • Calm Planning Window`,
+                    strategy: latestMood
+                        ? `Current check-in: ${latestMood.mood} (Energy ${latestMood.energy}/5). Tackle high-priority (red band) anchors first, then batch low-lift tasks.`
+                        : `Start with your highest-priority (red band) item during peak morning focus, then flow into steady and low-lift tasks.`,
+                    schedule: sorted.slice(0, slots.length).map((item, idx) => ({
+                        id: item.id,
+                        time: item.blockTime || slots[idx],
+                        title: item.text,
+                        reason: item.energy === 'high' ? 'Peak focus block' : (item.energy === 'low' ? 'Low-lift slot' : 'Steady momentum')
+                    })),
+                    grounded: false
+                };
+
+                if (!forceRefresh && this.dailyBriefingData && this.dailyBriefingData.date === date) {
+                    this.renderDailyBriefingModal(this.dailyBriefingData);
+                    return;
+                }
+
+                this.dailyBriefingData = baseline;
+                const apiKey = this.getSavedGeminiKey();
+                this.dailyBriefingLoading = !!apiKey;
+                this.renderDailyBriefingModal(baseline);
+
+                if (!apiKey) return;
+
+                try {
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+                    const prompt = `Today is ${date} in ${loc}. Current user energy: ${latestMood ? `${latestMood.mood} (${latestMood.energy}/5)` : 'not logged yet'}.
+Open items: ${JSON.stringify(openItems.map(i => ({ id: i.id, title: i.text, energy: i.energy, existingTime: i.blockTime })))}.
+Check live weather in ${loc} using Google Search and create an energy-matched daily schedule.
+Return ONLY valid JSON:
+{"weatherHeadline": "short weather + temperature summary", "strategy": "2 crisp sentences matching tasks to energy & weather", "schedule": [{"id": "task id", "time": "HH:MM", "title": "task title", "reason": "short 3-word reason"}]}`;
+
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            tools: [{ google_search: {} }],
+                            generationConfig: { responseMimeType: 'application/json' }
+                        })
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+                        this.dailyBriefingData = {
+                            date,
+                            weatherHeadline: parsed.weatherHeadline || baseline.weatherHeadline,
+                            strategy: parsed.strategy || baseline.strategy,
+                            schedule: Array.isArray(parsed.schedule) && parsed.schedule.length ? parsed.schedule : baseline.schedule,
+                            grounded: true
+                        };
+                    }
+                } catch (e) {
+                } finally {
+                    this.dailyBriefingLoading = false;
+                    if (!document.getElementById('modal-backdrop')?.classList.contains('hidden')) {
+                        this.renderDailyBriefingModal(this.dailyBriefingData);
+                    }
+                }
+            },
+
             handleUrlShortcuts() {
                 try {
                     const params = new URLSearchParams(window.location.search);
@@ -1615,6 +1958,7 @@
                             gs.select();
                         }
                     } else if (e.key === 'Escape') {
+                        this.collapseAllBullets();
                         this.closeFloatingMenu();
                         this.toggleToolsMenu(false);
                         this.toggleSpreadsMenu(false);
@@ -1727,10 +2071,10 @@
                         <button type="button" onclick="app.lockInBulletFocus('${bulletId}')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-rose-600">
                             <span>🎯</span> Lock into Focus Tunnel
                         </button>
+                        <button type="button" onclick="app.togglePinBullet('${bulletId}')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-slate-800">
+                            <span>📌</span> ${b.pinned ? 'Unpin from Top 3' : 'Pin to Top 3 Anchors'}
+                        </button>
                         ${!isFuture ? `
-                            <button type="button" onclick="app.togglePinBullet('${bulletId}')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-slate-800">
-                                <span>📌</span> ${b.pinned ? 'Unpin from Top 3' : 'Pin to Top 3 Anchors'}
-                            </button>
                             <button type="button" onclick="app.togglePriorityBullet('${bulletId}')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-amber-700">
                                 <span>★</span> ${b.priority ? 'Remove Priority Star' : 'Mark High Priority'}
                             </button>` : ''}
@@ -1766,9 +2110,8 @@
                     const item = this.DOCK_CATALOG[id];
                     const isActive = currentView === id;
                     return `
-                        <button type="button" onclick="${item.action}" aria-label="${this.escapeHtml(item.label)}"
+                        <button type="button" onclick="${item.action}" aria-label="${this.escapeHtml(item.label)}" title="${this.escapeHtml(item.label)}"
                             class="macos-dock-item flex flex-col items-center gap-1 focus:outline-none">
-                            <span class="macos-dock-tooltip px-2.5 py-1 rounded-full text-[11px] font-semibold">${this.escapeHtml(item.label)}</span>
                             ${this.renderDockIconTile(item)}
                             <span class="w-1 h-1 rounded-full ${isActive ? 'bg-slate-900' : 'bg-transparent'}"></span>
                         </button>
@@ -1788,9 +2131,8 @@
                 bar.innerHTML = `
                     ${pinnedHtml}
                     <div class="w-px h-8 bg-white/75 mx-0.5 self-center"></div>
-                    <button type="button" onclick="app.toggleDockMore()" aria-label="More spreads and tools"
+                    <button type="button" onclick="app.toggleDockMore()" aria-label="More spreads and tools" title="${moreItem.label}"
                         class="macos-dock-item flex flex-col items-center gap-1 focus:outline-none">
-                        <span class="macos-dock-tooltip px-2.5 py-1 rounded-full text-[11px] font-semibold">${moreItem.label}</span>
                         ${this.renderDockIconTile(moreItem)}
                         <span class="w-1 h-1 rounded-full ${this.dockMoreExpanded ? 'bg-slate-900' : 'bg-transparent'}"></span>
                     </button>
@@ -2415,7 +2757,7 @@
                 const isErrand = /\b(dentist|doctor|gp|mot|service|passport|renew|bank|post office|pharmacy|garden centre|station|airport|appointment|clinic)\b/i.test(txt);
 
                 let category = 'Action Plan';
-                let estimate = '~25m • ☀️ Steady';
+                let estimate = '~25m • 🟡 Steady';
                 let snapshotLabel = 'Key Focus';
                 let snapshotText = `Define "done" in 1 sentence and finish the first concrete step.`;
                 let draftText = '';
@@ -2436,7 +2778,7 @@
 
                 if (isBuy) {
                     category = 'Buy & Compare';
-                    estimate = '~15m • 🌱 Low Lift';
+                    estimate = '~15m • 🟢 Low Lift';
                     snapshotLabel = 'Buying Check';
                     snapshotText = 'Check UK stock, dimensions/compatibility, and 4★+ verified reviews before ordering.';
                     standardSteps = [
@@ -2456,7 +2798,7 @@
                     ];
                 } else if (isComm) {
                     category = 'Quick Comms';
-                    estimate = '~10m • 🌱 Low Lift';
+                    estimate = '~10m • 🟢 Low Lift';
                     snapshotLabel = 'Ready-to-Send Draft';
                     snapshotText = 'Copy or tweak this concise message to send immediately.';
                     const recipientMatch = txt.match(/\b(?:to|with)\s+([A-Z][a-z]+)/);
@@ -2478,7 +2820,7 @@
                     ];
                 } else if (isLearnOrHowTo) {
                     category = 'How-To & Skill';
-                    estimate = '~30m • ⚡ Deep Focus';
+                    estimate = '~30m • 🔴 High Focus';
                     snapshotLabel = 'Starter Approach';
                     snapshotText = 'Watch one concise walkthrough first, then run a 15-minute hands-on test.';
                     standardSteps = [
@@ -2497,7 +2839,7 @@
                     ];
                 } else if (isErrand) {
                     category = 'Errand & Visit';
-                    estimate = '~45m • ☀️ Steady';
+                    estimate = '~45m • 🟡 Steady';
                     snapshotLabel = 'Prep Check';
                     snapshotText = 'Confirm opening hours, route travel time, and any ID or booking reference.';
                     standardSteps = [
@@ -2531,6 +2873,7 @@
 
             async openSmartAssistModal(bulletId, forceRefresh = false) {
                 this.closeFloatingMenu();
+                this.collapseAllBullets();
                 const isFuture = (this.state.futureLogs || []).some(x => x.id === bulletId);
                 const b = isFuture
                     ? (this.state.futureLogs || []).find(x => x.id === bulletId)
@@ -2559,7 +2902,7 @@
                     const prompt = `You are a concise, high-agency personal assistant in ${loc} (${curr}). Analyze this task: "${b.text}"${b.notes ? ` (Notes: ${b.notes})` : ''}.
 Use Google Search grounding for real local prices, specs, hours, or tips. Keep text ultra-concise (zero fluff).
 Return ONLY valid JSON matching:
-{"category": "2-word label", "estimate": "~20m • 🌱 Low Lift", "snapshotLabel": "short header e.g. Top Specs & Price", "snapshotText": "1-2 crisp factual sentences", "draftText": "optional ready-to-send email/message if communication task, else empty string", "standardSteps": ["step 1", "step 2", "step 3"], "microSteps": ["2-min tiny step 1", "2-min tiny step 2", "2-min tiny step 3"], "youtubeQuery": "best youtube search query", "shoppingQuery": "best shopping query or empty"}`;
+{"category": "2-word label", "estimate": "~20m • 🟢 Low Lift", "snapshotLabel": "short header e.g. Top Specs & Price", "snapshotText": "1-2 crisp factual sentences", "draftText": "optional ready-to-send email/message if communication task, else empty string", "standardSteps": ["step 1", "step 2", "step 3"], "microSteps": ["2-min tiny step 1", "2-min tiny step 2", "2-min tiny step 3"], "youtubeQuery": "best youtube search query", "shoppingQuery": "best shopping query or empty"}`;
 
                     const res = await fetch(apiUrl, {
                         method: 'POST',
@@ -2574,21 +2917,140 @@ Return ONLY valid JSON matching:
                     if (res.ok) {
                         const data = await res.json();
                         const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
-                        this.dailyBriefingData = {
-                            date,
-                            weatherHeadline: parsed.weatherHeadline || baseline.weatherHeadline,
-                            strategy: parsed.strategy || baseline.strategy,
-                            schedule: Array.isArray(parsed.schedule) && parsed.schedule.length ? parsed.schedule : baseline.schedule,
+                        const qEnc = encodeURIComponent(b.text);
+                        const customLinks = [...baseline.links];
+                        if (parsed.youtubeQuery) {
+                            customLinks.unshift({ label: '▶ Watch Guide', url: `https://www.youtube.com/results?search_query=${encodeURIComponent(parsed.youtubeQuery)}`, badge: 'Video' });
+                        }
+                        if (parsed.shoppingQuery) {
+                            customLinks.unshift({ label: '🛒 Compare UK', url: `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(parsed.shoppingQuery || qEnc)}`, badge: 'Prices' });
+                        }
+                        const enriched = {
+                            category: parsed.category || baseline.category,
+                            estimate: parsed.estimate || baseline.estimate,
+                            snapshotLabel: parsed.snapshotLabel || baseline.snapshotLabel,
+                            snapshotText: parsed.snapshotText || baseline.snapshotText,
+                            draftText: parsed.draftText || baseline.draftText,
+                            standardSteps: Array.isArray(parsed.standardSteps) && parsed.standardSteps.length ? parsed.standardSteps : baseline.standardSteps,
+                            microSteps: Array.isArray(parsed.microSteps) && parsed.microSteps.length ? parsed.microSteps : baseline.microSteps,
+                            links: customLinks.slice(0, 4),
                             grounded: true
                         };
+                        this.smartAssistCache[cacheKey] = enriched;
                     }
                 } catch (e) {
                 } finally {
-                    this.dailyBriefingLoading = false;
+                    this.smartAssistLoading = false;
                     if (!document.getElementById('modal-backdrop')?.classList.contains('hidden')) {
-                        this.renderDailyBriefingModal(this.dailyBriefingData);
+                        this.renderSmartAssistModalContent(b, this.smartAssistCache[cacheKey], isFuture);
                     }
                 }
+            },
+
+            renderSmartAssistModalContent(b, assist, isFuture = false) {
+                const steps = this.smartAssistGranularity === 'micro' ? (assist.microSteps || []) : (assist.standardSteps || []);
+                const hasKey = !!this.getSavedGeminiKey();
+
+                this.openModal(`
+                    <div class="space-y-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold uppercase tracking-wider">✦ ${this.escapeHtml(assist.category)}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-white/85 text-slate-700 text-[10px] font-semibold border border-white">${this.escapeHtml(assist.estimate)}</span>
+                                    ${assist.grounded ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">🌐 Live Grounded</span>` : ''}
+                                </div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-snug break-words">${this.escapeHtml(b.text)}</h2>
+                            </div>
+                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center shrink-0">✕</button>
+                        </div>
+
+                        ${this.smartAssistLoading ? `
+                            <div class="liquid-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-xs font-medium text-sky-800">
+                                <span class="animate-spin">✦</span>
+                                <span>Checking live details &amp; tailoring steps...</span>
+                            </div>` : ''}
+
+                        <div class="liquid-panel rounded-2xl p-3.5 space-y-1">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${this.escapeHtml(assist.snapshotLabel)}</span>
+                            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">${this.escapeHtml(assist.snapshotText)}</p>
+                        </div>
+
+                        ${assist.draftText ? `
+                            <div class="liquid-panel rounded-2xl p-3.5 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">✉️ Ready-to-Send Draft</span>
+                                    <button type="button" onclick="app.copySmartAssistDraft('${b.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-semibold">Copy Draft</button>
+                                </div>
+                                <p id="smart-draft-txt-${b.id}" class="text-xs text-slate-800 bg-white/80 p-2.5 rounded-xl border border-white leading-relaxed">${this.escapeHtml(assist.draftText)}</p>
+                            </div>` : ''}
+
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Action Breakdown</span>
+                                <div class="inline-flex rounded-full bg-white/75 p-0.5 border border-white text-[11px] font-semibold">
+                                    <button type="button" onclick="app.smartAssistGranularity='standard'; app.openSmartAssistModal('${b.id}');"
+                                        class="px-2.5 py-0.5 rounded-full transition ${this.smartAssistGranularity === 'standard' ? 'bg-slate-900 text-white' : 'text-slate-600'}">Standard</button>
+                                    <button type="button" onclick="app.smartAssistGranularity='micro'; app.openSmartAssistModal('${b.id}');"
+                                        class="px-2.5 py-0.5 rounded-full transition ${this.smartAssistGranularity === 'micro' ? 'bg-slate-900 text-white' : 'text-slate-600'}">2-Min Micro</button>
+                                </div>
+                            </div>
+                            <div class="space-y-1.5">
+                                ${steps.map((st, idx) => `
+                                    <div class="liquid-panel rounded-xl px-3 py-2 text-xs font-medium text-slate-800 flex items-center gap-2">
+                                        <span class="w-5 h-5 rounded-full bg-white text-slate-700 text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                                        <span>${this.escapeHtml(st)}</span>
+                                    </div>`).join('')}
+                            </div>
+                            ${!isFuture ? `
+                                <button type="button" onclick="app.applySmartAssistSteps('${b.id}')" class="w-full py-2.5 rounded-2xl liquid-accent text-white text-xs font-semibold">
+                                    + Add Steps to Task Checklist
+                                </button>` : ''}
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/60">
+                            <div class="flex flex-wrap gap-1.5">
+                                ${(assist.links || []).map(l => `
+                                    <a href="${this.escapeHtml(l.url)}" target="_blank" rel="noopener"
+                                        class="px-3 py-1.5 rounded-xl liquid-pill text-xs font-semibold text-sky-800">
+                                        ${this.escapeHtml(l.label)} ↗
+                                    </a>`).join('')}
+                            </div>
+                            ${hasKey ? `<button type="button" onclick="app.openSmartAssistModal('${b.id}', true)" class="px-3 py-1.5 rounded-xl liquid-pill text-xs font-semibold text-slate-700">↻ Refresh</button>` : ''}
+                        </div>
+                    </div>
+                `);
+            },
+
+            applySmartAssistSteps(bulletId) {
+                const b = (this.state.bullets || []).find(x => x.id === bulletId);
+                if (!b) return;
+                const assist = this.smartAssistCache[`${bulletId}:${b.text}`] || this.buildHeuristicSmartAssist(b.text);
+                const steps = this.smartAssistGranularity === 'micro' ? assist.microSteps : assist.standardSteps;
+                if (!Array.isArray(b.subtasks)) b.subtasks = [];
+                steps.forEach(txt => {
+                    if (!b.subtasks.some(s => s.text === txt)) {
+                        b.subtasks.push({ id: this.uid(), text: txt, done: false });
+                    }
+                });
+                this.expandedBulletIds = { [b.id]: true };
+                this.saveState();
+                this.closeModal();
+                this.render();
+                this.showToast('Added steps to task checklist');
+            },
+
+            copySmartAssistDraft(bulletId) {
+                const el = document.getElementById(`smart-draft-txt-${bulletId}`);
+                const txt = el ? el.textContent : '';
+                if (!txt) return;
+                const ta = document.createElement('textarea');
+                ta.value = txt;
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); } catch (e) {}
+                document.body.removeChild(ta);
+                this.showToast('Draft copied to clipboard');
             },
 
             renderDailyBriefingModal(data) {
@@ -2971,13 +3433,11 @@ Return ONLY valid JSON:
 
                 const openTasks = (this.state.bullets || []).filter(b => b.date === today && b.status === 'open' && b.type === 'task');
                 let migratedCount = 0;
-                let completedCount = 0;
 
                 openTasks.forEach(t => {
                     const action = st.decisions[t.id] || 'tomorrow';
                     if (action === 'done') {
                         t.status = 'done';
-                        completedCount++;
                     } else if (action === 'tomorrow') {
                         t.status = 'migrated';
                         this.state.bullets.unshift({
@@ -3087,7 +3547,6 @@ User note: "${st.reflection.trim()}"`;
                             <button type="button" onclick="app.stopMomentVoiceDictation(); app.closeModal();" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
                         </div>
 
-                        <!-- Two Simple Emoji Visual Cards -->
                         <div class="grid grid-cols-2 gap-3">
                             <button type="button" onclick="app.setMomentValence('happy')"
                                 class="rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-center gap-2 transition border ${
@@ -3110,7 +3569,6 @@ User note: "${st.reflection.trim()}"`;
                             </button>
                         </div>
 
-                        <!-- Functional Reason Input + Voice Dictation -->
                         <div class="space-y-2">
                             <div class="flex items-center justify-between px-1">
                                 <label for="moment-reason-input" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Reason / Context</label>
@@ -3135,7 +3593,6 @@ User note: "${st.reflection.trim()}"`;
                                 class="w-full px-3.5 py-2.5 text-xs sm:text-sm liquid-input rounded-2xl text-slate-900 placeholder-slate-400 leading-relaxed">${this.escapeHtml(d.reason)}</textarea>
                         </div>
 
-                        <!-- Private Journal Toggle & Joy Jar Recall -->
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                             <button type="button" onclick="app.toggleMomentPrivate()"
                                 class="px-3 py-2 rounded-2xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
@@ -3416,6 +3873,7 @@ User note: "${st.reflection.trim()}"`;
 
             setBulletStatusDirect(id, status) {
                 this.closeFloatingMenu();
+                this.expandedBulletIds = {};
                 const fl = (this.state.futureLogs || []).find(x => x.id === id);
                 if (fl) {
                     fl.status = status;
@@ -3466,9 +3924,51 @@ User note: "${st.reflection.trim()}"`;
                 this.render();
             },
 
+            syncExpandedBulletOverlay() {
+                const expandedId = Object.keys(this.expandedBulletIds || {}).find(k => this.expandedBulletIds[k]);
+                const backdrop = document.getElementById('expanded-bullet-backdrop');
+                const overlay = document.getElementById('expanded-bullet-overlay');
+                if (!backdrop || !overlay) return;
+
+                if (!expandedId) {
+                    backdrop.classList.add('hidden');
+                    overlay.classList.add('hidden');
+                    overlay.innerHTML = '';
+                    return;
+                }
+
+                const date = this.state.selectedDate || this.getTodayISO();
+                const b = this.getCombinedBulletsForDate(date).find(x => x.id === expandedId)
+                    || (this.state.bullets || []).find(x => x.id === expandedId)
+                    || (this.state.futureLogs || []).find(x => x.id === expandedId);
+
+                if (!b) {
+                    this.expandedBulletIds = {};
+                    backdrop.classList.add('hidden');
+                    overlay.classList.add('hidden');
+                    overlay.innerHTML = '';
+                    return;
+                }
+
+                backdrop.classList.remove('hidden');
+                overlay.classList.remove('hidden');
+                overlay.innerHTML = `
+                    <div onclick="event.stopPropagation()" class="w-full max-w-xl my-auto">
+                        ${this.renderBulletRow(b, true)}
+                    </div>
+                `;
+            },
+
+            collapseAllBullets() {
+                this.expandedBulletIds = {};
+                this.closeFloatingMenu();
+                this.render();
+            },
+
             toggleBulletExpand(id) {
                 this.closeFloatingMenu();
-                this.expandedBulletIds[id] = !this.expandedBulletIds[id];
+                const nextState = !this.expandedBulletIds[id];
+                this.expandedBulletIds = nextState ? { [id]: true } : {};
                 this.render();
             },
 
@@ -3512,20 +4012,42 @@ User note: "${st.reflection.trim()}"`;
 
             lockInBulletFocus(id) {
                 this.closeFloatingMenu();
+                this.collapseAllBullets();
                 this.activeFocusTaskId = id;
                 this.openFocusTunnel(1500);
             },
 
             togglePinBullet(id) {
                 this.closeFloatingMenu();
-                const b = this.state.bullets.find(x => x.id === id);
-                if (!b) return;
-                if (!b.pinned) {
-                    const pinnedCount = this.state.bullets.filter(x => x.date === b.date && x.pinned && x.status === 'open').length;
+                const date = this.state.selectedDate || this.getTodayISO();
+                const pinnedCount = this.getCombinedBulletsForDate(date).filter(x => x.pinned && x.status === 'open').length;
+
+                const fl = (this.state.futureLogs || []).find(x => x.id === id);
+                if (fl) {
                     if (pinnedCount >= 3) {
                         this.showToast('Top 3 limit reached — unpin one first');
                         return;
                     }
+                    this.addBulletItem(fl.text, fl.type || 'task', fl.date || date, {
+                        blockTime: fl.blockTime || '',
+                        endTime: fl.endTime || '',
+                        location: fl.location || '',
+                        url: fl.url || '',
+                        notes: fl.notes || '',
+                        pinned: true
+                    });
+                    this.state.futureLogs = this.state.futureLogs.filter(x => x.id !== id);
+                    this.saveState();
+                    this.render();
+                    this.showToast('Pinned to Top 3 Daily Anchors');
+                    return;
+                }
+
+                const b = this.state.bullets.find(x => x.id === id);
+                if (!b) return;
+                if (!b.pinned && pinnedCount >= 3) {
+                    this.showToast('Top 3 limit reached — unpin one first');
+                    return;
                 }
                 b.pinned = !b.pinned;
                 this.saveState();
@@ -3551,6 +4073,7 @@ User note: "${st.reflection.trim()}"`;
 
             deleteBullet(id) {
                 this.closeFloatingMenu();
+                delete this.expandedBulletIds[id];
                 const isFuture = (this.state.futureLogs || []).some(x => x.id === id);
                 if (isFuture) {
                     this.state.futureLogs = this.state.futureLogs.filter(x => x.id !== id);
@@ -4900,6 +5423,7 @@ User note: "${st.reflection.trim()}"`;
             },
 
             setView(view, date = null) {
+                this.collapseAllBullets();
                 this.closeFloatingMenu();
                 this.toggleDockMore(false);
                 this.state.currentView = view;
@@ -5967,66 +6491,66 @@ Return ONLY valid JSON matching:
                 }
             },
 
-            renderBulletRow(b) {
+            renderBulletRow(b, forceExpanded = false) {
                 const isDone = b.status === 'done';
-                const isExpanded = !!this.expandedBulletIds[b.id];
+                const isExpanded = forceExpanded;
                 const smartHelpers = this.detectSmartHelpers(b);
                 const linkedProject = b.projectId ? (this.state.projects || []).find(p => p.id === b.projectId) : null;
                 const subtasks = Array.isArray(b.subtasks) ? b.subtasks : [];
-                const energyColors = {
-                    high: 'bg-rose-100 text-rose-700',
-                    med: 'bg-amber-100 text-amber-700',
-                    low: 'bg-emerald-100 text-emerald-700'
-                };
+
+                // Text-free vertical color band immediately to the left of the bullet point
+                const bandStyle = b.energy === 'high'
+                    ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.45)]'
+                    : (b.energy === 'low'
+                        ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]'
+                        : 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.4)]');
+                const bandTitle = b.energy === 'high' ? 'High Priority / Focus' : (b.energy === 'low' ? 'Low Lift' : 'Steady');
 
                 return `
-                    <div class="relative liquid-panel rounded-2xl p-3 space-y-2.5 transition hover:bg-white/80">
-                        <div class="flex items-start justify-between gap-2.5">
-                            <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                    <div class="relative liquid-panel rounded-2xl px-3 py-2.5 transition ${isExpanded ? 'task-card-expanded-focus space-y-3 p-4 sm:p-5' : 'hover:bg-white/85'}">
+                        <!-- Single-Line Row: Vertical Color Band + Bullet Dropdown + Title + Expand + Context Menu -->
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                <span title="${bandTitle}" class="w-1.5 h-6 rounded-full shrink-0 ${bandStyle}"></span>
+
                                 <div class="relative shrink-0" data-popover-root="true">
                                     <button type="button" onclick="event.stopPropagation(); app.openFloatingBulletMenu('${b.id}', this)" title="Select bullet signifier action"
-                                        class="w-8 h-8 mt-0.5 rounded-xl bg-white/95 border border-white shadow-xs flex items-center justify-center text-sm font-bold hover:scale-105 transition">
+                                        class="w-7 h-7 rounded-xl bg-white/95 border border-white shadow-2xs flex items-center justify-center text-xs font-bold hover:scale-105 transition">
                                         ${this.getBulletSymbol(b)}
                                     </button>
                                 </div>
 
-                                <div class="min-w-0 flex-1">
-                                    <button type="button" onclick="app.toggleBulletExpand('${b.id}')" class="text-left w-full focus:outline-none">
-                                        <p class="text-sm ${isDone ? 'line-through text-slate-400' : 'text-slate-900 font-medium'} break-words">
-                                            ${b.priority ? '<span class="text-amber-500 mr-1">★</span>' : ''}${this.escapeHtml(b.text)}
-                                        </p>
-                                    </button>
-                                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                        ${b.isFutureLink ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">🗓️ ${this.escapeHtml(b.futureSource)}</span>` : ''}
-                                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${energyColors[b.energy] || energyColors.med}">
-                                            ${b.energy === 'high' ? '⚡ High' : b.energy === 'low' ? '🌱 Low' : '☀️ Steady'}
-                                        </span>
-                                        ${linkedProject ? `<button type="button" onclick="app.setView('projects')" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">${linkedProject.icon} ${this.escapeHtml(linkedProject.title)}</button>` : ''}
-                                        ${b.blockTime ? `<span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-white/85 text-slate-700 border border-white">⏰ ${this.escapeHtml(b.blockTime)}${b.endTime ? `–${this.escapeHtml(b.endTime)}` : ''}</span>` : ''}
-                                        ${subtasks.length ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/85 text-slate-600">☑ ${subtasks.filter(s => s.done).length}/${subtasks.length}</span>` : ''}
-                                        ${smartHelpers.map(h => `
-                                            <a href="${this.escapeHtml(h.href)}" target="_blank" rel="noopener"
-                                                class="text-[10px] font-semibold px-2 py-0.5 rounded-full transition ${h.tone}">
-                                                ${h.label} ↗
-                                            </a>`).join('')}
-                                    </div>
-                                </div>
+                                <button type="button" onclick="app.toggleBulletExpand('${b.id}')" class="text-left min-w-0 flex-1 focus:outline-none">
+                                    <p class="text-sm leading-snug ${isDone ? 'line-through text-slate-400' : 'text-slate-900 font-medium'} ${isExpanded ? 'break-words font-bold text-base' : 'truncate'}">
+                                        ${b.priority ? '<span class="text-amber-500 mr-1">★</span>' : ''}${this.escapeHtml(b.text)}
+                                    </p>
+                                </button>
                             </div>
 
                             <div class="flex items-center gap-1 shrink-0" data-popover-root="true">
-                                <button type="button" onclick="app.toggleBulletExpand('${b.id}')" title="Expand details"
-                                    class="w-8 h-8 rounded-xl text-xs font-semibold flex items-center justify-center ${isExpanded ? 'bg-slate-900 text-white' : 'bg-white/75 text-slate-600 hover:bg-white'}">
-                                    ${isExpanded ? '▴' : '▾'}
+                                <button type="button" onclick="app.toggleBulletExpand('${b.id}')" title="${isExpanded ? 'Close details' : 'Expand details'}"
+                                    class="w-7 h-7 rounded-xl text-xs font-semibold flex items-center justify-center ${isExpanded ? 'bg-slate-900 text-white' : 'bg-white/75 text-slate-600 hover:bg-white'}">
+                                    ${isExpanded ? '✕' : '▾'}
                                 </button>
                                 <button type="button" onclick="event.stopPropagation(); app.openFloatingContextMenu('${b.id}', this)" title="Task actions"
-                                    class="w-8 h-8 rounded-xl text-xs font-bold flex items-center justify-center bg-white/75 text-slate-700 hover:bg-white">
+                                    class="w-7 h-7 rounded-xl text-xs font-bold flex items-center justify-center bg-white/75 text-slate-700 hover:bg-white">
                                     •••
                                 </button>
                             </div>
                         </div>
 
                         ${isExpanded ? `
-                            <div class="pt-2.5 border-t border-white/70 space-y-3 text-xs">
+                            <div class="pt-2.5 border-t border-slate-200/70 space-y-3 text-xs">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    ${b.isFutureLink ? `<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">🗓️ ${this.escapeHtml(b.futureSource)}</span>` : ''}
+                                    ${linkedProject ? `<button type="button" onclick="app.collapseAllBullets(); app.setView('projects')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-violet-100 text-violet-800">${linkedProject.icon} ${this.escapeHtml(linkedProject.title)}</button>` : ''}
+                                    ${smartHelpers.map(h => `
+                                        <a href="${this.escapeHtml(h.href)}" target="_blank" rel="noopener"
+                                            class="text-[11px] font-semibold px-2.5 py-1 rounded-full transition ${h.tone}">
+                                            ${h.label} ↗
+                                        </a>`).join('')}
+                                </div>
+
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <button type="button" onclick="app.openSmartAssistModal('${b.id}')" class="px-2.5 py-1.5 rounded-xl bg-sky-600 text-white font-semibold">
                                         ✦ Smart Assist
@@ -6036,11 +6560,11 @@ Return ONLY valid JSON matching:
                                     </button>
                                     ${!b.isFutureLink ? `
                                         <select onchange="app.updateBulletField('${b.id}', 'energy', this.value)" class="px-2.5 py-1.5 rounded-xl liquid-input text-xs font-medium">
-                                            <option value="high" ${b.energy === 'high' ? 'selected' : ''}>⚡ High Focus</option>
-                                            <option value="med" ${b.energy === 'med' ? 'selected' : ''}>☀️ Steady</option>
-                                            <option value="low" ${b.energy === 'low' ? 'selected' : ''}>🌱 Low Lift</option>
+                                            <option value="high" ${b.energy === 'high' ? 'selected' : ''}>🔴 High Priority</option>
+                                            <option value="med" ${b.energy === 'med' ? 'selected' : ''}>🟡 Steady</option>
+                                            <option value="low" ${b.energy === 'low' ? 'selected' : ''}>🟢 Low Priority</option>
                                         </select>` : ''}
-                                    <div class="flex items-center gap-1 bg-white/75 px-2 py-1 rounded-xl border border-white">
+                                    <div class="flex items-center gap-1 bg-white/85 px-2 py-1 rounded-xl border border-slate-200/70">
                                         <input type="time" value="${this.escapeHtml(b.blockTime || '')}" onchange="app.setBulletTime('${b.id}', this.value)" class="bg-transparent text-xs">
                                         <span>→</span>
                                         <input type="time" value="${this.escapeHtml(b.endTime || '')}" onchange="app.setBulletEndTime('${b.id}', this.value)" class="bg-transparent text-xs">
@@ -6064,7 +6588,7 @@ Return ONLY valid JSON matching:
                                     <div class="space-y-1.5">
                                         <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Sub-Steps (${subtasks.filter(s => s.done).length}/${subtasks.length})</span>
                                         ${subtasks.map(s => `
-                                            <label class="flex items-center gap-2 bg-white/80 px-2.5 py-1.5 rounded-xl border border-white cursor-pointer">
+                                            <label class="flex items-center gap-2 bg-white/80 px-2.5 py-1.5 rounded-xl border border-slate-200/70 cursor-pointer">
                                                 <input type="checkbox" ${s.done ? 'checked' : ''} onchange="app.toggleBulletSubtask('${b.id}', '${s.id}')" class="rounded text-sky-600">
                                                 <span class="${s.done ? 'line-through text-slate-400' : 'text-slate-800'}">${this.escapeHtml(s.text)}</span>
                                             </label>`).join('')}
@@ -6317,6 +6841,7 @@ Return ONLY valid JSON matching:
 
                 if (this.state.searchQuery) {
                     main.innerHTML = this.renderSearchResults();
+                    this.syncExpandedBulletOverlay();
                     return;
                 }
 
@@ -6335,6 +6860,7 @@ Return ONLY valid JSON matching:
 
                 const renderer = views[this.state.currentView] || views.daily;
                 main.innerHTML = renderer();
+                this.syncExpandedBulletOverlay();
             },
 
             renderDailyView() {
@@ -6429,7 +6955,7 @@ Return ONLY valid JSON matching:
                                         ${[
                                             { id: 'all', label: 'All' },
                                             { id: 'open', label: 'Open' },
-                                            { id: 'high', label: '⚡ High' },
+                                            { id: 'high', label: '🔴 High' },
                                             { id: 'done', label: 'Done' }
                                         ].map(f => `
                                             <button type="button" onclick="app.state.filterMode='${f.id}'; app.render();"
@@ -6656,6 +7182,7 @@ Return ONLY valid JSON matching:
             },
 
             selectTodayCard(nextIdx) {
+                this.collapseAllBullets();
                 this.closeFloatingMenu();
                 const total = 4;
                 const wrapped = ((nextIdx % total) + total) % total;
@@ -6831,6 +7358,7 @@ Return ONLY valid JSON matching:
                 const baseIndex = this.activeTodayCardIndex;
 
                 const onStart = (clientX, clientY) => {
+                    if (Object.values(this.expandedBulletIds || {}).some(Boolean)) return;
                     this.todayDeckSwipe = {
                         startX: clientX,
                         startY: clientY,
@@ -7275,7 +7803,7 @@ Return ONLY valid JSON matching:
                 try {
                     const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
                     const prompt = `Create a celebratory, warm Spotify-Wrapped style monthly recap for ${stats.monthLabel}.
-Stats: ${stats.tasksDone} completed tasks, top habit "${stats.topHabit.name}" (${stats.topHabit.count} days), ${totalHabitChecks = stats.totalHabitChecks} total habit check-ins, average energy ${stats.avgEnergy}/5, peak productivity day ${stats.peakDay}, ${stats.filmsCount} films watched, ${stats.booksCount} books read.
+Stats: ${stats.tasksDone} completed tasks, top habit "${stats.topHabit.name}" (${stats.topHabit.count} days), ${stats.totalHabitChecks} total habit check-ins, average energy ${stats.avgEnergy}/5, peak productivity day ${stats.peakDay}, ${stats.filmsCount} films watched, ${stats.booksCount} books read.
 ${stats.highlightMoment ? `Highlight Happy Moment: "${stats.highlightMoment.reason}"` : ''}
 Return ONLY valid JSON:
 {"archetype": "3-word heroic persona title e.g. The Steady Architect", "chapterTitle": "4-word cinematic chapter title", "narrative": "2 warm, encouraging sentences celebrating their month", "nextMonthTheme": "1 crisp encouraging focus intention for next month"}`;
@@ -7350,7 +7878,6 @@ Return ONLY valid JSON:
                 const totalPeriodBullets = periodBullets.length;
                 const completionPct = totalPeriodBullets ? Math.round((doneCount / totalPeriodBullets) * 100) : 0;
 
-                // Build daily buckets for sparkline / bars (up to 14 visible bars for clean visual spacing)
                 const bucketDays = cfg.days ? Math.min(cfg.days, 14) : 14;
                 const bucketSpan = cfg.days && cfg.days > 14 ? Math.ceil(cfg.days / 14) : 1;
                 const bars = [];
@@ -7369,7 +7896,6 @@ Return ONLY valid JSON:
                 }
                 const maxBar = Math.max(1, ...bars.map(b => Math.max(b.completed, b.created)));
 
-                // Energy & Mood over time
                 const moodDates = Object.keys(this.state.moods || {})
                     .filter(d => !cfg.days || d >= cutoffISO)
                     .sort();
@@ -7382,7 +7908,6 @@ Return ONLY valid JSON:
                     ? (dailyEnergyPoints.reduce((s, p) => s + p.avg, 0) / dailyEnergyPoints.length).toFixed(1)
                     : '—';
 
-                // SVG Polyline for Energy Trend
                 let energySvg = '';
                 if (dailyEnergyPoints.length >= 2) {
                     const w = 280;
@@ -7412,7 +7937,6 @@ Return ONLY valid JSON:
                     `;
                 }
 
-                // Habit consistency heatmap (last 28 days) & per-habit rates
                 const habits = this.state.habits || [];
                 const heatmapDays = Array.from({ length: 28 }, (_, i) => this.getOffsetISO(i - 27));
                 const habitRates = habits.map(h => {
@@ -7424,13 +7948,11 @@ Return ONLY valid JSON:
                     return { name: h.name, icon: h.icon || '🌿', streak: stats.currentStreak, rate };
                 });
 
-                // Project milestone velocity
                 const projects = this.state.projects || [];
                 const totalMs = projects.reduce((acc, p) => acc + (p.milestones?.length || 0), 0);
                 const doneMs = projects.reduce((acc, p) => acc + (p.milestones?.filter(m => m.done).length || 0), 0);
                 const projectPct = totalMs ? Math.round((doneMs / totalMs) * 100) : 0;
 
-                // Media pace
                 const filmsDone = (this.state.films || []).filter(f => f.status === 'watched' && (!cfg.days || (f.watchedDate || '') >= cutoffISO)).length;
                 const booksDone = (this.state.books || []).filter(b => b.status === 'read' && (!cfg.days || (b.finishedDate || '') >= cutoffISO)).length;
 
@@ -7450,7 +7972,6 @@ Return ONLY valid JSON:
                             </div>
                         </div>
 
-                        <!-- 4 Key KPI Tiles -->
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
                             <div class="liquid-panel rounded-2xl p-3">
                                 <div class="text-xl font-extrabold text-emerald-600">${doneCount}</div>
@@ -7470,7 +7991,6 @@ Return ONLY valid JSON:
                             </div>
                         </div>
 
-                        <!-- Row 1: Tasks Completed Over Time + Energy Trajectory -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                             <div class="liquid-panel rounded-2xl p-4 space-y-2.5">
                                 <div class="flex items-center justify-between">
@@ -7507,7 +8027,6 @@ Return ONLY valid JSON:
                             </div>
                         </div>
 
-                        <!-- Row 2: 28-Day Habit Consistency Heatmap + Individual Habit Rates & Project Velocity -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                             <div class="liquid-panel rounded-2xl p-4 space-y-2.5">
                                 <div class="flex items-center justify-between">
@@ -7669,7 +8188,6 @@ Return ONLY valid JSON:
                                     </div>
                                 </div>
 
-                                <!-- Story-Style Celebratory Wrapped Card -->
                                 <div class="rounded-3xl bg-gradient-to-br ${activeSlide.gradient} p-6 sm:p-8 text-white text-center space-y-4 shadow-xl relative overflow-hidden">
                                     <div class="flex items-center justify-center gap-1.5">
                                         ${wrappedSlides.map((_, idx) => `
