@@ -8,13 +8,12 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BuJo Studio">
     <meta name="theme-color" content="#E6E9EF">
+    <title>BuJo Studio — iOS Liquid Glass</title>
     <link rel="apple-touch-icon" id="ios-touch-icon" href="">
     <link rel="manifest" id="pwa-manifest" href="">
-    <title>BuJo Studio — iOS Liquid Glass</title>
     <script>
         (function setupStandalonePWA() {
             try {
-                // Generate crisp 180x180 iOS Home Screen squircle icon
                 const canvas = document.createElement('canvas');
                 canvas.width = 180;
                 canvas.height = 180;
@@ -44,8 +43,7 @@
                     const manifest = {
                         name: 'BuJo Studio',
                         short_name: 'BuJo Studio',
-                        start_url: window.location.pathname || './',
-                        scope: './',
+                        start_url: window.location.href.split('#')[0],
                         display: 'standalone',
                         orientation: 'portrait',
                         background_color: '#E6E9EF',
