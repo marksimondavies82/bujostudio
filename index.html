@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BuJo Studio">
     <meta name="theme-color" content="#E6E9EF">
     <link rel="apple-touch-icon" id="ios-touch-icon" href="">
@@ -44,15 +44,18 @@
                     const manifest = {
                         name: 'BuJo Studio',
                         short_name: 'BuJo Studio',
-                        start_url: '.',
+                        start_url: window.location.pathname || './',
+                        scope: './',
                         display: 'standalone',
+                        orientation: 'portrait',
                         background_color: '#E6E9EF',
                         theme_color: '#E6E9EF',
-                        icons: [{ src: iconUrl, sizes: '180x180', type: 'image/png' }]
+                        icons: [{ src: iconUrl, sizes: '180x180', type: 'image/png', purpose: 'any' }]
                     };
-                    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
                     const manifestLink = document.getElementById('pwa-manifest');
-                    if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+                    if (manifestLink) {
+                        manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+                    }
                 }
             } catch (e) {}
         })();
