@@ -1,0 +1,10 @@
+{
+     "name": "BuJo Studio",
+     "short_name": "BuJo Studio",
+     "start_url": "./",
+     "scope": "./",
+     "display": "standalone",
+     "orientation": "portrait",
+     "background_color": "#E6E9EF",
+     "theme_color": "#E6E9EF"
+   }
