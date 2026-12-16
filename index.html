@@ -17,40 +17,151 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        html, body {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
-            color: #1D1D1F;
-            min-height: 100vh;
-            max-width: 100%;
-            overflow-x: clip;
-            background-color: #DCE4F0;
-            background-image:
+        /* =====================================================================
+           1. CENTRALIZED CSS DESIGN TOKENS (LIGHT FROST, DARK GLASS & WALLPAPERS)
+           ===================================================================== */
+        :root {
+            --bg-base: #DCE4F0;
+            --bg-mesh:
                 radial-gradient(circle at 14% 18%, rgba(96, 165, 250, 0.78) 0%, transparent 42%),
                 radial-gradient(circle at 84% 24%, rgba(192, 132, 252, 0.72) 0%, transparent 44%),
                 radial-gradient(circle at 48% 80%, rgba(45, 212, 191, 0.68) 0%, transparent 46%),
                 radial-gradient(circle at 86% 84%, rgba(251, 146, 60, 0.58) 0%, transparent 40%),
                 radial-gradient(circle at 12% 86%, rgba(244, 114, 182, 0.55) 0%, transparent 42%);
+            --text-primary: #1D1D1F;
+            --text-secondary: #475569;
+            --text-muted: #64748B;
+
+            --surface-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.56) 100%);
+            --surface-glass-border: rgba(255, 255, 255, 0.88);
+            --surface-glass-shadow:
+                0 14px 34px -12px rgba(15, 23, 42, 0.08),
+                0 4px 12px -2px rgba(15, 23, 42, 0.04),
+                inset 0 1px 1px rgba(255, 255, 255, 0.95);
+
+            --surface-panel: linear-gradient(160deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.44) 100%);
+            --surface-panel-border: rgba(255, 255, 255, 0.78);
+            --surface-panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+            --surface-pill: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.62) 100%);
+            --surface-pill-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.78) 100%);
+            --surface-pill-border: rgba(255, 255, 255, 0.90);
+
+            --surface-modal: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.70) 52%, rgba(244, 248, 255, 0.84) 100%);
+            --surface-modal-border: rgba(255, 255, 255, 0.94);
+
+            --surface-sheet: linear-gradient(165deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.52) 55%, rgba(255, 255, 255, 0.66) 100%);
+            --surface-sheet-border: rgba(255, 255, 255, 0.88);
+
+            --surface-dock: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 52%, rgba(255, 255, 255, 0.16) 100%);
+            --surface-dock-border: rgba(255, 255, 255, 0.72);
+
+            --surface-input: rgba(255, 255, 255, 0.74);
+            --surface-input-focus: rgba(255, 255, 255, 0.95);
+
+            --accent-gradient: linear-gradient(180deg, rgba(10, 132, 255, 0.94) 0%, rgba(0, 113, 227, 0.96) 100%);
+            --accent-shadow: 0 8px 20px -6px rgba(0, 113, 227, 0.5);
+
+            --blur-card: blur(36px) saturate(180%);
+            --blur-panel: blur(22px) saturate(160%);
+            --blur-modal: blur(52px) saturate(210%) brightness(1.05);
+            --radius-card: 24px;
+            --radius-panel: 16px;
+        }
+
+        body.wallpaper-sand {
+            --bg-base: #ECE9E2;
+            --bg-mesh:
+                radial-gradient(at 14% 12%, rgba(253, 224, 171, 0.65) 0px, transparent 52%),
+                radial-gradient(at 86% 16%, rgba(187, 247, 208, 0.58) 0px, transparent 52%),
+                radial-gradient(at 80% 86%, rgba(254, 215, 170, 0.55) 0px, transparent 54%),
+                radial-gradient(at 18% 85%, rgba(214, 211, 209, 0.55) 0px, transparent 50%);
+        }
+
+        body.wallpaper-lavender {
+            --bg-base: #EAE7F2;
+            --bg-mesh:
+                radial-gradient(at 12% 10%, rgba(216, 180, 254, 0.65) 0px, transparent 52%),
+                radial-gradient(at 88% 14%, rgba(191, 219, 254, 0.65) 0px, transparent 52%),
+                radial-gradient(at 82% 85%, rgba(251, 207, 232, 0.56) 0px, transparent 54%),
+                radial-gradient(at 15% 88%, rgba(199, 210, 254, 0.58) 0px, transparent 50%);
+        }
+
+        body.wallpaper-slate {
+            --bg-base: #E2E8F0;
+            --bg-mesh:
+                radial-gradient(at 15% 15%, rgba(203, 213, 225, 0.72) 0px, transparent 54%),
+                radial-gradient(at 85% 85%, rgba(186, 230, 253, 0.45) 0px, transparent 54%);
+        }
+
+        body.high-contrast {
+            --surface-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.82) 100%);
+            --surface-glass-border: rgba(255, 255, 255, 0.98);
+            --surface-panel: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.74) 100%);
+        }
+
+        html.dark-theme {
+            --bg-base: #0B1120;
+            --bg-mesh:
+                radial-gradient(at 12% 10%, rgba(30, 64, 175, 0.42) 0px, transparent 52%),
+                radial-gradient(at 88% 12%, rgba(88, 28, 135, 0.36) 0px, transparent 50%),
+                radial-gradient(at 82% 85%, rgba(15, 118, 110, 0.32) 0px, transparent 54%),
+                radial-gradient(at 15% 88%, rgba(30, 41, 59, 0.65) 0px, transparent 50%);
+            --text-primary: #F1F5F9;
+            --text-secondary: #CBD5E1;
+            --text-muted: #94A3B8;
+
+            --surface-glass: linear-gradient(145deg, rgba(30, 41, 59, 0.76) 0%, rgba(15, 23, 42, 0.64) 100%);
+            --surface-glass-border: rgba(255, 255, 255, 0.14);
+            --surface-glass-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+            --surface-panel: linear-gradient(160deg, rgba(30, 41, 59, 0.66) 0%, rgba(15, 23, 42, 0.52) 100%);
+            --surface-panel-border: rgba(255, 255, 255, 0.10);
+            --surface-panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+            --surface-pill: linear-gradient(180deg, rgba(51, 65, 85, 0.78) 0%, rgba(30, 41, 59, 0.65) 100%);
+            --surface-pill-hover: linear-gradient(180deg, rgba(71, 85, 105, 0.88) 0%, rgba(51, 65, 85, 0.75) 100%);
+            --surface-pill-border: rgba(255, 255, 255, 0.16);
+
+            --surface-modal: linear-gradient(160deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.86) 100%);
+            --surface-modal-border: rgba(255, 255, 255, 0.16);
+
+            --surface-sheet: linear-gradient(165deg, rgba(30, 41, 59, 0.84) 0%, rgba(15, 23, 42, 0.72) 55%, rgba(30, 41, 59, 0.78) 100%);
+            --surface-sheet-border: rgba(255, 255, 255, 0.24);
+
+            --surface-dock: linear-gradient(180deg, rgba(30, 41, 59, 0.36) 0%, rgba(15, 23, 42, 0.18) 52%, rgba(30, 41, 59, 0.28) 100%);
+            --surface-dock-border: rgba(255, 255, 255, 0.22);
+
+            --surface-input: rgba(15, 23, 42, 0.72);
+            --surface-input-focus: rgba(15, 23, 42, 0.94);
+        }
+
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+            color: var(--text-primary);
+            min-height: 100vh;
+            max-width: 100%;
+            overflow-x: clip;
+            background-color: var(--bg-base);
+            background-image: var(--bg-mesh);
             background-attachment: fixed;
             -webkit-font-smoothing: antialiased;
         }
 
         .liquid-glass {
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.56) 100%);
-            backdrop-filter: blur(36px) saturate(180%);
-            -webkit-backdrop-filter: blur(36px) saturate(180%);
-            border: 1px solid rgba(255, 255, 255, 0.88);
-            box-shadow:
-                0 14px 34px -12px rgba(15, 23, 42, 0.08),
-                0 4px 12px -2px rgba(15, 23, 42, 0.04),
-                inset 0 1px 1px rgba(255, 255, 255, 0.95);
+            background: var(--surface-glass);
+            backdrop-filter: var(--blur-card);
+            -webkit-backdrop-filter: var(--blur-card);
+            border: 1px solid var(--surface-glass-border);
+            box-shadow: var(--surface-glass-shadow);
         }
 
         .liquid-panel {
-            background: linear-gradient(160deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.44) 100%);
-            backdrop-filter: blur(22px) saturate(160%);
-            -webkit-backdrop-filter: blur(22px) saturate(160%);
-            border: 1px solid rgba(255, 255, 255, 0.78);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            background: var(--surface-panel);
+            backdrop-filter: var(--blur-panel);
+            -webkit-backdrop-filter: var(--blur-panel);
+            border: 1px solid var(--surface-panel-border);
+            box-shadow: var(--surface-panel-shadow);
             transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background 0.22s ease;
         }
 
@@ -67,52 +178,44 @@
         }
 
         .liquid-pill {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.62) 100%);
+            background: var(--surface-pill);
             backdrop-filter: blur(20px) saturate(170%);
             -webkit-backdrop-filter: blur(20px) saturate(170%);
-            border: 1px solid rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--surface-pill-border);
             box-shadow:
                 0 3px 10px -2px rgba(15, 23, 42, 0.06),
-                inset 0 1px 0 rgba(255, 255, 255, 0.95);
+                inset 0 1px 0 rgba(255, 255, 255, 0.35);
             transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, background 0.16s ease;
         }
         .liquid-pill:hover {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.78) 100%);
+            background: var(--surface-pill-hover);
             box-shadow:
                 0 6px 16px -3px rgba(15, 23, 42, 0.1),
-                inset 0 1px 0 rgba(255, 255, 255, 1);
+                inset 0 1px 0 rgba(255, 255, 255, 0.55);
             transform: translateY(-0.5px);
         }
-        .liquid-pill:active {
-            transform: scale(0.97);
-        }
+        .liquid-pill:active { transform: scale(0.97); }
+        html.dark-theme .liquid-pill { color: #F1F5F9 !important; }
 
         .liquid-accent {
-            background: linear-gradient(180deg, rgba(10, 132, 255, 0.94) 0%, rgba(0, 113, 227, 0.96) 100%);
+            background: var(--accent-gradient);
             border: 1px solid rgba(255, 255, 255, 0.45);
-            box-shadow:
-                0 8px 20px -6px rgba(0, 113, 227, 0.5),
-                inset 0 1px 1px rgba(255, 255, 255, 0.55);
+            box-shadow: var(--accent-shadow), inset 0 1px 1px rgba(255, 255, 255, 0.55);
             transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
         }
-        .liquid-accent:hover {
-            filter: brightness(1.05);
-            transform: translateY(-0.5px);
-        }
-        .liquid-accent:active {
-            transform: scale(0.97);
-        }
+        .liquid-accent:hover { filter: brightness(1.05); transform: translateY(-0.5px); }
+        .liquid-accent:active { transform: scale(0.97); }
 
-        .liquid-modal {
-            background: linear-gradient(160deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.68) 52%, rgba(244, 248, 255, 0.82) 100%);
-            backdrop-filter: blur(52px) saturate(210%) brightness(1.05);
-            -webkit-backdrop-filter: blur(52px) saturate(210%) brightness(1.05);
-            border: 1.25px solid rgba(255, 255, 255, 0.94);
+        .liquid-modal, .liquid-dock {
+            background: var(--surface-modal);
+            backdrop-filter: var(--blur-modal);
+            -webkit-backdrop-filter: var(--blur-modal);
+            border: 1.25px solid var(--surface-modal-border);
             box-shadow:
                 0 28px 64px -14px rgba(15, 23, 42, 0.24),
                 0 8px 24px -6px rgba(15, 23, 42, 0.12),
-                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.98),
-                inset 0 -1px 2px rgba(255, 255, 255, 0.65);
+                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35);
+            color: var(--text-primary);
         }
 
         .liquid-menu-item {
@@ -123,21 +226,22 @@
             background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.64) 100%);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 2px 8px -2px rgba(15, 23, 42, 0.06);
         }
-        .liquid-menu-item:active {
-            transform: scale(0.98);
-        }
+        html.dark-theme .liquid-menu-item:hover { background: rgba(51, 65, 85, 0.65); }
+        .liquid-menu-item:active { transform: scale(0.98); }
 
         .liquid-input {
-            background: rgba(255, 255, 255, 0.72);
-            border: 1px solid rgba(255, 255, 255, 0.92);
+            background: var(--surface-input);
+            border: 1px solid var(--surface-pill-border);
+            color: var(--text-primary);
             box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
         }
         .liquid-input:focus {
-            background: rgba(255, 255, 255, 0.94);
+            background: var(--surface-input-focus);
             border-color: rgba(0, 122, 255, 0.55);
             outline: none;
             box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
         }
+        html.dark-theme .liquid-input { color: #F8FAFC !important; }
 
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -146,21 +250,14 @@
 
         .clear-liquid-dock {
             position: relative;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 52%, rgba(255, 255, 255, 0.16) 100%);
+            background: var(--surface-dock);
             backdrop-filter: blur(20px) saturate(215%) brightness(1.06);
             -webkit-backdrop-filter: blur(20px) saturate(215%) brightness(1.06);
-            border: 1.25px solid rgba(255, 255, 255, 0.72);
+            border: 1.25px solid var(--surface-dock-border);
             box-shadow:
                 0 22px 44px -12px rgba(15, 23, 42, 0.22),
                 0 6px 16px -4px rgba(15, 23, 42, 0.08),
-                inset 0 1.5px 1px rgba(255, 255, 255, 0.90),
-                inset 0 -1.5px 2px rgba(255, 255, 255, 0.28);
-        }
-
-        html.dark-theme .clear-liquid-dock {
-            background: linear-gradient(180deg, rgba(30, 41, 59, 0.36) 0%, rgba(15, 23, 42, 0.18) 52%, rgba(30, 41, 59, 0.28) 100%);
-            border-color: rgba(255, 255, 255, 0.22);
-            box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65), inset 0 1.5px 1px rgba(255, 255, 255, 0.26);
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
         }
 
         .round-glass-orb {
@@ -179,7 +276,6 @@
             will-change: transform;
             flex-shrink: 0;
         }
-
         .round-glass-orb::before {
             content: "";
             position: absolute;
@@ -192,11 +288,7 @@
             pointer-events: none;
             z-index: 1;
         }
-
-        html.dark-theme .round-glass-orb {
-            border-color: rgba(255, 255, 255, 0.34);
-        }
-
+        html.dark-theme .round-glass-orb { border-color: rgba(255, 255, 255, 0.34); }
         .orb-icon-glyph {
             position: relative;
             z-index: 2;
@@ -230,21 +322,16 @@
         }
 
         .morph-glass-sheet {
-            background: linear-gradient(165deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.52) 55%, rgba(255, 255, 255, 0.66) 100%);
+            background: var(--surface-sheet);
             backdrop-filter: blur(42px) saturate(215%) brightness(1.06);
             -webkit-backdrop-filter: blur(42px) saturate(215%) brightness(1.06);
-            border: 1.25px solid rgba(255, 255, 255, 0.88);
+            border: 1.25px solid var(--surface-sheet-border);
             box-shadow:
                 0 28px 56px -12px rgba(15, 23, 42, 0.26),
                 0 8px 20px -6px rgba(15, 23, 42, 0.12),
-                inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.35);
             transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
             will-change: transform, opacity;
-        }
-
-        html.dark-theme .morph-glass-sheet {
-            background: linear-gradient(165deg, rgba(30, 41, 59, 0.84) 0%, rgba(15, 23, 42, 0.72) 55%, rgba(30, 41, 59, 0.78) 100%);
-            border-color: rgba(255, 255, 255, 0.24);
         }
 
         .morph-popup-base { opacity: 0; pointer-events: none; transform: translateY(14px) scale(0.16); }
@@ -272,25 +359,18 @@
             background: linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 100%);
         }
 
-        /* Smooth Accordion Body Transition for Routine Stacks */
+        /* Smooth Accordion Body Transition for Routine Stacks & Future Log */
         .stack-drawer {
             display: grid;
             grid-template-rows: 0fr;
             transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
             opacity: 0;
         }
-        .stack-drawer.is-open {
-            grid-template-rows: 1fr;
-            opacity: 1;
-        }
-        .stack-drawer-inner {
-            overflow: hidden;
-        }
+        .stack-drawer.is-open { grid-template-rows: 1fr; opacity: 1; }
+        .stack-drawer-inner { overflow: hidden; }
 
         /* Morphing Routine Tunnel Modal Transition */
-        #modal-backdrop {
-            transition: opacity 0.28s ease;
-        }
+        #modal-backdrop { transition: opacity 0.28s ease; }
         #modal-content {
             transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
             will-change: transform, opacity;
@@ -323,78 +403,9 @@
         }
         .today-deck-slide { flex: 0 0 100%; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
 
-        body.wallpaper-sand {
-            background-color: #ECE9E2;
-            background-image:
-                radial-gradient(at 14% 12%, rgba(253, 224, 171, 0.65) 0px, transparent 52%),
-                radial-gradient(at 86% 16%, rgba(187, 247, 208, 0.58) 0px, transparent 52%),
-                radial-gradient(at 80% 86%, rgba(254, 215, 170, 0.55) 0px, transparent 54%),
-                radial-gradient(at 18% 85%, rgba(214, 211, 209, 0.55) 0px, transparent 50%);
-        }
-        body.wallpaper-lavender {
-            background-color: #EAE7F2;
-            background-image:
-                radial-gradient(at 12% 10%, rgba(216, 180, 254, 0.65) 0px, transparent 52%),
-                radial-gradient(at 88% 14%, rgba(191, 219, 254, 0.65) 0px, transparent 52%),
-                radial-gradient(at 82% 85%, rgba(251, 207, 232, 0.56) 0px, transparent 54%),
-                radial-gradient(at 15% 88%, rgba(199, 210, 254, 0.58) 0px, transparent 50%);
-        }
-        body.wallpaper-slate {
-            background-color: #E2E8F0;
-            background-image:
-                radial-gradient(at 15% 15%, rgba(203, 213, 225, 0.72) 0px, transparent 54%),
-                radial-gradient(at 85% 85%, rgba(186, 230, 253, 0.45) 0px, transparent 54%);
-        }
-
-        body.high-contrast .liquid-glass {
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.82) 100%);
-            border-color: rgba(255, 255, 255, 0.98);
-        }
-        body.high-contrast .liquid-panel {
-            background: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.74) 100%);
-        }
         body.high-contrast .text-slate-500,
         body.high-contrast .text-slate-600 { color: #334155 !important; }
 
-        html.dark-theme body {
-            color: #F1F5F9;
-            background-color: #0B1120;
-            background-image:
-                radial-gradient(at 12% 10%, rgba(30, 64, 175, 0.42) 0px, transparent 52%),
-                radial-gradient(at 88% 12%, rgba(88, 28, 135, 0.36) 0px, transparent 50%),
-                radial-gradient(at 82% 85%, rgba(15, 118, 110, 0.32) 0px, transparent 54%),
-                radial-gradient(at 15% 88%, rgba(30, 41, 59, 0.65) 0px, transparent 50%);
-        }
-        html.dark-theme .liquid-glass {
-            background: linear-gradient(145deg, rgba(30, 41, 59, 0.76) 0%, rgba(15, 23, 42, 0.64) 100%);
-            border-color: rgba(255, 255, 255, 0.14);
-            box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-        }
-        html.dark-theme .liquid-panel {
-            background: linear-gradient(160deg, rgba(30, 41, 59, 0.66) 0%, rgba(15, 23, 42, 0.52) 100%);
-            border-color: rgba(255, 255, 255, 0.1);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        }
-        html.dark-theme .liquid-pill {
-            background: linear-gradient(180deg, rgba(51, 65, 85, 0.78) 0%, rgba(30, 41, 59, 0.65) 100%);
-            border-color: rgba(255, 255, 255, 0.16);
-            color: #F1F5F9 !important;
-        }
-        html.dark-theme .liquid-pill:hover {
-            background: linear-gradient(180deg, rgba(71, 85, 105, 0.88) 0%, rgba(51, 65, 85, 0.75) 100%);
-        }
-        html.dark-theme .liquid-modal,
-        html.dark-theme .liquid-dock {
-            background: linear-gradient(160deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.82) 100%);
-            border-color: rgba(255, 255, 255, 0.16);
-            color: #F1F5F9;
-        }
-        html.dark-theme .liquid-input {
-            background: rgba(15, 23, 42, 0.72);
-            border-color: rgba(255, 255, 255, 0.16);
-            color: #F8FAFC !important;
-        }
-        html.dark-theme .liquid-menu-item:hover { background: rgba(51, 65, 85, 0.65); }
         html.dark-theme .text-slate-900,
         html.dark-theme .text-slate-800 { color: #F1F5F9 !important; }
         html.dark-theme .text-slate-700,
@@ -402,6 +413,7 @@
         html.dark-theme .text-slate-500,
         html.dark-theme .text-slate-400 { color: #94A3B8 !important; }
         html.dark-theme .bg-white\/60,
+        html.dark-theme .bg-white\/70,
         html.dark-theme .bg-white\/75,
         html.dark-theme .bg-white\/80,
         html.dark-theme .bg-white\/85,
@@ -664,6 +676,1116 @@
             }
         };
 
+        /* =====================================================================
+           2. MODULAR FUTURE LOG SPREAD MODULE
+           ===================================================================== */
+        const FutureLogModule = {
+            HORIZONS: [
+                { id: 'upcoming', icon: '🗓️', shortLabel: 'Upcoming', label: 'Upcoming',        title: 'Upcoming (Next 30 Days)' },
+                { id: 'quarter',  icon: '🔭', shortLabel: 'Next Mo.', label: 'Next Month',      title: 'Next Month & Quarter' },
+                { id: 'later',    icon: '🌄', shortLabel: 'Later',    label: 'Later This Year', title: 'Later This Year' },
+                { id: 'someday',  icon: '✨', shortLabel: 'Someday',  label: 'Someday',         title: 'Someday / Maybe' }
+            ],
+
+            ORB_STYLES: {
+                event: {
+                    sym: 'o',
+                    glow: 'rgba(14, 165, 233, 0.34)',
+                    bg: 'linear-gradient(155deg, rgba(255,255,255,0.94) 0%, rgba(186,230,253,0.74) 100%)',
+                    badge: 'Event'
+                },
+                task: {
+                    sym: '•',
+                    glow: 'rgba(245, 158, 11, 0.34)',
+                    bg: 'linear-gradient(155deg, rgba(255,255,255,0.94) 0%, rgba(254,243,199,0.74) 100%)',
+                    badge: 'Task'
+                },
+                note: {
+                    sym: '–',
+                    glow: 'rgba(16, 185, 129, 0.32)',
+                    bg: 'linear-gradient(155deg, rgba(255,255,255,0.94) 0%, rgba(209,250,229,0.74) 100%)',
+                    badge: 'Note'
+                }
+            },
+
+            ui: {
+                activeSlide: 0,
+                expandedId: null,
+                addFormOpen: false,
+                upcomingViewMode: 'list',
+                selectedCalendarDate: '',
+                prepSuggestionsById: {},
+                prepDraftById: {},
+                draftType: 'task',
+                draftHorizon: 'auto',
+                draftYearly: false
+            },
+
+            parseISO(iso) {
+                const [y, m, d] = iso.split('-').map(Number);
+                return new Date(y, m - 1, d);
+            },
+
+            addDaysISO(iso, days) {
+                const dt = this.parseISO(iso);
+                dt.setDate(dt.getDate() + days);
+                return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            },
+
+            addYearsISO(iso, years = 1) {
+                const [y, m, d] = iso.split('-').map(Number);
+                const dt = new Date(y + years, m - 1, d);
+                return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            },
+
+            diffDaysFromToday(isoDate) {
+                if (!isoDate) return null;
+                const todayMs = this.parseISO(app.getTodayISO()).getTime();
+                const targetMs = this.parseISO(isoDate).getTime();
+                return Math.round((targetMs - todayMs) / 86400000);
+            },
+
+            getHorizonIndexForEntry(entry) {
+                if (entry.horizonOverride !== undefined && entry.horizonOverride !== null) {
+                    return Math.max(0, Math.min(3, Number(entry.horizonOverride)));
+                }
+                if (!entry.date) {
+                    if (entry.month === 'This Month') return 0;
+                    if (entry.month === 'Next Month') return 1;
+                    if (entry.month === 'Q2 / Later' || entry.month === 'Q3 / Later') return 2;
+                    return 3;
+                }
+                const diff = this.diffDaysFromToday(entry.date);
+                if (diff <= 30) return 0;
+                if (diff <= 120) return 1;
+                return 2;
+            },
+
+            getEntryBulletSymbol(entry) {
+                if (entry.status === 'done') return '✕';
+                return (this.ORB_STYLES[entry.type] || this.ORB_STYLES.task).sym;
+            },
+
+            getCountdownMeta(entry) {
+                if (!entry.date) {
+                    return {
+                        label: 'Someday',
+                        urgent: false,
+                        pillClass: 'bg-violet-100/90 text-violet-900 border-violet-200/80'
+                    };
+                }
+                const diff = this.diffDaysFromToday(entry.date);
+                const dt = this.parseISO(entry.date);
+                const shortDate = dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+                if (diff < 0) {
+                    return {
+                        label: `${Math.abs(diff)}d overdue`,
+                        urgent: true,
+                        pillClass: 'bg-rose-100 text-rose-800 border-rose-300 font-extrabold'
+                    };
+                }
+                if (diff === 0) {
+                    return {
+                        label: 'Today',
+                        urgent: true,
+                        pillClass: 'bg-amber-400 text-slate-950 border-amber-300 font-extrabold shadow-xs'
+                    };
+                }
+                if (diff === 1) {
+                    return {
+                        label: 'Tomorrow',
+                        urgent: true,
+                        pillClass: 'bg-amber-100 text-amber-900 border-amber-300 font-bold'
+                    };
+                }
+                if (diff <= 7) {
+                    return {
+                        label: `in ${diff}d`,
+                        urgent: true,
+                        pillClass: 'bg-sky-100 text-sky-900 border-sky-300 font-bold'
+                    };
+                }
+                return {
+                    label: shortDate,
+                    urgent: false,
+                    pillClass: 'bg-white/85 text-slate-800 border-white/95 font-semibold'
+                };
+            },
+
+            toggleAddForm() {
+                app.closeFloatingMenu();
+                this.ui.addFormOpen = !this.ui.addFormOpen;
+                app.render();
+                if (this.ui.addFormOpen) {
+                    setTimeout(() => document.getElementById('fl-capture-text')?.focus(), 40);
+                }
+            },
+
+            setDraftType(typeId) {
+                this.ui.draftType = typeId;
+                app.render();
+            },
+
+            toggleDraftYearly() {
+                this.ui.draftYearly = !this.ui.draftYearly;
+                app.render();
+            },
+
+            handleAddEntry(e) {
+                e.preventDefault();
+                const textInp = document.getElementById('fl-capture-text');
+                const dateInp = document.getElementById('fl-capture-date');
+                const timeInp = document.getElementById('fl-capture-time');
+                const horizonSel = document.getElementById('fl-capture-horizon');
+
+                const text = textInp?.value.trim() || '';
+                if (!text) return;
+
+                const date = dateInp?.value || '';
+                const blockTime = timeInp?.value || '';
+                const horizonChoice = horizonSel?.value || 'auto';
+
+                let horizonOverride = null;
+                if (horizonChoice === 'upcoming') horizonOverride = 0;
+                else if (horizonChoice === 'quarter') horizonOverride = 1;
+                else if (horizonChoice === 'later') horizonOverride = 2;
+                else if (horizonChoice === 'someday') horizonOverride = 3;
+
+                const isSomeday = horizonChoice === 'someday' || (!date && horizonChoice === 'auto');
+                const bucketMap = ['This Month', 'Next Month', 'Q2 / Later', 'Someday'];
+
+                const newEntry = {
+                    id: app.uid(),
+                    type: this.ui.draftType || (blockTime ? 'event' : 'task'),
+                    text,
+                    date: isSomeday ? '' : date,
+                    blockTime: isSomeday ? '' : blockTime,
+                    endTime: '',
+                    notes: '',
+                    source: isSomeday ? 'Someday' : 'Future Log',
+                    yearly: (!isSomeday && date) ? !!this.ui.draftYearly : false,
+                    horizonOverride: isSomeday ? 3 : horizonOverride,
+                    month: isSomeday ? 'Someday' : (horizonOverride !== null ? bucketMap[horizonOverride] : app.inferFutureBucketFromDate(date)),
+                    status: 'open',
+                    prepSteps: []
+                };
+
+                app.state.futureLogs.unshift(newEntry);
+                const targetSlide = this.getHorizonIndexForEntry(newEntry);
+                this.ui.activeSlide = targetSlide;
+                this.ui.expandedId = newEntry.id;
+                this.ui.addFormOpen = false;
+                this.ui.draftYearly = false;
+                this.ui.draftType = 'task';
+                this.ui.draftHorizon = 'auto';
+
+                app.saveState();
+                app.render();
+                app.showToast(newEntry.date
+                    ? `Added to ${this.HORIZONS[targetSlide].label} (auto-surfaces ${newEntry.date})`
+                    : `Added to ${this.HORIZONS[targetSlide].label}`);
+            },
+
+            openFloatingSignifierMenu(entryId, triggerEl) {
+                if (app.activeFloatingMenu && app.activeFloatingMenu.type === 'fl-signifier' && app.activeFloatingMenu.id === entryId) {
+                    app.closeFloatingMenu();
+                    return;
+                }
+                const entry = (app.state.futureLogs || []).find(x => x.id === entryId);
+                if (!entry || !triggerEl) return;
+                app.activeFloatingMenu = { type: 'fl-signifier', id: entryId };
+                const layer = document.getElementById('floating-popover-layer');
+                if (!layer) return;
+                const rect = triggerEl.getBoundingClientRect();
+                const top = Math.min(window.innerHeight - 230, Math.max(20, rect.bottom + 8));
+                const left = Math.min(window.innerWidth - 220, Math.max(12, rect.left));
+                const isDone = entry.status === 'done';
+
+                layer.classList.remove('pointer-events-none');
+                layer.innerHTML = `
+                    <div onclick="event.stopPropagation()" style="top: ${top}px; left: ${left}px;"
+                        class="fixed w-52 rounded-2xl liquid-modal p-1.5 shadow-2xl text-xs space-y-0.5 pointer-events-auto border border-white">
+                        <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Bullet Signifier</div>
+                        ${[
+                            { id: 'task', sym: '•', label: 'Task', active: entry.type === 'task' && !isDone },
+                            { id: 'event', sym: 'o', label: 'Event', active: entry.type === 'event' && !isDone },
+                            { id: 'note', sym: '–', label: 'Note', active: entry.type === 'note' && !isDone }
+                        ].map(opt => `
+                            <button type="button" onclick="FutureLogModule.setEntrySignifierType('${entryId}', '${opt.id}')"
+                                class="liquid-menu-item w-full text-left px-3 py-2 flex items-center justify-between font-semibold ${opt.active ? 'bg-slate-900 text-white' : 'text-slate-800'}">
+                                <span class="flex items-center gap-2.5"><span class="w-5 text-center font-extrabold">${opt.sym}</span> ${opt.label}</span>
+                                ${opt.active ? '<span class="text-[10px]">✓</span>' : ''}
+                            </button>
+                        `).join('')}
+                        <div class="border-t border-white/60 my-1"></div>
+                        ${isDone ? `
+                            <button type="button" onclick="app.closeFloatingMenu(); FutureLogModule.reopenEntry('${entryId}')"
+                                class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-semibold text-sky-700">
+                                <span class="w-5 text-center font-bold">•</span> Reopen Entry
+                            </button>
+                        ` : `
+                            <button type="button" onclick="app.closeFloatingMenu(); FutureLogModule.completeEntry('${entryId}')"
+                                class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-semibold text-emerald-700">
+                                <span class="w-5 text-center font-bold">✕</span> Mark Complete${entry.yearly ? ' (+1yr)' : ''}
+                            </button>
+                        `}
+                    </div>
+                `;
+            },
+
+            setEntrySignifierType(entryId, newType) {
+                const entry = (app.state.futureLogs || []).find(x => x.id === entryId);
+                app.closeFloatingMenu();
+                if (!entry) return;
+                entry.type = newType;
+                entry.status = 'open';
+                app.saveState();
+                app.render();
+                const badge = (this.ORB_STYLES[newType] || this.ORB_STYLES.task).badge;
+                app.showToast(`Changed signifier to ${badge}`);
+            },
+
+            reopenEntry(entryId) {
+                const entry = (app.state.futureLogs || []).find(x => x.id === entryId);
+                if (!entry) return;
+                entry.status = 'open';
+                app.saveState();
+                app.render();
+                app.showToast('Entry reopened');
+            },
+
+            setUpcomingViewMode(mode) {
+                app.closeFloatingMenu();
+                this.ui.upcomingViewMode = mode === 'calendar' ? 'calendar' : 'list';
+                app.render();
+            },
+
+            selectCalendarDate(isoDate) {
+                app.closeFloatingMenu();
+                this.ui.selectedCalendarDate = isoDate;
+                app.render();
+            },
+
+            quickAddOnCalendarDate(isoDate) {
+                this.ui.addFormOpen = true;
+                this.ui.draftType = 'event';
+                app.render();
+                setTimeout(() => {
+                    const dateInp = document.getElementById('fl-capture-date');
+                    const textInp = document.getElementById('fl-capture-text');
+                    if (dateInp) dateInp.value = isoDate;
+                    if (textInp) {
+                        textInp.focus();
+                        textInp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }, 40);
+                app.showToast(`Target date set to ${isoDate}`);
+            },
+
+            toggleExpand(id) {
+                app.closeFloatingMenu();
+                this.ui.expandedId = this.ui.expandedId === id ? null : id;
+                app.render();
+            },
+
+            updateEntryNotes(id, val) {
+                const entry = (app.state.futureLogs || []).find(x => x.id === id);
+                if (!entry) return;
+                entry.notes = val;
+                app.saveState();
+            },
+
+            buildPrepSuggestions(entry) {
+                const txt = (entry.text || '').trim();
+                const dateHint = entry.date
+                    ? ` before ${this.parseISO(entry.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+                    : '';
+
+                if (/\b(train|rail|ticket|flight|hotel|cabin|weekend|trip|holiday|accommodation)\b/i.test(txt)) {
+                    return [
+                        `Compare off-peak fares & seat availability${dateHint}`,
+                        `Check railcard / booking confirmation & travel times`,
+                        `Pack essentials & download offline tickets`
+                    ];
+                }
+                if (/\b(mot|car|vehicle|service|garage|tyre|breakdown)\b/i.test(txt)) {
+                    return [
+                        `Check tyre tread depth, lights & screenwash`,
+                        `Locate service logbook & locking wheel nut key`,
+                        `Confirm drop-off time & courtesy transport`
+                    ];
+                }
+                if (/\b(dentist|doctor|clinic|gp|hospital|optician|check-up|hygiene|prescription)\b/i.test(txt)) {
+                    return [
+                        `Verify appointment time & travel route${dateHint}`,
+                        `Note any questions or symptoms to mention`,
+                        `Bring insurance / ID card & arrive 10 mins early`
+                    ];
+                }
+                if (/\b(insurance|renewal|renew|policy|tax|council|mortgage|utility|passport)\b/i.test(txt)) {
+                    return [
+                        `Pull up current policy rate & renewal notice`,
+                        `Compare 2–3 alternative quotes${dateHint}`,
+                        `Cancel auto-renew or lock in best price`
+                    ];
+                }
+                if (/\b(birthday|dinner|gift|anniversary|party|wedding|present)\b/i.test(txt)) {
+                    return [
+                        `Shortlist & order gift or card${dateHint}`,
+                        `Confirm table reservation or guest timings`,
+                        `Wrap gift & set departure reminder`
+                    ];
+                }
+                if (/\b(goal|goals|reset|budget|plan|roadmap|review|learn|project|quarter|q[1-4]|new year)\b/i.test(txt)) {
+                    return [
+                        `Brain-dump top 3 priorities & success criteria for "${txt}"`,
+                        `Gather numbers, notes, or references${dateHint}`,
+                        `Block a 30-minute distraction-free focus session`
+                    ];
+                }
+                const cleanSubject = txt.replace(/[.!?]+$/, '');
+                return [
+                    `Define the first concrete 15-minute step for "${cleanSubject}"`,
+                    `Gather any needed details, links, or materials${dateHint}`,
+                    `Schedule a prep block 2–3 days ahead to stay on track`
+                ];
+            },
+
+            autoGeneratePrepStep(entryId) {
+                const entry = (app.state.futureLogs || []).find(x => x.id === entryId);
+                if (!entry) return;
+                const suggestions = this.buildPrepSuggestions(entry);
+                const prev = this.ui.prepSuggestionsById[entryId];
+                const nextIdx = prev ? ((prev.index + 1) % suggestions.length) : 0;
+                const chosen = suggestions[nextIdx];
+                this.ui.prepSuggestionsById[entryId] = { list: suggestions, index: nextIdx };
+                this.ui.prepDraftById[entryId] = chosen;
+                app.render();
+                app.showToast(`✦ Prep idea ${nextIdx + 1}/${suggestions.length} ready`);
+            },
+
+            pickPrepSuggestion(entryId, idx) {
+                const pack = this.ui.prepSuggestionsById[entryId];
+                if (!pack || !pack.list[idx]) return;
+                pack.index = idx;
+                this.ui.prepDraftById[entryId] = pack.list[idx];
+                app.render();
+            },
+
+            spawnPrepStepToToday(id) {
+                const inp = document.getElementById(`prep-inp-${id}`);
+                const prepText = (inp ? inp.value : (this.ui.prepDraftById[id] || '')).trim();
+                if (!prepText) {
+                    app.showToast('Enter a prep step or tap ✦ Auto-Generate');
+                    if (inp) inp.focus();
+                    return;
+                }
+                const entry = (app.state.futureLogs || []).find(x => x.id === id);
+                if (!entry) return;
+                if (!Array.isArray(entry.prepSteps)) entry.prepSteps = [];
+                entry.prepSteps.push({ id: app.uid(), text: prepText, sentToToday: true });
+                app.addBulletItem(`${prepText} (Prep: ${entry.text})`, 'task', app.getTodayISO());
+                delete this.ui.prepDraftById[id];
+                app.saveState();
+                app.render();
+                app.showToast("Sent prep step to Today's Daily Log");
+            },
+
+            pullForwardToDay(id, targetDay = 'today') {
+                const entry = (app.state.futureLogs || []).find(x => x.id === id);
+                if (!entry) return;
+                const targetISO = targetDay === 'tomorrow' ? app.getOffsetISO(1) : app.getTodayISO();
+                const label = targetDay === 'tomorrow' ? 'Tomorrow' : 'Today';
+                app.addBulletItem(entry.text, entry.type || 'task', targetISO, {
+                    blockTime: entry.blockTime || '',
+                    endTime: entry.endTime || '',
+                    location: entry.location || '',
+                    url: entry.url || '',
+                    notes: entry.notes || ''
+                });
+                app.state.futureLogs = app.state.futureLogs.filter(x => x.id !== id);
+                if (this.ui.expandedId === id) this.ui.expandedId = null;
+                app.saveState();
+                app.render();
+                app.showToast(`Pulled "${entry.text}" → ${label}'s Daily Log`);
+            },
+
+            quickReschedule(id, mode) {
+                const entry = (app.state.futureLogs || []).find(x => x.id === id);
+                if (!entry) return;
+
+                if (mode === 'week') {
+                    const base = entry.date || app.getTodayISO();
+                    entry.date = this.addDaysISO(base, 7);
+                    entry.horizonOverride = null;
+                    entry.month = app.inferFutureBucketFromDate(entry.date);
+                    app.showToast(`Shifted +1 week to ${entry.date}`);
+                } else if (mode === 'nextMonth') {
+                    const base = entry.date || app.getTodayISO();
+                    entry.date = this.addDaysISO(base, 32);
+                    entry.horizonOverride = null;
+                    entry.month = 'Next Month';
+                    app.showToast(`Moved to Next Month (${entry.date})`);
+                } else if (mode === 'someday') {
+                    entry.date = '';
+                    entry.blockTime = '';
+                    entry.yearly = false;
+                    entry.horizonOverride = 3;
+                    entry.month = 'Someday';
+                    app.showToast('Moved to Someday / Maybe');
+                }
+
+                this.ui.activeSlide = this.getHorizonIndexForEntry(entry);
+                app.saveState();
+                app.render();
+            },
+
+            toggleEntryYearly(id) {
+                const entry = (app.state.futureLogs || []).find(x => x.id === id);
+                if (!entry) return;
+                if (!entry.date) {
+                    app.showToast('Add a target date to enable yearly recurrence');
+                    return;
+                }
+                entry.yearly = !entry.yearly;
+                app.saveState();
+                app.render();
+                app.showToast(entry.yearly ? '↻ Yearly recurrence enabled' : 'Yearly recurrence off');
+            },
+
+            completeEntry(id) {
+                const entry = (app.state.futureLogs || []).find(x => x.id === id);
+                if (!entry) return;
+
+                if (entry.yearly && entry.date) {
+                    const nextYearDate = this.addYearsISO(entry.date, 1);
+                    const cloned = {
+                        ...entry,
+                        id: app.uid(),
+                        date: nextYearDate,
+                        horizonOverride: null,
+                        month: app.inferFutureBucketFromDate(nextYearDate),
+                        status: 'open',
+                        prepSteps: []
+                    };
+                    app.state.futureLogs = app.state.futureLogs.filter(x => x.id !== id);
+                    app.state.futureLogs.push(cloned);
+                    this.ui.expandedId = cloned.id;
+                    this.ui.activeSlide = this.getHorizonIndexForEntry(cloned);
+                    app.saveState();
+                    app.render();
+                    app.showToast(`✓ Completed! Auto-scheduled next year (${nextYearDate})`);
+                } else {
+                    entry.status = 'done';
+                    app.saveState();
+                    app.render();
+                    app.showToast(`✓ Marked "${entry.text}" complete`);
+                }
+            },
+
+            deleteEntry(id) {
+                app.state.futureLogs = app.state.futureLogs.filter(x => x.id !== id);
+                if (this.ui.expandedId === id) this.ui.expandedId = null;
+                app.saveState();
+                app.render();
+                app.showToast('Entry removed');
+            },
+
+            selectSlide(idx) {
+                const total = this.HORIZONS.length;
+                const wrapped = ((idx % total) + total) % total;
+                app.closeFloatingMenu();
+                this.ui.activeSlide = wrapped;
+                this.ui.expandedId = null;
+                const track = document.getElementById('carousel-track-future');
+                if (track) {
+                    track.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
+                    track.style.transform = `translate3d(-${wrapped * 100}%, 0, 0)`;
+                }
+                app.render();
+            },
+
+            renderEntryRow(entry) {
+                const isExpanded = this.ui.expandedId === entry.id;
+                const isDone = entry.status === 'done';
+                const orb = this.ORB_STYLES[entry.type] || this.ORB_STYLES.task;
+                const sym = this.getEntryBulletSymbol(entry);
+                const cd = this.getCountdownMeta(entry);
+                const prepList = Array.isArray(entry.prepSteps) ? entry.prepSteps : [];
+                const generatedPack = this.ui.prepSuggestionsById[entry.id];
+                const prepDraftVal = this.ui.prepDraftById[entry.id] || '';
+
+                const subParts = [];
+                if (entry.date) subParts.push(`📅 ${app.escapeHtml(entry.date)}`);
+                if (entry.blockTime) subParts.push(`⏰ ${app.escapeHtml(entry.blockTime)}`);
+                if (prepList.length) subParts.push(`🧩 ${prepList.length} prep`);
+
+                return `
+                    <div class="liquid-panel rounded-2xl p-2 sm:p-2.5 transition-all ${cd.urgent && !isDone ? 'ring-1 ring-sky-400/50' : ''}">
+                        <!-- Collapsed Pill-Row Title Bar -->
+                        <div class="entry-pill-row ${isExpanded ? 'is-expanded' : ''} p-1.5 flex items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                <div class="relative shrink-0" data-popover-root="true">
+                                    <button type="button"
+                                        onclick="event.stopPropagation(); FutureLogModule.openFloatingSignifierMenu('${entry.id}', this)"
+                                        title="Change signifier (• Task, o Event, – Note, ✕ Done)"
+                                        aria-label="Change entry signifier"
+                                        style="--orb-glow: ${orb.glow}; background: ${orb.bg};"
+                                        class="round-glass-orb w-10 h-10 flex items-center justify-center hover:scale-105 active:scale-90 transition cursor-pointer">
+                                        <span class="orb-icon-glyph text-sm font-extrabold leading-none">${sym}</span>
+                                    </button>
+                                </div>
+
+                                <button type="button" onclick="FutureLogModule.toggleExpand('${entry.id}')"
+                                    class="min-w-0 flex-1 text-left focus:outline-none">
+                                    <span class="block text-xs sm:text-sm font-bold ${isDone ? 'line-through text-slate-400' : 'text-slate-900'} ${isExpanded ? 'break-words' : 'truncate'}">
+                                        ${app.escapeHtml(entry.text)}
+                                    </span>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                        ${entry.yearly ? `<span class="px-2 py-0.2 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">↻ Yearly</span>` : ''}
+                                        ${subParts.length
+                                            ? `<span class="text-[11px] font-medium text-slate-600 truncate">${subParts.join(' • ')}</span>`
+                                            : `<span class="text-[11px] text-slate-500">${orb.badge}</span>`}
+                                    </div>
+                                </button>
+                            </div>
+
+                            <!-- Countdown Pill + Expand Chevron -->
+                            <div class="flex items-center gap-1.5 shrink-0 pr-0.5">
+                                <span class="text-[10px] px-2.5 py-1 rounded-full border ${cd.pillClass}">
+                                    ${app.escapeHtml(cd.label)}
+                                </span>
+                                <button type="button" onclick="FutureLogModule.toggleExpand('${entry.id}')"
+                                    aria-label="Toggle entry options"
+                                    class="w-7 h-7 rounded-full liquid-pill flex items-center justify-center text-slate-600">
+                                    <svg class="w-3.5 h-3.5 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Expandable Accordion Drawer -->
+                        <div class="stack-drawer ${isExpanded ? 'is-open mt-2.5 pt-2.5 border-t border-white/55 px-1.5 pb-1' : ''}">
+                            <div class="stack-drawer-inner space-y-3 text-xs">
+                                <!-- 1. Quick Triage & Reschedule Pills -->
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        ${isDone ? `
+                                            <button type="button" onclick="FutureLogModule.reopenEntry('${entry.id}')"
+                                                class="px-3 py-1.5 rounded-full bg-sky-600 text-white text-[11px] font-bold shadow-2xs">
+                                                ↺ Reopen
+                                            </button>
+                                        ` : `
+                                            <button type="button" onclick="FutureLogModule.completeEntry('${entry.id}')"
+                                                class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold shadow-2xs hover:scale-[1.02] active:scale-95 transition">
+                                                ✓ Complete${entry.yearly ? ' (+1yr)' : ''}
+                                            </button>
+                                        `}
+                                        <button type="button" onclick="FutureLogModule.pullForwardToDay('${entry.id}', 'today')"
+                                            class="px-3 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-bold shadow-2xs">
+                                            → Today
+                                        </button>
+                                        <button type="button" onclick="FutureLogModule.quickReschedule('${entry.id}', 'week')"
+                                            class="px-2.5 py-1.5 rounded-full liquid-pill text-[11px] font-semibold text-slate-800">
+                                            +1 Week
+                                        </button>
+                                        <button type="button" onclick="FutureLogModule.quickReschedule('${entry.id}', 'nextMonth')"
+                                            class="px-2.5 py-1.5 rounded-full liquid-pill text-[11px] font-semibold text-slate-800">
+                                            Next Month
+                                        </button>
+                                        <button type="button" onclick="FutureLogModule.quickReschedule('${entry.id}', 'someday')"
+                                            class="px-2.5 py-1.5 rounded-full liquid-pill text-[11px] font-semibold text-slate-800">
+                                            Someday
+                                        </button>
+                                        ${entry.date ? `
+                                            <button type="button" onclick="FutureLogModule.toggleEntryYearly('${entry.id}')"
+                                                class="px-2.5 py-1.5 rounded-full text-[11px] font-bold transition ${
+                                                    entry.yearly ? 'bg-indigo-600 text-white' : 'liquid-pill text-slate-700'
+                                                }">
+                                                ↻ Yearly
+                                            </button>
+                                        ` : ''}
+                                    </div>
+
+                                    <button type="button" onclick="FutureLogModule.deleteEntry('${entry.id}')"
+                                        class="px-3 py-1.5 rounded-full liquid-pill text-[11px] font-semibold text-rose-600 ml-auto">
+                                        🗑 Delete
+                                    </button>
+                                </div>
+
+                                <!-- 2. Work Backwards — Spawn Prep Step to Today -->
+                                <div class="bg-white/70 border border-white/90 rounded-2xl p-2.5 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                        <span class="text-[10px] font-bold uppercase tracking-wider text-sky-800">🧩 Work Backwards — Spawn Prep Step</span>
+                                        <button type="button" onclick="FutureLogModule.autoGeneratePrepStep('${entry.id}')"
+                                            class="px-2.5 py-1 rounded-full liquid-pill text-[11px] font-bold text-sky-700 hover:scale-[1.03] active:scale-95 transition inline-flex items-center gap-1">
+                                            <span>✦ Auto-Generate</span>
+                                        </button>
+                                    </div>
+
+                                    ${prepList.length ? `
+                                        <div class="space-y-1">
+                                            ${prepList.map(p => `
+                                                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/85 text-[11px] text-slate-800">
+                                                    <span class="truncate">• ${app.escapeHtml(p.text)}</span>
+                                                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">✓ Sent to Today</span>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    ` : ''}
+
+                                    ${generatedPack && generatedPack.list ? `
+                                        <div class="flex flex-wrap gap-1 pt-0.5">
+                                            ${generatedPack.list.map((sg, sIdx) => `
+                                                <button type="button" onclick="FutureLogModule.pickPrepSuggestion('${entry.id}', ${sIdx})"
+                                                    class="text-left px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
+                                                        sIdx === generatedPack.index
+                                                            ? 'bg-slate-900 text-white font-semibold'
+                                                            : 'bg-white/90 text-slate-800 hover:bg-white'
+                                                    }">
+                                                    ${sIdx + 1}. ${app.escapeHtml(sg)}
+                                                </button>
+                                            `).join('')}
+                                        </div>
+                                    ` : ''}
+
+                                    <div class="flex flex-wrap sm:flex-nowrap gap-1.5">
+                                        <input id="prep-inp-${entry.id}" type="text"
+                                            value="${app.escapeHtml(prepDraftVal)}"
+                                            oninput="FutureLogModule.ui.prepDraftById['${entry.id}']=this.value"
+                                            placeholder="Type a lead-up step or tap ✦ Auto-Generate..."
+                                            onkeydown="if(event.key==='Enter'){event.preventDefault();FutureLogModule.spawnPrepStepToToday('${entry.id}');}"
+                                            class="flex-1 min-w-0 px-3 py-1.5 text-xs liquid-input rounded-xl">
+                                        <button type="button" onclick="FutureLogModule.spawnPrepStepToToday('${entry.id}')"
+                                            class="px-3.5 py-1.5 rounded-full liquid-accent text-white text-[11px] font-bold shrink-0">
+                                            → Today
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- 3. Editable Notes / Context Field -->
+                                <div class="space-y-1">
+                                    <label for="notes-inp-${entry.id}" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-1 block">Notes / Context</label>
+                                    <textarea id="notes-inp-${entry.id}" rows="2"
+                                        onchange="FutureLogModule.updateEntryNotes('${entry.id}', this.value)"
+                                        placeholder="Add preparation notes, booking refs, or context..."
+                                        class="w-full px-3 py-1.5 text-xs liquid-input rounded-xl leading-relaxed">${app.escapeHtml(entry.notes || '')}</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            renderUpcomingCalendarGrid(upcomingItems) {
+                const todayISO = app.getTodayISO();
+                const days30 = Array.from({ length: 30 }, (_, i) => this.addDaysISO(todayISO, i));
+                const firstDateObj = this.parseISO(days30[0]);
+                const leadingBlanks = (firstDateObj.getDay() + 6) % 7;
+                const selectedISO = days30.includes(this.ui.selectedCalendarDate)
+                    ? this.ui.selectedCalendarDate
+                    : (upcomingItems.find(it => it.date && days30.includes(it.date))?.date || days30[0]);
+                this.ui.selectedCalendarDate = selectedISO;
+
+                const dayEntries = upcomingItems.filter(it => it.date === selectedISO);
+                const selectedNice = this.parseISO(selectedISO).toLocaleDateString('en-GB', {
+                    weekday: 'short', day: 'numeric', month: 'short'
+                });
+                const rangeStartNice = firstDateObj.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+                const rangeEndNice = this.parseISO(days30[29]).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+
+                return `
+                    <div class="space-y-3.5">
+                        <div class="liquid-panel rounded-2xl p-3 sm:p-4 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Next 30 Days • ${rangeStartNice}${rangeStartNice !== rangeEndNice ? ` – ${rangeEndNice}` : ''}</span>
+                                <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-600">
+                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Event</span>
+                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Task</span>
+                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Note</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="py-1">${d}</div>`).join('')}
+                            </div>
+
+                            <div class="grid grid-cols-7 gap-1.5">
+                                ${Array.from({ length: leadingBlanks }).map(() => `<div class="h-12 sm:h-14 rounded-2xl opacity-0"></div>`).join('')}
+                                ${days30.map(iso => {
+                                    const dt = this.parseISO(iso);
+                                    const dayNum = dt.getDate();
+                                    const monthTag = dayNum === 1 || iso === days30[0]
+                                        ? dt.toLocaleDateString('en-GB', { month: 'short' })
+                                        : '';
+                                    const matches = upcomingItems.filter(it => it.date === iso);
+                                    const isSelected = iso === selectedISO;
+                                    const isToday = iso === todayISO;
+
+                                    return `
+                                        <button type="button" onclick="FutureLogModule.selectCalendarDate('${iso}')"
+                                            class="h-12 sm:h-14 rounded-2xl p-1 flex flex-col items-center justify-between transition border relative ${
+                                                isSelected
+                                                    ? 'bg-slate-900 text-white border-slate-900 shadow-md scale-[1.03]'
+                                                    : (isToday
+                                                        ? 'bg-sky-100/90 text-sky-950 border-sky-400 font-bold'
+                                                        : 'bg-white/75 hover:bg-white text-slate-900 border-white/90')
+                                            }">
+                                            <span class="text-[9px] font-bold uppercase leading-none ${isSelected ? 'text-sky-300' : 'text-slate-500'}">
+                                                ${monthTag || (isToday ? 'Today' : '&nbsp;')}
+                                            </span>
+                                            <span class="text-xs sm:text-sm font-extrabold leading-none">${dayNum}</span>
+                                            <div class="flex items-center justify-center gap-0.5 h-2">
+                                                ${matches.slice(0, 3).map(m => `
+                                                    <span class="w-1.5 h-1.5 rounded-full ${
+                                                        m.type === 'event' ? 'bg-sky-400' : (m.type === 'note' ? 'bg-emerald-400' : 'bg-amber-400')
+                                                    }"></span>
+                                                `).join('')}
+                                            </div>
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between px-1">
+                                <span class="text-xs font-bold text-slate-900">📅 ${selectedNice} (${dayEntries.length} scheduled)</span>
+                                <button type="button" onclick="FutureLogModule.quickAddOnCalendarDate('${selectedISO}')"
+                                    class="px-3 py-1 rounded-full liquid-pill text-[11px] font-bold text-sky-700">
+                                    + Add on ${selectedNice}
+                                </button>
+                            </div>
+                            ${dayEntries.length
+                                ? dayEntries.map(entry => this.renderEntryRow(entry)).join('')
+                                : `
+                                    <div class="liquid-panel rounded-2xl p-5 text-center space-y-1.5">
+                                        <p class="text-xs font-semibold text-slate-700">Clear schedule on ${selectedNice}</p>
+                                        <p class="text-[11px] text-slate-500">Tap <strong>+ Add on ${selectedNice}</strong> above to slot an entry onto this date.</p>
+                                    </div>
+                                `}
+                        </div>
+                    </div>
+                `;
+            },
+
+            render() {
+                const entries = app.state.futureLogs || [];
+                const grouped = [[], [], [], []];
+                entries.forEach(entry => {
+                    const idx = this.getHorizonIndexForEntry(entry);
+                    grouped[idx].push(entry);
+                });
+
+                grouped.forEach(list => {
+                    list.sort((a, b) => (a.date || '9999-12-31').localeCompare(b.date || '9999-12-31'));
+                });
+
+                const safeSlide = Math.max(0, Math.min(this.ui.activeSlide, this.HORIZONS.length - 1));
+                this.ui.activeSlide = safeSlide;
+                const draftYearly = this.ui.draftYearly;
+
+                setTimeout(() => app.bindHorizontalCarousel('future', this.HORIZONS.length, 'activeFutureCardIndex'), 0);
+
+                return `
+                    <div class="max-w-4xl mx-auto space-y-3.5">
+                        <!-- 1. FUTURE LOG HEADER CARD WITH COLLAPSIBLE "+ NEW ENTRY" FORM -->
+                        <section class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                                <div class="flex items-center gap-2.5">
+                                    <div style="--orb-glow: rgba(59, 130, 246, 0.34); background: linear-gradient(155deg, rgba(255,255,255,0.94) 0%, rgba(191,219,254,0.72) 100%);"
+                                        class="round-glass-orb w-10 h-10 flex items-center justify-center">
+                                        <svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                            <rect x="3.5" y="5" width="17" height="15.5" rx="3"/>
+                                            <path stroke-linecap="round" d="M8 3v4M16 3v4M3.5 9.5h17"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Future Log &amp; Someday</h1>
+                                        <p class="text-xs text-slate-600">Dated items auto-surface on that day in your Daily Log &amp; Timeline</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="FutureLogModule.toggleAddForm()"
+                                        class="px-3.5 py-1.5 rounded-full liquid-accent text-white text-xs font-semibold">
+                                        + New Entry
+                                    </button>
+                                    <button type="button" onclick="app.openGoogleSyncModal()"
+                                        class="px-3 py-1.5 rounded-full liquid-pill text-xs font-semibold text-emerald-700">
+                                        📅 Calendar Sync
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Collapsible Inline Add New Entry Box -->
+                            <form id="new-entry-form" onsubmit="FutureLogModule.handleAddEntry(event)"
+                                class="${this.ui.addFormOpen ? '' : 'hidden'} liquid-panel rounded-2xl p-3.5 space-y-2.5">
+                                <div class="flex items-center justify-between px-1">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600">New Future Entry</span>
+                                    <button type="button" onclick="FutureLogModule.toggleAddForm()" aria-label="Close New Entry Form"
+                                        class="w-6 h-6 rounded-full liquid-pill flex items-center justify-center">
+                                        <svg class="orb-icon-glyph w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    ${[
+                                        { id: 'task', label: '• Task' },
+                                        { id: 'event', label: 'o Event' },
+                                        { id: 'note', label: '– Note' }
+                                    ].map(t => `
+                                        <button type="button" onclick="FutureLogModule.setDraftType('${t.id}')"
+                                            class="py-1.5 rounded-full text-xs font-bold transition ${
+                                                this.ui.draftType === t.id
+                                                    ? 'bg-slate-900 text-white shadow-2xs'
+                                                    : 'bg-white/75 text-slate-800 hover:bg-white'
+                                            }">
+                                            ${t.label}
+                                        </button>
+                                    `).join('')}
+                                </div>
+
+                                <input id="fl-capture-text" type="text" required
+                                    placeholder="Add future appointment, renewal, trip, or someday idea..."
+                                    class="w-full px-3.5 py-2.5 text-xs sm:text-sm liquid-input rounded-2xl font-medium">
+
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-1.5 text-xs flex-1">
+                                        <label class="flex items-center gap-1 bg-white/85 px-2.5 py-1.5 rounded-xl border border-white">
+                                            <span class="text-slate-500">📅</span>
+                                            <input id="fl-capture-date" type="date"
+                                                class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none">
+                                        </label>
+                                        <label class="flex items-center gap-1 bg-white/85 px-2.5 py-1.5 rounded-xl border border-white">
+                                            <span class="text-slate-500">⏰</span>
+                                            <input id="fl-capture-time" type="time"
+                                                class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none">
+                                        </label>
+                                        <select id="fl-capture-horizon" onchange="FutureLogModule.ui.draftHorizon=this.value"
+                                            class="px-2.5 py-1.5 rounded-xl liquid-input text-xs font-semibold text-slate-800">
+                                            <option value="auto" ${this.ui.draftHorizon === 'auto' ? 'selected' : ''}>🧭 Auto-Route</option>
+                                            <option value="upcoming" ${this.ui.draftHorizon === 'upcoming' ? 'selected' : ''}>🗓️ Upcoming</option>
+                                            <option value="quarter" ${this.ui.draftHorizon === 'quarter' ? 'selected' : ''}>🔭 Next Month</option>
+                                            <option value="later" ${this.ui.draftHorizon === 'later' ? 'selected' : ''}>🌄 Later This Year</option>
+                                            <option value="someday" ${this.ui.draftHorizon === 'someday' ? 'selected' : ''}>✨ Someday</option>
+                                        </select>
+                                        <button type="button" onclick="FutureLogModule.toggleDraftYearly()"
+                                            class="px-3 py-1.5 rounded-full text-xs font-bold transition ${
+                                                draftYearly ? 'bg-indigo-600 text-white shadow-xs' : 'liquid-pill text-slate-700'
+                                            }">
+                                            ↻ Yearly
+                                        </button>
+                                    </div>
+
+                                    <button type="submit"
+                                        class="px-4 py-2 rounded-full liquid-accent text-white text-xs font-bold shrink-0 ml-auto">
+                                        + Add Entry
+                                    </button>
+                                </div>
+                            </form>
+                        </section>
+
+                        <!-- 2. STANDALONE FLOATING LIQUID GLASS HORIZON PILLS (ADAPTIVE MOBILE FLEX ROW) -->
+                        <nav aria-label="Future Log Horizons" class="w-full flex items-center justify-center gap-1.5 sm:gap-2.5 px-0.5">
+                            ${this.HORIZONS.map((h, idx) => {
+                                const count = grouped[idx].length;
+                                const active = idx === safeSlide;
+                                return `
+                                    <button type="button" onclick="FutureLogModule.selectSlide(${idx})"
+                                        aria-pressed="${active}"
+                                        class="flex-1 min-w-0 max-w-[140px] py-2 px-2 sm:px-3.5 rounded-full inline-flex items-center justify-center gap-1 sm:gap-1.5 text-center transition-all focus:outline-none ${
+                                            active
+                                                ? 'bg-slate-900 text-white shadow-md scale-[1.02] border border-slate-800'
+                                                : 'liquid-pill text-slate-900'
+                                        }">
+                                        <span class="text-[11px] sm:text-xs font-bold tracking-tight leading-none truncate">
+                                            ${h.shortLabel}
+                                        </span>
+                                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none shrink-0 ${
+                                            active ? 'bg-white/20 text-white' : 'bg-white/85 text-slate-800'
+                                        }">${count}</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </nav>
+
+                        <!-- 3. SWIPEABLE 4-SLIDE HORIZON DECK CAROUSEL -->
+                        <div id="carousel-viewport-future" class="today-deck-viewport rounded-3xl">
+                            <div id="carousel-track-future"
+                                style="transform: translate3d(-${safeSlide * 100}%, 0, 0); transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);"
+                                class="today-deck-track">
+                                ${this.HORIZONS.map((h, idx) => {
+                                    const items = grouped[idx];
+                                    const isUpcoming = h.id === 'upcoming';
+                                    const calMode = isUpcoming && this.ui.upcomingViewMode === 'calendar';
+                                    return `
+                                        <div class="today-deck-slide">
+                                            <section class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-3.5">
+                                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                                    <div class="min-w-0">
+                                                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">${h.icon} ${h.title}</h2>
+                                                        <p class="text-xs text-slate-600">Tap bullet orb to change signifier • Tap row to expand</p>
+                                                    </div>
+                                                    <div class="flex items-center gap-1.5 shrink-0">
+                                                        ${isUpcoming ? `
+                                                            <div class="inline-flex rounded-full bg-white/75 p-0.5 border border-white text-[11px] font-bold">
+                                                                <button type="button" onclick="FutureLogModule.setUpcomingViewMode('list')"
+                                                                    class="px-2.5 py-1 rounded-full transition ${!calMode ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-700 hover:text-slate-900'}">
+                                                                    ☰ List
+                                                                </button>
+                                                                <button type="button" onclick="FutureLogModule.setUpcomingViewMode('calendar')"
+                                                                    class="px-2.5 py-1 rounded-full transition ${calMode ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-700 hover:text-slate-900'}">
+                                                                    📅 Calendar
+                                                                </button>
+                                                            </div>
+                                                        ` : ''}
+                                                        <span class="px-2.5 py-1 rounded-full bg-white/80 text-slate-800 text-xs font-bold border border-white">
+                                                            ${items.length}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                ${calMode
+                                                    ? this.renderUpcomingCalendarGrid(items)
+                                                    : `
+                                                        <div class="space-y-2">
+                                                            ${items.length
+                                                                ? items.map(entry => this.renderEntryRow(entry)).join('')
+                                                                : `
+                                                                    <div class="liquid-panel rounded-2xl p-8 text-center space-y-1.5">
+                                                                        <div class="text-2xl">${h.icon}</div>
+                                                                        <p class="text-xs font-bold text-slate-800">Nothing scheduled in ${h.label}</p>
+                                                                        <p class="text-[11px] text-slate-500">Tap <strong>+ New Entry</strong> above to populate this horizon.</p>
+                                                                    </div>
+                                                                `}
+                                                        </div>
+                                                    `}
+                                            </section>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <p class="text-center text-[11px] text-slate-500">
+                            Swipe left or right to switch between Upcoming, Next Month, Later This Year &amp; Someday
+                        </p>
+                    </div>
+                `;
+            }
+        };
+
+        /* =====================================================================
+           3. CENTRAL SPREAD REGISTRY (SINGLE SOURCE OF TRUTH FOR ALL 10 SPREADS)
+           ===================================================================== */
+        const SPREAD_REGISTRY = {
+            daily: {
+                id: 'daily',
+                label: 'Daily Log',
+                group: 'Core Planning',
+                getBadge: (appRef) => String(appRef.getCombinedBulletsForDate(appRef.state.selectedDate || appRef.getTodayISO()).filter(b => b.status === 'open').length),
+                glow: 'rgba(245, 158, 11, 0.34)',
+                bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.70) 100%)',
+                svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2.5v2.2m0 14.6v2.2M5.28 5.28l1.55 1.55m10.34 10.34l1.55 1.55M2.5 12h2.2m14.6 0h2.2M5.28 18.72l1.55-1.55m10.34-10.34l1.55-1.55"/></svg>',
+                render: (appRef) => appRef.renderDailyView()
+            },
+            triage: {
+                id: 'triage',
+                label: 'Inbox Triage & Scan',
+                group: 'Core Planning',
+                getBadge: (appRef) => String((appRef.state.inboxItems || []).length),
+                glow: 'rgba(249, 115, 22, 0.32)',
+                bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,215,170,0.70) 100%)',
+                svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 13h4l2 3h4l2-3h4v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l2-7h10l2 7"/></svg>',
+                render: (appRef) => appRef.renderTriageView()
+            },
+            projects: {
+                id: 'projects',
+                label: 'Projects',
+                group: 'Core Planning',
+                getBadge: (appRef) => String((appRef.state.projects || []).length),
+                glow: 'rgba(14, 165, 233, 0.34)',
+                bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(186,230,253,0.70) 100%)',
+                svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>',
+                render: (appRef) => appRef.renderProjectsView()
+            },
+            future: {
+                id: 'future',
+                label: 'Future Log & Someday',
+                group: 'Core Planning',
+                getBadge: (appRef) => String((appRef.state.futureLogs || []).filter(f => f.status !== 'done').length),
+                glow: 'rgba(59, 130, 246, 0.32)',
+                bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(191,219,254,0.70) 100%)',
+                svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path stroke-linecap="round" d="M8 3v4M16 3v4M3.5 9.5h17"/></svg>',
+                render: () => FutureLogModule.render()
+            },
+            habits: {
+                id: 'habits',
+                label: 'Habit & Mood',
+                group: 'Reflection & Habits',
+                getBadge: (appRef) => String((appRef.state.habits || []).length),
+                glow: 'rgba(16, 185, 129, 0.32)',
+                bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(167,243,208,0.70) 100%)',
+                svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20c4.5-2.5 7-6.5 7-11.5C14 8.5 10.5 11 9 15c-1.5-2.5-3.5-4-6-4 0 4.5 2.5 7.5 6 9h3z"/></svg>',
+                render: (appRef) => appRef.renderHabitsView()
+            },
+            insights: {
+                id: 'insights',
+                label: 'Review & Insights',
+                group: 'Reflection & Habits',
+                getBadge: () => 'Wrapped',
+                glow: 'rgba(99, 102, 241, 0.34)',
+                bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,231,255,0.70) 100%)',
+                svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 16V9m5 7V5m5 11v-4"/></svg>',
+                render: (appRef) => appRef.renderInsightsView()
+            },
+            journal: {
+                id: 'journal',
+                label: 'Private Journal',
+                group: 'Reflection & Habits',
+                getBadge: () => 'PIN',
+                glow: 'rgba(139, 92, 246, 0.32)',
+                bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(221,214,254,0.70) 100%)',
+                svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path stroke-linecap="round" d="M8 11V8a4 4 0 118 0v3"/></svg>',
+                render: (appRef) => appRef.renderJournalView()
+            },
+            films: {
+                id: 'films',
+                label: 'Film Diary',
+                group: 'Media & Collections',
+                getBadge: (appRef) => String((appRef.state.films || []).length),
+                glow: 'rgba(217, 70, 239, 0.32)',
+                bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(245,208,254,0.70) 100%)',
+                svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path stroke-linecap="round" d="M7.5 5v14M16.5 5v14M3.5 9.5h4M16.5 9.5h4M3.5 14.5h4M16.5 14.5h4"/></svg>',
+                render: (appRef) => appRef.renderFilmsView()
+            },
+            books: {
+                id: 'books',
+                label: 'Reading List',
+                group: 'Media & Collections',
+                getBadge: (appRef) => String((appRef.state.books || []).length),
+                glow: 'rgba(6, 182, 212, 0.32)',
+                bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(165,243,252,0.70) 100%)',
+                svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5c-2.2-1.5-5.2-1.8-8-1v13c2.8-.8 5.8-.5 8 1 2.2-1.5 5.2-1.8 8-1v-13c-2.8-.8-5.8-.5-8 1z"/><path stroke-linecap="round" d="M12 6.5v13"/></svg>',
+                render: (appRef) => appRef.renderBooksView()
+            },
+            collections: {
+                id: 'collections',
+                label: 'Collections',
+                group: 'Media & Collections',
+                getBadge: (appRef) => String((appRef.state.collections || []).length),
+                glow: 'rgba(100, 116, 139, 0.30)',
+                bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(203,213,225,0.70) 100%)',
+                svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="4" rx="1.5"/><rect x="4" y="10" width="16" height="4" rx="1.5"/><rect x="4" y="15.5" width="16" height="4" rx="1.5"/></svg>',
+                render: (appRef) => appRef.renderCollectionsView()
+            }
+        };
+
         const app = {
             STORAGE_KEY: 'bujo_studio_v4_state',
             state: null,
@@ -794,6 +1916,7 @@
             editingJournalId: null,
             activeTodayCardIndex: 0,
             activeProjectCardIndex: 0,
+            activeFutureCardIndex: 0,
             activeCollectionCardIndex: 0,
             activeFilmCardIndex: 0,
             activeBookCardIndex: 0,
@@ -1773,7 +2896,7 @@ Return ONLY valid JSON:
                 try {
                     const params = new URLSearchParams(window.location.search);
                     const view = params.get('view');
-                    if (view && ['daily', 'triage', 'projects', 'future', 'habits', 'insights', 'journal', 'films', 'books', 'collections'].includes(view)) {
+                    if (view && SPREAD_REGISTRY[view]) {
                         this.state.currentView = view;
                     }
                     const action = params.get('action');
@@ -1962,40 +3085,18 @@ Return ONLY valid JSON:
             renderIndexPopupSpreads() {
                 const container = document.getElementById('spreads-list-container');
                 if (!container) return;
-                const today = this.getTodayISO();
-                const dailyOpen = this.getCombinedBulletsForDate(this.state.selectedDate || today).filter(b => b.status === 'open').length;
-                const groups = [
-                    {
-                        title: 'Core Planning',
-                        items: [
-                            { id: 'daily', label: 'Daily Log', badge: String(dailyOpen), glow: 'rgba(245, 158, 11, 0.34)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2.5v2.2m0 14.6v2.2M5.28 5.28l1.55 1.55m10.34 10.34l1.55 1.55M2.5 12h2.2m14.6 0h2.2M5.28 18.72l1.55-1.55m10.34-10.34l1.55-1.55"/></svg>' },
-                            { id: 'triage', label: 'Inbox Triage & Scan', badge: String((this.state.inboxItems || []).length), glow: 'rgba(249, 115, 22, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,215,170,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 13h4l2 3h4l2-3h4v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l2-7h10l2 7"/></svg>' },
-                            { id: 'projects', label: 'Projects', badge: String((this.state.projects || []).length), glow: 'rgba(14, 165, 233, 0.34)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(186,230,253,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>' },
-                            { id: 'future', label: 'Future Log & Someday', badge: String((this.state.futureLogs || []).filter(f => f.status !== 'done').length), glow: 'rgba(59, 130, 246, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(191,219,254,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path stroke-linecap="round" d="M8 3v4M16 3v4M3.5 9.5h17"/></svg>' }
-                        ]
-                    },
-                    {
-                        title: 'Reflection & Habits',
-                        items: [
-                            { id: 'habits', label: 'Habit & Mood', badge: String((this.state.habits || []).length), glow: 'rgba(16, 185, 129, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(167,243,208,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20c4.5-2.5 7-6.5 7-11.5C14 8.5 10.5 11 9 15c-1.5-2.5-3.5-4-6-4 0 4.5 2.5 7.5 6 9h3z"/></svg>' },
-                            { id: 'insights', label: 'Review & Insights', badge: 'Wrapped', glow: 'rgba(99, 102, 241, 0.34)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,231,255,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 16V9m5 7V5m5 11v-4"/></svg>' },
-                            { id: 'journal', label: 'Private Journal', badge: 'PIN', glow: 'rgba(139, 92, 246, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(221,214,254,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path stroke-linecap="round" d="M8 11V8a4 4 0 118 0v3"/></svg>' }
-                        ]
-                    },
-                    {
-                        title: 'Media & Collections',
-                        items: [
-                            { id: 'films', label: 'Film Diary', badge: String((this.state.films || []).length), glow: 'rgba(217, 70, 239, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(245,208,254,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path stroke-linecap="round" d="M7.5 5v14M16.5 5v14M3.5 9.5h4M16.5 9.5h4M3.5 14.5h4M16.5 14.5h4"/></svg>' },
-                            { id: 'books', label: 'Reading List', badge: String((this.state.books || []).length), glow: 'rgba(6, 182, 212, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(165,243,252,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5c-2.2-1.5-5.2-1.8-8-1v13c2.8-.8 5.8-.5 8 1 2.2-1.5 5.2-1.8 8-1v-13c-2.8-.8-5.8-.5-8 1z"/><path stroke-linecap="round" d="M12 6.5v13"/></svg>' },
-                            { id: 'collections', label: 'Collections', badge: String((this.state.collections || []).length), glow: 'rgba(100, 116, 139, 0.30)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(203,213,225,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="4" rx="1.5"/><rect x="4" y="10" width="16" height="4" rx="1.5"/><rect x="4" y="15.5" width="16" height="4" rx="1.5"/></svg>' }
-                        ]
-                    }
-                ];
+                const groupOrder = ['Core Planning', 'Reflection & Habits', 'Media & Collections'];
+                const allSpreads = Object.values(SPREAD_REGISTRY);
+                const groups = groupOrder.map(title => ({
+                    title,
+                    items: allSpreads.filter(sp => sp.group === title)
+                }));
                 container.innerHTML = groups.map((group, gIdx) => `
                     <div class="space-y-1">
                         <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">${group.title}</div>
                         ${group.items.map(item => {
                             const isAct = item.id === this.state.currentView;
+                            const badgeVal = typeof item.getBadge === 'function' ? item.getBadge(this) : '';
                             return `
                                 <button type="button" onclick="app.animateOrbEl(this); app.setView('${item.id}');"
                                     class="spread-pill-row ${isAct ? 'is-active' : ''} w-full p-1.5 flex items-center justify-between gap-2.5 text-left focus:outline-none">
@@ -2007,7 +3108,7 @@ Return ONLY valid JSON:
                                         <span class="text-xs sm:text-[13px] ${isAct ? 'font-bold text-slate-900' : 'font-medium text-slate-800'} truncate">${item.label}</span>
                                     </div>
                                     <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 mr-1 ${isAct ? 'bg-slate-900 text-white' : 'bg-white/75 text-slate-900'}">
-                                        ${item.badge}
+                                        ${badgeVal}
                                     </span>
                                 </button>
                             `;
@@ -2666,6 +3767,10 @@ Return ONLY valid JSON:
                         if (!Array.isArray(this.state.collections)) this.state.collections = def.collections;
                         if (!Array.isArray(this.state.inboxItems)) this.state.inboxItems = def.inboxItems;
                         if (!Array.isArray(this.state.futureLogs)) this.state.futureLogs = def.futureLogs;
+                        this.state.futureLogs.forEach(fl => {
+                            if (!Array.isArray(fl.prepSteps)) fl.prepSteps = [];
+                            if (typeof fl.yearly !== 'boolean') fl.yearly = false;
+                        });
                         if (!Array.isArray(this.state.journalEntries)) this.state.journalEntries = def.journalEntries;
                         if (!Array.isArray(this.state.moments)) this.state.moments = def.moments;
                         if (!Array.isArray(this.state.joyJar)) this.state.joyJar = def.joyJar;
@@ -7062,21 +8167,8 @@ Return ONLY valid JSON matching:
                     return;
                 }
 
-                const views = {
-                    daily: () => this.renderDailyView(),
-                    triage: () => this.renderTriageView(),
-                    projects: () => this.renderProjectsView(),
-                    future: () => this.renderFutureView(),
-                    habits: () => this.renderHabitsView(),
-                    insights: () => this.renderInsightsView(),
-                    journal: () => this.renderJournalView(),
-                    films: () => this.renderFilmsView(),
-                    books: () => this.renderBooksView(),
-                    collections: () => this.renderCollectionsView()
-                };
-
-                const renderer = views[this.state.currentView] || views.daily;
-                main.innerHTML = renderer();
+                const spreadEntry = SPREAD_REGISTRY[this.state.currentView] || SPREAD_REGISTRY.daily;
+                main.innerHTML = spreadEntry.render(this);
                 this.syncExpandedBulletOverlay();
             },
 
@@ -7376,6 +8468,7 @@ Return ONLY valid JSON matching:
             getCarouselStateProp(key) {
                 const map = {
                     projects: 'activeProjectCardIndex',
+                    future: 'activeFutureCardIndex',
                     collections: 'activeCollectionCardIndex',
                     films: 'activeFilmCardIndex',
                     books: 'activeBookCardIndex',
@@ -7391,6 +8484,10 @@ Return ONLY valid JSON matching:
                 const prop = this.getCarouselStateProp(key);
                 const wrapped = ((nextIdx % total) + total) % total;
                 this[prop] = wrapped;
+                if (key === 'future') {
+                    FutureLogModule.ui.activeSlide = wrapped;
+                    FutureLogModule.ui.expandedId = null;
+                }
                 const track = document.getElementById(`carousel-track-${key}`);
                 if (track) {
                     track.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
@@ -7573,70 +8670,7 @@ Return ONLY valid JSON matching:
             },
 
             renderFutureView() {
-                const months = ['This Month', 'Next Month', 'Q2 / Later', 'Q3 / Later', 'Someday'];
-                return `
-                    <section class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h1 class="text-xl font-bold text-slate-900">🗓️ Future Log &amp; Someday</h1>
-                                <p class="text-xs text-slate-600">Items with a target date automatically appear on that day in your Daily Log &amp; Timeline.</p>
-                            </div>
-                            <button type="button" onclick="app.openGoogleSyncModal()" class="px-3.5 py-2 rounded-full liquid-pill text-xs font-semibold text-emerald-700">
-                                📅 Import Google Calendar
-                            </button>
-                        </div>
-
-                        <form onsubmit="app.addFutureLog(event)" class="liquid-panel rounded-2xl p-3.5 space-y-2">
-                            <div class="flex flex-wrap sm:flex-nowrap gap-2">
-                                <select id="future-month" class="px-3 py-2 text-xs font-semibold liquid-input rounded-xl">
-                                    ${months.map(m => `<option value="${m}">${m}</option>`).join('')}
-                                </select>
-                                <input id="future-text" type="text" required placeholder="Add a future event, goal, or someday idea..." class="flex-1 min-w-0 px-3.5 py-2 text-xs sm:text-sm liquid-input rounded-xl">
-                            </div>
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex flex-wrap items-center gap-2 text-xs">
-                                    <label class="flex items-center gap-1.5 bg-white/80 px-2.5 py-1.5 rounded-xl border border-white">
-                                        <span class="text-slate-500">📅 Target Date:</span>
-                                        <input id="future-date" type="date" class="bg-transparent text-xs font-medium text-slate-800 focus:outline-none">
-                                    </label>
-                                    <label class="flex items-center gap-1.5 bg-white/80 px-2.5 py-1.5 rounded-xl border border-white">
-                                        <span class="text-slate-500">⏰ Time:</span>
-                                        <input id="future-time" type="time" class="bg-transparent text-xs font-medium text-slate-800 focus:outline-none">
-                                    </label>
-                                </div>
-                                <button type="submit" class="px-4 py-2 rounded-xl liquid-accent text-white text-xs font-semibold ml-auto">+ Add to Future Log</button>
-                            </div>
-                        </form>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            ${months.map(m => {
-                                const items = this.state.futureLogs.filter(x => x.month === m);
-                                return `
-                                    <div class="liquid-panel rounded-2xl p-4 space-y-2.5">
-                                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">${m} (${items.length})</h3>
-                                        ${items.length
-                                            ? items.map(it => `
-                                                <div class="bg-white/85 rounded-xl p-2.5 flex items-start justify-between gap-2 text-xs">
-                                                    <div class="min-w-0 space-y-1">
-                                                        <span class="text-slate-900 font-medium block ${it.status === 'done' ? 'line-through text-slate-400' : ''}">
-                                                            ${it.type === 'event' ? 'o' : '•'} ${this.escapeHtml(it.text)}
-                                                        </span>
-                                                        <div class="flex flex-wrap items-center gap-1.5">
-                                                            ${it.date ? `<button type="button" onclick="app.setView('daily', '${it.date}')" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">📅 ${this.escapeHtml(it.date)}${it.blockTime ? ` @ ${this.escapeHtml(it.blockTime)}` : ''} (Auto-Daily)</button>` : ''}
-                                                            ${it.source && it.source !== 'Future Log' && it.source !== 'Someday' ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-semibold">${this.escapeHtml(it.source)}</span>` : ''}
-                                                        </div>
-                                                    </div>
-                                                    <div class="flex items-center gap-1 shrink-0">
-                                                        <button type="button" onclick="app.migrateFutureToToday('${it.id}')" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-700 font-semibold">→ Today</button>
-                                                        <button type="button" onclick="app.deleteFutureLog('${it.id}')" class="px-1.5 py-1 text-slate-400 hover:text-rose-600">✕</button>
-                                                    </div>
-                                                </div>`).join('')
-                                            : `<p class="text-xs text-slate-400">Nothing slotted here yet.</p>`}
-                                    </div>`;
-                            }).join('')}
-                        </div>
-                    </section>
-                `;
+                return FutureLogModule.render();
             },
 
             renderHabitsView() {
