@@ -15,7 +15,7 @@
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" async defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         html, body {
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
@@ -51,6 +51,7 @@
             -webkit-backdrop-filter: blur(22px) saturate(160%);
             border: 1px solid rgba(255, 255, 255, 0.78);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background 0.22s ease;
         }
 
         .task-card-expanded-focus {
@@ -103,10 +104,10 @@
         }
 
         .liquid-modal {
-            background: linear-gradient(160deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.62) 52%, rgba(244, 248, 255, 0.78) 100%);
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.68) 52%, rgba(244, 248, 255, 0.82) 100%);
             backdrop-filter: blur(52px) saturate(210%) brightness(1.05);
             -webkit-backdrop-filter: blur(52px) saturate(210%) brightness(1.05);
-            border: 1px solid rgba(255, 255, 255, 0.92);
+            border: 1.25px solid rgba(255, 255, 255, 0.94);
             box-shadow:
                 0 28px 64px -14px rgba(15, 23, 42, 0.24),
                 0 8px 24px -6px rgba(15, 23, 42, 0.12),
@@ -255,17 +256,44 @@
         .origin-orb-4 { transform-origin: 69% calc(100% + 14px); }
         .origin-orb-5 { transform-origin: 88% calc(100% + 14px); }
 
-        .spread-pill-row { border-radius: 9999px; transition: background 0.18s ease, transform 0.15s ease; }
-        .spread-pill-row:hover { background: rgba(255, 255, 255, 0.48); }
-        html.dark-theme .spread-pill-row:hover { background: rgba(255, 255, 255, 0.10); }
-        .spread-pill-row:hover .round-glass-orb { transform: scale(1.08); }
-        .spread-pill-row:active .round-glass-orb { transform: scale(0.86); }
-        .spread-pill-row.is-active {
+        .spread-pill-row, .stack-pill-row {
+            border-radius: 9999px;
+            transition: background 0.18s ease, transform 0.15s ease;
+        }
+        .spread-pill-row:hover, .stack-pill-row:hover { background: rgba(255, 255, 255, 0.48); }
+        html.dark-theme .spread-pill-row:hover, html.dark-theme .stack-pill-row:hover { background: rgba(255, 255, 255, 0.10); }
+        .spread-pill-row:hover .round-glass-orb, .stack-pill-row:hover .round-glass-orb { transform: scale(1.08); }
+        .spread-pill-row:active .round-glass-orb, .stack-pill-row:active .round-glass-orb { transform: scale(0.86); }
+        .spread-pill-row.is-active, .stack-pill-row.is-expanded {
             background: linear-gradient(90deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.38) 100%);
             box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.95);
         }
-        html.dark-theme .spread-pill-row.is-active {
+        html.dark-theme .spread-pill-row.is-active, html.dark-theme .stack-pill-row.is-expanded {
             background: linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 100%);
+        }
+
+        /* Smooth Accordion Body Transition for Routine Stacks */
+        .stack-drawer {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+            opacity: 0;
+        }
+        .stack-drawer.is-open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+        .stack-drawer-inner {
+            overflow: hidden;
+        }
+
+        /* Morphing Routine Tunnel Modal Transition */
+        #modal-backdrop {
+            transition: opacity 0.28s ease;
+        }
+        #modal-content {
+            transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+            will-change: transform, opacity;
         }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -273,14 +301,12 @@
 
         @keyframes routineOverduePulse {
             0%, 100% {
-                background: linear-gradient(145deg, rgba(254, 226, 226, 0.96) 0%, rgba(254, 202, 202, 0.9) 100%);
-                border-color: rgba(239, 68, 68, 0.9);
-                box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.22), 0 14px 32px -10px rgba(220, 38, 38, 0.35);
+                box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.22), 0 16px 32px -8px rgba(220, 38, 38, 0.32);
+                border-color: rgba(239, 68, 68, 0.85);
             }
             50% {
-                background: linear-gradient(145deg, rgba(252, 165, 165, 0.95) 0%, rgba(248, 113, 113, 0.88) 100%);
+                box-shadow: 0 0 0 9px rgba(239, 68, 68, 0.36), 0 20px 38px -6px rgba(220, 38, 38, 0.48);
                 border-color: rgba(185, 28, 28, 1);
-                box-shadow: 0 0 0 8px rgba(239, 68, 68, 0.35), 0 18px 36px -8px rgba(220, 38, 38, 0.5);
             }
         }
         .routine-overdue-flash { animation: routineOverduePulse 1.1s ease-in-out infinite; }
@@ -596,7 +622,7 @@
         </div>
     </nav>
 
-    <!-- Reusable Modal Container -->
+    <!-- Reusable Modal Container (Supports Morphing Origin Animation) -->
     <div id="modal-backdrop" onclick="if(event.target===this) app.closeModal()"
         class="hidden fixed inset-0 z-50 w-screen h-screen bg-slate-950/60 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
         <div id="modal-content" class="liquid-modal rounded-3xl w-full max-w-2xl max-h-[85dvh] my-auto overflow-y-auto p-5 sm:p-6"></div>
@@ -608,6 +634,36 @@
     </div>
 
     <script>
+        const STACK_GLYPHS = {
+            morning: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2.5v2.2m0 14.6v2.2M5.28 5.28l1.55 1.55m10.34 10.34l1.55 1.55M2.5 12h2.2m14.6 0h2.2M5.28 18.72l1.55-1.55m10.34-10.34l1.55-1.55"/></svg>',
+            focus: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>',
+            evening: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>',
+            cycle: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 0113.66-5.66L20 8.5m0-4.5v4.5h-4.5M20 12a8 8 0 01-13.66 5.66L4 15.5m0 4.5v-4.5h4.5"/></svg>'
+        };
+
+        const STACK_THEMES = {
+            morning: {
+                orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.72) 100%)',
+                orbGlow: 'rgba(245, 158, 11, 0.34)',
+                accent: 'from-amber-400 to-orange-500'
+            },
+            focus: {
+                orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,242,254,0.72) 100%)',
+                orbGlow: 'rgba(14, 165, 233, 0.34)',
+                accent: 'from-sky-500 to-indigo-600'
+            },
+            evening: {
+                orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(237,233,254,0.72) 100%)',
+                orbGlow: 'rgba(139, 92, 246, 0.34)',
+                accent: 'from-indigo-500 to-purple-600'
+            },
+            cycle: {
+                orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(204,251,241,0.72) 100%)',
+                orbGlow: 'rgba(20, 184, 166, 0.32)',
+                accent: 'from-emerald-500 to-teal-600'
+            }
+        };
+
         const app = {
             STORAGE_KEY: 'bujo_studio_v4_state',
             state: null,
@@ -694,7 +750,8 @@
             routineTimerExpired: false,
             routineTimerInterval: null,
             routineChimeInterval: null,
-            editingRoutineId: null,
+            routineTunnelLastOrigin: null,
+            newStackFormOpen: false,
             newStepMinutes: {},
 
             expandedBulletIds: {},
@@ -1990,13 +2047,14 @@ Return ONLY valid JSON:
                         <div class="space-y-1">
                             <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">Routine Stacks</div>
                             ${routines.map(rt => {
-                                const totalMins = (rt.steps || []).reduce((acc, s) => acc + (Number(s.minutes) || 5), 0);
+                                const totalMins = (rt.steps || []).reduce((acc, s) => acc + (Number(s.minutes) || 3), 0);
+                                const vis = this.getRoutineVisualMeta(rt);
                                 return `
-                                    <button type="button" onclick="app.animateOrbEl(this); app.closeAllDockPopups(); app.openRoutineTunnel('${rt.id}');"
+                                    <button type="button" onclick="app.animateOrbEl(this); app.closeAllDockPopups(); app.openRoutineTunnel('${rt.id}', this);"
                                         class="spread-pill-row w-full p-1.5 flex items-center justify-between gap-2.5 text-left focus:outline-none">
                                         <div class="flex items-center gap-2.5 min-w-0">
-                                            <div style="--orb-glow: rgba(245, 158, 11, 0.32); background: linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.72) 100%);" class="round-glass-orb w-9 h-9 flex items-center justify-center">
-                                                <span class="orb-icon-glyph text-base leading-none">${rt.icon || '🔁'}</span>
+                                            <div style="--orb-glow: ${vis.orbGlow}; background: ${vis.orbBg};" class="round-glass-orb w-9 h-9 flex items-center justify-center">
+                                                ${vis.glyphSvg}
                                             </div>
                                             <span class="text-xs sm:text-[13px] font-medium text-slate-900 truncate">${this.escapeHtml(rt.title)}</span>
                                         </div>
@@ -2221,6 +2279,25 @@ Return ONLY valid JSON:
                 } catch (e) {}
             },
 
+            getRoutineVisualMeta(rt) {
+                let key = rt.glyphKey;
+                if (!key) {
+                    const title = String(rt.title || '');
+                    if (/morning/i.test(title) || rt.icon === '🌅') key = 'morning';
+                    else if (/focus|deep|work/i.test(title) || rt.icon === '🎯') key = 'focus';
+                    else if (/evening|shutdown|night/i.test(title) || rt.icon === '🌙') key = 'evening';
+                    else key = 'cycle';
+                }
+                const theme = STACK_THEMES[key] || STACK_THEMES.cycle;
+                return {
+                    glyphKey: key,
+                    glyphSvg: STACK_GLYPHS[key] || STACK_GLYPHS.cycle,
+                    orbBg: rt.orbBg || theme.orbBg,
+                    orbGlow: rt.orbGlow || theme.orbGlow,
+                    accent: rt.accent || theme.accent
+                };
+            },
+
             getDefaultState() {
                 const today = this.getTodayISO();
                 const tomorrow = this.getOffsetISO(1);
@@ -2388,7 +2465,11 @@ Return ONLY valid JSON:
                         {
                             id: 'rt_am',
                             title: 'Morning Launch Stack',
-                            icon: '🌅',
+                            glyphKey: 'morning',
+                            accent: 'from-amber-400 to-orange-500',
+                            orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.72) 100%)',
+                            orbGlow: 'rgba(245, 158, 11, 0.34)',
+                            expanded: false,
                             steps: [
                                 { id: 's_1', label: 'Drink a full glass of water', minutes: 2, done: true },
                                 { id: 's_2', label: 'Review Top 3 anchors for today', minutes: 5, done: false },
@@ -2396,9 +2477,27 @@ Return ONLY valid JSON:
                             ]
                         },
                         {
+                            id: 'rt_focus',
+                            title: 'Deep Work Ignition',
+                            glyphKey: 'focus',
+                            accent: 'from-sky-500 to-indigo-600',
+                            orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,242,254,0.72) 100%)',
+                            orbGlow: 'rgba(14, 165, 233, 0.34)',
+                            expanded: false,
+                            steps: [
+                                { id: 's_6', label: 'Put phone in another room or Do Not Disturb', minutes: 1, done: false },
+                                { id: 's_7', label: 'Close unrelated browser tabs & open single doc', minutes: 2, done: false },
+                                { id: 's_8', label: 'Write down the exact finish line for this sprint', minutes: 2, done: false }
+                            ]
+                        },
+                        {
                             id: 'rt_pm',
                             title: 'Evening Shutdown Stack',
-                            icon: '🌙',
+                            glyphKey: 'evening',
+                            accent: 'from-indigo-500 to-purple-600',
+                            orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(237,233,254,0.72) 100%)',
+                            orbGlow: 'rgba(139, 92, 246, 0.34)',
+                            expanded: false,
                             steps: [
                                 { id: 's_4', label: 'Migrate unfinished tasks to tomorrow', minutes: 5, done: false },
                                 { id: 's_5', label: 'Set out tomorrow morning essentials', minutes: 5, done: false }
@@ -2547,7 +2646,12 @@ Return ONLY valid JSON:
                         if (!Array.isArray(this.state.routines)) this.state.routines = def.routines;
                         this.state.routines.forEach(rt => {
                             if (!rt.title) rt.title = 'Routine Stack';
-                            if (!rt.icon) rt.icon = '🔁';
+                            const vis = this.getRoutineVisualMeta(rt);
+                            rt.glyphKey = vis.glyphKey;
+                            rt.orbBg = vis.orbBg;
+                            rt.orbGlow = vis.orbGlow;
+                            rt.accent = vis.accent;
+                            if (typeof rt.expanded !== 'boolean') rt.expanded = false;
                             if (Array.isArray(rt.steps)) {
                                 rt.steps.forEach((st, idx) => {
                                     if (typeof st.minutes !== 'number' || st.minutes < 1) st.minutes = 3;
@@ -4177,7 +4281,25 @@ User note: "${st.reflection.trim()}"`;
                 `;
             },
 
-            // Routine Stack & Touch-Friendly Duration Controls
+            // =====================================================================
+            // LIQUID GLASS ROUTINE STACKS ACCORDION & CIRCULAR-RING ROUTINE TUNNEL
+            // =====================================================================
+            toggleNewStackForm() {
+                this.newStackFormOpen = !this.newStackFormOpen;
+                this.render();
+                if (this.newStackFormOpen) {
+                    setTimeout(() => document.getElementById('new-stack-title')?.focus(), 40);
+                }
+            },
+
+            toggleRoutineStackExpand(routineId) {
+                this.state.routines = (this.state.routines || []).map(r =>
+                    r.id === routineId ? { ...r, expanded: !r.expanded } : r
+                );
+                this.saveState();
+                this.render();
+            },
+
             toggleRoutineStep(routineId, stepId) {
                 const r = this.state.routines.find(x => x.id === routineId);
                 if (!r) return;
@@ -4190,54 +4312,33 @@ User note: "${st.reflection.trim()}"`;
 
             addRoutineStack(e) {
                 e.preventDefault();
-                const iconInp = document.getElementById('new-routine-icon');
-                const titleInp = document.getElementById('new-routine-title');
-                const icon = iconInp?.value.trim() || '🔁';
+                const preset = document.getElementById('new-stack-preset')?.value || 'cycle';
+                const titleInp = document.getElementById('new-stack-title');
                 const title = titleInp?.value.trim() || '';
                 if (!title) {
                     this.showToast('Enter a routine stack name');
                     return;
                 }
-                this.state.routines.push({
+                const theme = STACK_THEMES[preset] || STACK_THEMES.cycle;
+                this.state.routines.unshift({
                     id: this.uid(),
                     title,
-                    icon,
+                    glyphKey: preset,
+                    accent: theme.accent,
+                    orbBg: theme.orbBg,
+                    orbGlow: theme.orbGlow,
+                    expanded: true,
                     steps: []
                 });
-                if (iconInp) iconInp.value = '';
                 if (titleInp) titleInp.value = '';
+                this.newStackFormOpen = false;
                 this.saveState();
                 this.render();
                 this.showToast(`Created "${title}"`);
             },
 
-            startEditRoutine(routineId) {
-                this.editingRoutineId = routineId;
-                this.render();
-            },
-
-            cancelEditRoutine() {
-                this.editingRoutineId = null;
-                this.render();
-            },
-
-            saveEditRoutine(routineId, e) {
-                if (e) e.preventDefault();
-                const r = this.state.routines.find(x => x.id === routineId);
-                if (!r) return;
-                const icon = document.getElementById(`edit-rt-icon-${routineId}`)?.value.trim() || '🔁';
-                const title = document.getElementById(`edit-rt-title-${routineId}`)?.value.trim() || r.title;
-                r.icon = icon;
-                r.title = title;
-                this.editingRoutineId = null;
-                this.saveState();
-                this.render();
-                this.showToast('Routine stack updated');
-            },
-
             deleteRoutineStack(routineId) {
                 this.state.routines = this.state.routines.filter(x => x.id !== routineId);
-                if (this.editingRoutineId === routineId) this.editingRoutineId = null;
                 this.saveState();
                 this.render();
                 this.showToast('Routine stack deleted');
@@ -4246,8 +4347,7 @@ User note: "${st.reflection.trim()}"`;
             setNewStepMinutes(routineId, mins) {
                 const clamped = Math.max(1, Math.min(180, Number(mins) || 5));
                 this.newStepMinutes[routineId] = clamped;
-                const disp = document.getElementById(`new-step-min-disp-${routineId}`);
-                if (disp) disp.textContent = `${clamped}m`;
+                this.render();
             },
 
             adjustNewStepMinutes(routineId, delta) {
@@ -4273,22 +4373,7 @@ User note: "${st.reflection.trim()}"`;
                 if (!r) return;
                 const s = r.steps.find(x => x.id === stepId);
                 if (!s) return;
-                s.minutes = Math.max(1, Math.min(180, (Number(s.minutes) || 5) + delta));
-                this.saveState();
-                this.render();
-            },
-
-            updateRoutineStep(routineId, stepId, field, value) {
-                const r = this.state.routines.find(x => x.id === routineId);
-                if (!r) return;
-                const s = r.steps.find(x => x.id === stepId);
-                if (!s) return;
-                if (field === 'minutes') {
-                    s.minutes = Math.max(1, Math.min(180, Number(value) || 5));
-                } else if (field === 'label') {
-                    const trimmed = String(value || '').trim();
-                    if (trimmed) s.label = trimmed;
-                }
+                s.minutes = Math.max(1, Math.min(180, (Number(s.minutes) || 3) + delta));
                 this.saveState();
                 this.render();
             },
@@ -4315,174 +4400,113 @@ User note: "${st.reflection.trim()}"`;
                 clearInterval(this.routineChimeInterval);
             },
 
-            selectRoutineStepInTunnel(routineId, stepId, autoStart = false) {
+            openRoutineTunnel(routineId = null, triggerEl = null, specificStepId = null, autoStart = true) {
                 this.stopRoutineTimers();
-                const rt = this.state.routines.find(r => r.id === routineId);
-                if (!rt) return;
-                const st = rt.steps.find(s => s.id === stepId) || rt.steps[0];
-                if (!st) return;
-                this.activeRoutineTunnelId = rt.id;
-                this.activeRoutineStepId = st.id;
-                const secs = Math.max(1, (st.minutes || 3)) * 60;
-                this.routineTimerInitial = secs;
-                this.routineTimerSeconds = secs;
-                this.routineTimerExpired = false;
-                if (autoStart) {
-                    this.toggleRoutineTimer(true);
-                } else {
-                    this.openRoutineTunnel(rt.id);
-                }
-            },
-
-            openRoutineTunnel(routineId = null) {
                 const routines = this.state.routines || [];
                 if (!routines.length) {
                     this.showToast('No routines available');
                     return;
                 }
-                if (routineId && routineId !== this.activeRoutineTunnelId) {
-                    this.stopRoutineTimers();
-                    this.activeRoutineTunnelId = routineId;
-                    this.activeRoutineStepId = null;
-                    this.routineTimerExpired = false;
-                }
-                const rt = routines.find(r => r.id === this.activeRoutineTunnelId) || routines[0];
+                const rt = routines.find(r => r.id === (routineId || this.activeRoutineTunnelId)) || routines[0];
+                if (!rt) return;
+
+                const step = specificStepId
+                    ? rt.steps.find(s => s.id === specificStepId)
+                    : (rt.steps.find(s => !s.done) || rt.steps[0] || null);
+
+                const secs = step ? Math.max(1, Number(step.minutes) || 3) * 60 : 0;
                 this.activeRoutineTunnelId = rt.id;
+                this.activeRoutineStepId = step ? step.id : null;
+                this.routineTimerSeconds = secs;
+                this.routineTimerInitial = Math.max(1, secs);
+                this.routineTimerRunning = !!(autoStart && step);
+                this.routineTimerExpired = false;
 
-                let currentStep = rt.steps.find(s => s.id === this.activeRoutineStepId);
-                if (!currentStep) {
-                    currentStep = rt.steps.find(s => !s.done) || rt.steps[0] || null;
-                    this.activeRoutineStepId = currentStep ? currentStep.id : null;
-                    if (currentStep) {
-                        const secs = Math.max(1, (currentStep.minutes || 3)) * 60;
-                        this.routineTimerInitial = secs;
-                        this.routineTimerSeconds = secs;
-                        this.routineTimerExpired = false;
+                const backdrop = document.getElementById('modal-backdrop');
+                const content = document.getElementById('modal-content');
+                const wasHidden = backdrop ? backdrop.classList.contains('hidden') : true;
+
+                this.renderRoutineTunnelModal();
+
+                if (wasHidden && backdrop && content) {
+                    let originX = window.innerWidth / 2;
+                    let originY = window.innerHeight / 2;
+                    if (triggerEl && typeof triggerEl.getBoundingClientRect === 'function') {
+                        const rect = triggerEl.getBoundingClientRect();
+                        originX = rect.left + rect.width / 2;
+                        originY = rect.top + rect.height / 2;
                     }
+                    this.routineTunnelLastOrigin = { x: originX, y: originY };
+
+                    content.style.transition = 'none';
+                    content.style.opacity = '0';
+                    backdrop.style.opacity = '0';
+
+                    requestAnimationFrame(() => {
+                        const modalRect = content.getBoundingClientRect();
+                        const dx = originX - (modalRect.left + modalRect.width / 2);
+                        const dy = originY - (modalRect.top + modalRect.height / 2);
+                        content.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(0.16)`;
+                        void content.offsetWidth;
+
+                        backdrop.style.opacity = '1';
+                        content.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease';
+                        content.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                        content.style.opacity = '1';
+                    });
                 }
 
-                const doneCount = rt.steps.filter(s => s.done).length;
-                const totalSteps = rt.steps.length;
-                const progressPct = totalSteps ? Math.round((doneCount / totalSteps) * 100) : 0;
-                const mins = Math.floor(this.routineTimerSeconds / 60);
-                const secs = this.routineTimerSeconds % 60;
-                const stepIdx = currentStep ? rt.steps.findIndex(s => s.id === currentStep.id) : -1;
-
-                this.openModal(`
-                    <div class="space-y-4 text-center">
-                        <div class="flex items-center justify-between text-left gap-2">
-                            <div>
-                                <h2 class="text-lg font-bold text-slate-900">${rt.icon} ${this.escapeHtml(rt.title)} Tunnel</h2>
-                                <p class="text-xs text-slate-600">One timed micro-step at a time • ${doneCount} of ${totalSteps} done</p>
-                            </div>
-                            <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center shrink-0">✕</button>
-                        </div>
-
-                        ${routines.length > 1 ? `
-                            <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                                ${routines.map(r => `
-                                    <button type="button" onclick="app.openRoutineTunnel('${r.id}')"
-                                        class="px-3 py-1 rounded-full text-xs transition ${r.id === rt.id ? 'bg-slate-900 text-white font-semibold' : 'liquid-pill text-slate-700'}">
-                                        ${r.icon} ${this.escapeHtml(r.title)}
-                                    </button>`).join('')}
-                            </div>` : ''}
-
-                        <div class="w-full h-2 rounded-full bg-slate-200/80 overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-300" style="width: ${progressPct}%"></div>
-                        </div>
-
-                        <div class="rounded-3xl p-4 sm:p-5 space-y-2 border transition-all ${
-                            this.routineTimerExpired
-                                ? 'routine-overdue-flash text-rose-950'
-                                : 'liquid-panel text-slate-900'
-                        }">
-                            <div class="flex items-center justify-center gap-2">
-                                <span class="text-[11px] font-bold uppercase tracking-wider ${this.routineTimerExpired ? 'text-rose-800' : 'text-sky-700'}">
-                                    ${currentStep ? `Step ${stepIdx + 1} of ${totalSteps} • ${currentStep.minutes || 3} min allocated` : 'All Steps Complete'}
-                                </span>
-                                ${this.routineTimerExpired ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold uppercase animate-bounce">Time's Up!</span>` : ''}
-                            </div>
-                            <p class="text-base sm:text-xl font-bold leading-snug">
-                                ${currentStep ? this.escapeHtml(currentStep.label) : '🎉 Routine stack complete!'}
-                            </p>
-                            ${this.routineTimerExpired ? `<p class="text-xs font-semibold text-rose-800">Finish up this step and tap <strong>✓ Done & Next Step</strong> when ready.</p>` : ''}
-                        </div>
-
-                        ${currentStep ? `
-                            <div class="text-4xl sm:text-5xl font-mono font-bold tracking-wider ${this.routineTimerExpired ? 'text-rose-600' : 'text-slate-900'}">
-                                ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}
-                            </div>
-
-                            <div class="flex flex-wrap items-center justify-center gap-2.5">
-                                <button type="button" onclick="app.toggleRoutineTimer()" class="px-5 py-2.5 rounded-2xl liquid-accent text-white text-xs font-semibold">
-                                    ${this.routineTimerRunning ? '⏸ Pause Step' : (this.routineTimerExpired ? '↻ Restart Step Timer' : '▶ Start Step')}
-                                </button>
-                                <button type="button" onclick="app.completeCurrentRoutineStep()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-semibold shadow-sm">
-                                    ✓ Done & Next Step
-                                </button>
-                            </div>
-                        ` : `
-                            <div class="flex justify-center">
-                                <button type="button" onclick="app.resetRoutine('${rt.id}'); app.selectRoutineStepInTunnel('${rt.id}', '${rt.steps[0]?.id || ''}', false);" class="px-4 py-2 rounded-2xl liquid-pill text-xs font-semibold text-slate-800">
-                                    ↺ Restart Routine Stack
-                                </button>
-                            </div>
-                        `}
-
-                        <div class="text-left space-y-1.5 pt-2 border-t border-white/70 max-h-40 overflow-y-auto pr-1">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Routine Steps</p>
-                            ${rt.steps.map((st, idx) => `
-                                <button type="button" onclick="app.selectRoutineStepInTunnel('${rt.id}', '${st.id}', false)"
-                                    class="w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2 ${
-                                        currentStep && st.id === currentStep.id
-                                            ? 'bg-slate-900 text-white font-semibold'
-                                            : 'liquid-panel text-slate-800'
-                                    }">
-                                    <span class="truncate ${st.done ? 'line-through opacity-60' : ''}">${st.done ? '✓' : `${idx + 1}.`} ${this.escapeHtml(st.label)}</span>
-                                    <span class="text-[10px] font-mono opacity-80 shrink-0">${st.minutes || 3}m</span>
-                                </button>`).join('')}
-                        </div>
-                    </div>
-                `);
+                if (this.routineTimerRunning) this.startRoutineTunnelTick();
             },
 
-            toggleRoutineTimer(forceStart = false) {
-                const rt = this.state.routines.find(r => r.id === this.activeRoutineTunnelId);
-                const st = rt ? rt.steps.find(s => s.id === this.activeRoutineStepId) : null;
-                if (!st) return;
+            startRoutineTunnelTick() {
+                clearInterval(this.routineTimerInterval);
+                this.routineTimerRunning = true;
+                this.routineTimerInterval = setInterval(() => {
+                    if (this.routineTimerSeconds > 0) {
+                        this.routineTimerSeconds--;
+                        if (this.routineTimerSeconds === 0) {
+                            this.routineTimerRunning = false;
+                            this.routineTimerExpired = true;
+                            clearInterval(this.routineTimerInterval);
+                            this.playRoutineChime();
+                            clearInterval(this.routineChimeInterval);
+                            this.routineChimeInterval = setInterval(() => {
+                                if (this.routineTimerExpired) this.playRoutineChime();
+                                else clearInterval(this.routineChimeInterval);
+                            }, 4500);
+                        }
+                        if (!document.getElementById('modal-backdrop')?.classList.contains('hidden')) {
+                            this.renderRoutineTunnelModal();
+                        }
+                    }
+                }, 1000);
+            },
 
-                if (this.routineTimerExpired || this.routineTimerSeconds <= 0) {
-                    const secs = Math.max(1, (st.minutes || 3)) * 60;
-                    this.routineTimerInitial = secs;
-                    this.routineTimerSeconds = secs;
+            toggleRoutineTimer() {
+                if (this.routineTimerExpired) {
+                    this.routineTimerSeconds = this.routineTimerInitial;
                     this.routineTimerExpired = false;
                     clearInterval(this.routineChimeInterval);
-                    forceStart = true;
+                    this.startRoutineTunnelTick();
+                    this.renderRoutineTunnelModal();
+                    return;
                 }
-
-                this.routineTimerRunning = forceStart ? true : !this.routineTimerRunning;
-                clearInterval(this.routineTimerInterval);
-
                 if (this.routineTimerRunning) {
-                    this.routineTimerInterval = setInterval(() => {
-                        if (this.routineTimerSeconds > 0) {
-                            this.routineTimerSeconds--;
-                            if (this.routineTimerSeconds === 0) {
-                                this.routineTimerRunning = false;
-                                this.routineTimerExpired = true;
-                                clearInterval(this.routineTimerInterval);
-                                this.playRoutineChime();
-                                clearInterval(this.routineChimeInterval);
-                                this.routineChimeInterval = setInterval(() => {
-                                    if (this.routineTimerExpired) this.playRoutineChime();
-                                    else clearInterval(this.routineChimeInterval);
-                                }, 4500);
-                            }
-                            this.openRoutineTunnel(this.activeRoutineTunnelId);
-                        }
-                    }, 1000);
+                    this.routineTimerRunning = false;
+                    clearInterval(this.routineTimerInterval);
+                } else {
+                    this.startRoutineTunnelTick();
                 }
-                this.openRoutineTunnel(this.activeRoutineTunnelId);
+                this.renderRoutineTunnelModal();
+            },
+
+            addMinuteInRoutineTunnel() {
+                this.routineTimerSeconds += 60;
+                this.routineTimerInitial += 60;
+                this.routineTimerExpired = false;
+                clearInterval(this.routineChimeInterval);
+                this.renderRoutineTunnelModal();
             },
 
             completeCurrentRoutineStep() {
@@ -4491,20 +4515,331 @@ User note: "${st.reflection.trim()}"`;
                 const rt = this.state.routines.find(r => r.id === this.activeRoutineTunnelId);
                 if (!rt) return;
                 const idx = rt.steps.findIndex(s => s.id === this.activeRoutineStepId);
-                if (idx >= 0) {
-                    rt.steps[idx].done = true;
-                }
+                if (idx >= 0) rt.steps[idx].done = true;
                 this.saveState();
                 this.render();
 
                 const nextStep = rt.steps.slice(idx + 1).find(s => !s.done) || rt.steps.find(s => !s.done) || null;
                 if (nextStep) {
-                    this.selectRoutineStepInTunnel(rt.id, nextStep.id, true);
+                    this.openRoutineTunnel(rt.id, null, nextStep.id, true);
                 } else {
                     this.activeRoutineStepId = null;
+                    this.routineTimerRunning = false;
                     this.playRoutineChime();
-                    this.openRoutineTunnel(rt.id);
+                    this.renderRoutineTunnelModal();
                 }
+            },
+
+            renderRoutineTunnelModal() {
+                const rt = (this.state.routines || []).find(r => r.id === this.activeRoutineTunnelId);
+                if (!rt) return;
+                const step = rt.steps.find(s => s.id === this.activeRoutineStepId);
+                const stepIdx = step ? rt.steps.findIndex(s => s.id === step.id) : -1;
+                const doneCount = rt.steps.filter(s => s.done).length;
+                const totalSteps = rt.steps.length;
+                const vis = this.getRoutineVisualMeta(rt);
+
+                const mins = Math.floor(this.routineTimerSeconds / 60);
+                const secs = this.routineTimerSeconds % 60;
+                const ratio = this.routineTimerInitial > 0 ? (this.routineTimerSeconds / this.routineTimerInitial) : 0;
+
+                const radius = 84;
+                const circumference = 2 * Math.PI * radius;
+                const dashOffset = circumference * (1 - Math.max(0, Math.min(1, ratio)));
+
+                this.openModal(`
+                    <div class="space-y-5">
+                        <!-- Unified Card Header: "Routine Tunnel" + Stack Title Underneath -->
+                        <div class="flex items-start justify-between gap-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div style="--orb-glow: ${vis.orbGlow}; background: ${vis.orbBg};"
+                                    class="round-glass-orb w-10 h-10 flex items-center justify-center">
+                                    ${vis.glyphSvg}
+                                </div>
+                                <div class="min-w-0">
+                                    <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Routine Tunnel</h2>
+                                    <p class="text-xs font-medium text-slate-600 truncate mt-0.5">${this.escapeHtml(rt.title)}</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="app.closeModal()" aria-label="Close Routine Tunnel"
+                                class="round-glass-orb w-8 h-8 bg-white/85 flex items-center justify-center shrink-0">
+                                <svg class="orb-icon-glyph w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Segmented Step Progress Pills -->
+                        <div class="flex items-center gap-1.5">
+                            ${rt.steps.map(s => `
+                                <button type="button" onclick="app.openRoutineTunnel('${rt.id}', null, '${s.id}', true)"
+                                    title="${this.escapeHtml(s.label)}"
+                                    class="h-2 flex-1 rounded-full transition-all ${
+                                        s.done
+                                            ? 'bg-emerald-500'
+                                            : (step && s.id === step.id ? 'bg-sky-500 scale-y-125' : 'bg-slate-300/70')
+                                    }"></button>
+                            `).join('')}
+                        </div>
+
+                        ${step ? `
+                            <!-- Hero Active Step Card with Circular Countdown Ring -->
+                            <div class="liquid-panel rounded-[28px] p-5 text-center space-y-4 border transition-all ${this.routineTimerExpired ? 'routine-overdue-flash bg-rose-50/90' : ''}">
+                                <div class="space-y-1">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                        this.routineTimerExpired ? 'bg-rose-600 text-white animate-bounce' : 'bg-white/85 text-sky-800'
+                                    }">
+                                        ${this.routineTimerExpired ? "⏰ Time's Up!" : `Step ${stepIdx + 1} of ${totalSteps} • ${Number(step.minutes) || 3}m`}
+                                    </span>
+                                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug pt-1">
+                                        ${this.escapeHtml(step.label)}
+                                    </h3>
+                                </div>
+
+                                <!-- Circular Progress Ring -->
+                                <div class="relative w-48 h-48 mx-auto flex items-center justify-center">
+                                    <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
+                                        <circle cx="100" cy="100" r="${radius}" fill="none" stroke="rgba(148, 163, 184, 0.22)" stroke-width="11" />
+                                        <circle cx="100" cy="100" r="${radius}" fill="none"
+                                            stroke="${this.routineTimerExpired ? '#E11D48' : '#0EA5E9'}"
+                                            stroke-width="11"
+                                            stroke-linecap="round"
+                                            stroke-dasharray="${circumference}"
+                                            stroke-dashoffset="${dashOffset}"
+                                            style="transition: stroke-dashoffset 0.45s linear;" />
+                                    </svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                        <span class="text-4xl font-mono font-extrabold tracking-tight ${this.routineTimerExpired ? 'text-rose-600' : 'text-slate-900'}">
+                                            ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}
+                                        </span>
+                                        <span class="text-[11px] font-semibold text-slate-500 mt-0.5">
+                                            ${this.routineTimerRunning ? 'In Flow' : (this.routineTimerExpired ? 'Ready to Finish' : 'Paused')}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Primary Tunnel Controls -->
+                                <div class="flex flex-wrap items-center justify-center gap-2">
+                                    <button type="button" onclick="app.toggleRoutineTimer()"
+                                        class="px-4 py-2.5 rounded-full liquid-pill text-xs font-bold text-slate-900">
+                                        ${this.routineTimerRunning ? '⏸ Pause' : (this.routineTimerExpired ? '↻ Restart' : '▶ Resume')}
+                                    </button>
+                                    <button type="button" onclick="app.addMinuteInRoutineTunnel()"
+                                        class="px-3.5 py-2.5 rounded-full liquid-pill text-xs font-bold text-slate-700">
+                                        +1m
+                                    </button>
+                                    <button type="button" onclick="app.completeCurrentRoutineStep()"
+                                        class="px-5 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-md hover:scale-[1.02] active:scale-95 transition">
+                                        ✓ Complete Step
+                                    </button>
+                                </div>
+                            </div>
+                        ` : `
+                            <!-- All Steps Complete Celebration Card -->
+                            <div class="liquid-panel rounded-[28px] p-6 text-center space-y-3">
+                                <div class="text-4xl">🎉</div>
+                                <h3 class="text-xl font-extrabold text-slate-900">Stack Complete!</h3>
+                                <p class="text-xs text-slate-600">You finished all ${totalSteps} steps in ${this.escapeHtml(rt.title)}.</p>
+                                <div class="pt-1 flex justify-center gap-2">
+                                    <button type="button" onclick="app.resetRoutine('${rt.id}'); app.openRoutineTunnel('${rt.id}', null, null, false);"
+                                        class="px-4 py-2 rounded-full liquid-pill text-xs font-bold text-slate-800">
+                                        ↺ Run Again
+                                    </button>
+                                    <button type="button" onclick="app.closeModal()"
+                                        class="px-5 py-2 rounded-full liquid-accent text-white text-xs font-bold">
+                                        Done
+                                    </button>
+                                </div>
+                            </div>
+                        `}
+
+                        <!-- Up Next Step Queue -->
+                        <div class="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
+                            <div class="flex items-center justify-between px-1">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Queue (${doneCount}/${totalSteps})</span>
+                            </div>
+                            ${rt.steps.map((s, idx) => {
+                                const isCur = step && s.id === step.id;
+                                return `
+                                    <button type="button" onclick="app.openRoutineTunnel('${rt.id}', null, '${s.id}', true)"
+                                        class="w-full text-left px-3.5 py-2 rounded-2xl text-xs flex items-center justify-between gap-2 transition ${
+                                            isCur ? 'bg-slate-900 text-white font-bold shadow-xs' : 'liquid-panel text-slate-800 hover:bg-white/80'
+                                        }">
+                                        <span class="truncate ${s.done ? 'line-through opacity-55' : ''}">${s.done ? '✓' : `${idx + 1}.`} ${this.escapeHtml(s.label)}</span>
+                                        <span class="font-mono text-[10px] opacity-75 shrink-0">${Number(s.minutes) || 3}m</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `);
+            },
+
+            renderRoutineStacksCard() {
+                const routines = this.state.routines || [];
+                return `
+                    <section class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div style="--orb-glow: rgba(20, 184, 166, 0.32); background: linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(204,251,241,0.72) 100%);"
+                                    class="round-glass-orb w-9 h-9 flex items-center justify-center">
+                                    ${STACK_GLYPHS.cycle}
+                                </div>
+                                <div>
+                                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Routine Stacks</h2>
+                                    <p class="text-xs text-slate-600">Tap any stack to expand steps • Tap ▶ Run for timed tunnel</p>
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="app.toggleNewStackForm()" class="px-3.5 py-1.5 rounded-full liquid-accent text-white text-xs font-semibold">
+                                + New Stack
+                            </button>
+                        </div>
+
+                        <!-- Inline Create New Stack Form -->
+                        <form id="new-stack-form" onsubmit="app.addRoutineStack(event)" class="${this.newStackFormOpen ? '' : 'hidden'} liquid-panel rounded-2xl p-3 space-y-2.5">
+                            <div class="flex items-center justify-between px-1">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600">New Routine Stack</span>
+                                <button type="button" onclick="app.toggleNewStackForm()" class="w-6 h-6 rounded-full liquid-pill flex items-center justify-center">
+                                    <svg class="orb-icon-glyph w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="flex gap-2">
+                                <select id="new-stack-preset" class="px-2.5 py-2 text-xs font-semibold liquid-input rounded-xl text-slate-900">
+                                    <option value="morning">Morning</option>
+                                    <option value="focus">Focus</option>
+                                    <option value="evening">Evening</option>
+                                    <option value="cycle">Custom</option>
+                                </select>
+                                <input id="new-stack-title" type="text" required placeholder="Stack name (e.g. Deep Work Warmup)..." class="flex-1 min-w-0 px-3 py-2 text-xs sm:text-sm liquid-input rounded-xl">
+                                <button type="submit" class="px-4 py-2 rounded-xl liquid-accent text-white text-xs font-semibold shrink-0">Add</button>
+                            </div>
+                        </form>
+
+                        <!-- Minimized Pill-Row Stacks Inside the Card -->
+                        <div class="space-y-2">
+                            ${routines.length ? routines.map(rt => {
+                                const doneCount = rt.steps.filter(s => s.done).length;
+                                const totalCount = rt.steps.length;
+                                const totalMins = rt.steps.reduce((sum, s) => sum + (Number(s.minutes) || 3), 0);
+                                const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
+                                const dMin = this.newStepMinutes[rt.id] || 5;
+                                const vis = this.getRoutineVisualMeta(rt);
+
+                                return `
+                                    <div class="liquid-panel rounded-2xl p-2 sm:p-2.5 transition-all">
+                                        <!-- MINIMIZED PILL ROW -->
+                                        <div class="stack-pill-row ${rt.expanded ? 'is-expanded' : ''} p-1.5 flex items-center justify-between gap-2.5">
+                                            <button type="button" onclick="app.toggleRoutineStackExpand('${rt.id}')"
+                                                class="flex items-center gap-2.5 min-w-0 flex-1 text-left focus:outline-none">
+                                                <div style="--orb-glow: ${vis.orbGlow}; background: ${vis.orbBg};"
+                                                    class="round-glass-orb w-10 h-10 flex items-center justify-center">
+                                                    ${vis.glyphSvg}
+                                                </div>
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${this.escapeHtml(rt.title)}</span>
+                                                        <svg class="w-3.5 h-3.5 text-slate-500 transition-transform duration-300 shrink-0 ${rt.expanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/>
+                                                        </svg>
+                                                    </div>
+                                                    <div class="flex items-center gap-2 mt-0.5">
+                                                        <span class="text-[11px] font-medium text-slate-600">${doneCount}/${totalCount} steps</span>
+                                                        <div class="w-14 h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+                                                            <div class="h-full bg-gradient-to-r ${vis.accent} transition-all duration-300" style="width: ${pct}%"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </button>
+
+                                            <!-- Duration Pill + One-Click Launch -->
+                                            <div class="flex items-center gap-1.5 shrink-0 pr-0.5">
+                                                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/75 text-slate-900 border border-white/90">
+                                                    ${totalMins}m
+                                                </span>
+                                                <button type="button" onclick="app.openRoutineTunnel('${rt.id}', this, null, true)"
+                                                    class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold shadow-xs hover:scale-[1.03] active:scale-95 transition flex items-center gap-1">
+                                                    <span>▶</span>
+                                                    <span>Run</span>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- EXPANDABLE FULL STACK & OPTIONS DRAWER -->
+                                        <div class="stack-drawer ${rt.expanded ? 'is-open mt-2.5 pt-2.5 border-t border-white/60 px-1.5 pb-1' : ''}">
+                                            <div class="stack-drawer-inner space-y-2.5">
+                                                <div class="space-y-1.5">
+                                                    ${rt.steps.length ? rt.steps.map((st, idx) => `
+                                                        <div class="bg-white/75 border border-white/90 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                                            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                                                <input type="checkbox" ${st.done ? 'checked' : ''} onchange="app.toggleRoutineStep('${rt.id}', '${st.id}')"
+                                                                    class="w-4 h-4 rounded text-sky-600 shrink-0 cursor-pointer">
+                                                                <button type="button" onclick="app.openRoutineTunnel('${rt.id}', this, '${st.id}', true)"
+                                                                    class="text-left truncate flex-1 ${st.done ? 'line-through text-slate-400' : 'text-slate-900 font-medium'} hover:text-sky-700">
+                                                                    <span class="text-[10px] font-bold text-slate-400 mr-1">${idx + 1}.</span>${this.escapeHtml(st.label)}
+                                                                </button>
+                                                            </div>
+                                                            <div class="flex items-center gap-1 shrink-0">
+                                                                <button type="button" onclick="app.adjustRoutineStepMinutes('${rt.id}', '${st.id}', -1)"
+                                                                    class="w-7 h-7 rounded-full liquid-pill text-xs font-bold text-slate-700 flex items-center justify-center">−</button>
+                                                                <span class="w-8 text-center font-mono text-[11px] font-bold text-slate-800">${Number(st.minutes) || 3}m</span>
+                                                                <button type="button" onclick="app.adjustRoutineStepMinutes('${rt.id}', '${st.id}', 1)"
+                                                                    class="w-7 h-7 rounded-full liquid-pill text-xs font-bold text-slate-700 flex items-center justify-center">+</button>
+                                                                <button type="button" onclick="app.deleteRoutineStep('${rt.id}', '${st.id}')"
+                                                                    class="w-7 h-7 rounded-full text-slate-400 hover:text-rose-600 text-xs flex items-center justify-center">✕</button>
+                                                            </div>
+                                                        </div>
+                                                    `).join('') : `<p class="text-xs text-slate-500 text-center py-2">No steps yet — add your first micro-step below.</p>`}
+                                                </div>
+
+                                                <!-- Add Step Row -->
+                                                <div class="bg-white/60 border border-white/85 rounded-2xl p-2.5 space-y-2">
+                                                    <input id="step-inp-${rt.id}" type="text" placeholder="Add micro-step..."
+                                                        onkeydown="if(event.key==='Enter'){event.preventDefault();app.addRoutineStep('${rt.id}');}"
+                                                        class="w-full px-3 py-1.5 text-xs liquid-input rounded-xl">
+                                                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                                        <div class="flex items-center gap-1">
+                                                            <button type="button" onclick="app.adjustNewStepMinutes('${rt.id}', -1)" class="w-7 h-7 rounded-full liquid-pill text-xs font-bold">−</button>
+                                                            <span class="w-9 text-center font-mono text-xs font-bold text-slate-900">${dMin}m</span>
+                                                            <button type="button" onclick="app.adjustNewStepMinutes('${rt.id}', 1)" class="w-7 h-7 rounded-full liquid-pill text-xs font-bold">+</button>
+                                                            ${[2, 5, 10, 15].map(m => `
+                                                                <button type="button" onclick="app.setNewStepMinutes('${rt.id}', ${m})"
+                                                                    class="px-2.5 py-1 rounded-full text-[10px] font-bold transition ${dMin === m ? 'bg-slate-900 text-white' : 'bg-white/80 text-slate-700'}">
+                                                                    ${m}m
+                                                                </button>
+                                                            `).join('')}
+                                                        </div>
+                                                        <button type="button" onclick="app.addRoutineStep('${rt.id}')" class="px-3.5 py-1.5 rounded-full liquid-accent text-white text-xs font-semibold">
+                                                            + Step
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Stack Footer Options -->
+                                                <div class="flex items-center justify-between pt-0.5 text-xs">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <button type="button" onclick="app.resetRoutine('${rt.id}')" class="px-3 py-1.5 rounded-full liquid-pill font-semibold text-slate-700 inline-flex items-center gap-1">
+                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 0113.66-5.66L20 8.5m0-4.5v4.5h-4.5"/></svg>
+                                                            <span>Reset</span>
+                                                        </button>
+                                                        <button type="button" onclick="app.deleteRoutineStack('${rt.id}')" class="px-3 py-1.5 rounded-full liquid-pill font-semibold text-rose-600">
+                                                            Delete
+                                                        </button>
+                                                    </div>
+                                                    <button type="button" onclick="app.toggleRoutineStackExpand('${rt.id}')" class="px-3 py-1.5 rounded-full liquid-pill font-semibold text-slate-800">
+                                                        Minimize ▴
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('') : `<div class="liquid-panel rounded-2xl p-6 text-center text-xs text-slate-500">No routine stacks yet — tap <strong>+ New Stack</strong> above to create one.</div>`}
+                        </div>
+                    </section>
+                `;
             },
 
             addFutureLog(e) {
@@ -6590,10 +6925,31 @@ Return ONLY valid JSON matching:
                 clearInterval(this.focusTimerInterval);
                 this.focusTimerRunning = false;
                 const backdrop = document.getElementById('modal-backdrop');
-                if (backdrop) backdrop.classList.add('hidden');
+                const content = document.getElementById('modal-content');
+                if (!backdrop || backdrop.classList.contains('hidden')) return;
+
+                if (this.routineTunnelLastOrigin && content) {
+                    const modalRect = content.getBoundingClientRect();
+                    const dx = this.routineTunnelLastOrigin.x - (modalRect.left + modalRect.width / 2);
+                    const dy = this.routineTunnelLastOrigin.y - (modalRect.top + modalRect.height / 2);
+                    this.routineTunnelLastOrigin = null;
+                    backdrop.style.opacity = '0';
+                    content.style.transition = 'transform 0.30s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease';
+                    content.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(0.16)`;
+                    content.style.opacity = '0';
+                    setTimeout(() => {
+                        backdrop.classList.add('hidden');
+                        backdrop.style.opacity = '';
+                        content.style.transform = '';
+                        content.style.opacity = '';
+                    }, 290);
+                } else {
+                    backdrop.classList.add('hidden');
+                }
             },
 
             openFocusTunnel(seconds = null) {
+                this.routineTunnelLastOrigin = null;
                 if (typeof seconds === 'number' && seconds > 0) {
                     clearInterval(this.focusTimerInterval);
                     this.focusTimerRunning = false;
@@ -6905,106 +7261,7 @@ Return ONLY valid JSON matching:
                         id: 'routines',
                         icon: '🔁',
                         title: 'Routine Stacks',
-                        html: `
-                            <section class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-4">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <div>
-                                        <h2 class="text-base sm:text-lg font-bold text-slate-900">🔁 Routine Stacks</h2>
-                                        <p class="text-xs text-slate-600">Create, edit, or run timed step-by-step routines</p>
-                                    </div>
-                                    ${this.state.routines.length ? `
-                                        <button type="button" onclick="app.openRoutineTunnel('${this.state.routines[0].id}')" class="px-3.5 py-1.5 rounded-full liquid-accent text-white text-xs font-semibold">
-                                            🎯 Routine Tunnel
-                                        </button>` : ''}
-                                </div>
-
-                                <form onsubmit="app.addRoutineStack(event)" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                                    <input id="new-routine-icon" type="text" placeholder="🔁" maxlength="2" class="w-12 text-center py-2 text-sm liquid-input rounded-2xl">
-                                    <input id="new-routine-title" type="text" placeholder="New routine stack name (e.g. Deep Work Warmup)..." class="flex-1 min-w-0 px-3.5 py-2 text-xs sm:text-sm liquid-input rounded-2xl">
-                                    <button type="submit" class="px-4 py-2 rounded-2xl liquid-accent text-white text-xs font-semibold shrink-0">+ New Stack</button>
-                                </form>
-
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                                    ${this.state.routines.map(rt => {
-                                        const doneCount = rt.steps.filter(s => s.done).length;
-                                        const totalMins = rt.steps.reduce((acc, s) => acc + (Number(s.minutes) || 5), 0);
-                                        const isEditing = this.editingRoutineId === rt.id;
-                                        const draftMin = this.newStepMinutes[rt.id] || 5;
-
-                                        return `
-                                            <div class="liquid-panel rounded-2xl p-4 space-y-3">
-                                                ${isEditing ? `
-                                                    <form onsubmit="app.saveEditRoutine('${rt.id}', event)" class="space-y-2 border-b border-white/70 pb-2.5">
-                                                        <div class="flex items-center gap-1.5">
-                                                            <input id="edit-rt-icon-${rt.id}" type="text" value="${this.escapeHtml(rt.icon || '🔁')}" maxlength="2" class="w-11 text-center py-1 text-xs liquid-input rounded-xl">
-                                                            <input id="edit-rt-title-${rt.id}" type="text" value="${this.escapeHtml(rt.title)}" class="flex-1 min-w-0 px-2.5 py-1 text-xs font-bold liquid-input rounded-xl">
-                                                        </div>
-                                                        <div class="flex justify-end gap-1.5">
-                                                            <button type="button" onclick="app.cancelEditRoutine()" class="px-2.5 py-1 rounded-lg liquid-pill text-[11px] font-semibold">Done</button>
-                                                            <button type="submit" class="px-2.5 py-1 rounded-lg liquid-accent text-white text-[11px] font-semibold">Save</button>
-                                                        </div>
-                                                    </form>
-                                                ` : `
-                                                    <div class="flex items-center justify-between gap-2">
-                                                        <div class="min-w-0">
-                                                            <span class="text-xs sm:text-sm font-bold text-slate-900 truncate block">${rt.icon} ${this.escapeHtml(rt.title)} (${doneCount}/${rt.steps.length})</span>
-                                                            <span class="text-[11px] text-slate-500">⏱️ ${totalMins} min total</span>
-                                                        </div>
-                                                        <div class="flex items-center gap-1 shrink-0">
-                                                            <button type="button" onclick="app.openRoutineTunnel('${rt.id}')" class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 text-[11px] font-semibold">▶ Run</button>
-                                                            <button type="button" onclick="app.startEditRoutine('${rt.id}')" title="Edit stack & steps" class="px-2 py-1 rounded-lg liquid-pill text-[11px] font-semibold text-slate-700">✎</button>
-                                                            <button type="button" onclick="app.resetRoutine('${rt.id}')" title="Reset checks" class="px-2 py-1 rounded-lg liquid-pill text-[11px] text-slate-600">↺</button>
-                                                            <button type="button" onclick="app.deleteRoutineStack('${rt.id}')" title="Delete stack" class="px-2 py-1 rounded-lg text-[11px] text-slate-400 hover:text-rose-600">✕</button>
-                                                        </div>
-                                                    </div>
-                                                `}
-
-                                                <div class="space-y-1.5">
-                                                    ${rt.steps.length ? rt.steps.map(st => isEditing ? `
-                                                        <div class="flex items-center gap-1.5 bg-white/75 p-2 rounded-xl border border-white">
-                                                            <input type="text" value="${this.escapeHtml(st.label)}" onchange="app.updateRoutineStep('${rt.id}', '${st.id}', 'label', this.value)"
-                                                                class="flex-1 min-w-0 px-2 py-1.5 text-xs liquid-input rounded-lg">
-                                                            <div class="flex items-center gap-1 shrink-0">
-                                                                <button type="button" onclick="app.adjustRoutineStepMinutes('${rt.id}', '${st.id}', -1)" class="w-8 h-8 rounded-lg liquid-pill text-xs font-bold">−</button>
-                                                                <span class="w-9 text-center text-xs font-mono font-bold text-slate-800">${Number(st.minutes) || 5}m</span>
-                                                                <button type="button" onclick="app.adjustRoutineStepMinutes('${rt.id}', '${st.id}', 1)" class="w-8 h-8 rounded-lg liquid-pill text-xs font-bold">+</button>
-                                                            </div>
-                                                            <button type="button" onclick="app.deleteRoutineStep('${rt.id}', '${st.id}')" class="w-8 h-8 rounded-lg text-xs text-rose-500 hover:bg-rose-50">✕</button>
-                                                        </div>
-                                                    ` : `
-                                                        <div class="flex items-center justify-between gap-2 text-xs">
-                                                            <label class="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
-                                                                <input type="checkbox" ${st.done ? 'checked' : ''} onchange="app.toggleRoutineStep('${rt.id}', '${st.id}')" class="rounded text-sky-600 shrink-0">
-                                                                <span class="flex-1 min-w-0 ${st.done ? 'line-through text-slate-400' : 'text-slate-900 font-medium'} break-words">${this.escapeHtml(st.label || st.text || st.title || 'Routine step')}</span>
-                                                            </label>
-                                                            <div class="flex items-center gap-1 shrink-0">
-                                                                <button type="button" onclick="app.adjustRoutineStepMinutes('${rt.id}', '${st.id}', -1)" aria-label="Decrease minutes" class="w-7 h-7 rounded-lg bg-white/85 border border-white text-xs font-bold text-slate-700 active:scale-95">−</button>
-                                                                <span class="w-8 text-center text-[11px] font-mono font-semibold text-slate-800">${Number(st.minutes) || 5}m</span>
-                                                                <button type="button" onclick="app.adjustRoutineStepMinutes('${rt.id}', '${st.id}', 1)" aria-label="Increase minutes" class="w-7 h-7 rounded-lg bg-white/85 border border-white text-xs font-bold text-slate-700 active:scale-95">+</button>
-                                                            </div>
-                                                        </div>`).join('') : `<p class="text-xs text-slate-400">No steps yet — add your first micro-step below.</p>`}
-                                                </div>
-
-                                                <div class="space-y-2 pt-2 border-t border-white/60">
-                                                    <input id="step-inp-${rt.id}" type="text" placeholder="Add micro-step..." class="w-full px-3 py-2 text-xs liquid-input rounded-xl">
-                                                    <div class="flex flex-wrap items-center justify-between gap-1.5">
-                                                        <div class="flex items-center gap-1">
-                                                            <button type="button" onclick="app.adjustNewStepMinutes('${rt.id}', -1)" class="w-8 h-8 rounded-xl liquid-pill text-xs font-bold text-slate-800">−</button>
-                                                            <span id="new-step-min-disp-${rt.id}" class="w-10 text-center text-xs font-mono font-bold text-slate-900">${draftMin}m</span>
-                                                            <button type="button" onclick="app.adjustNewStepMinutes('${rt.id}', 1)" class="w-8 h-8 rounded-xl liquid-pill text-xs font-bold text-slate-800">+</button>
-                                                            ${[2, 5, 10, 15].map(p => `
-                                                                <button type="button" onclick="app.setNewStepMinutes('${rt.id}', ${p})" class="px-2 py-1.5 rounded-lg bg-white/75 hover:bg-white text-[11px] font-semibold text-slate-700 border border-white">
-                                                                    ${p}m
-                                                                </button>`).join('')}
-                                                        </div>
-                                                        <button type="button" onclick="app.addRoutineStep('${rt.id}')" class="px-3.5 py-2 rounded-xl liquid-accent text-white text-xs font-semibold shrink-0">+ Step</button>
-                                                    </div>
-                                                </div>
-                                            </div>`;
-                                    }).join('')}
-                                </div>
-                            </section>
-                        `
+                        html: this.renderRoutineStacksCard()
                     }
                 ];
 
