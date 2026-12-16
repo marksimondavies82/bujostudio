@@ -23,31 +23,15 @@
             min-height: 100vh;
             max-width: 100%;
             overflow-x: clip;
-            background-color: #E6E9EF;
+            background-color: #DCE4F0;
             background-image:
-                radial-gradient(at 12% 10%, rgba(165, 210, 255, 0.72) 0px, transparent 52%),
-                radial-gradient(at 88% 12%, rgba(226, 200, 255, 0.65) 0px, transparent 50%),
-                radial-gradient(at 82% 85%, rgba(175, 236, 224, 0.62) 0px, transparent 54%),
-                radial-gradient(at 15% 88%, rgba(255, 214, 218, 0.52) 0px, transparent 50%);
+                radial-gradient(circle at 14% 18%, rgba(96, 165, 250, 0.78) 0%, transparent 42%),
+                radial-gradient(circle at 84% 24%, rgba(192, 132, 252, 0.72) 0%, transparent 44%),
+                radial-gradient(circle at 48% 80%, rgba(45, 212, 191, 0.68) 0%, transparent 46%),
+                radial-gradient(circle at 86% 84%, rgba(251, 146, 60, 0.58) 0%, transparent 40%),
+                radial-gradient(circle at 12% 86%, rgba(244, 114, 182, 0.55) 0%, transparent 42%);
             background-attachment: fixed;
             -webkit-font-smoothing: antialiased;
-        }
-
-        /* Permanently Frozen Top Liquid Glass Bar */
-        .glass-header {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 45;
-            padding-top: env(safe-area-inset-top, 0px);
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.72) 100%);
-            backdrop-filter: blur(40px) saturate(180%);
-            -webkit-backdrop-filter: blur(40px) saturate(180%);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.94);
-            box-shadow:
-                0 8px 28px -10px rgba(15, 23, 42, 0.09),
-                inset 0 -1px 0 rgba(255, 255, 255, 0.65);
         }
 
         /* Liquid Glass Card Surface */
@@ -177,66 +161,190 @@
             background: rgba(100, 116, 139, 0.45);
         }
 
-        /* iOS 26 Floating Liquid Glass Dock & Refractive Squircle Icons */
-        .liquid-dock {
+        /* Ultra-Clear Refractive Liquid Glass Dock & Circular Orbs */
+        .clear-liquid-dock {
             position: relative;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.42) 55%, rgba(255, 255, 255, 0.58) 100%);
-            backdrop-filter: blur(48px) saturate(220%) brightness(1.06);
-            -webkit-backdrop-filter: blur(48px) saturate(220%) brightness(1.06);
-            border: 1px solid rgba(255, 255, 255, 0.9);
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.22) 0%,
+                rgba(255, 255, 255, 0.08) 52%,
+                rgba(255, 255, 255, 0.16) 100%
+            );
+            backdrop-filter: blur(20px) saturate(215%) brightness(1.06);
+            -webkit-backdrop-filter: blur(20px) saturate(215%) brightness(1.06);
+            border: 1.25px solid rgba(255, 255, 255, 0.72);
             box-shadow:
-                0 24px 48px -12px rgba(15, 23, 42, 0.24),
-                0 6px 16px -4px rgba(15, 23, 42, 0.1),
-                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.98),
-                inset 0 -1.5px 2px rgba(255, 255, 255, 0.55);
+                0 22px 44px -12px rgba(15, 23, 42, 0.22),
+                0 6px 16px -4px rgba(15, 23, 42, 0.08),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.90),
+                inset 0 -1.5px 2px rgba(255, 255, 255, 0.28);
         }
 
-        .ios26-icon-tile {
-            position: relative;
-            overflow: hidden;
-            backdrop-filter: blur(20px) saturate(200%);
-            -webkit-backdrop-filter: blur(20px) saturate(200%);
-            border: 1px solid rgba(255, 255, 255, 0.92);
+        html.dark-theme .clear-liquid-dock {
+            background: linear-gradient(
+                180deg,
+                rgba(30, 41, 59, 0.36) 0%,
+                rgba(15, 23, 42, 0.18) 52%,
+                rgba(30, 41, 59, 0.28) 100%
+            );
+            border-color: rgba(255, 255, 255, 0.22);
             box-shadow:
-                0 10px 22px -6px var(--icon-glow, rgba(15, 23, 42, 0.22)),
-                0 2px 6px -1px rgba(15, 23, 42, 0.08),
-                inset 0 1.5px 1.5px rgba(255, 255, 255, 0.98),
-                inset 0 -2px 4px rgba(255, 255, 255, 0.38);
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+                0 24px 48px -12px rgba(0, 0, 0, 0.65),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.26);
         }
-        .ios26-icon-tile::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.16) 46%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.32) 100%);
-            pointer-events: none;
+
+        .round-glass-orb {
+            position: relative;
+            border-radius: 9999px;
+            overflow: hidden;
+            backdrop-filter: blur(16px) saturate(190%);
+            -webkit-backdrop-filter: blur(16px) saturate(190%);
+            border: 1.25px solid rgba(255, 255, 255, 0.92);
+            box-shadow:
+                0 8px 18px -5px var(--orb-glow, rgba(15, 23, 42, 0.22)),
+                0 2px 5px -1px rgba(15, 23, 42, 0.08),
+                inset 0 2px 2px rgba(255, 255, 255, 0.96),
+                inset 0 -2px 4px rgba(255, 255, 255, 0.28);
+            transition:
+                transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.25s ease,
+                filter 0.2s ease;
+            will-change: transform;
+            flex-shrink: 0;
         }
-        .ios26-icon-tile::after {
+
+        .round-glass-orb::before {
             content: "";
             position: absolute;
             top: 2px;
-            left: 14%;
-            right: 14%;
-            height: 36%;
+            left: 18%;
+            right: 18%;
+            height: 32%;
             border-radius: 9999px;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 100%);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 100%);
             pointer-events: none;
+            z-index: 1;
         }
 
-        .macos-dock-item {
+        html.dark-theme .round-glass-orb {
+            border-color: rgba(255, 255, 255, 0.34);
+        }
+
+        .orb-icon-glyph {
             position: relative;
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-            transform-origin: bottom center;
+            z-index: 2;
+            color: #0F172A;
+            filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.78));
         }
-        .macos-dock-item:hover {
-            transform: translateY(-5px) scale(1.08);
+
+        .dock-slot:hover .round-glass-orb {
+            transform: translateY(-6px) scale(1.10);
         }
-        .macos-dock-item:active {
-            transform: scale(0.94);
+        .dock-slot:active .round-glass-orb {
+            transform: translateY(1px) scale(0.84) !important;
+            transition: transform 0.09s cubic-bezier(0.2, 0, 0, 1);
         }
-        .macos-dock-tooltip {
-            display: none;
+
+        @keyframes liquidSpringPop {
+            0%   { transform: scale(0.84); }
+            45%  { transform: translateY(-8px) scale(1.16); }
+            75%  { transform: translateY(1px) scale(0.96); }
+            100% { transform: translateY(0) scale(1); }
         }
+        .animate-spring-pop {
+            animation: liquidSpringPop 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes glassRipple {
+            0%   { opacity: 0.85; transform: scale(0.85); }
+            100% { opacity: 0; transform: scale(1.85); }
+        }
+        .press-ripple {
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            border: 2px solid rgba(255, 255, 255, 0.95);
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, transparent 70%);
+            pointer-events: none;
+            animation: glassRipple 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Morphing Glass Sheet (Anchored Directly Above the Dock) */
+        .morph-glass-sheet {
+            background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.74) 0%,
+                rgba(255, 255, 255, 0.52) 55%,
+                rgba(255, 255, 255, 0.66) 100%
+            );
+            backdrop-filter: blur(42px) saturate(215%) brightness(1.06);
+            -webkit-backdrop-filter: blur(42px) saturate(215%) brightness(1.06);
+            border: 1.25px solid rgba(255, 255, 255, 0.88);
+            box-shadow:
+                0 28px 56px -12px rgba(15, 23, 42, 0.26),
+                0 8px 20px -6px rgba(15, 23, 42, 0.12),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+            transition:
+                transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.24s ease;
+            will-change: transform, opacity;
+        }
+
+        html.dark-theme .morph-glass-sheet {
+            background: linear-gradient(
+                165deg,
+                rgba(30, 41, 59, 0.84) 0%,
+                rgba(15, 23, 42, 0.72) 55%,
+                rgba(30, 41, 59, 0.78) 100%
+            );
+            border-color: rgba(255, 255, 255, 0.24);
+        }
+
+        .morph-popup-base {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(14px) scale(0.16);
+        }
+        .morph-popup-open {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+
+        .origin-orb-1 { transform-origin: 12% calc(100% + 14px); }
+        .origin-orb-2 { transform-origin: 31% calc(100% + 14px); }
+        .origin-orb-3 { transform-origin: 50% calc(100% + 14px); }
+        .origin-orb-4 { transform-origin: 69% calc(100% + 14px); }
+        .origin-orb-5 { transform-origin: 88% calc(100% + 14px); }
+
+        .spread-pill-row {
+            border-radius: 9999px;
+            transition: background 0.18s ease, transform 0.15s ease;
+        }
+        .spread-pill-row:hover {
+            background: rgba(255, 255, 255, 0.48);
+        }
+        html.dark-theme .spread-pill-row:hover {
+            background: rgba(255, 255, 255, 0.10);
+        }
+        .spread-pill-row:hover .round-glass-orb {
+            transform: scale(1.08);
+        }
+        .spread-pill-row:active .round-glass-orb {
+            transform: scale(0.86);
+        }
+        .spread-pill-row.is-active {
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.38) 100%);
+            box-shadow:
+                0 8px 20px -6px rgba(15, 23, 42, 0.14),
+                inset 0 1px 1px rgba(255, 255, 255, 0.95);
+        }
+        html.dark-theme .spread-pill-row.is-active {
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 100%);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
         /* Overdue Routine Step Red Flashing Indicator */
         @keyframes routineOverduePulse {
@@ -392,223 +500,14 @@
 </head>
 <body class="antialiased selection:bg-sky-200/70 selection:text-slate-900">
 
-    <!-- Top Frozen Liquid Glass Header -->
-    <header class="glass-header">
-        <div class="w-full max-w-[1280px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
-            <!-- Left: Index & Spreads Drawer Trigger + Title & Date -->
-            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <button type="button" onclick="app.toggleSpreadsMenu()" aria-label="Open Index and Spreads"
-                    class="inline-flex items-center justify-center w-9 h-9 rounded-full liquid-pill text-slate-800 shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10"/>
-                    </svg>
-                </button>
-                <button type="button" onclick="app.setView('daily', app.getTodayISO())" class="text-left min-w-0 focus:outline-none">
-                    <span class="block text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate">BuJo Studio</span>
-                    <span id="header-date-subtitle" class="block text-[11px] font-medium text-slate-600 truncate">Loading date...</span>
-                </button>
-            </div>
-
-            <!-- Right: Global Search + iOS 26 Settings Cog -->
-            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                <div class="relative w-32 sm:w-56 md:w-64">
-                    <input id="global-search" type="search" oninput="app.handleSearch(this.value)" placeholder="Search (⌘K)..."
-                        class="w-full pl-8 pr-3 py-1.5 text-xs liquid-input rounded-full text-slate-800 placeholder-slate-400">
-                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
-                    </svg>
-                </div>
-
-                <div id="tools-menu-container" class="relative">
-                    <button id="tools-menu-btn" type="button" onclick="app.toggleToolsMenu()" aria-expanded="false" aria-label="Settings" title="Settings"
-                        class="inline-flex items-center justify-center w-9 h-9 rounded-full liquid-pill text-slate-800 shrink-0">
-                        <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                            <circle cx="12" cy="12" r="3"/>
-                        </svg>
-                    </button>
-                    <div id="tools-menu" class="hidden absolute right-0 mt-2.5 w-72 sm:w-80 rounded-[28px] liquid-modal p-3 z-50 text-xs sm:text-sm space-y-2.5">
-                        <div class="px-2 pt-0.5 flex items-center justify-between">
-                            <span class="text-sm font-bold tracking-tight text-slate-900">Settings</span>
-                            <span class="text-[11px] font-medium text-slate-500">BuJo Studio</span>
-                        </div>
-
-                        <!-- iOS 26 Grouped Section 1: Workspace & Integrations -->
-                        <div class="rounded-[20px] bg-white/60 border border-white/85 divide-y divide-slate-200/60 overflow-hidden shadow-2xs">
-                            <button type="button" onclick="app.openPreferencesModal(); app.toggleToolsMenu(false);"
-                                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between whitespace-nowrap hover:bg-white/75 active:bg-white/90 transition">
-                                <span class="text-slate-900 font-medium">Appearance &amp; Preferences</span>
-                                <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                                    <span>Theme &amp; Day</span>
-                                    <span class="text-slate-400 font-semibold">›</span>
-                                </span>
-                            </button>
-                            <button type="button" onclick="app.openApiSettingsModal(); app.toggleToolsMenu(false);"
-                                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between whitespace-nowrap hover:bg-white/75 active:bg-white/90 transition">
-                                <span class="text-slate-900 font-medium">API Keys &amp; Integrations</span>
-                                <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                                    <span>Configure</span>
-                                    <span class="text-slate-400 font-semibold">›</span>
-                                </span>
-                            </button>
-                            <button type="button" onclick="app.openDockCustomizerModal(); app.toggleToolsMenu(false);"
-                                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between whitespace-nowrap hover:bg-white/75 active:bg-white/90 transition">
-                                <span class="text-slate-900 font-medium">Customize Bottom Dock</span>
-                                <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                                    <span>Layout</span>
-                                    <span class="text-slate-400 font-semibold">›</span>
-                                </span>
-                            </button>
-                            <button type="button" onclick="app.openGoogleSyncModal(); app.toggleToolsMenu(false);"
-                                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between whitespace-nowrap hover:bg-white/75 active:bg-white/90 transition">
-                                <span class="text-slate-900 font-medium">Google Calendar &amp; Gmail</span>
-                                <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                                    <span>Sync</span>
-                                    <span class="text-slate-400 font-semibold">›</span>
-                                </span>
-                            </button>
-                        </div>
-
-                        <!-- iOS 26 Grouped Section 2: Guides & Routines -->
-                        <div class="rounded-[20px] bg-white/60 border border-white/85 divide-y divide-slate-200/60 overflow-hidden shadow-2xs">
-                            <button type="button" onclick="app.openKeyModal(); app.toggleToolsMenu(false);"
-                                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between whitespace-nowrap hover:bg-white/75 active:bg-white/90 transition">
-                                <span class="text-slate-900 font-medium">BuJo Key &amp; Signifiers</span>
-                                <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                                    <span>Guide</span>
-                                    <span class="text-slate-400 font-semibold">›</span>
-                                </span>
-                            </button>
-                            <button type="button" onclick="app.openEveningSweepModal(); app.toggleToolsMenu(false);"
-                                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between whitespace-nowrap hover:bg-white/75 active:bg-white/90 transition">
-                                <span class="text-slate-900 font-medium">Evening Sweep &amp; Reflect</span>
-                                <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                                    <span>Guided</span>
-                                    <span class="text-slate-400 font-semibold">›</span>
-                                </span>
-                            </button>
-                        </div>
-
-                        <!-- iOS 26 Grouped Section 3: Data & Backup -->
-                        <div class="rounded-[20px] bg-white/60 border border-white/85 divide-y divide-slate-200/60 overflow-hidden shadow-2xs">
-                            <button type="button" onclick="app.openCloudSyncModal(); app.toggleToolsMenu(false);"
-                                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between whitespace-nowrap hover:bg-white/75 active:bg-white/90 transition">
-                                <span class="text-slate-900 font-medium">GitHub Gist Cloud Sync</span>
-                                <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                                    <span id="settings-sync-status-label">Setup</span>
-                                    <span class="text-slate-400 font-semibold">›</span>
-                                </span>
-                            </button>
-                            <button type="button" onclick="app.exportJSON(); app.toggleToolsMenu(false);"
-                                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between whitespace-nowrap hover:bg-white/75 active:bg-white/90 transition">
-                                <span class="text-slate-900 font-medium">Backup Notebook</span>
-                                <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                                    <span id="settings-backup-age-label">.json</span>
-                                    <span class="text-slate-400 font-semibold">›</span>
-                                </span>
-                            </button>
-                            <button type="button" onclick="document.getElementById('import-json-input').click(); app.toggleToolsMenu(false);"
-                                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between whitespace-nowrap hover:bg-white/75 active:bg-white/90 transition">
-                                <span class="text-slate-900 font-medium">Restore Backup</span>
-                                <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                                    <span>.json</span>
-                                    <span class="text-slate-400 font-semibold">›</span>
-                                </span>
-                            </button>
-                            <button type="button" onclick="app.requestResetDemo(); app.toggleToolsMenu(false);"
-                                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between whitespace-nowrap hover:bg-rose-500/10 active:bg-rose-500/15 transition">
-                                <span class="text-rose-600 font-medium">Reset Sample Data</span>
-                                <span class="text-rose-400 font-semibold">›</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
+    <!-- Hidden File Inputs -->
     <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="app.importJSONFile(event)">
     <input type="file" id="import-ics-input" accept=".ics,text/calendar" class="hidden" onchange="app.importICSFile(event)">
     <input type="file" id="triage-image-input" accept="image/*" class="hidden" onchange="app.handleTriageImageUpload(event)">
     <input type="file" id="triage-camera-input" accept="image/*" capture="environment" class="hidden" onchange="app.handleTriageImageUpload(event)">
 
-    <!-- Slide-Out Left Index & Spreads Drawer (z-50 above blur) -->
-    <div id="spreads-drawer-backdrop" onclick="if(event.target===this) app.toggleSpreadsMenu(false)"
-        class="hidden fixed inset-0 z-50 bg-slate-900/20 backdrop-blur-md transition-opacity">
-        <aside id="spreads-menu" aria-label="Index and Spreads"
-            class="fixed top-2 left-2 bottom-2 w-72 max-w-[85vw] liquid-modal rounded-[30px] p-4 pt-5 flex flex-col justify-between shadow-2xl overflow-y-auto z-50">
-            <div class="space-y-3 text-sm">
-                <div class="flex items-center justify-between px-3 pb-2.5 border-b border-white/60">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Index & Spreads</span>
-                    <button type="button" onclick="app.toggleSpreadsMenu(false)" class="w-7 h-7 rounded-full liquid-pill text-slate-700 flex items-center justify-center text-xs font-bold">✕</button>
-                </div>
-
-                <!-- Core Planning Group -->
-                <div class="space-y-1">
-                    <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">Core Planning</div>
-                    <button type="button" data-nav="daily" onclick="app.setView('daily'); app.toggleSpreadsMenu(false);" class="nav-btn liquid-menu-item w-full text-left px-3.5 py-2.5 flex items-center justify-between text-slate-800">
-                        <span class="flex items-center gap-2.5"><span>☀️</span> Daily Log</span>
-                        <span id="nav-count-daily" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
-                    </button>
-                    <button type="button" data-nav="triage" onclick="app.setView('triage'); app.toggleSpreadsMenu(false);" class="nav-btn liquid-menu-item w-full text-left px-3.5 py-2.5 flex items-center justify-between text-slate-800">
-                        <span class="flex items-center gap-2.5"><span>📥</span> Inbox Triage & Scan</span>
-                        <span id="nav-count-triage" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
-                    </button>
-                    <button type="button" data-nav="projects" onclick="app.setView('projects'); app.toggleSpreadsMenu(false);" class="nav-btn liquid-menu-item w-full text-left px-3.5 py-2.5 flex items-center justify-between text-slate-800">
-                        <span class="flex items-center gap-2.5"><span>🚀</span> Projects</span>
-                        <span id="nav-count-projects" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
-                    </button>
-                    <button type="button" data-nav="future" onclick="app.setView('future'); app.toggleSpreadsMenu(false);" class="nav-btn liquid-menu-item w-full text-left px-3.5 py-2.5 flex items-center justify-between text-slate-800">
-                        <span class="flex items-center gap-2.5"><span>🗓️</span> Future Log & Someday</span>
-                        <span id="nav-count-future" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
-                    </button>
-                </div>
-
-                <div class="border-t border-white/60"></div>
-
-                <!-- Reflection & Habits Group -->
-                <div class="space-y-1">
-                    <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">Reflection & Habits</div>
-                    <button type="button" data-nav="habits" onclick="app.setView('habits'); app.toggleSpreadsMenu(false);" class="nav-btn liquid-menu-item w-full text-left px-3.5 py-2.5 flex items-center justify-between text-slate-800">
-                        <span class="flex items-center gap-2.5"><span>🌿</span> Habit & Mood</span>
-                        <span id="nav-count-habits" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
-                    </button>
-                    <button type="button" data-nav="insights" onclick="app.setView('insights'); app.toggleSpreadsMenu(false);" class="nav-btn liquid-menu-item w-full text-left px-3.5 py-2.5 flex items-center justify-between text-slate-800">
-                        <span class="flex items-center gap-2.5"><span>📊</span> Review &amp; Insights</span>
-                        <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold">Wrapped</span>
-                    </button>
-                    <button type="button" data-nav="journal" onclick="app.setView('journal'); app.toggleSpreadsMenu(false);" class="nav-btn liquid-menu-item w-full text-left px-3.5 py-2.5 flex items-center justify-between text-slate-800">
-                        <span class="flex items-center gap-2.5"><span>🔒</span> Private Journal</span>
-                        <span id="nav-count-journal" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">PIN</span>
-                    </button>
-                </div>
-
-                <div class="border-t border-white/60"></div>
-
-                <!-- Media & Collections Group -->
-                <div class="space-y-1">
-                    <div class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">Media & Collections</div>
-                    <button type="button" data-nav="films" onclick="app.setView('films'); app.toggleSpreadsMenu(false);" class="nav-btn liquid-menu-item w-full text-left px-3.5 py-2.5 flex items-center justify-between text-slate-800">
-                        <span class="flex items-center gap-2.5"><span>🎬</span> Film Diary</span>
-                        <span id="nav-count-films" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
-                    </button>
-                    <button type="button" data-nav="books" onclick="app.setView('books'); app.toggleSpreadsMenu(false);" class="nav-btn liquid-menu-item w-full text-left px-3.5 py-2.5 flex items-center justify-between text-slate-800">
-                        <span class="flex items-center gap-2.5"><span>📖</span> Reading List</span>
-                        <span id="nav-count-books" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
-                    </button>
-                    <button type="button" data-nav="collections" onclick="app.setView('collections'); app.toggleSpreadsMenu(false);" class="nav-btn liquid-menu-item w-full text-left px-3.5 py-2.5 flex items-center justify-between text-slate-800">
-                        <span class="flex items-center gap-2.5"><span>📚</span> Collections</span>
-                        <span id="nav-count-collections" class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-slate-700">0</span>
-                    </button>
-                </div>
-            </div>
-            <div class="pt-3 border-t border-white/60 text-[11px] text-slate-500 px-3">
-                iOS 26 Liquid Glass Index
-            </div>
-        </aside>
-    </div>
-
-    <!-- Main Workspace Layout (padded top for frozen header) -->
-    <div id="main-workspace-wrapper" class="w-full max-w-[1280px] mx-auto px-3 sm:px-6 pt-20 sm:pt-24 pb-28 space-y-4 overflow-x-clip">
+    <!-- Full-Bleed Main Workspace Layout (No Top Header Bar!) -->
+    <div id="main-workspace-wrapper" class="w-full max-w-[1280px] mx-auto px-3 sm:px-6 pt-4 sm:pt-7 pb-32 space-y-4 overflow-x-clip">
         <main id="main-view" class="w-full min-w-0 space-y-5"></main>
     </div>
 
@@ -623,21 +522,187 @@
     <!-- Top-Level Floating Popover Layer (above all cards & deck overflow clipping) -->
     <div id="floating-popover-layer" class="fixed inset-0 z-[65] pointer-events-none"></div>
 
-    <!-- Backdrop Blur for Expanded Bottom More Pop-up (z-40 strictly BELOW the z-50 dock container!) -->
-    <div id="dock-more-backdrop" onclick="app.toggleDockMore(false)"
-        class="hidden fixed inset-0 z-40 bg-slate-900/15 backdrop-blur-md transition-opacity"></div>
+    <!-- Backdrop Blur for Morphing Bottom Dock Pop-Ups (z-40 strictly BELOW the z-50 dock container) -->
+    <div id="dock-more-backdrop" onclick="app.closeAllDockPopups()"
+        class="hidden fixed inset-0 z-40 bg-slate-950/20 backdrop-blur-sm transition-opacity"></div>
 
-    <!-- iOS 26 Floating Liquid Glass Dock & Expandable More Shelf (z-50 strictly ABOVE the blur!) -->
-    <nav id="bottom-dock-wrapper" aria-label="iOS 26 Liquid Glass Dock"
-        class="fixed bottom-3.5 inset-x-0 z-50 flex flex-col items-center px-2.5 pointer-events-none">
-        <!-- Expandable Morphing More Shelf (renders above the blur) -->
-        <div id="dock-more-shelf"
-            class="hidden pointer-events-auto w-full max-w-md mb-3 rounded-[30px] liquid-modal p-4 space-y-3 shadow-2xl">
-        </div>
+    <!-- Crystal-Clear Floating Bottom Liquid Glass Dock & 5 Morphing Pop-Up Cards (z-50) -->
+    <nav id="bottom-dock-wrapper" aria-label="Bottom Liquid Glass Dock"
+        class="fixed bottom-4 sm:bottom-5 inset-x-0 z-50 flex flex-col items-center px-3 pointer-events-none">
+        <div class="relative w-full max-w-[390px] flex flex-col items-center">
 
-        <!-- Primary Pinned Dock Bar -->
-        <div id="bottom-dock-bar"
-            class="liquid-dock pointer-events-auto max-w-full rounded-[28px] sm:rounded-[30px] px-3 sm:px-4 py-2.5 flex items-end justify-center gap-2 sm:gap-3">
+            <!-- 1. MORPHING INDEX & SPREADS POP-UP (With Integrated Search & Settings) -->
+            <div id="popup-index"
+                class="morph-glass-sheet morph-popup-base origin-orb-1 absolute bottom-full left-0 mb-3.5 w-full max-w-[350px] rounded-[32px] p-3.5 flex flex-col max-h-[min(74vh,540px)]">
+                <div class="flex items-center justify-between px-1.5 pb-2 shrink-0">
+                    <div>
+                        <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-600">BuJo Studio</span>
+                        <span id="popup-date-subtitle" class="block text-sm font-bold tracking-tight text-slate-900">Index &amp; Spreads</span>
+                    </div>
+                    <button type="button" onclick="app.closeAllDockPopups()" aria-label="Close Index"
+                        class="round-glass-orb w-8 h-8 flex items-center justify-center bg-white/85">
+                        <svg class="orb-icon-glyph w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Integrated Global Search Bar -->
+                <div class="relative mb-2 shrink-0">
+                    <input id="global-search" type="search" oninput="app.handleSearch(this.value)"
+                        placeholder="Search spreads, tasks, or notes (⌘K)..."
+                        class="liquid-input w-full pl-9 pr-3.5 py-2 rounded-full text-xs font-medium text-slate-900 placeholder-slate-500">
+                    <svg class="w-3.5 h-3.5 text-slate-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+                    </svg>
+                </div>
+
+                <div id="spreads-list-container" class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2.5 pr-0.5 py-1"></div>
+
+                <!-- Settings Entry at Bottom of Index Pop-Up -->
+                <div class="pt-2 mt-2 border-t border-white/50 shrink-0">
+                    <button type="button" onclick="app.animateOrbEl(this); app.closeAllDockPopups(); app.openSettingsHubModal();"
+                        class="spread-pill-row w-full p-1.5 flex items-center justify-between gap-3 text-left focus:outline-none">
+                        <div class="flex items-center gap-2.5">
+                            <div style="--orb-glow: rgba(71, 85, 105, 0.25); background: linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(226,232,240,0.68) 100%);"
+                                class="round-glass-orb w-9 h-9 flex items-center justify-center">
+                                <svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <span class="block text-xs font-bold text-slate-900">Settings</span>
+                                <span class="block text-[10px] text-slate-600">Theme, API Keys, Sync &amp; Backup</span>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-slate-600 pr-2">›</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. MORPHING FOCUS & ROUTINES MENU POP-UP -->
+            <div id="popup-focus"
+                class="morph-glass-sheet morph-popup-base origin-orb-2 absolute bottom-full left-0 mb-3.5 w-full max-w-[350px] rounded-[32px] p-3.5 flex flex-col max-h-[min(74vh,520px)]">
+                <div class="flex items-center justify-between px-1.5 pb-2.5 border-b border-white/40 shrink-0">
+                    <div>
+                        <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-600">Deep Work &amp; Stacks</span>
+                        <span class="block text-sm font-bold tracking-tight text-slate-900">Focus Tunnel &amp; Routines</span>
+                    </div>
+                    <button type="button" onclick="app.closeAllDockPopups()" aria-label="Close Focus Menu"
+                        class="round-glass-orb w-8 h-8 flex items-center justify-center bg-white/85">
+                        <svg class="orb-icon-glyph w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div id="focus-menu-container" class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2.5 pr-0.5 pt-2.5"></div>
+            </div>
+
+            <!-- 3. MORPHING QUICK ADD POP-UP CARD -->
+            <div id="popup-capture"
+                class="morph-glass-sheet morph-popup-base origin-orb-3 absolute bottom-full inset-x-0 mx-auto mb-3.5 w-full max-w-[360px] rounded-[32px] p-4 space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <div>
+                        <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-600">Rapid Log</span>
+                        <span class="block text-sm font-bold tracking-tight text-slate-900">+ Quick Add Entry</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="app.closeAllDockPopups(); app.createModalMode='dump'; app.openCreateEntryModal();"
+                            class="px-2.5 py-1 rounded-full bg-white/75 text-[11px] font-bold text-slate-800 border border-white">
+                            🧠 Dump
+                        </button>
+                        <button type="button" onclick="app.closeAllDockPopups()" aria-label="Close Quick Add"
+                            class="round-glass-orb w-8 h-8 flex items-center justify-center bg-white/85">
+                            <svg class="orb-icon-glyph w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="dock-quick-type-row" class="grid grid-cols-3 gap-1.5"></div>
+
+                <form onsubmit="app.submitDockQuickAdd(event)" class="space-y-2.5">
+                    <input id="dock-quick-add-input" type="text" required placeholder="What needs doing? (e.g. 'Call Alex 2pm')..."
+                        class="liquid-input w-full px-3.5 py-2.5 rounded-2xl text-xs font-medium text-slate-900 placeholder-slate-500">
+
+                    <div id="dock-quick-energy-row" class="grid grid-cols-3 gap-1.5"></div>
+
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <button type="button" onclick="app.toggleDockQuickPin()" id="dock-quick-pin-btn"
+                            class="px-3 py-2 rounded-full bg-white/70 hover:bg-white/95 text-[11px] font-semibold text-slate-900 border border-white transition">
+                            📌 Pin Anchor
+                        </button>
+                        <button type="submit"
+                            class="px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold shadow-md hover:scale-[1.02] active:scale-95 transition">
+                            + Add to Today
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 4. MORPHING TOOLS MENU POP-UP -->
+            <div id="popup-tools"
+                class="morph-glass-sheet morph-popup-base origin-orb-4 absolute bottom-full right-0 mb-3.5 w-full max-w-[350px] rounded-[32px] p-3.5 flex flex-col max-h-[min(74vh,520px)]">
+                <div class="flex items-center justify-between px-1.5 pb-2.5 border-b border-white/40 shrink-0">
+                    <div>
+                        <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-600">Utilities &amp; Rituals</span>
+                        <span class="block text-sm font-bold tracking-tight text-slate-900">Quick Tools</span>
+                    </div>
+                    <button type="button" onclick="app.closeAllDockPopups()" aria-label="Close Tools Menu"
+                        class="round-glass-orb w-8 h-8 flex items-center justify-center bg-white/85">
+                        <svg class="orb-icon-glyph w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div id="tools-menu-container" class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2.5 pr-0.5 pt-2.5"></div>
+            </div>
+
+            <!-- 5. MORPHING MICROPHONE / VOICE CO-PILOT CARD -->
+            <div id="popup-voice"
+                class="morph-glass-sheet morph-popup-base origin-orb-5 absolute bottom-full right-0 mb-3.5 w-full max-w-[360px] rounded-[32px] p-4 space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <div class="flex items-center gap-2.5">
+                        <div style="--orb-glow: rgba(99, 102, 241, 0.34); background: linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,231,255,0.72) 100%);"
+                            class="round-glass-orb w-9 h-9 flex items-center justify-center">
+                            <svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2m7 9v4m-4 0h8"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="block text-sm font-bold tracking-tight text-slate-900">BuJo Voice Co-Pilot</span>
+                            <span id="dock-voice-status" class="block text-[10px] font-semibold text-slate-600">Hands-free spoken capture</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="app.stopLiveVoiceSession(); app.closeAllDockPopups();" aria-label="Close Voice Card"
+                        class="round-glass-orb w-8 h-8 flex items-center justify-center bg-white/85">
+                        <svg class="orb-icon-glyph w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="dock-voice-transcript" class="rounded-2xl bg-white/55 border border-white/80 p-3 text-xs space-y-1.5 max-h-36 overflow-y-auto no-scrollbar"></div>
+
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" onclick="app.liveSessionActive ? app.stopLiveVoiceSession() : app.startLiveVoiceSession()"
+                        class="flex-1 py-2.5 px-3.5 rounded-full ${''} bg-slate-900 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-md transition">
+                        <span id="dock-voice-btn-label">🎙️ Start Two-Way Voice</span>
+                    </button>
+                    <button type="button" onclick="app.closeAllDockPopups(); app.openLiveVoiceModal();"
+                        class="px-3 py-2.5 rounded-full bg-white/75 text-slate-900 text-xs font-semibold border border-white">
+                        Expand
+                    </button>
+                </div>
+            </div>
+
+            <!-- PRIMARY 5-ORB BOTTOM LIQUID GLASS DOCK -->
+            <div id="bottom-dock-bar"
+                class="clear-liquid-dock pointer-events-auto rounded-full px-3.5 sm:px-4 py-2.5 flex items-center justify-center gap-3 sm:gap-4">
+            </div>
         </div>
     </nav>
 
@@ -661,8 +726,8 @@
             STORAGE_KEY: 'bujo_studio_v4_state',
             state: null,
 
-            // Dock More Expanded state
-            dockMoreExpanded: false,
+            // Morphing Bottom Dock Pop-Up state
+            activeDockPopup: null,
 
             // Unified iOS 26 Liquid Glass Icon Registry
             DOCK_CATALOG: {
@@ -1997,17 +2062,20 @@ Return ONLY valid JSON:
                 document.addEventListener('keydown', (e) => {
                     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
                         e.preventDefault();
-                        const gs = document.getElementById('global-search');
-                        if (gs) {
-                            gs.focus();
-                            gs.select();
+                        if (this.activeDockPopup !== 'index') {
+                            this.toggleDockPopup('index');
                         }
+                        setTimeout(() => {
+                            const gs = document.getElementById('global-search');
+                            if (gs) {
+                                gs.focus();
+                                gs.select();
+                            }
+                        }, 120);
                     } else if (e.key === 'Escape') {
                         this.collapseAllBullets();
                         this.closeFloatingMenu();
-                        this.toggleToolsMenu(false);
-                        this.toggleSpreadsMenu(false);
-                        this.toggleDockMore(false);
+                        this.closeAllDockPopups();
                         const modal = document.getElementById('modal-backdrop');
                         if (modal && !modal.classList.contains('hidden')) {
                             this.closeModal();
@@ -2016,11 +2084,6 @@ Return ONLY valid JSON:
                 });
 
                 document.addEventListener('click', (e) => {
-                    const toolsContainer = document.getElementById('tools-menu-container');
-                    const toolsMenu = document.getElementById('tools-menu');
-                    if (toolsMenu && !toolsMenu.classList.contains('hidden') && toolsContainer && !toolsContainer.contains(e.target)) {
-                        this.toggleToolsMenu(false);
-                    }
                     if (!e.target.closest('[data-popover-root="true"]') && !e.target.closest('#floating-popover-layer > div')) {
                         this.closeFloatingMenu();
                     }
@@ -2043,8 +2106,52 @@ Return ONLY valid JSON:
             },
 
             // =========================================================================
-            // FLOATING BULLET & CONTEXT POPOVERS
+            // CRYSTAL-CLEAR 5-ORB BOTTOM LIQUID GLASS DOCK & MORPHING POP-UPS
             // =========================================================================
+            animateOrbEl(el) {
+                if (!el) return;
+                const orb = el.classList.contains('round-glass-orb') ? el : el.querySelector('.round-glass-orb');
+                if (!orb) return;
+                orb.classList.remove('animate-spring-pop');
+                void orb.offsetWidth;
+                orb.classList.add('animate-spring-pop');
+
+                const ripple = document.createElement('span');
+                ripple.className = 'press-ripple';
+                orb.appendChild(ripple);
+                ripple.addEventListener('animationend', () => ripple.remove());
+            },
+
+            toggleDockPopup(id, btnEl = null) {
+                if (btnEl) this.animateOrbEl(btnEl);
+                this.closeFloatingMenu();
+                const nextId = this.activeDockPopup === id ? null : id;
+                this.activeDockPopup = nextId;
+
+                ['index', 'focus', 'capture', 'tools', 'voice'].forEach(pid => {
+                    const el = document.getElementById(`popup-${pid}`);
+                    if (!el) return;
+                    const isOpen = pid === this.activeDockPopup;
+                    el.classList.toggle('morph-popup-open', isOpen);
+                    el.classList.toggle('morph-popup-base', !isOpen);
+                });
+
+                const bd = document.getElementById('dock-more-backdrop');
+                if (bd) bd.classList.toggle('hidden', !this.activeDockPopup);
+                this.renderDock();
+
+                if (this.activeDockPopup === 'capture') {
+                    setTimeout(() => document.getElementById('dock-quick-add-input')?.focus(), 160);
+                } else if (this.activeDockPopup === 'index') {
+                    this.renderIndexPopupSpreads();
+                }
+            },
+
+            closeAllDockPopups() {
+                if (!this.activeDockPopup) return;
+                this.toggleDockPopup(this.activeDockPopup);
+            },
+
             closeFloatingMenu() {
                 this.activeFloatingMenu = null;
                 const layer = document.getElementById('floating-popover-layer');
@@ -2064,7 +2171,7 @@ Return ONLY valid JSON:
                 if (!layer || !triggerEl) return;
 
                 const rect = triggerEl.getBoundingClientRect();
-                const top = Math.min(window.innerHeight - 230, Math.max(64, rect.bottom + 8));
+                const top = Math.min(window.innerHeight - 230, Math.max(24, rect.bottom + 8));
                 const left = Math.min(window.innerWidth - 220, Math.max(12, rect.left));
 
                 layer.classList.remove('pointer-events-none');
@@ -2103,7 +2210,7 @@ Return ONLY valid JSON:
                 if (!b) return;
 
                 const rect = triggerEl.getBoundingClientRect();
-                const top = Math.min(window.innerHeight - 270, Math.max(64, rect.bottom + 8));
+                const top = Math.min(window.innerHeight - 270, Math.max(24, rect.bottom + 8));
                 const left = Math.min(window.innerWidth - 236, Math.max(12, rect.right - 224));
 
                 layer.classList.remove('pointer-events-none');
@@ -2131,195 +2238,329 @@ Return ONLY valid JSON:
                 `;
             },
 
-            // =========================================================================
-            // iOS 26 CUSTOMIZABLE & MORPHING BOTTOM LIQUID GLASS DOCK
-            // =========================================================================
-            renderDockIconTile(item, sizeClass = 'w-11 h-11 sm:w-12 sm:h-12 rounded-[16px]') {
-                return `
-                    <div style="--icon-glow: ${item.glow}; background: ${item.bg};"
-                        class="ios26-icon-tile ${sizeClass} ${item.color} flex items-center justify-center shrink-0">
-                        ${item.svg}
-                    </div>
-                `;
-            },
-
             renderDock() {
                 const bar = document.getElementById('bottom-dock-bar');
-                const shelf = document.getElementById('dock-more-shelf');
                 if (!bar) return;
 
-                const pinnedIds = (this.state.dockItems || []).filter(id => !!this.DOCK_CATALOG[id]);
-                const currentView = this.state.currentView;
+                const dockOrbs = [
+                    {
+                        id: 'index',
+                        label: 'Index & Spreads',
+                        glow: 'rgba(14, 165, 233, 0.32)',
+                        bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(224,242,254,0.68) 60%, rgba(56,189,248,0.44) 100%)',
+                        svg: '<svg class="orb-icon-glyph w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>'
+                    },
+                    {
+                        id: 'focus',
+                        label: 'Focus & Routines',
+                        glow: 'rgba(244, 63, 94, 0.32)',
+                        bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(255,228,230,0.68) 60%, rgba(251,113,133,0.44) 100%)',
+                        svg: '<svg class="orb-icon-glyph w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity="0.12"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>'
+                    },
+                    {
+                        id: 'capture',
+                        label: 'Quick Add',
+                        glow: 'rgba(15, 23, 42, 0.24)',
+                        bg: 'linear-gradient(155deg, rgba(255,255,255,0.94) 0%, rgba(226,232,240,0.72) 60%, rgba(148,163,184,0.44) 100%)',
+                        svg: '<svg class="orb-icon-glyph w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.65" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>'
+                    },
+                    {
+                        id: 'tools',
+                        label: 'Tools',
+                        glow: 'rgba(245, 158, 11, 0.32)',
+                        bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(254,243,199,0.68) 60%, rgba(251,191,36,0.44) 100%)',
+                        svg: '<svg class="orb-icon-glyph w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.35" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"/></svg>'
+                    },
+                    {
+                        id: 'voice',
+                        label: 'Microphone',
+                        glow: 'rgba(99, 102, 241, 0.34)',
+                        bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(224,231,255,0.68) 60%, rgba(129,140,248,0.45) 100%)',
+                        svg: '<svg class="orb-icon-glyph w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" fill="currentColor" fill-opacity="0.14" d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2m7 9v4m-4 0h8"/></svg>'
+                    }
+                ];
 
-                const pinnedHtml = pinnedIds.map(id => {
-                    const item = this.DOCK_CATALOG[id];
-                    const isActive = currentView === id;
+                bar.innerHTML = dockOrbs.map(orb => {
+                    const isOpen = this.activeDockPopup === orb.id;
                     return `
-                        <button type="button" onclick="${item.action}" aria-label="${this.escapeHtml(item.label)}" title="${this.escapeHtml(item.label)}"
-                            class="macos-dock-item flex flex-col items-center gap-1 focus:outline-none">
-                            ${this.renderDockIconTile(item)}
-                            <span class="w-1 h-1 rounded-full ${isActive ? 'bg-slate-900' : 'bg-transparent'}"></span>
+                        <button type="button" onclick="app.toggleDockPopup('${orb.id}', this)" aria-label="${orb.label}" title="${orb.label}"
+                            class="dock-slot flex flex-col items-center gap-1.5 focus:outline-none">
+                            <div style="--orb-glow: ${orb.glow}; background: ${orb.bg}; ${isOpen ? 'box-shadow: 0 0 0 2.5px rgba(255,255,255,0.95), 0 12px 26px -4px rgba(14,165,233,0.4);' : ''}"
+                                class="round-glass-orb w-12 h-12 sm:w-[52px] sm:h-[52px] flex items-center justify-center">
+                                ${orb.svg}
+                            </div>
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-900 transition-all duration-200"
+                                style="opacity: ${isOpen ? '1' : '0'}; transform: scale(${isOpen ? '1' : '0.4'});"></span>
                         </button>
                     `;
                 }).join('');
 
-                const moreItem = {
-                    label: this.dockMoreExpanded ? 'Close' : 'More',
-                    glow: 'rgba(71, 85, 105, 0.28)',
-                    bg: 'linear-gradient(155deg, rgba(255, 255, 255, 0.85) 0%, rgba(226, 232, 240, 0.65) 55%, rgba(148, 163, 184, 0.45) 100%)',
-                    color: 'text-slate-800',
-                    svg: this.dockMoreExpanded
-                        ? '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>'
-                        : '<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/></svg>'
-                };
+                this.renderIndexPopupSpreads();
+                this.renderFocusAndToolsPopups();
+                this.renderDockQuickAddControls();
+                this.renderDockVoicePreview();
+            },
 
-                bar.innerHTML = `
-                    ${pinnedHtml}
-                    <div class="w-px h-8 bg-white/75 mx-0.5 self-center"></div>
-                    <button type="button" onclick="app.toggleDockMore()" aria-label="More spreads and tools" title="${moreItem.label}"
-                        class="macos-dock-item flex flex-col items-center gap-1 focus:outline-none">
-                        ${this.renderDockIconTile(moreItem)}
-                        <span class="w-1 h-1 rounded-full ${this.dockMoreExpanded ? 'bg-slate-900' : 'bg-transparent'}"></span>
-                    </button>
-                `;
+            renderIndexPopupSpreads() {
+                const container = document.getElementById('spreads-list-container');
+                if (!container) return;
+                const today = this.getTodayISO();
+                const dailyOpen = this.getCombinedBulletsForDate(this.state.selectedDate || today).filter(b => b.status === 'open').length;
 
-                if (shelf) {
-                    const remaining = Object.values(this.DOCK_CATALOG).filter(it => !pinnedIds.includes(it.id));
-                    shelf.innerHTML = `
-                        <div class="flex items-center justify-between px-1">
-                            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">All Spreads &amp; Tools</span>
-                            <button type="button" onclick="app.toggleDockMore(false); app.openDockCustomizerModal();"
-                                class="px-2.5 py-1 rounded-full liquid-pill text-[11px] font-semibold text-sky-700">
-                                Customize Dock
-                            </button>
-                        </div>
-                        <div class="grid grid-cols-4 gap-2.5 pt-1">
-                            ${remaining.map(it => `
-                                <button type="button" onclick="app.toggleDockMore(false); ${it.action}"
-                                    class="flex flex-col items-center gap-1.5 p-2 rounded-2xl hover:bg-white/60 active:scale-95 transition">
-                                    ${this.renderDockIconTile(it, 'w-11 h-11 rounded-[15px]')}
-                                    <span class="text-[11px] font-semibold text-slate-800 text-center leading-tight line-clamp-1">${this.escapeHtml(it.label)}</span>
+                const groups = [
+                    {
+                        title: 'Core Planning',
+                        items: [
+                            { id: 'daily', label: 'Daily Log', badge: String(dailyOpen), glow: 'rgba(245, 158, 11, 0.34)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2.5v2.2m0 14.6v2.2M5.28 5.28l1.55 1.55m10.34 10.34l1.55 1.55M2.5 12h2.2m14.6 0h2.2M5.28 18.72l1.55-1.55m10.34-10.34l1.55-1.55"/></svg>' },
+                            { id: 'triage', label: 'Inbox Triage & Scan', badge: String((this.state.inboxItems || []).length), glow: 'rgba(249, 115, 22, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,215,170,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 13h4l2 3h4l2-3h4v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l2-7h10l2 7"/></svg>' },
+                            { id: 'projects', label: 'Projects', badge: String((this.state.projects || []).length), glow: 'rgba(14, 165, 233, 0.34)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(186,230,253,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>' },
+                            { id: 'future', label: 'Future Log & Someday', badge: String((this.state.futureLogs || []).filter(f => f.status !== 'done').length), glow: 'rgba(59, 130, 246, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(191,219,254,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path stroke-linecap="round" d="M8 3v4M16 3v4M3.5 9.5h17"/></svg>' }
+                        ]
+                    },
+                    {
+                        title: 'Reflection & Habits',
+                        items: [
+                            { id: 'habits', label: 'Habit & Mood', badge: String((this.state.habits || []).length), glow: 'rgba(16, 185, 129, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(167,243,208,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20c4.5-2.5 7-6.5 7-11.5C14 8.5 10.5 11 9 15c-1.5-2.5-3.5-4-6-4 0 4.5 2.5 7.5 6 9h3z"/></svg>' },
+                            { id: 'insights', label: 'Review & Insights', badge: 'Wrapped', glow: 'rgba(99, 102, 241, 0.34)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,231,255,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 16V9m5 7V5m5 11v-4"/></svg>' },
+                            { id: 'journal', label: 'Private Journal', badge: 'PIN', glow: 'rgba(139, 92, 246, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(221,214,254,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path stroke-linecap="round" d="M8 11V8a4 4 0 118 0v3"/></svg>' }
+                        ]
+                    },
+                    {
+                        title: 'Media & Collections',
+                        items: [
+                            { id: 'films', label: 'Film Diary', badge: String((this.state.films || []).length), glow: 'rgba(217, 70, 239, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(245,208,254,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path stroke-linecap="round" d="M7.5 5v14M16.5 5v14M3.5 9.5h4M16.5 9.5h4M3.5 14.5h4M16.5 14.5h4"/></svg>' },
+                            { id: 'books', label: 'Reading List', badge: String((this.state.books || []).length), glow: 'rgba(6, 182, 212, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(165,243,252,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5c-2.2-1.5-5.2-1.8-8-1v13c2.8-.8 5.8-.5 8 1 2.2-1.5 5.2-1.8 8-1v-13c-2.8-.8-5.8-.5-8 1z"/><path stroke-linecap="round" d="M12 6.5v13"/></svg>' },
+                            { id: 'collections', label: 'Collections', badge: String((this.state.collections || []).length), glow: 'rgba(100, 116, 139, 0.30)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(203,213,225,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="4" rx="1.5"/><rect x="4" y="10" width="16" height="4" rx="1.5"/><rect x="4" y="15.5" width="16" height="4" rx="1.5"/></svg>' }
+                        ]
+                    }
+                ];
+
+                container.innerHTML = groups.map((group, gIdx) => `
+                    <div class="space-y-1">
+                        <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">${group.title}</div>
+                        ${group.items.map(item => {
+                            const isAct = item.id === this.state.currentView;
+                            return `
+                                <button type="button" onclick="app.animateOrbEl(this); app.setView('${item.id}');"
+                                    class="spread-pill-row ${isAct ? 'is-active' : ''} w-full p-1.5 flex items-center justify-between gap-2.5 text-left focus:outline-none">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <div style="--orb-glow: ${item.glow}; background: ${item.bg};"
+                                            class="round-glass-orb w-9 h-9 flex items-center justify-center">
+                                            ${item.svg}
+                                        </div>
+                                        <span class="text-xs sm:text-[13px] ${isAct ? 'font-bold text-slate-900' : 'font-medium text-slate-800'} truncate">${item.label}</span>
+                                    </div>
+                                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 mr-1 ${isAct ? 'bg-slate-900 text-white' : 'bg-white/75 text-slate-900'}">
+                                        ${item.badge}
+                                    </span>
+                                </button>
+                            `;
+                        }).join('')}
+                        ${gIdx < groups.length - 1 ? '<div class="border-t border-white/40 my-1.5 mx-2"></div>' : ''}
+                    </div>
+                `).join('');
+            },
+
+            renderFocusAndToolsPopups() {
+                const focusBox = document.getElementById('focus-menu-container');
+                if (focusBox) {
+                    const presets = [
+                        { label: '10m Quick Start', mins: 10, badge: '10m', glow: 'rgba(16, 185, 129, 0.30)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(209,250,229,0.70) 100%)' },
+                        { label: '15m Momentum Sprint', mins: 15, badge: '15m', glow: 'rgba(14, 165, 233, 0.30)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,242,254,0.70) 100%)' },
+                        { label: '25m Deep Focus', mins: 25, badge: '25m', glow: 'rgba(244, 63, 94, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(255,228,230,0.72) 100%)' },
+                        { label: '45m Flow Block', mins: 45, badge: '45m', glow: 'rgba(99, 102, 241, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,231,255,0.72) 100%)' }
+                    ];
+                    const routines = this.state.routines || [];
+                    focusBox.innerHTML = `
+                        <div class="space-y-1">
+                            <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">Preset Focus Timers</div>
+                            ${presets.map(p => `
+                                <button type="button" onclick="app.animateOrbEl(this); app.closeAllDockPopups(); app.openFocusTunnel(${p.mins * 60});"
+                                    class="spread-pill-row w-full p-1.5 flex items-center justify-between gap-2.5 text-left focus:outline-none">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <div style="--orb-glow: ${p.glow}; background: ${p.bg};" class="round-glass-orb w-9 h-9 flex items-center justify-center">
+                                            <svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path stroke-linecap="round" d="M12 9v4l2.5 1.5M9.5 2.5h5"/></svg>
+                                        </div>
+                                        <span class="text-xs sm:text-[13px] font-medium text-slate-900 truncate">${p.label}</span>
+                                    </div>
+                                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 mr-1 bg-white/75 text-slate-900">${p.badge}</span>
                                 </button>
                             `).join('')}
                         </div>
+                        <div class="border-t border-white/40 my-1.5 mx-2"></div>
+                        <div class="space-y-1">
+                            <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">Routine Stacks</div>
+                            ${routines.map(rt => {
+                                const totalMins = (rt.steps || []).reduce((acc, s) => acc + (Number(s.minutes) || 5), 0);
+                                return `
+                                    <button type="button" onclick="app.animateOrbEl(this); app.closeAllDockPopups(); app.openRoutineTunnel('${rt.id}');"
+                                        class="spread-pill-row w-full p-1.5 flex items-center justify-between gap-2.5 text-left focus:outline-none">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div style="--orb-glow: rgba(245, 158, 11, 0.32); background: linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.72) 100%);" class="round-glass-orb w-9 h-9 flex items-center justify-center">
+                                                <span class="orb-icon-glyph text-base leading-none">${rt.icon || '🔁'}</span>
+                                            </div>
+                                            <span class="text-xs sm:text-[13px] font-medium text-slate-900 truncate">${this.escapeHtml(rt.title)}</span>
+                                        </div>
+                                        <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 mr-1 bg-white/75 text-slate-900">${totalMins}m</span>
+                                    </button>`;
+                            }).join('')}
+                        </div>
                     `;
                 }
-            },
 
-            toggleDockMore(force = null) {
-                const shelf = document.getElementById('dock-more-shelf');
-                const backdrop = document.getElementById('dock-more-backdrop');
-                if (!shelf || !backdrop) return;
-                const next = force !== null ? force : !this.dockMoreExpanded;
-                this.dockMoreExpanded = next;
-                if (next) {
-                    this.toggleToolsMenu(false);
-                    this.toggleSpreadsMenu(false);
-                    this.closeFloatingMenu();
+                const toolsBox = document.getElementById('tools-menu-container');
+                if (toolsBox) {
+                    const toolGroups = [
+                        {
+                            title: 'Daily Rituals',
+                            items: [
+                                { label: 'Moment Log (Joy Jar)', badge: '😊 / 😢', action: 'app.openMomentLogModal()', glow: 'rgba(245, 158, 11, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.72) 100%)', svg: '<span class="orb-icon-glyph text-base leading-none">😊</span>' },
+                                { label: 'Energy Day Briefing', badge: 'Plan', action: 'app.openDailyBriefingModal()', glow: 'rgba(14, 165, 233, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,242,254,0.72) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M14.5 9.5l-2 5-5 2 2-5 5-2z"/></svg>' },
+                                { label: 'Guided Evening Sweep', badge: 'Reflect', action: 'app.openEveningSweepModal()', glow: 'rgba(99, 102, 241, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,231,255,0.72) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>' }
+                            ]
+                        },
+                        {
+                            title: 'Capture & Sync',
+                            items: [
+                                { label: 'Scan Photo / Screenshot', badge: 'OCR', action: "document.getElementById('triage-image-input').click()", glow: 'rgba(20, 184, 166, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(204,251,241,0.72) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>' },
+                                { label: 'Google Calendar & Gmail', badge: 'Sync', action: 'app.openGoogleSyncModal()', glow: 'rgba(34, 197, 94, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(187,247,208,0.72) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1.5 1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1.5-1.5"/></svg>' },
+                                { label: 'BuJo Key & Signifiers', badge: 'Guide', action: 'app.openKeyModal()', glow: 'rgba(100, 116, 139, 0.30)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(203,213,225,0.70) 100%)', svg: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 16v-4m0-4h.01"/></svg>' }
+                            ]
+                        }
+                    ];
+
+                    toolsBox.innerHTML = toolGroups.map((group, gIdx) => `
+                        <div class="space-y-1">
+                            <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">${group.title}</div>
+                            ${group.items.map(item => `
+                                <button type="button" onclick="app.animateOrbEl(this); app.closeAllDockPopups(); ${item.action};"
+                                    class="spread-pill-row w-full p-1.5 flex items-center justify-between gap-2.5 text-left focus:outline-none">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <div style="--orb-glow: ${item.glow}; background: ${item.bg};" class="round-glass-orb w-9 h-9 flex items-center justify-center">${item.svg}</div>
+                                        <span class="text-xs sm:text-[13px] font-medium text-slate-900 truncate">${item.label}</span>
+                                    </div>
+                                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 mr-1 bg-white/75 text-slate-900">${item.badge}</span>
+                                </button>
+                            `).join('')}
+                            ${gIdx < toolGroups.length - 1 ? '<div class="border-t border-white/40 my-1.5 mx-2"></div>' : ''}
+                        </div>
+                    `).join('');
                 }
-                shelf.classList.toggle('hidden', !next);
-                backdrop.classList.toggle('hidden', !next);
-                this.renderDock();
             },
 
-            openDockCustomizerModal() {
-                const pinned = (this.state.dockItems || []).filter(id => !!this.DOCK_CATALOG[id]);
-                const allItems = Object.values(this.DOCK_CATALOG);
+            renderDockQuickAddControls() {
+                const typeRow = document.getElementById('dock-quick-type-row');
+                const energyRow = document.getElementById('dock-quick-energy-row');
+                const pinBtn = document.getElementById('dock-quick-pin-btn');
+                if (!typeRow || !energyRow) return;
+
+                const d = this.createDraft;
+                typeRow.innerHTML = [{ id: 'task', label: '• Task' }, { id: 'event', label: 'o Event' }, { id: 'note', label: '– Note' }].map(t => `
+                    <button type="button" onclick="app.createDraft.type='${t.id}'; app.renderDockQuickAddControls();"
+                        class="py-1.5 rounded-full text-xs font-bold transition ${d.type === t.id ? 'bg-slate-900 text-white shadow-xs' : 'bg-white/70 text-slate-900 hover:bg-white'}">
+                        ${t.label}
+                    </button>
+                `).join('');
+
+                energyRow.innerHTML = [{ id: 'high', label: '🔴 High' }, { id: 'med', label: '🟡 Steady' }, { id: 'low', label: '🟢 Low' }].map(en => `
+                    <button type="button" onclick="app.createDraft.energy='${en.id}'; app.renderDockQuickAddControls();"
+                        class="py-1.5 rounded-full text-[11px] font-semibold transition ${d.energy === en.id ? 'liquid-accent text-white shadow-xs' : 'bg-white/70 text-slate-900 hover:bg-white'}">
+                        ${en.label}
+                    </button>
+                `).join('');
+
+                if (pinBtn) {
+                    pinBtn.className = d.pinned
+                        ? 'px-3 py-2 rounded-full bg-amber-400 text-slate-950 text-[11px] font-bold shadow-xs transition'
+                        : 'px-3 py-2 rounded-full bg-white/70 hover:bg-white/95 text-[11px] font-semibold text-slate-900 border border-white transition';
+                }
+            },
+
+            toggleDockQuickPin() {
+                this.createDraft.pinned = !this.createDraft.pinned;
+                this.renderDockQuickAddControls();
+            },
+
+            submitDockQuickAdd(e) {
+                e.preventDefault();
+                const inp = document.getElementById('dock-quick-add-input');
+                const rawText = inp ? inp.value.trim() : '';
+                if (!rawText) return;
+                const parsed = this.parseNaturalTimeRange(rawText);
+                this.addBulletItem(parsed.text, this.createDraft.type, this.state.selectedDate, {
+                    energy: this.createDraft.energy,
+                    pinned: this.createDraft.pinned,
+                    blockTime: parsed.blockTime,
+                    endTime: parsed.endTime
+                });
+                inp.value = '';
+                this.closeAllDockPopups();
+                this.showToast('Added to Daily Log');
+            },
+
+            renderDockVoicePreview() {
+                const box = document.getElementById('dock-voice-transcript');
+                const lbl = document.getElementById('dock-voice-btn-label');
+                const st = document.getElementById('dock-voice-status');
+                if (st) st.textContent = this.liveStatusText;
+                if (lbl) lbl.textContent = this.liveSessionActive ? '⏹ Stop Listening' : '🎙️ Start Two-Way Voice';
+                if (!box) return;
+                const recent = (this.liveTranscripts || []).slice(-3);
+                box.innerHTML = recent.length
+                    ? recent.map(t => `<p class="${t.role === 'user' ? 'font-semibold text-sky-900' : 'text-slate-800'}"><strong>${t.role === 'user' ? 'You:' : 'Co-Pilot:'}</strong> ${this.escapeHtml(t.text)}</p>`).join('')
+                    : `<p class="text-slate-600">“Speak naturally to add tasks, time-blocks, or ask about your day.”</p>`;
+            },
+
+            openSettingsHubModal() {
+                const syncLbl = this.getSavedGithubToken() ? (this.gistLastSyncedAt ? `✓ ${this.gistLastSyncedAt}` : 'Connected') : 'Setup';
+                const age = this.getBackupAgeDays();
+                const backupLbl = age === null ? '.json' : (age === 0 ? 'Today' : `${age}d ago`);
 
                 this.openModal(`
                     <div class="space-y-4">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center justify-between">
                             <div>
-                                <h2 class="text-lg font-bold text-slate-900">Customize Bottom Dock</h2>
-                                <p class="text-xs text-slate-600">Pin and reorder up to 6 shortcuts on your primary Liquid Glass dock</p>
+                                <h2 class="text-lg font-bold text-slate-900">⚙️ Settings</h2>
+                                <p class="text-xs text-slate-600">BuJo Studio Workspace &amp; Backup</p>
                             </div>
                             <button type="button" onclick="app.closeModal()" class="w-8 h-8 rounded-full liquid-pill text-slate-600 flex items-center justify-center">✕</button>
                         </div>
 
-                        <div class="liquid-panel rounded-2xl p-3.5 space-y-2">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pinned on Dock (${pinned.length}/6)</span>
-                            <div class="space-y-1.5">
-                                ${pinned.map((id, idx) => {
-                                    const item = this.DOCK_CATALOG[id];
-                                    return `
-                                        <div class="bg-white/85 rounded-xl px-3 py-2 flex items-center justify-between gap-2 border border-white">
-                                            <div class="flex items-center gap-2.5 min-w-0">
-                                                ${this.renderDockIconTile(item, 'w-8 h-8 rounded-[11px]')}
-                                                <span class="text-xs font-bold text-slate-900 truncate">${this.escapeHtml(item.label)}</span>
-                                            </div>
-                                            <div class="flex items-center gap-1 shrink-0">
-                                                <button type="button" onclick="app.moveDockItem('${id}', -1)" ${idx === 0 ? 'disabled' : ''} class="w-7 h-7 rounded-lg liquid-pill text-xs font-bold disabled:opacity-30">↑</button>
-                                                <button type="button" onclick="app.moveDockItem('${id}', 1)" ${idx === pinned.length - 1 ? 'disabled' : ''} class="w-7 h-7 rounded-lg liquid-pill text-xs font-bold disabled:opacity-30">↓</button>
-                                                <button type="button" onclick="app.toggleDockPinnedItem('${id}')" ${pinned.length <= 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-semibold disabled:opacity-30">Remove</button>
-                                            </div>
-                                        </div>
-                                    `;
-                                }).join('')}
-                            </div>
+                        <div class="rounded-[22px] bg-white/70 border border-white/90 divide-y divide-slate-200/60 overflow-hidden text-xs sm:text-sm">
+                            <button type="button" onclick="app.openPreferencesModal()" class="w-full text-left px-4 py-3 flex items-center justify-between hover:bg-white/80">
+                                <span class="font-medium text-slate-900">Appearance &amp; Preferences</span>
+                                <span class="text-xs text-slate-500">Theme &amp; Day ›</span>
+                            </button>
+                            <button type="button" onclick="app.openApiSettingsModal()" class="w-full text-left px-4 py-3 flex items-center justify-between hover:bg-white/80">
+                                <span class="font-medium text-slate-900">API Keys &amp; Integrations</span>
+                                <span class="text-xs text-slate-500">Gemini &amp; TMDb ›</span>
+                            </button>
+                            <button type="button" onclick="app.openGoogleSyncModal()" class="w-full text-left px-4 py-3 flex items-center justify-between hover:bg-white/80">
+                                <span class="font-medium text-slate-900">Google Calendar &amp; Gmail</span>
+                                <span class="text-xs text-slate-500">Sync ›</span>
+                            </button>
                         </div>
 
-                        <div class="liquid-panel rounded-2xl p-3.5 space-y-2">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Available Spreads &amp; Tools</span>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                                ${allItems.filter(it => !pinned.includes(it.id)).map(item => `
-                                    <button type="button" onclick="app.toggleDockPinnedItem('${item.id}')"
-                                        class="bg-white/80 hover:bg-white rounded-xl px-3 py-2 flex items-center justify-between gap-2 border border-white text-left transition">
-                                        <div class="flex items-center gap-2.5 min-w-0">
-                                            ${this.renderDockIconTile(item, 'w-8 h-8 rounded-[11px]')}
-                                            <span class="text-xs font-semibold text-slate-800 truncate">${this.escapeHtml(item.label)}</span>
-                                        </div>
-                                        <span class="text-xs font-bold text-sky-700 shrink-0">+ Pin</span>
-                                    </button>
-                                `).join('')}
-                            </div>
-                        </div>
-
-                        <div class="flex justify-between items-center pt-1">
-                            <button type="button" onclick="app.resetDockDefaults()" class="px-3.5 py-2 rounded-2xl liquid-pill text-xs font-semibold text-slate-700">Reset Default</button>
-                            <button type="button" onclick="app.closeModal()" class="px-5 py-2 rounded-2xl liquid-accent text-white text-xs font-semibold">Done</button>
+                        <div class="rounded-[22px] bg-white/70 border border-white/90 divide-y divide-slate-200/60 overflow-hidden text-xs sm:text-sm">
+                            <button type="button" onclick="app.openCloudSyncModal()" class="w-full text-left px-4 py-3 flex items-center justify-between hover:bg-white/80">
+                                <span class="font-medium text-slate-900">GitHub Gist Cloud Sync</span>
+                                <span class="text-xs text-slate-500">${this.escapeHtml(syncLbl)} ›</span>
+                            </button>
+                            <button type="button" onclick="app.exportJSON(); app.closeModal();" class="w-full text-left px-4 py-3 flex items-center justify-between hover:bg-white/80">
+                                <span class="font-medium text-slate-900">Backup Notebook</span>
+                                <span class="text-xs text-slate-500">${this.escapeHtml(backupLbl)} ›</span>
+                            </button>
+                            <button type="button" onclick="document.getElementById('import-json-input').click(); app.closeModal();" class="w-full text-left px-4 py-3 flex items-center justify-between hover:bg-white/80">
+                                <span class="font-medium text-slate-900">Restore Backup</span>
+                                <span class="text-xs text-slate-500">.json ›</span>
+                            </button>
+                            <button type="button" onclick="app.requestResetDemo()" class="w-full text-left px-4 py-3 flex items-center justify-between hover:bg-rose-500/10">
+                                <span class="font-medium text-rose-600">Reset Sample Data</span>
+                                <span class="text-xs text-rose-400">›</span>
+                            </button>
                         </div>
                     </div>
                 `);
-            },
-
-            toggleDockPinnedItem(id) {
-                if (!this.DOCK_CATALOG[id]) return;
-                const list = [...(this.state.dockItems || [])];
-                const idx = list.indexOf(id);
-                if (idx >= 0) {
-                    if (list.length <= 1) return;
-                    list.splice(idx, 1);
-                } else {
-                    if (list.length >= 6) {
-                        this.showToast('Maximum 6 pinned dock icons');
-                        return;
-                    }
-                    list.push(id);
-                }
-                this.state.dockItems = list;
-                this.saveState();
-                this.renderDock();
-                this.openDockCustomizerModal();
-            },
-
-            moveDockItem(id, delta) {
-                const list = [...(this.state.dockItems || [])];
-                const idx = list.indexOf(id);
-                const next = idx + delta;
-                if (idx < 0 || next < 0 || next >= list.length) return;
-                [list[idx], list[next]] = [list[next], list[idx]];
-                this.state.dockItems = list;
-                this.saveState();
-                this.renderDock();
-                this.openDockCustomizerModal();
-            },
-
-            resetDockDefaults() {
-                this.state.dockItems = ['daily', 'focus', 'capture', 'projects', 'voice'];
-                this.saveState();
-                this.renderDock();
-                this.openDockCustomizerModal();
-                this.showToast('Dock reset to defaults');
             },
 
             getTodayISO() {
@@ -5580,7 +5821,7 @@ User note: "${st.reflection.trim()}"`;
             setView(view, date = null) {
                 this.collapseAllBullets();
                 this.closeFloatingMenu();
-                this.toggleDockMore(false);
+                this.closeAllDockPopups();
                 this.state.currentView = view;
                 if (date) this.state.selectedDate = date;
                 this.saveState();
@@ -5598,27 +5839,6 @@ User note: "${st.reflection.trim()}"`;
             handleSearch(q) {
                 this.state.searchQuery = (q || '').trim();
                 this.render();
-            },
-
-            toggleToolsMenu(force = null) {
-                const menu = document.getElementById('tools-menu');
-                const btn = document.getElementById('tools-menu-btn');
-                if (!menu) return;
-                const open = force !== null ? force : menu.classList.contains('hidden');
-                menu.classList.toggle('hidden', !open);
-                if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            },
-
-            toggleSpreadsMenu(force = null) {
-                const backdrop = document.getElementById('spreads-drawer-backdrop');
-                if (!backdrop) return;
-                const open = force !== null ? force : backdrop.classList.contains('hidden');
-                if (open) {
-                    this.toggleDockMore(false);
-                    this.toggleToolsMenu(false);
-                    this.closeFloatingMenu();
-                }
-                backdrop.classList.toggle('hidden', !open);
             },
 
             inferFutureBucketFromDate(isoDate) {
@@ -6996,12 +7216,12 @@ Return ONLY valid JSON matching:
             },
 
             render() {
-                const sub = document.getElementById('header-date-subtitle');
-                if (sub) {
-                    sub.textContent = this.formatNiceDate(this.state.selectedDate || this.getTodayISO());
+                const niceDate = this.formatNiceDate(this.state.selectedDate || this.getTodayISO());
+                const popupSub = document.getElementById('popup-date-subtitle');
+                if (popupSub) {
+                    popupSub.textContent = niceDate;
                 }
 
-                this.updateNavCounts();
                 this.updateCloudPill();
                 this.renderDock();
 
