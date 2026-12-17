@@ -9526,8 +9526,8 @@ Return ONLY valid JSON:
             }
         };
 
-        /* ============================================================================
- * BuJo Studio — Full-Featured Modular Film Diary (Liquid Glass + Live TMDb)
+/* ============================================================================
+ * BuJo Studio — Modular Film Diary (Full Preview Parity + Live TMDb + Storage)
  * ============================================================================ */
 
 window.BuJoFilmDiary = (function () {
@@ -9542,6 +9542,10 @@ window.BuJoFilmDiary = (function () {
 
   let cfg = { ...DEFAULTS };
   let mountEl = null;
+  let tmdbSearchTimeout = null;
+  let deckSwipe = { startX: 0, startY: 0, tracking: false, locked: null };
+
+  const CONTEXT_PILLS = ['Solo', 'With Partner', 'With Kids', 'Cinema', 'Cozy Night', 'Rewatch'];
 
   const state = {
     films: [],
@@ -9568,7 +9572,9 @@ window.BuJoFilmDiary = (function () {
       rewatch: false,
       context: '',
       posterUrl: '',
+      overview: '',
       tmdbId: null,
+      collection: null,
     },
     tmdbSearchHits: [],
     tmdbSearching: false,
@@ -9596,7 +9602,14 @@ window.BuJoFilmDiary = (function () {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
+      .replace(/'/g, '&#39;');
+  }
+
+  function toSingleQuoteAttr(obj) {
+    return JSON.stringify(obj)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '&quot;');
   }
 
   function loadData() {
@@ -9631,8 +9644,12 @@ window.BuJoFilmDiary = (function () {
       liked: Boolean(f.liked),
       rewatch: Boolean(f.rewatch),
       context: f.context || f.notes || '',
-      genres: Array.isArray(f.genres) ? f.genres : (f.genres ? String(f.genres).split(',').map(s => s.trim()).filter(Boolean) : []),
-      cast: Array.isArray(f.cast) ? f.cast : (f.cast ? String(f.cast).split(',').map(s => s.trim()).filter(Boolean) : []),
+      genres: Array.isArray(f.genres)
+        ? f.genres
+        : (f.genres ? String(f.genres).split(',').map(s => s.trim()).filter(Boolean) : []),
+      cast: Array.isArray(f.cast)
+        ? f.cast
+        : (f.cast ? String(f.cast).split(',').map(s => s.trim()).filter(Boolean) : []),
       streaming: f.streaming || '',
       posterUrl: f.posterUrl || f.poster || '',
       collection: f.collection || null,
@@ -9682,25 +9699,111 @@ window.BuJoFilmDiary = (function () {
     }
   }
 
-  async function searchTmdbForAdd(query) {
-    const q = (query || '').trim();
+  async function enrichFilmFromTmdb(film) {
+    if (!film || !tmdbActive()) return film;
+    if (state.tmdbCache.details[film.id]) {
+      Object.assign(film, state.tmdbCache.details[film.id]);
+      return film;
+    }
+
+    let tmdbId = film.tmdbId;
+    if (!tmdbId && film.title) {
+      const search = await tmdbFetch('/search/movie', {
+        query: film.title,
+        year: film.year || '',
+        include_adult: 'false',
+      });
+      const hit = search && Array.isArray(search.results) && search.results[0];
+      if (hit) tmdbId = hit.id;
+    }
+
+    if (!tmdbId) return film;
+
+    const details = await tmdbFetch(`/movie/${tmdbId}`, { append_to_response: 'credits,watch/providers' });
+    if (!details) return film;
+
+    const dirs = ((details.credits && details.credits.crew) || [])
+      .filter(c => c.job === 'Director')
+      .map(c => c.name);
+    const topCast = ((details.credits && details.credits.cast) || [])
+      .slice(0, 6)
+      .map(c => c.name);
+    const gbProviders = details['watch/providers'] && details['watch/providers'].results &&
+      details['watch/providers'].results[cfg.tmdbRegion || 'GB'];
+    const flatrate = (gbProviders && gbProviders.flatrate) || [];
+
+    const patch = {
+      tmdbId,
+      title: film.title || details.title || 'Untitled Film',
+      director: film.director || dirs.join(', '),
+      year: film.year || (details.release_date || '').slice(0, 4),
+      runtime: film.runtime || Number(details.runtime) || 0,
+      genres: (film.genres && film.genres.length)
+        ? film.genres
+        : (details.genres || []).map(g => g.name).slice(0, 3),
+      cast: (film.cast && film.cast.length) ? film.cast : topCast,
+      streaming: film.streaming || (flatrate[0] ? flatrate[0].provider_name : ''),
+      posterUrl: film.posterUrl || (details.poster_path ? `https://image.tmdb.org/t/p/w500${details.poster_path}` : ''),
+      overview: film.overview || details.overview || '',
+      collection: film.collection || (details.belongs_to_collection
+        ? { id: details.belongs_to_collection.id, name: details.belongs_to_collection.name }
+        : null),
+    };
+
+    state.tmdbCache.details[film.id] = patch;
+    Object.assign(film, patch);
+    saveData();
+    return film;
+  }
+
+  function scheduleTmdbAddSearch(val) {
+    state.addDraft.title = val;
+    clearTimeout(tmdbSearchTimeout);
+    const q = (val || '').trim();
     if (!tmdbActive() || q.length < 2) {
       state.tmdbSearchHits = [];
-      render();
+      state.tmdbSearching = false;
+      renderTmdbDropdownOnly();
       return;
     }
     state.tmdbSearching = true;
-    render();
-    const data = await tmdbFetch('/search/movie', { query: q, include_adult: 'false' });
-    state.tmdbSearching = false;
-    state.tmdbSearchHits = (data && Array.isArray(data.results) ? data.results : []).slice(0, 6).map(m => ({
-      tmdbId: m.id,
-      title: m.title || '',
-      year: (m.release_date || '').slice(0, 4),
-      posterUrl: m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : '',
-      overview: m.overview || '',
-    }));
-    render();
+    renderTmdbDropdownOnly();
+    tmdbSearchTimeout = setTimeout(async () => {
+      const data = await tmdbFetch('/search/movie', { query: q, include_adult: 'false' });
+      state.tmdbSearching = false;
+      state.tmdbSearchHits = (data && Array.isArray(data.results) ? data.results : []).slice(0, 6).map(m => ({
+        tmdbId: m.id,
+        title: m.title || '',
+        year: (m.release_date || '').slice(0, 4),
+        posterUrl: m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : '',
+        overview: m.overview || '',
+      }));
+      renderTmdbDropdownOnly();
+    }, 320);
+  }
+
+  function renderTmdbDropdownOnly() {
+    const box = document.getElementById('bujo-add-tmdb-dropdown');
+    if (!box) return;
+    if (state.tmdbSearching) {
+      box.style.display = 'block';
+      box.innerHTML = `<div style="padding:8px 12px;font-size:12px;opacity:0.7;">Searching TMDb...</div>`;
+      return;
+    }
+    if (!state.tmdbSearchHits.length) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    box.style.display = 'block';
+    box.innerHTML = state.tmdbSearchHits.map((h, idx) => `
+      <button type="button" onclick="BuJoFilmDiary.selectTmdbSearchHit(${idx})"
+        style="width:100%;text-align:left;padding:8px 12px;border:none;border-bottom:1px solid rgba(15,23,42,0.08);background:transparent;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#0f172a;">
+        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          <strong>${escapeHtml(h.title)}</strong> ${h.year ? `<span style="opacity:0.65;">(${escapeHtml(h.year)})</span>` : ''}
+        </span>
+        <span style="color:#0284c7;font-weight:700;flex-shrink:0;">Select</span>
+      </button>`).join('');
   }
 
   async function selectTmdbSearchHit(index) {
@@ -9720,8 +9823,9 @@ window.BuJoFilmDiary = (function () {
         state.addDraft.genres = (details.genres || []).map(g => g.name).slice(0, 3).join(', ');
         const dirs = ((details.credits && details.credits.crew) || []).filter(c => c.job === 'Director').map(c => c.name);
         state.addDraft.director = dirs.join(', ');
-        state.addDraft.cast = (((details.credits && details.credits.cast) || []).slice(0, 5).map(c => c.name)).join(', ');
-        const gbProviders = details['watch/providers'] && details['watch/providers'].results && details['watch/providers'].results[cfg.tmdbRegion || 'GB'];
+        state.addDraft.cast = (((details.credits && details.credits.cast) || []).slice(0, 6).map(c => c.name)).join(', ');
+        const gbProviders = details['watch/providers'] && details['watch/providers'].results &&
+          details['watch/providers'].results[cfg.tmdbRegion || 'GB'];
         const flatrate = (gbProviders && gbProviders.flatrate) || [];
         if (flatrate.length) state.addDraft.streaming = flatrate[0].provider_name;
         if (details.belongs_to_collection) {
@@ -9748,8 +9852,8 @@ window.BuJoFilmDiary = (function () {
       if (personId) {
         const credits = await tmdbFetch(`/person/${personId}/movie_credits`);
         if (credits) {
-          const directed = ((credits.crew || []).filter(c => c.job === 'Director'));
-          const starred = (credits.cast || []);
+          const directed = (credits.crew || []).filter(c => c.job === 'Director');
+          const starred = credits.cast || [];
           const merged = [...directed, ...starred];
           const seen = new Set();
           const tmdbList = merged.filter(m => {
@@ -9761,6 +9865,7 @@ window.BuJoFilmDiary = (function () {
             title: m.title,
             year: (m.release_date || '').slice(0, 4),
             posterUrl: m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : '',
+            overview: m.overview || '',
           }));
           const payload = { localMatches, tmdbList };
           state.tmdbCache.person[personName] = payload;
@@ -9788,30 +9893,40 @@ window.BuJoFilmDiary = (function () {
     let seriesParts = [];
     let recommendations = [];
 
-    if (tmdbActive() && film.tmdbId) {
-      const details = await tmdbFetch(`/movie/${film.tmdbId}`);
-      if (details && details.belongs_to_collection && details.belongs_to_collection.id) {
-        const colData = await tmdbFetch(`/collection/${details.belongs_to_collection.id}`);
-        if (colData && Array.isArray(colData.parts)) {
-          seriesParts = colData.parts
-            .filter(p => p.id !== film.tmdbId)
-            .sort((a, b) => String(a.release_date || '').localeCompare(String(b.release_date || '')))
-            .map(p => ({
-              tmdbId: p.id,
-              title: p.title,
-              year: (p.release_date || '').slice(0, 4),
-              posterUrl: p.poster_path ? `https://image.tmdb.org/t/p/w342${p.poster_path}` : '',
-            }));
-        }
+    if (tmdbActive()) {
+      let tmdbId = film.tmdbId;
+      if (!tmdbId && film.title) {
+        const s = await tmdbFetch('/search/movie', { query: film.title, year: film.year || '', include_adult: 'false' });
+        if (s && s.results && s.results[0]) tmdbId = s.results[0].id;
       }
-      const recData = await tmdbFetch(`/movie/${film.tmdbId}/recommendations`);
-      if (recData && Array.isArray(recData.results)) {
-        recommendations = recData.results.slice(0, 10).map(m => ({
-          tmdbId: m.id,
-          title: m.title,
-          year: (m.release_date || '').slice(0, 4),
-          posterUrl: m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : '',
-        }));
+      if (tmdbId) {
+        const details = await tmdbFetch(`/movie/${tmdbId}`);
+        const colObj = film.collection || (details && details.belongs_to_collection);
+        if (colObj && colObj.id) {
+          const colData = await tmdbFetch(`/collection/${colObj.id}`);
+          if (colData && Array.isArray(colData.parts)) {
+            seriesParts = colData.parts
+              .filter(p => p.id !== tmdbId)
+              .sort((a, b) => String(a.release_date || '').localeCompare(String(b.release_date || '')))
+              .map(p => ({
+                tmdbId: p.id,
+                title: p.title,
+                year: (p.release_date || '').slice(0, 4),
+                posterUrl: p.poster_path ? `https://image.tmdb.org/t/p/w342${p.poster_path}` : '',
+                overview: p.overview || '',
+              }));
+          }
+        }
+        const recData = await tmdbFetch(`/movie/${tmdbId}/recommendations`);
+        if (recData && Array.isArray(recData.results)) {
+          recommendations = recData.results.slice(0, 10).map(m => ({
+            tmdbId: m.id,
+            title: m.title,
+            year: (m.release_date || '').slice(0, 4),
+            posterUrl: m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : '',
+            overview: m.overview || '',
+          }));
+        }
       }
     }
 
@@ -9905,7 +10020,6 @@ window.BuJoFilmDiary = (function () {
     render();
   }
 
-  // --- Half-Star 5-Star SVG Picker (Shared between Detail Card & Log Now Modal) ---
   function renderHalfStarPicker(rating, clickCallPrefix, uniquePrefix) {
     const val = Number(rating || 0);
     let html = '<div style="display:flex;align-items:center;gap:4px;">';
@@ -9934,7 +10048,21 @@ window.BuJoFilmDiary = (function () {
     return html;
   }
 
-  // --- Add Movie Modal ---
+  function renderContextPillsRow(currentContext, onSelectCallPrefix) {
+    const curLower = String(currentContext || '').toLowerCase();
+    return `
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+        ${CONTEXT_PILLS.map(pill => {
+          const active = curLower.includes(pill.toLowerCase());
+          return `
+            <button type="button" onclick="${onSelectCallPrefix}('${escapeHtml(pill)}')"
+              style="border:1px solid ${active ? '#0f172a' : 'rgba(15,23,42,0.12)'};border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${active ? '#0f172a' : 'rgba(255,255,255,0.85)'};color:${active ? '#fff' : '#334155'};">
+              ${escapeHtml(pill)}
+            </button>`;
+        }).join('')}
+      </div>`;
+  }
+
   function openAddModal() {
     state.addDraft = {
       title: '',
@@ -9951,14 +10079,22 @@ window.BuJoFilmDiary = (function () {
       rewatch: false,
       context: '',
       posterUrl: '',
+      overview: '',
       tmdbId: null,
+      collection: null,
     };
     state.tmdbSearchHits = [];
+    state.tmdbSearching = false;
     state.addModalOpen = true;
     render();
+    setTimeout(() => {
+      const inp = document.getElementById('bujo-add-title-input');
+      if (inp) inp.focus();
+    }, 30);
   }
 
   function closeAddModal() {
+    clearTimeout(tmdbSearchTimeout);
     state.addModalOpen = false;
     state.tmdbSearchHits = [];
     render();
@@ -9984,7 +10120,9 @@ window.BuJoFilmDiary = (function () {
       cast: state.addDraft.cast,
       streaming: (state.addDraft.streaming || '').trim(),
       posterUrl: (state.addDraft.posterUrl || '').trim(),
+      overview: (state.addDraft.overview || '').trim(),
       tmdbId: state.addDraft.tmdbId || null,
+      collection: state.addDraft.collection || null,
     });
     state.films.unshift(newFilm);
     if (isWatched) {
@@ -10001,7 +10139,6 @@ window.BuJoFilmDiary = (function () {
     render();
   }
 
-  // --- Watchlist "Mark Watched" Pill Button -> Log Now Modal ---
   function openLogNowModal(filmId) {
     const film = state.films.find(f => String(f.id) === String(filmId));
     if (!film) return;
@@ -10019,6 +10156,17 @@ window.BuJoFilmDiary = (function () {
 
   function closeLogNowModal() {
     state.logNowDraft = null;
+    render();
+  }
+
+  function toggleLogNowContextPill(pill) {
+    if (!state.logNowDraft) return;
+    const cur = String(state.logNowDraft.context || '').trim();
+    const parts = cur ? cur.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const idx = parts.findIndex(p => p.toLowerCase() === pill.toLowerCase());
+    if (idx >= 0) parts.splice(idx, 1);
+    else parts.push(pill);
+    state.logNowDraft.context = parts.join(', ');
     render();
   }
 
@@ -10041,7 +10189,6 @@ window.BuJoFilmDiary = (function () {
     render();
   }
 
-  // --- Detail Card Direct Mutations & Instant Mark as Watched (Today) ---
   function setFilmRating(filmId, rating) {
     const film = state.films.find(f => String(f.id) === String(filmId));
     if (!film) return;
@@ -10065,6 +10212,19 @@ window.BuJoFilmDiary = (function () {
     saveData();
   }
 
+  function toggleFilmContextPill(filmId, pill) {
+    const film = state.films.find(f => String(f.id) === String(filmId));
+    if (!film) return;
+    const cur = String(film.context || '').trim();
+    const parts = cur ? cur.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const idx = parts.findIndex(p => p.toLowerCase() === pill.toLowerCase());
+    if (idx >= 0) parts.splice(idx, 1);
+    else parts.push(pill);
+    film.context = parts.join(', ');
+    saveData();
+    render();
+  }
+
   function markWatchedFromCardToday(filmId) {
     const film = state.films.find(f => String(f.id) === String(filmId));
     if (!film) return;
@@ -10078,37 +10238,61 @@ window.BuJoFilmDiary = (function () {
     render();
   }
 
-  function addSuggestedToWatchlist(candidate) {
-    if (!candidate || !candidate.title) return;
-    const exists = state.films.some(f => f.title.toLowerCase() === candidate.title.toLowerCase());
-    if (!exists) {
-      state.films.unshift(normalizeFilm({
-        id: uid(),
-        title: candidate.title,
-        director: candidate.director || '',
-        year: candidate.year || '',
-        runtime: candidate.runtime || 0,
-        status: 'watchlist',
-        genres: candidate.genres || [],
-        cast: candidate.cast || [],
-        streaming: candidate.streaming || '',
-        posterUrl: candidate.posterUrl || '',
-        tmdbId: candidate.tmdbId || null,
-      }));
+  function addCandidateToWatchlist(candidate) {
+    if (!candidate || !candidate.title) return null;
+    const existing = state.films.find(f => f.title.toLowerCase() === String(candidate.title).toLowerCase());
+    if (existing) {
+      existing.status = 'watchlist';
       saveData();
+      render();
+      return existing;
     }
-    state.suggestModalOpen = false;
-    state.tab = 'watchlist';
+    const created = normalizeFilm({
+      id: uid(),
+      title: candidate.title,
+      director: candidate.director || '',
+      year: candidate.year || '',
+      runtime: candidate.runtime || 0,
+      status: 'watchlist',
+      genres: candidate.genres || [],
+      cast: candidate.cast || [],
+      streaming: candidate.streaming || '',
+      posterUrl: candidate.posterUrl || '',
+      overview: candidate.overview || '',
+      tmdbId: candidate.tmdbId || null,
+      collection: candidate.collection || null,
+    });
+    state.films.unshift(created);
+    saveData();
     render();
+    return created;
   }
 
-  // --- Smooth modalStack Navigation ---
-  function openFilmModal(filmId) {
+  async function openFilmModal(filmId) {
     const film = state.films.find(f => String(f.id) === String(filmId));
     if (!film) return;
     state.modalStack = [{ type: 'film', filmId: film.id }];
     state.slideAnimClass = 'bujo-slide-in';
     render();
+    if (tmdbActive() && (!film.director || !(film.cast && film.cast.length) || !film.overview)) {
+      await enrichFilmFromTmdb(film);
+      if (state.modalStack.length && state.modalStack[0].filmId === film.id) {
+        render();
+      }
+    }
+  }
+
+  function openExternalCandidateInModal(candidate) {
+    if (!candidate || !candidate.title) return;
+    const existing = state.films.find(f => f.title.toLowerCase() === String(candidate.title).toLowerCase());
+    const target = existing || addCandidateToWatchlist(candidate);
+    if (!target) return;
+    state.modalStack.push({ type: 'film', filmId: target.id, film: target });
+    state.slideAnimClass = 'bujo-slide-right';
+    render();
+    if (tmdbActive()) {
+      enrichFilmFromTmdb(target).then(() => render());
+    }
   }
 
   async function pushPersonView(name, role) {
@@ -10128,7 +10312,7 @@ window.BuJoFilmDiary = (function () {
   async function pushMoreLikeThisView(filmId) {
     const film = state.films.find(f => String(f.id) === String(filmId));
     if (!film || !state.modalStack.length) return;
-    state.modalStack.push({ type: 'moreLikeThis', filmId: film.id, loading: true, data: null });
+    state.modalStack.push({ type: 'moreLikeThis', filmId: film.id, filmTitle: film.title, loading: true, data: null });
     state.slideAnimClass = 'bujo-slide-right';
     render();
     const data = await fetchMoreLikeThisData(film);
@@ -10154,7 +10338,6 @@ window.BuJoFilmDiary = (function () {
     render();
   }
 
-  // --- Watchlist Shuffle & Smart Suggest ---
   function shuffleWatchlist() {
     const wl = getWatchlist();
     if (!wl.length) return;
@@ -10178,7 +10361,6 @@ window.BuJoFilmDiary = (function () {
     const seedPool = highRated.length ? highRated : watched;
     const seed = seedPool.length ? seedPool[Math.floor(Math.random() * seedPool.length)] : null;
 
-    // Candidate pool from watchlist + cached recommendations not dismissed or already watched
     const watchedTitles = new Set(watched.map(f => f.title.toLowerCase()));
     const watchlistTitles = new Set(getWatchlist().map(f => f.title.toLowerCase()));
 
@@ -10223,7 +10405,70 @@ window.BuJoFilmDiary = (function () {
     pickNextSuggestion();
   }
 
-  // --- Render ---
+  function bindDeckSwipe() {
+    const deck = document.getElementById('bujo-film-deck-swipe');
+    if (!deck) return;
+    deck.addEventListener('touchstart', (e) => {
+      if (!e.touches || !e.touches.length) return;
+      deckSwipe = {
+        startX: e.touches[0].clientX,
+        startY: e.touches[0].clientY,
+        tracking: true,
+        locked: null,
+      };
+    }, { passive: true });
+
+    deck.addEventListener('touchmove', (e) => {
+      if (!deckSwipe.tracking || !e.touches || !e.touches.length) return;
+      const dx = e.touches[0].clientX - deckSwipe.startX;
+      const dy = e.touches[0].clientY - deckSwipe.startY;
+      if (!deckSwipe.locked) {
+        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          deckSwipe.locked = 'x';
+        } else if (Math.abs(dy) > 12) {
+          deckSwipe.locked = 'y';
+        }
+      }
+      if (deckSwipe.locked === 'x') {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    deck.addEventListener('touchend', (e) => {
+      if (!deckSwipe.tracking) return;
+      const endX = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : deckSwipe.startX;
+      const dx = endX - deckSwipe.startX;
+      const wasX = deckSwipe.locked === 'x';
+      deckSwipe.tracking = false;
+      deckSwipe.locked = null;
+      if (wasX && Math.abs(dx) > 55) {
+        state.tab = dx < 0 ? 'watchlist' : 'watched';
+        state.searchInputFocused = false;
+        render();
+      }
+    }, { passive: true });
+  }
+
+  function renderArtworkItemRow(item, actionLabel, onActionClick) {
+    const alreadyInWatchlist = state.films.some(f => f.title.toLowerCase() === String(item.title).toLowerCase());
+    return `
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,0.72);border:1px solid rgba(255,255,255,0.92);margin-bottom:8px;">
+        <div onclick='BuJoFilmDiary.openExternalCandidateInModal(${toSingleQuoteAttr(item)})'
+          style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;">
+          ${item.posterUrl
+            ? `<img src="${escapeHtml(item.posterUrl)}" alt="" style="width:38px;height:56px;object-fit:cover;border-radius:9px;flex-shrink:0;">`
+            : `<div style="width:38px;height:56px;border-radius:9px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🎬</div>`}
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.title)}</div>
+            <div style="font-size:11px;opacity:0.7;">${item.year ? escapeHtml(item.year) : 'Film'}</div>
+          </div>
+        </div>
+        ${alreadyInWatchlist
+          ? `<span style="padding:5px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:800;flex-shrink:0;">✓ In Watchlist</span>`
+          : `<button type="button" onclick="${onActionClick}" style="border:none;border-radius:999px;padding:6px 11px;background:#0f172a;color:#fff;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">${actionLabel}</button>`}
+      </div>`;
+  }
+
   function render() {
     if (!mountEl) return;
     const watchedAll = state.films.filter(f => f.status === 'watched');
@@ -10252,7 +10497,7 @@ window.BuJoFilmDiary = (function () {
         const monthFilms = grouped[yr][ym];
         const filmCardsHtml = monthFilms.map(f => `
           <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')"
-            style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,0.65);border:1px solid rgba(255,255,255,0.85);cursor:pointer;margin-top:8px;">
+            style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,0.68);border:1px solid rgba(255,255,255,0.88);cursor:pointer;margin-top:8px;">
             ${f.posterUrl
               ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:42px;height:60px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
               : `<div style="width:42px;height:60px;border-radius:10px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎬</div>`}
@@ -10261,43 +10506,46 @@ window.BuJoFilmDiary = (function () {
               <div style="font-size:12px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                 ${escapeHtml(f.director || 'Unknown Director')}${f.year ? ` (${escapeHtml(f.year)})` : ''} • ${escapeHtml(f.watchDate || '')}
               </div>
-              <div style="font-size:11px;opacity:0.7;margin-top:2px;">
-                ${f.liked ? '♥ Liked ' : ''}${f.rewatch ? '↻ Rewatch ' : ''}${f.streaming ? `• ${escapeHtml(f.streaming)}` : ''}
+              <div style="font-size:11px;opacity:0.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${f.liked ? '♥ Liked ' : ''}${f.rewatch ? '↻ Rewatch ' : ''}${f.context ? `• ${escapeHtml(f.context)}` : ''}${f.streaming ? ` • ▶ ${escapeHtml(f.streaming)}` : ''}
               </div>
             </div>
             <div style="font-size:12px;font-weight:800;color:#d97706;flex-shrink:0;">★ ${Number(f.rating || 0).toFixed(1)}</div>
           </div>`).join('');
 
         return `
-          <div style="margin-top:8px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,0.45);border:1px solid rgba(255,255,255,0.7);">
+          <div style="margin-top:8px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,0.48);border:1px solid rgba(255,255,255,0.72);">
             <button type="button" onclick="BuJoFilmDiary.toggleMonth('${ym}')"
               style="width:100%;display:flex;align-items:center;justify-content:space-between;background:none;border:none;cursor:pointer;padding:2px 0;color:inherit;">
               <span style="font-size:13px;font-weight:700;">${ym} <span style="opacity:0.65;font-weight:600;">(${monthFilms.length})</span></span>
-              <span style="width:30px;height:30px;border-radius:999px;background:rgba(255,255,255,0.9);border:1px solid rgba(255,255,255,0.95);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;transform:rotate(${mExpanded ? 180 : 0}deg);transition:transform 0.22s ease;">▾</span>
+              <span style="width:30px;height:30px;border-radius:999px;background:rgba(255,255,255,0.92);border:1px solid rgba(255,255,255,0.98);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;transform:rotate(${mExpanded ? 180 : 0}deg);transition:transform 0.22s ease;">▾</span>
             </button>
             ${mExpanded ? `<div>${filmCardsHtml}</div>` : ''}
           </div>`;
       }).join('');
 
       return `
-        <div style="margin-bottom:12px;padding:12px;border-radius:22px;background:rgba(255,255,255,0.52);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.85);">
+        <div style="margin-bottom:12px;padding:12px;border-radius:22px;background:rgba(255,255,255,0.54);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.86);">
           <button type="button" onclick="BuJoFilmDiary.toggleYear('${yr}')"
             style="width:100%;display:flex;align-items:center;justify-content:space-between;background:none;border:none;cursor:pointer;padding:2px 0;color:inherit;">
             <span style="font-size:16px;font-weight:800;">${yr}</span>
-            <span style="width:32px;height:32px;border-radius:999px;background:rgba(255,255,255,0.92);border:1px solid rgba(255,255,255,0.98);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;transform:rotate(${yExpanded ? 180 : 0}deg);transition:transform 0.22s ease;">▾</span>
+            <span style="width:32px;height:32px;border-radius:999px;background:rgba(255,255,255,0.94);border:1px solid rgba(255,255,255,0.98);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;transform:rotate(${yExpanded ? 180 : 0}deg);transition:transform 0.22s ease;">▾</span>
           </button>
           ${yExpanded ? `<div>${monthsHtml}</div>` : ''}
         </div>`;
     }).join('');
 
     const watchlistCardsHtml = watchlist.map(f => `
-      <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;background:rgba(255,255,255,0.62);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.85);margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;background:rgba(255,255,255,0.65);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.88);margin-bottom:10px;">
         <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
           ${f.posterUrl
             ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:44px;height:62px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
             : `<div style="width:44px;height:62px;border-radius:10px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎞️</div>`}
           <div style="flex:1;min-width:0;">
-            <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</span>
+              <span style="padding:2px 7px;border-radius:999px;background:#dcfce7;color:#166534;font-size:10px;font-weight:800;flex-shrink:0;">✓ In Watchlist</span>
+            </div>
             <div style="font-size:12px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
               ${escapeHtml(f.director || '')}${f.year ? ` • ${escapeHtml(f.year)}` : ''}${f.runtime ? ` • ${f.runtime}m` : ''}
             </div>
@@ -10310,72 +10558,76 @@ window.BuJoFilmDiary = (function () {
         </button>
       </div>`).join('');
 
-    // --- Detail Modal with Smooth modalStack Transitions, blur(4px) Backdrop & pt-12 Breathing Room ---
+    // --- Detail Modal: Full-Screen Backdrop Blur Behind Card + pt-12 Top Clearance ---
     let detailModalHtml = '';
     const topView = state.modalStack[state.modalStack.length - 1];
     if (topView) {
-      const rootFilm = state.films.find(f => String(f.id) === String(state.modalStack[0].filmId));
-      const bgPoster = (topView.film && topView.film.posterUrl) || (rootFilm && rootFilm.posterUrl) || '';
+      const rootFilm = topView.film || state.films.find(f => String(f.id) === String(state.modalStack[0].filmId));
+      const activeFilm = topView.film || state.films.find(f => String(f.id) === String(topView.filmId)) || rootFilm;
+      const bgPoster = (activeFilm && activeFilm.posterUrl) || (rootFilm && rootFilm.posterUrl) || '';
       let innerViewHtml = '';
 
-      if (topView.type === 'film' && rootFilm) {
+      if (topView.type === 'film' && activeFilm) {
         innerViewHtml = `
-          <div style="padding-top:28px;">
+          <div style="padding-top:44px;">
             <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">
-              ${rootFilm.posterUrl
-                ? `<img src="${escapeHtml(rootFilm.posterUrl)}" alt="" style="width:74px;height:106px;object-fit:cover;border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,0.18);flex-shrink:0;">`
-                : `<div style="width:74px;height:106px;border-radius:14px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;">🎬</div>`}
+              ${activeFilm.posterUrl
+                ? `<img src="${escapeHtml(activeFilm.posterUrl)}" alt="" style="width:76px;height:110px;object-fit:cover;border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,0.18);flex-shrink:0;">`
+                : `<div style="width:76px;height:110px;border-radius:14px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;">🎬</div>`}
               <div style="flex:1;min-width:0;">
-                <h3 style="margin:0 0 4px;font-size:20px;font-weight:800;line-height:1.2;">${escapeHtml(rootFilm.title)}</h3>
-                <div style="font-size:12px;opacity:0.8;">
-                  ${rootFilm.director
-                    ? `<button type="button" onclick="BuJoFilmDiary.pushPersonView('${escapeHtml(rootFilm.director)}','Director')" style="background:rgba(255,255,255,0.75);border:1px solid rgba(255,255,255,0.9);border-radius:999px;padding:2px 9px;font-weight:700;cursor:pointer;color:inherit;">${escapeHtml(rootFilm.director)}</button>`
+                <h3 style="margin:0 0 4px;font-size:20px;font-weight:800;line-height:1.2;">${escapeHtml(activeFilm.title)}</h3>
+                <div style="font-size:12px;opacity:0.82;">
+                  ${activeFilm.director
+                    ? `<button type="button" onclick="BuJoFilmDiary.pushPersonView('${escapeHtml(activeFilm.director)}','Director')" style="background:rgba(255,255,255,0.82);border:1px solid rgba(255,255,255,0.95);border-radius:999px;padding:2px 9px;font-weight:700;cursor:pointer;color:inherit;">${escapeHtml(activeFilm.director)}</button>`
                     : ''}
-                  ${rootFilm.year ? `<span> • ${escapeHtml(rootFilm.year)}</span>` : ''}
-                  ${rootFilm.runtime ? `<span> • ${rootFilm.runtime}m</span>` : ''}
+                  ${activeFilm.year ? `<span> • ${escapeHtml(activeFilm.year)}</span>` : ''}
+                  ${activeFilm.runtime ? `<span> • ${activeFilm.runtime}m</span>` : ''}
                 </div>
-                ${(rootFilm.genres && rootFilm.genres.length)
-                  ? `<div style="margin-top:6px;font-size:11px;opacity:0.75;">${rootFilm.genres.map(g => escapeHtml(g)).join(' • ')}</div>`
+                ${(activeFilm.genres && activeFilm.genres.length)
+                  ? `<div style="margin-top:6px;font-size:11px;opacity:0.78;">${activeFilm.genres.map(g => escapeHtml(g)).join(' • ')}</div>`
+                  : ''}
+                ${activeFilm.streaming
+                  ? `<div style="margin-top:5px;font-size:11px;font-weight:700;color:#0284c7;">▶ ${escapeHtml(activeFilm.streaming)}</div>`
                   : ''}
               </div>
             </div>
 
-            <!-- Your Rating Box (Contains Instant Mark as Watched (Today) for Watchlist items) -->
-            <div style="padding:14px;border-radius:20px;background:rgba(255,255,255,0.72);border:1px solid rgba(255,255,255,0.95);margin-bottom:12px;">
+            <div style="padding:14px;border-radius:20px;background:rgba(255,255,255,0.78);border:1px solid rgba(255,255,255,0.95);margin-bottom:12px;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
                 <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;opacity:0.75;">Your Rating</span>
                 <div style="display:flex;gap:6px;">
-                  <button type="button" onclick="BuJoFilmDiary.toggleFilmFlag('${escapeHtml(rootFilm.id)}','liked')"
-                    style="border:none;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${rootFilm.liked ? '#ffe4e6' : 'rgba(255,255,255,0.8)'};color:${rootFilm.liked ? '#e11d48' : '#334155'};">♥ Like</button>
-                  <button type="button" onclick="BuJoFilmDiary.toggleFilmFlag('${escapeHtml(rootFilm.id)}','rewatch')"
-                    style="border:none;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${rootFilm.rewatch ? '#e0f2fe' : 'rgba(255,255,255,0.8)'};color:${rootFilm.rewatch ? '#0284c7' : '#334155'};">↻ Rewatch</button>
+                  <button type="button" onclick="BuJoFilmDiary.toggleFilmFlag('${escapeHtml(activeFilm.id)}','liked')"
+                    style="border:none;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${activeFilm.liked ? '#ffe4e6' : 'rgba(255,255,255,0.85)'};color:${activeFilm.liked ? '#e11d48' : '#334155'};">♥ Like</button>
+                  <button type="button" onclick="BuJoFilmDiary.toggleFilmFlag('${escapeHtml(activeFilm.id)}','rewatch')"
+                    style="border:none;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${activeFilm.rewatch ? '#e0f2fe' : 'rgba(255,255,255,0.85)'};color:${activeFilm.rewatch ? '#0284c7' : '#334155'};">↻ Rewatch</button>
                 </div>
               </div>
-              ${renderHalfStarPicker(rootFilm.rating, `BuJoFilmDiary.setFilmRating.bind(null,'${escapeHtml(rootFilm.id)}')`, `detail_${rootFilm.id}`)}
-              <input type="text" value="${escapeHtml(rootFilm.context || '')}" placeholder="Watch context or note..."
-                onchange="BuJoFilmDiary.setFilmContext('${escapeHtml(rootFilm.id)}', this.value)"
-                style="width:100%;margin-top:10px;padding:8px 12px;border-radius:12px;border:1px solid rgba(15,23,42,0.12);background:rgba(255,255,255,0.85);font-size:12px;box-sizing:border-box;" />
-              ${rootFilm.status === 'watchlist'
-                ? `<button type="button" onclick="BuJoFilmDiary.markWatchedFromCardToday('${escapeHtml(rootFilm.id)}')"
+              ${renderHalfStarPicker(activeFilm.rating, `BuJoFilmDiary.setFilmRating.bind(null,'${escapeHtml(activeFilm.id)}')`, `detail_${activeFilm.id}`)}
+              ${renderContextPillsRow(activeFilm.context, `BuJoFilmDiary.toggleFilmContextPill.bind(null,'${escapeHtml(activeFilm.id)}')`)}
+              <input type="text" value="${escapeHtml(activeFilm.context || '')}" placeholder="Watch context or note..."
+                onchange="BuJoFilmDiary.setFilmContext('${escapeHtml(activeFilm.id)}', this.value)"
+                style="width:100%;margin-top:10px;padding:8px 12px;border-radius:12px;border:1px solid rgba(15,23,42,0.12);background:rgba(255,255,255,0.9);font-size:12px;box-sizing:border-box;" />
+              ${activeFilm.status === 'watchlist'
+                ? `<button type="button" onclick="BuJoFilmDiary.markWatchedFromCardToday('${escapeHtml(activeFilm.id)}')"
                     style="width:100%;margin-top:10px;border:none;border-radius:14px;padding:10px;background:#059669;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">✓ Mark as Watched (Today)</button>`
                 : ''}
             </div>
 
-            ${(rootFilm.cast && rootFilm.cast.length) ? `
+            ${(activeFilm.cast && activeFilm.cast.length) ? `
               <div style="margin-bottom:12px;">
-                <div style="font-size:11px;font-weight:700;opacity:0.7;margin-bottom:6px;">Cast</div>
+                <div style="font-size:11px;font-weight:700;opacity:0.72;margin-bottom:6px;">Cast</div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                  ${rootFilm.cast.map(actor => `
+                  ${activeFilm.cast.map(actor => `
                     <button type="button" onclick="BuJoFilmDiary.pushPersonView('${escapeHtml(actor)}','Actor')"
-                      style="border:1px solid rgba(255,255,255,0.9);border-radius:999px;padding:5px 11px;background:rgba(255,255,255,0.78);font-size:12px;font-weight:600;cursor:pointer;color:inherit;">
+                      style="border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:5px 11px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:600;cursor:pointer;color:inherit;">
                       ${escapeHtml(actor)}
                     </button>`).join('')}
                 </div>
               </div>` : ''}
 
-            ${rootFilm.overview ? `<p style="font-size:12px;line-height:1.5;opacity:0.82;margin:0 0 12px;">${escapeHtml(rootFilm.overview)}</p>` : ''}
+            ${activeFilm.overview ? `<p style="font-size:12px;line-height:1.5;opacity:0.85;margin:0 0 12px;">${escapeHtml(activeFilm.overview)}</p>` : ''}
 
-            <button type="button" onclick="BuJoFilmDiary.pushMoreLikeThisView('${escapeHtml(rootFilm.id)}')"
+            <button type="button" onclick="BuJoFilmDiary.pushMoreLikeThisView('${escapeHtml(activeFilm.id)}')"
               style="width:100%;border:none;border-radius:16px;padding:11px 14px;background:#0f172a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
               ✦ More Like This &amp; Series
             </button>
@@ -10383,7 +10635,7 @@ window.BuJoFilmDiary = (function () {
       } else if (topView.type === 'person') {
         const d = topView.data;
         innerViewHtml = `
-          <div style="padding-top:24px;">
+          <div style="padding-top:36px;">
             <div style="font-size:11px;font-weight:700;text-transform:uppercase;opacity:0.65;">${escapeHtml(topView.role)}</div>
             <h3 style="margin:2px 0 12px;font-size:20px;font-weight:800;">${escapeHtml(topView.name)}</h3>
             ${topView.loading
@@ -10393,26 +10645,26 @@ window.BuJoFilmDiary = (function () {
                   <div style="margin-bottom:14px;">
                     <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">In Your Diary &amp; Watchlist</div>
                     ${d.localMatches.map(m => `
-                      <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(m.id)}')" style="padding:9px 12px;border-radius:14px;background:rgba(255,255,255,0.75);margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px;font-weight:600;">
+                      <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(m.id)}')" style="padding:9px 12px;border-radius:14px;background:rgba(255,255,255,0.8);margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px;font-weight:600;">
                         <span>${escapeHtml(m.title)}</span>
-                        <span>${m.status === 'watched' ? `★ ${Number(m.rating || 0).toFixed(1)}` : 'Watchlist'}</span>
+                        <span>${m.status === 'watched' ? `★ ${Number(m.rating || 0).toFixed(1)}` : '✓ In Watchlist'}</span>
                       </div>`).join('')}
                   </div>` : ''}
                 <div>
                   <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">${tmdbActive() ? 'Notable Credits (TMDb)' : 'Connect TMDb in Settings for Full Filmography'}</div>
                   ${(d && d.tmdbList && d.tmdbList.length)
-                    ? d.tmdbList.map(m => `
-                        <div style="padding:8px 12px;border-radius:14px;background:rgba(255,255,255,0.62);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;">
-                          <span><strong>${escapeHtml(m.title)}</strong> ${m.year ? `<span style="opacity:0.65;">(${escapeHtml(m.year)})</span>` : ''}</span>
-                          <button type="button" onclick='BuJoFilmDiary.addSuggestedToWatchlist(${JSON.stringify(m).replace(/'/g, "&#39;")})' style="border:none;border-radius:999px;padding:4px 10px;background:#0f172a;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">+ Watchlist</button>
-                        </div>`).join('')
+                    ? d.tmdbList.map(m => renderArtworkItemRow(
+                        m,
+                        '+ Watchlist',
+                        `BuJoFilmDiary.addCandidateToWatchlist(${toSingleQuoteAttr(m)})`
+                      )).join('')
                     : `<div style="font-size:12px;opacity:0.7;">${tmdbActive() ? 'No extra credits returned.' : 'Local history shown above.'}</div>`}
                 </div>`}
           </div>`;
       } else if (topView.type === 'moreLikeThis') {
         const d = topView.data;
         innerViewHtml = `
-          <div style="padding-top:24px;">
+          <div style="padding-top:36px;">
             <h3 style="margin:0 0 12px;font-size:19px;font-weight:800;">More Like "${escapeHtml(topView.filmTitle || (rootFilm && rootFilm.title) || '')}"</h3>
             ${topView.loading
               ? `<div style="padding:20px;text-align:center;font-size:13px;opacity:0.75;">Finding series &amp; similar films...</div>`
@@ -10420,60 +10672,62 @@ window.BuJoFilmDiary = (function () {
                 ${(d && d.seriesParts && d.seriesParts.length) ? `
                   <div style="margin-bottom:14px;">
                     <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">In This Series</div>
-                    ${d.seriesParts.map(m => `
-                      <div style="padding:8px 12px;border-radius:14px;background:rgba(255,255,255,0.72);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;font-size:13px;">
-                        <span><strong>${escapeHtml(m.title)}</strong> ${m.year ? `(${escapeHtml(m.year)})` : ''}</span>
-                        <button type="button" onclick='BuJoFilmDiary.addSuggestedToWatchlist(${JSON.stringify(m).replace(/'/g, "&#39;")})' style="border:none;border-radius:999px;padding:4px 10px;background:#0f172a;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">+ Watchlist</button>
-                      </div>`).join('')}
+                    ${d.seriesParts.map(m => renderArtworkItemRow(
+                      m,
+                      '+ Watchlist',
+                      `BuJoFilmDiary.addCandidateToWatchlist(${toSingleQuoteAttr(m)})`
+                    )).join('')}
                   </div>` : ''}
                 ${(d && d.recommendations && d.recommendations.length) ? `
                   <div style="margin-bottom:14px;">
                     <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">Recommended</div>
-                    ${d.recommendations.map(m => `
-                      <div style="padding:8px 12px;border-radius:14px;background:rgba(255,255,255,0.62);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;font-size:13px;">
-                        <span><strong>${escapeHtml(m.title)}</strong> ${m.year ? `(${escapeHtml(m.year)})` : ''}</span>
-                        <button type="button" onclick='BuJoFilmDiary.addSuggestedToWatchlist(${JSON.stringify(m).replace(/'/g, "&#39;")})' style="border:none;border-radius:999px;padding:4px 10px;background:#0f172a;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">+ Watchlist</button>
-                      </div>`).join('')}
+                    ${d.recommendations.map(m => renderArtworkItemRow(
+                      m,
+                      '+ Watchlist',
+                      `BuJoFilmDiary.addCandidateToWatchlist(${toSingleQuoteAttr(m)})`
+                    )).join('')}
                   </div>` : ''}
                 ${(d && d.localSimilar && d.localSimilar.length) ? `
                   <div>
                     <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">From Your Library</div>
-                    ${d.localSimilar.map(m => `
-                      <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(m.id)}')" style="padding:8px 12px;border-radius:14px;background:rgba(255,255,255,0.62);margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px;font-weight:600;">
-                        <span>${escapeHtml(m.title)}</span>
-                        <span>${m.status === 'watched' ? `★ ${Number(m.rating || 0).toFixed(1)}` : 'Watchlist'}</span>
-                      </div>`).join('')}
+                    ${d.localSimilar.map(m => renderArtworkItemRow(
+                      m,
+                      '+ Watchlist',
+                      `BuJoFilmDiary.addCandidateToWatchlist(${toSingleQuoteAttr(m)})`
+                    )).join('')}
                   </div>` : ''}
+                ${(!d || (!(d.seriesParts && d.seriesParts.length) && !(d.recommendations && d.recommendations.length) && !(d.localSimilar && d.localSimilar.length)))
+                  ? `<div style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.65);font-size:12px;opacity:0.75;">No related titles found yet.</div>`
+                  : ''}
               `}
           </div>`;
       }
 
       detailModalHtml = `
         <div onclick="if(event.target===this) BuJoFilmDiary.closeFilmModal()"
-          style="position:fixed;inset:0;z-index:1100;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;">
-          <div style="position:relative;overflow:hidden;width:100%;max-width:460px;max-height:86vh;overflow-y:auto;border-radius:30px;padding:48px 20px 20px;background:rgba(255,255,255,0.88);backdrop-filter:blur(32px);border:1px solid rgba(255,255,255,0.95);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
-            ${bgPoster ? `<div style="position:absolute;inset:0;background-image:url('${escapeHtml(bgPoster)}');background-size:cover;background-position:center;filter:blur(4px);opacity:0.16;pointer-events:none;"></div>` : ''}
-            <div style="position:relative;z-index:2;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                ${state.modalStack.length > 1
-                  ? `<button type="button" onclick="BuJoFilmDiary.popModalView()" style="border:none;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,0.9);font-size:12px;font-weight:700;cursor:pointer;">‹ Back</button>`
-                  : '<span></span>'}
-                <button type="button" onclick="BuJoFilmDiary.closeFilmModal()" aria-label="Close"
-                  style="border:none;border-radius:999px;width:32px;height:32px;background:rgba(255,255,255,0.92);font-size:14px;font-weight:800;cursor:pointer;">✕</button>
-              </div>
-              <div class="${state.slideAnimClass}">${innerViewHtml}</div>
+          style="position:fixed;inset:0;z-index:1100;background:${bgPoster ? `linear-gradient(rgba(15,23,42,0.52),rgba(15,23,42,0.52)),url('${escapeHtml(bgPoster)}') center/cover no-repeat` : 'rgba(15,23,42,0.48)'};backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;">
+          <div onclick="event.stopPropagation()"
+            style="position:relative;width:100%;max-width:460px;max-height:86vh;overflow-y:auto;border-radius:30px;padding:18px 20px 22px;background:rgba(255,255,255,0.88);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.95);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              ${state.modalStack.length > 1
+                ? `<button type="button" onclick="BuJoFilmDiary.popModalView()" style="border:none;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,0.92);font-size:12px;font-weight:700;cursor:pointer;">‹ Back</button>`
+                : '<span></span>'}
+              <button type="button" onclick="BuJoFilmDiary.closeFilmModal()" aria-label="Close"
+                style="border:none;border-radius:999px;width:32px;height:32px;background:rgba(255,255,255,0.94);font-size:14px;font-weight:800;cursor:pointer;">✕</button>
             </div>
+            <div class="${state.slideAnimClass}">${innerViewHtml}</div>
           </div>
         </div>`;
     }
 
-    // --- Watchlist Log Now Modal (with Matching Half-Star 5-Star SVG Picker) ---
+    // --- Log Now Modal ---
     let logNowModalHtml = '';
     if (state.logNowDraft) {
       logNowModalHtml = `
         <div onclick="if(event.target===this) BuJoFilmDiary.closeLogNowModal()"
           style="position:fixed;inset:0;z-index:1150;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;">
-          <div style="width:100%;max-width:400px;border-radius:28px;padding:22px;background:rgba(255,255,255,0.94);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.98);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
+          <div onclick="event.stopPropagation()"
+            style="width:100%;max-width:400px;border-radius:28px;padding:22px;background:rgba(255,255,255,0.95);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.98);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
             <h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">Log "${escapeHtml(state.logNowDraft.title)}"</h3>
             <div style="font-size:12px;opacity:0.7;margin-bottom:12px;">Move to Watched diary</div>
             <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Watch Date</label>
@@ -10484,15 +10738,16 @@ window.BuJoFilmDiary = (function () {
               <div style="font-size:11px;font-weight:700;margin-bottom:4px;">Rating</div>
               ${renderHalfStarPicker(state.logNowDraft.rating, 'BuJoFilmDiary.setLogNowRating', 'lognow_picker')}
             </div>
-            <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <div style="display:flex;gap:8px;margin-bottom:10px;">
               <button type="button" onclick="BuJoFilmDiary.toggleLogNowFlag('liked')"
                 style="flex:1;border:none;border-radius:12px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;background:${state.logNowDraft.liked ? '#ffe4e6' : '#f1f5f9'};color:${state.logNowDraft.liked ? '#e11d48' : '#334155'};">♥ Like</button>
               <button type="button" onclick="BuJoFilmDiary.toggleLogNowFlag('rewatch')"
                 style="flex:1;border:none;border-radius:12px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;background:${state.logNowDraft.rewatch ? '#e0f2fe' : '#f1f5f9'};color:${state.logNowDraft.rewatch ? '#0284c7' : '#334155'};">↻ Rewatch</button>
             </div>
+            ${renderContextPillsRow(state.logNowDraft.context, 'BuJoFilmDiary.toggleLogNowContextPill')}
             <input type="text" value="${escapeHtml(state.logNowDraft.context || '')}" placeholder="Context or note..."
               oninput="BuJoFilmDiary.setLogNowField('context', this.value)"
-              style="width:100%;padding:8px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;margin-bottom:14px;box-sizing:border-box;" />
+              style="width:100%;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;margin-bottom:14px;box-sizing:border-box;" />
             <div style="display:flex;justify-content:flex-end;gap:8px;">
               <button type="button" onclick="BuJoFilmDiary.closeLogNowModal()" style="border:none;border-radius:12px;padding:8px 14px;background:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer;">Cancel</button>
               <button type="button" onclick="BuJoFilmDiary.confirmLogNow()" style="border:none;border-radius:12px;padding:8px 16px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Save Watched</button>
@@ -10501,71 +10756,64 @@ window.BuJoFilmDiary = (function () {
         </div>`;
     }
 
-    // --- Add Movie Modal ---
+    // --- Add Movie Modal (No Re-Render on Title Typing) ---
     let addModalHtml = '';
     if (state.addModalOpen) {
       const ad = state.addDraft;
       addModalHtml = `
         <div onclick="if(event.target===this) BuJoFilmDiary.closeAddModal()"
           style="position:fixed;inset:0;z-index:1150;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;">
-          <div style="width:100%;max-width:440px;max-height:86vh;overflow-y:auto;border-radius:28px;padding:22px;background:rgba(255,255,255,0.95);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.98);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
+          <div onclick="event.stopPropagation()"
+            style="width:100%;max-width:440px;max-height:86vh;overflow-y:auto;border-radius:28px;padding:22px;background:rgba(255,255,255,0.95);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.98);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
               <h3 style="margin:0;font-size:18px;font-weight:800;">+ Add Movie</h3>
               <button type="button" onclick="BuJoFilmDiary.closeAddModal()" style="border:none;border-radius:999px;width:30px;height:30px;background:#e2e8f0;font-weight:800;cursor:pointer;">✕</button>
             </div>
             <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Title</label>
-            <input type="text" value="${escapeHtml(ad.title)}" placeholder="Search or type movie title..."
-              oninput="BuJoFilmDiary.setAddField('title', this.value); BuJoFilmDiary.searchTmdbForAdd(this.value);"
-              style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:13px;margin-bottom:8px;box-sizing:border-box;" />
-            ${state.tmdbSearching ? `<div style="font-size:11px;opacity:0.7;margin-bottom:8px;">Searching TMDb...</div>` : ''}
-            ${state.tmdbSearchHits.length ? `
-              <div style="margin-bottom:10px;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc;overflow:hidden;">
-                ${state.tmdbSearchHits.map((h, idx) => `
-                  <button type="button" onclick="BuJoFilmDiary.selectTmdbSearchHit(${idx})"
-                    style="width:100%;text-align:left;padding:8px 10px;border:none;border-bottom:1px solid #e2e8f0;background:transparent;cursor:pointer;font-size:12px;display:flex;justify-content:space-between;">
-                    <span><strong>${escapeHtml(h.title)}</strong> ${h.year ? `(${escapeHtml(h.year)})` : ''}</span>
-                    <span style="color:#0284c7;font-weight:700;">Use</span>
-                  </button>`).join('')}
-              </div>` : ''}
+            <input id="bujo-add-title-input" type="text" value="${escapeHtml(ad.title)}" placeholder="Type movie title..."
+              oninput="BuJoFilmDiary.scheduleTmdbAddSearch(this.value)"
+              style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:13px;margin-bottom:6px;box-sizing:border-box;" />
+            <div id="bujo-add-tmdb-dropdown" style="display:none;margin-bottom:10px;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc;overflow:hidden;"></div>
+
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
               <div>
                 <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Director</label>
-                <input type="text" value="${escapeHtml(ad.director)}" oninput="BuJoFilmDiary.setAddField('director', this.value)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
+                <input type="text" value="${escapeHtml(ad.director)}" oninput="BuJoFilmDiary.setAddField('director', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
               </div>
               <div>
                 <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Year</label>
-                <input type="text" value="${escapeHtml(ad.year)}" oninput="BuJoFilmDiary.setAddField('year', this.value)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
+                <input type="text" value="${escapeHtml(ad.year)}" oninput="BuJoFilmDiary.setAddField('year', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
               </div>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
               <div>
                 <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Add To</label>
-                <select onchange="BuJoFilmDiary.setAddField('status', this.value)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;background:#fff;box-sizing:border-box;">
+                <select onchange="BuJoFilmDiary.setAddField('status', this.value, true)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;background:#fff;box-sizing:border-box;">
                   <option value="watchlist" ${ad.status === 'watchlist' ? 'selected' : ''}>Watchlist</option>
                   <option value="watched" ${ad.status === 'watched' ? 'selected' : ''}>Watched</option>
                 </select>
               </div>
               <div>
                 <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Runtime (mins)</label>
-                <input type="number" value="${escapeHtml(ad.runtime)}" oninput="BuJoFilmDiary.setAddField('runtime', this.value)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
+                <input type="number" value="${escapeHtml(ad.runtime)}" oninput="BuJoFilmDiary.setAddField('runtime', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
               </div>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
               <div>
                 <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Genres (comma-sep)</label>
-                <input type="text" value="${escapeHtml(ad.genres)}" oninput="BuJoFilmDiary.setAddField('genres', this.value)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
+                <input type="text" value="${escapeHtml(ad.genres)}" oninput="BuJoFilmDiary.setAddField('genres', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
               </div>
               <div>
                 <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Streaming (UK)</label>
-                <input type="text" value="${escapeHtml(ad.streaming)}" oninput="BuJoFilmDiary.setAddField('streaming', this.value)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
+                <input type="text" value="${escapeHtml(ad.streaming)}" oninput="BuJoFilmDiary.setAddField('streaming', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
               </div>
             </div>
             <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Cast (comma-separated)</label>
-            <input type="text" value="${escapeHtml(ad.cast)}" oninput="BuJoFilmDiary.setAddField('cast', this.value)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;margin-bottom:10px;box-sizing:border-box;" />
+            <input type="text" value="${escapeHtml(ad.cast)}" oninput="BuJoFilmDiary.setAddField('cast', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;margin-bottom:10px;box-sizing:border-box;" />
             ${ad.status === 'watched' ? `
               <div style="margin-bottom:10px;">
                 <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Watch Date</label>
-                <input type="date" value="${escapeHtml(ad.watchedDate || todayIso())}" onchange="BuJoFilmDiary.setAddField('watchedDate', this.value)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
+                <input type="date" value="${escapeHtml(ad.watchedDate || todayIso())}" onchange="BuJoFilmDiary.setAddField('watchedDate', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
               </div>
               <div style="margin-bottom:12px;">
                 ${renderHalfStarPicker(ad.rating, 'BuJoFilmDiary.setAddRating', 'add_picker')}
@@ -10586,7 +10834,8 @@ window.BuJoFilmDiary = (function () {
       suggestModalHtml = `
         <div onclick="if(event.target===this) BuJoFilmDiary.closeSuggestModal()"
           style="position:fixed;inset:0;z-index:1150;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;">
-          <div style="width:100%;max-width:410px;border-radius:28px;padding:22px;background:rgba(255,255,255,0.94);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.98);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
+          <div onclick="event.stopPropagation()"
+            style="width:100%;max-width:410px;border-radius:28px;padding:22px;background:rgba(255,255,255,0.95);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.98);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <span style="font-size:14px;font-weight:800;">✦ Smart Suggestion</span>
               <button type="button" onclick="BuJoFilmDiary.closeSuggestModal()" style="border:none;border-radius:999px;width:30px;height:30px;background:#e2e8f0;font-weight:800;cursor:pointer;">✕</button>
@@ -10607,7 +10856,7 @@ window.BuJoFilmDiary = (function () {
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 ${!item._fromWatchlist
-                  ? `<button type="button" onclick='BuJoFilmDiary.addSuggestedToWatchlist(${JSON.stringify(item).replace(/'/g, "&#39;")})' style="flex:1;border:none;border-radius:14px;padding:9px;background:#059669;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add to Watchlist</button>`
+                  ? `<button type="button" onclick='BuJoFilmDiary.addCandidateToWatchlist(${toSingleQuoteAttr(item)}); BuJoFilmDiary.closeSuggestModal();' style="flex:1;border:none;border-radius:14px;padding:9px;background:#059669;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add to Watchlist</button>`
                   : `<button type="button" onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(item.id)}'); BuJoFilmDiary.closeSuggestModal();" style="flex:1;border:none;border-radius:14px;padding:9px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Open Card ›</button>`}
                 <button type="button" onclick="BuJoFilmDiary.pickNextSuggestion()" style="border:none;border-radius:14px;padding:9px 12px;background:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer;">Next Pick ↻</button>
                 <button type="button" onclick="BuJoFilmDiary.dismissCurrentSuggestion()" style="border:none;border-radius:14px;padding:9px 12px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;cursor:pointer;">Not My Vibe</button>
@@ -10630,8 +10879,7 @@ window.BuJoFilmDiary = (function () {
         .bujo-slide-left { animation: bujoSlideLeft 0.24s cubic-bezier(0.22,1,0.36,1) forwards; }
         .bujo-slide-in { animation: bujoSlideIn 0.2s cubic-bezier(0.22,1,0.36,1) forwards; }
       </style>
-      <div style="border-radius:28px;padding:18px;background:rgba(255,255,255,0.58);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 14px 34px -12px rgba(15,23,42,0.12);">
-        <!-- Header -->
+      <div id="bujo-film-deck-swipe" style="border-radius:28px;padding:18px;background:rgba(255,255,255,0.58);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 14px 34px -12px rgba(15,23,42,0.12);touch-action:pan-y;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:8px;">
             <h2 style="margin:0;font-size:20px;font-weight:800;">Film Diary</h2>
@@ -10647,7 +10895,6 @@ window.BuJoFilmDiary = (function () {
           </div>
         </div>
 
-        <!-- Tabs -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
           <button type="button" onclick="BuJoFilmDiary.setTab('watched')"
             style="border:none;border-radius:999px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:${state.tab === 'watched' ? '#0f172a' : 'rgba(255,255,255,0.65)'};color:${state.tab === 'watched' ? '#fff' : '#0f172a'};">Watched (${watchedAll.length})</button>
@@ -10683,6 +10930,8 @@ window.BuJoFilmDiary = (function () {
       ${suggestModalHtml}
     `;
 
+    bindDeckSwipe();
+
     if (state.searchInputFocused && state.tab === 'watched') {
       const inp = document.getElementById('bujo-film-search-input');
       if (inp) {
@@ -10713,9 +10962,12 @@ window.BuJoFilmDiary = (function () {
     toggleExpandAll,
     openAddModal,
     closeAddModal,
-    setAddField(k, v) { state.addDraft[k] = v; if (k === 'status') render(); },
+    setAddField(k, v, shouldRender = false) {
+      state.addDraft[k] = v;
+      if (shouldRender) render();
+    },
     setAddRating(r) { state.addDraft.rating = r; render(); },
-    searchTmdbForAdd,
+    scheduleTmdbAddSearch,
     selectTmdbSearchHit,
     submitAddMovie,
     openLogNowModal,
@@ -10723,8 +10975,10 @@ window.BuJoFilmDiary = (function () {
     setLogNowField(k, v) { if (state.logNowDraft) state.logNowDraft[k] = v; },
     setLogNowRating(r) { if (state.logNowDraft) { state.logNowDraft.rating = r; render(); } },
     toggleLogNowFlag(f) { if (state.logNowDraft) { state.logNowDraft[f] = !state.logNowDraft[f]; render(); } },
+    toggleLogNowContextPill,
     confirmLogNow,
     openFilmModal,
+    openExternalCandidateInModal,
     pushPersonView,
     pushMoreLikeThisView,
     popModalView,
@@ -10732,6 +10986,7 @@ window.BuJoFilmDiary = (function () {
     setFilmRating,
     toggleFilmFlag,
     setFilmContext,
+    toggleFilmContextPill,
     markWatchedFromCardToday,
     shuffleWatchlist,
     openSmartSuggest,
@@ -10739,7 +10994,7 @@ window.BuJoFilmDiary = (function () {
     toggleSuggestFilter,
     pickNextSuggestion,
     dismissCurrentSuggestion,
-    addSuggestedToWatchlist,
+    addCandidateToWatchlist,
   };
 })();
 
