@@ -9605,12 +9605,9 @@ window.BuJoFilmDiary = (function () {
       .replace(/'/g, '&#39;');
   }
 
-  function toSingleQuoteAttr(obj) {
-    return JSON.stringify(obj)
-      .replace(/\\/g, '\\\\')
-      .replace(/'/g, "\\'")
-      .replace(/"/g, '&quot;');
-  }
+ function encodeJsonAttr(obj) {
+  return encodeURIComponent(JSON.stringify(obj || {}));
+}
 
   function loadData() {
     try {
@@ -10238,35 +10235,44 @@ window.BuJoFilmDiary = (function () {
     render();
   }
 
-  function addCandidateToWatchlist(candidate) {
-    if (!candidate || !candidate.title) return null;
-    const existing = state.films.find(f => f.title.toLowerCase() === String(candidate.title).toLowerCase());
-    if (existing) {
-      existing.status = 'watchlist';
-      saveData();
-      render();
-      return existing;
+function addCandidateToWatchlist(rawOrEncoded) {
+  let candidate = rawOrEncoded;
+  if (typeof rawOrEncoded === 'string') {
+    try {
+      candidate = JSON.parse(decodeURIComponent(rawOrEncoded));
+    } catch {
+      try { candidate = JSON.parse(rawOrEncoded); } catch { candidate = null; }
     }
-    const created = normalizeFilm({
-      id: uid(),
-      title: candidate.title,
-      director: candidate.director || '',
-      year: candidate.year || '',
-      runtime: candidate.runtime || 0,
-      status: 'watchlist',
-      genres: candidate.genres || [],
-      cast: candidate.cast || [],
-      streaming: candidate.streaming || '',
-      posterUrl: candidate.posterUrl || '',
-      overview: candidate.overview || '',
-      tmdbId: candidate.tmdbId || null,
-      collection: candidate.collection || null,
-    });
-    state.films.unshift(created);
+  }
+  if (!candidate || !candidate.title) return null;
+  const existing = state.films.find(f => f.title.toLowerCase() === String(candidate.title).toLowerCase());
+  if (existing) {
+    existing.status = 'watchlist';
     saveData();
     render();
-    return created;
+    return existing;
   }
+  const created = normalizeFilm({
+    id: uid(),
+    title: candidate.title,
+    director: candidate.director || '',
+    year: candidate.year || '',
+    runtime: candidate.runtime || 0,
+    status: 'watchlist',
+    genres: candidate.genres || [],
+    cast: candidate.cast || [],
+    streaming: candidate.streaming || '',
+    posterUrl: candidate.posterUrl || '',
+    overview: candidate.overview || '',
+    tmdbId: candidate.tmdbId || null,
+    collection: candidate.collection || null,
+  });
+  state.films.unshift(created);
+  saveData();
+  render();
+  return created;
+}
+
 
 async function openFilmModal(filmId) {
     const film = state.films.find(f => String(f.id) === String(filmId));
