@@ -6274,27 +6274,6 @@ User note: "${st.reflection.trim()}"`;
                 this.showToast('Journal entry deleted');
             },
 
-renderFilmsView() {
-    const mountId = 'bujo-film-diary-mount';
-    const currentFilms = Array.isArray(this.state.films) ? this.state.films : [];
-    if (currentFilms.length && !localStorage.getItem('bujo_films_v1')) {
-        try { localStorage.setItem('bujo_films_v1', JSON.stringify(currentFilms)); } catch (e) {}
-    }
-    setTimeout(() => {
-        if (window.BuJoFilmDiary) {
-            BuJoFilmDiary.mount(`#${mountId}`, {
-                storageKey: 'bujo_films_v1',
-                tmdbApiKey: this.getSavedTmdbKey ? this.getSavedTmdbKey() : (localStorage.getItem('bujo_tmdb_api_key') || ''),
-                tmdbEnabled: true,
-                onSave: (updatedFilms) => {
-                    this.state.films = updatedFilms;
-                    this.saveState();
-                }
-            });
-        }
-    }, 0);
-    return `<div id="${mountId}" class="max-w-4xl mx-auto"></div>`;
-},
 
             openLiveVoiceModal() {
                 const savedKey = this.getSavedGeminiKey();
@@ -9487,6 +9466,27 @@ Return ONLY valid JSON:
                 `;
             },
 
+            renderFilmsView() {
+                const mountId = 'bujo-film-diary-mount';
+                const currentFilms = Array.isArray(this.state.films) ? this.state.films : [];
+                if (currentFilms.length && !localStorage.getItem('bujo_films_v1')) {
+                    try { localStorage.setItem('bujo_films_v1', JSON.stringify(currentFilms)); } catch (e) {}
+                }
+                setTimeout(() => {
+                    if (window.BuJoFilmDiary) {
+                        BuJoFilmDiary.mount(`#${mountId}`, {
+                            storageKey: 'bujo_films_v1',
+                            tmdbApiKey: this.getSavedTmdbKey ? this.getSavedTmdbKey() : (localStorage.getItem('bujo_tmdb_api_key') || ''),
+                            tmdbEnabled: true,
+                            onSave: (updatedFilms) => {
+                                this.state.films = updatedFilms;
+                                this.saveState();
+                            }
+                        });
+                    }
+                }, 0);
+                return `<div id="${mountId}" class="max-w-4xl mx-auto"></div>`;
+            },
 
             renderSearchResults() {
                 const q = this.state.searchQuery.toLowerCase();
