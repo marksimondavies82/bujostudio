@@ -10330,20 +10330,6 @@ function formatMonthLabel(ym) {
   return created;
 }
 
-          async function openFilmModal(filmId) {
-            const film = state.films.find(f => String(f.id) === String(filmId));
-            if (!film) return;
-            state.modalStack = [{ type: 'film', filmId: film.id, isSaved: true }];
-            state.slideAnimClass = 'bujo-slide-in';
-            render();
-            if (tmdbActive() && (!film.director || !(film.cast && film.cast.length) || !film.overview)) {
-              await enrichFilmFromTmdb(film);
-              if (state.modalStack.length && state.modalStack[0].filmId === film.id) {
-                render();
-              }
-            }
-          }
-
     function openExternalCandidateInModal(rawOrId) {
   const candidate = getRegisteredCandidate(rawOrId);
   if (!candidate || !candidate.title) return;
