@@ -10299,8 +10299,8 @@ function formatMonthLabel(ym) {
             render();
           }
 
-          function addCandidateToWatchlist(rawOrEncoded) {
-            const candidate = decodeJsonAttr(rawOrEncoded);
+          function addCandidateToWatchlist(rawOrId) {
+            const candidate = decodeJsonAttr(rawOrId);
             if (!candidate || !candidate.title) return null;
             const existing = state.films.find(f => f.title.toLowerCase() === String(candidate.title).toLowerCase());
             if (existing) {
