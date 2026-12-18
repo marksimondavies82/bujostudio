@@ -10805,7 +10805,7 @@ function formatMonthLabel(ym) {
                 <div onclick="if(event.target===this) BuJoFilmDiary.closeFilmModal()"
                   style="position:fixed;inset:0;z-index:1100;background:${bgPoster ? `linear-gradient(rgba(15,23,42,0.52),rgba(15,23,42,0.52)),url('${escapeHtml(bgPoster)}') center/cover no-repeat` : 'rgba(15,23,42,0.48)'};backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;">
                   <div onclick="event.stopPropagation()"
-                    style="position:relative;width:100%;max-width:460px;max-height:86vh;overflow-y:auto;border-radius:30px;padding:18px 20px 22px;background:rgba(255,255,255,0.88);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.95);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
+                    style="position:relative;width:100%;max-width:460px;max-height:86vh;overflow-y:auto;border-radius:30px;padding:18px 20px 22px;background:rgba(255,255,255,0.34);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.55);;box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
                       ${state.modalStack.length > 1
                         ? `<button type="button" onclick="BuJoFilmDiary.popModalView()" style="border:none;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,0.92);font-size:12px;font-weight:700;cursor:pointer;">‹ Back</button>`
