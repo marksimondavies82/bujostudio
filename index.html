@@ -9553,7 +9553,7 @@ Return ONLY valid JSON:
             searchCursorPos: 0,
             expandedYears: {},
             expandedMonths: {},
-            preSearchSnapshot: null,
+            preSearchSnapshot: null, watchedFilter: 'all',
             addModalOpen: false,
             addDraft: {
               title: '',
@@ -9661,6 +9661,26 @@ function formatMonthLabel(ym) {
               state.dismissedIds = [];
             }
           }
+
+        function ensureCurrentMonthExpanded() {
+  const nowYm = todayIso().slice(0, 7);
+  const nowYr = nowYm.slice(0, 4);
+  const hasCurrentMonthFilms = state.films.some(
+    f => f.status === 'watched' && String(f.watchDate || '').startsWith(nowYm)
+  );
+  if (hasCurrentMonthFilms) {
+    state.expandedYears[nowYr] = true;
+    state.expandedMonths[nowYm] = true;
+  } else {
+    const latest = state.films
+      .filter(f => f.status === 'watched' && f.watchDate)
+      .sort((a, b) => String(b.watchDate).localeCompare(String(a.watchDate)))[0];
+    if (latest) {
+      state.expandedYears[latest.watchDate.slice(0, 4)] = true;
+      state.expandedMonths[latest.watchDate.slice(0, 7)] = true;
+    }
+  }
+}
 
           function normalizeFilm(f) {
             const watchDate = f.watchDate || f.watchedDate || '';
@@ -9970,19 +9990,25 @@ function formatMonthLabel(ym) {
             return payload;
           }
 
-          function getFilteredWatched() {
-            const q = state.searchQuery.trim().toLowerCase();
-            return state.films
-              .filter(f => f.status === 'watched')
-              .filter(f => {
-                if (!q) return true;
-                const matchTitle = String(f.title || '').toLowerCase().includes(q);
-                const matchDir = String(f.director || '').toLowerCase().includes(q);
-                const matchCast = Array.isArray(f.cast) && f.cast.some(c => String(c).toLowerCase().includes(q));
-                return matchTitle || matchDir || matchCast;
-              })
-              .sort((a, b) => String(b.watchDate || '').localeCompare(String(a.watchDate || '')));
-          }
+  function getFilteredWatched() {
+  const q = state.searchQuery.trim().toLowerCase();
+  return state.films
+    .filter(f => f.status === 'watched')
+    .filter(f => {
+      if (state.watchedFilter === 'liked' && !f.liked) return false;
+      if (state.watchedFilter === 'rewatch' && !f.rewatch) return false;
+      if (state.watchedFilter === 'rated4plus' && Number(f.rating || 0) < 4) return false;
+      return true;
+    })
+    .filter(f => {
+      if (!q) return true;
+      const matchTitle = String(f.title || '').toLowerCase().includes(q);
+      const matchDir = String(f.director || '').toLowerCase().includes(q);
+      const matchCast = Array.isArray(f.cast) && f.cast.some(c => String(c).toLowerCase().includes(q));
+      return matchTitle || matchDir || matchCast;
+    })
+    .sort((a, b) => String(b.watchDate || '').localeCompare(String(a.watchDate || '')));
+}
 
           function getWatchlist() {
             return state.films.filter(f => f.status === 'watchlist');
@@ -11016,13 +11042,16 @@ function formatMonthLabel(ym) {
               cfg = { ...DEFAULTS, ...options };
               mountEl = typeof selector === 'string' ? document.querySelector(selector) : selector;
               loadData();
+                ensureCurrentMonthExpanded();
               render();
             },
             setTab(tabName) {
               state.tab = tabName === 'watchlist' ? 'watchlist' : 'watched';
               state.searchInputFocused = false;
+                if (state.tab === 'watched') ensureCurrentMonthExpanded();
               render();
             },
+              setWatchedFilter(f) { state.watchedFilter = f || 'all'; render(); },
             setSearchFocus(f) { state.searchInputFocused = Boolean(f); },
             handleSearchInput,
             clearSearchQuery,
