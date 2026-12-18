@@ -10299,75 +10299,61 @@ function formatMonthLabel(ym) {
             render();
           }
 
-        function addCandidateToWatchlist(rawOrId) {
-  const candidate = getRegisteredCandidate(rawOrId);
-  if (!candidate || !candidate.title) return null;
-  const existing = state.films.find(f => f.title.toLowerCase() === String(candidate.title).toLowerCase());
-  if (existing) {
-    existing.status = 'watchlist';
-    saveData();
-    render();
-    return existing;
-  }
-  const created = normalizeFilm({
-    id: uid(),
-    title: candidate.title,
-    director: candidate.director || '',
-    year: candidate.year || '',
-    runtime: candidate.runtime || 0,
-    status: 'watchlist',
-    genres: candidate.genres || [],
-    cast: candidate.cast || [],
-    streaming: candidate.streaming || '',
-    posterUrl: candidate.posterUrl || '',
-    overview: candidate.overview || '',
-    tmdbId: candidate.tmdbId || null,
-    collection: candidate.collection || null,
-  });
-  state.films.unshift(created);
-  saveData();
-  render();
-  return created;
-}
+          function addCandidateToWatchlist(rawOrEncoded) {
+            const candidate = decodeJsonAttr(rawOrEncoded);
+            if (!candidate || !candidate.title) return null;
+            const existing = state.films.find(f => f.title.toLowerCase() === String(candidate.title).toLowerCase());
+            if (existing) {
+              existing.status = 'watchlist';
+              saveData();
+              render();
+              return existing;
+            }
+            const created = normalizeFilm({
+              id: uid(),
+              title: candidate.title,
+              director: candidate.director || '',
+              year: candidate.year || '',
+              runtime: candidate.runtime || 0,
+              status: 'watchlist',
+              genres: candidate.genres || [],
+              cast: candidate.cast || [],
+              streaming: candidate.streaming || '',
+              posterUrl: candidate.posterUrl || '',
+              overview: candidate.overview || '',
+              tmdbId: candidate.tmdbId || null,
+              collection: candidate.collection || null,
+            });
+            state.films.unshift(created);
+            saveData();
+            render();
+            return created;
+          }
 
-    function openExternalCandidateInModal(rawOrId) {
-  const candidate = getRegisteredCandidate(rawOrId);
-  if (!candidate || !candidate.title) return;
-  const existing = state.films.find(f => f.title.toLowerCase() === String(candidate.title).toLowerCase());
-  if (existing) {
-    state.modalStack.push({ type: 'film', filmId: existing.id, isSaved: true });
-    state.slideAnimClass = 'bujo-slide-right';
-    render();
-    return;
-  }
+          async function openFilmModal(filmId) {
+            const film = state.films.find(f => String(f.id) === String(filmId));
+            if (!film) return;
+            state.modalStack = [{ type: 'film', filmId: film.id, isSaved: true }];
+            state.slideAnimClass = 'bujo-slide-in';
+            render();
+            if (tmdbActive() && (!film.director || !(film.cast && film.cast.length) || !film.overview)) {
+              await enrichFilmFromTmdb(film);
+              if (state.modalStack.length && state.modalStack[0].filmId === film.id) {
+                render();
+              }
+            }
+          }
 
-  const previewFilm = normalizeFilm({
-    id: `preview_${uid()}`,
-    title: candidate.title,
-    director: candidate.director || '',
-    year: candidate.year || '',
-    runtime: candidate.runtime || 0,
-    status: 'watchlist',
-    genres: candidate.genres || [],
-    cast: candidate.cast || [],
-    streaming: candidate.streaming || '',
-    posterUrl: candidate.posterUrl || '',
-    overview: candidate.overview || '',
-    tmdbId: candidate.tmdbId || null,
-    collection: candidate.collection || null,
-  });
-
-  state.modalStack.push({ type: 'film', filmId: previewFilm.id, film: previewFilm, isSaved: false });
-  state.slideAnimClass = 'bujo-slide-right';
-  render();
-
-  if (tmdbActive()) {
-    enrichFilmFromTmdb(previewFilm).then(() => {
-      const top = state.modalStack[state.modalStack.length - 1];
-      if (top && top.filmId === previewFilm.id) render();
-    });
-  }
-}
+          function openExternalCandidateInModal(rawOrEncoded) {
+            const candidate = decodeJsonAttr(rawOrEncoded);
+            if (!candidate || !candidate.title) return;
+            const existing = state.films.find(f => f.title.toLowerCase() === String(candidate.title).toLowerCase());
+            if (existing) {
+              state.modalStack.push({ type: 'film', filmId: existing.id, isSaved: true });
+              state.slideAnimClass = 'bujo-slide-right';
+              render();
+              return;
+            }
 
             const previewFilm = normalizeFilm({
               id: `preview_${uid()}`,
