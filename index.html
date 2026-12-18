@@ -9621,6 +9621,30 @@ Return ONLY valid JSON:
             }
           }
 
+            let candidateRegistry = {};
+
+function registerCandidate(item) {
+  const id = 'cand_' + Math.random().toString(36).slice(2, 9);
+  candidateRegistry[id] = item || {};
+  return id;
+}
+
+function getRegisteredCandidate(idOrObj) {
+  if (idOrObj && typeof idOrObj === 'object') return idOrObj;
+  if (typeof idOrObj === 'string' && candidateRegistry[idOrObj]) {
+    return candidateRegistry[idOrObj];
+  }
+  return decodeJsonAttr(idOrObj);
+}
+
+function formatMonthLabel(ym) {
+  const parts = String(ym || '').split('-');
+  const yr = Number(parts[0]);
+  const mo = Number(parts[1]) - 1;
+  if (!yr || mo < 0 || mo > 11) return ym || '';
+  const dt = new Date(Date.UTC(yr, mo, 1));
+  return dt.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+}
           function loadData() {
             try {
               const raw = localStorage.getItem(cfg.storageKey);
