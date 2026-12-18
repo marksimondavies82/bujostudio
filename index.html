@@ -10658,118 +10658,118 @@ function formatMonthLabel(ym) {
               const bgPoster = (activeFilm && activeFilm.posterUrl) || (rootFilm && rootFilm.posterUrl) || '';
               let innerViewHtml = '';
 
-              if (topView.type === 'film' && activeFilm) {
+if (topView.type === 'film' && activeFilm) {
                 const isAlreadySaved = Boolean(
                   topView.isSaved || state.films.some(f => String(f.id) === String(activeFilm.id) || f.title.toLowerCase() === activeFilm.title.toLowerCase())
                 );
                 innerViewHtml = `
-                  <div style="padding-top:44px;">
+                  <div style="padding-top:44px;text-shadow:0 1px 2px rgba(0,0,0,0.45);">
                     <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">
                       ${activeFilm.posterUrl
-                        ? `<img src="${escapeHtml(activeFilm.posterUrl)}" alt="" style="width:76px;height:110px;object-fit:cover;border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,0.18);flex-shrink:0;">`
-                        : `<div style="width:76px;height:110px;border-radius:14px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;">🎬</div>`}
+                        ? `<img src="${escapeHtml(activeFilm.posterUrl)}" alt="" style="width:76px;height:110px;object-fit:cover;border-radius:14px;border:1px solid rgba(255,255,255,0.22);box-shadow:0 10px 24px rgba(0,0,0,0.38);flex-shrink:0;">`
+                        : `<div style="width:76px;height:110px;border-radius:14px;background:rgba(15,23,42,0.52);border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;">🎬</div>`}
                       <div style="flex:1;min-width:0;">
-                        <h3 style="margin:0 0 4px;font-size:20px;font-weight:800;line-height:1.2;">${escapeHtml(activeFilm.title)}</h3>
-                        <div style="font-size:12px;opacity:0.82;">
+                        <h3 style="margin:0 0 4px;font-size:20px;font-weight:800;line-height:1.2;color:#f8fafc;">${escapeHtml(activeFilm.title)}</h3>
+                        <div style="font-size:12px;color:rgba(241,245,249,0.84);">
                           ${activeFilm.director
-                            ? `<button type="button" onclick="BuJoFilmDiary.pushPersonView('${escapeHtml(activeFilm.director)}','Director')" style="background:rgba(255,255,255,0.82);border:1px solid rgba(255,255,255,0.95);border-radius:999px;padding:2px 9px;font-weight:700;cursor:pointer;color:inherit;">${escapeHtml(activeFilm.director)}</button>`
+                            ? `<button type="button" onclick="BuJoFilmDiary.pushPersonView('${escapeHtml(activeFilm.director)}','Director')" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.24);border-radius:999px;padding:2px 9px;font-weight:700;cursor:pointer;color:#f8fafc;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);">${escapeHtml(activeFilm.director)}</button>`
                             : ''}
                           ${activeFilm.year ? `<span> • ${escapeHtml(activeFilm.year)}</span>` : ''}
-                          ${activeFilm.runtime ? `<span> • ${activeFilm.runtime}m</span>` : ''}
+                          ${activeFilm.runtime ? `<span> • ${escapeHtml(activeFilm.runtime)}m</span>` : ''}
                         </div>
                         ${(activeFilm.genres && activeFilm.genres.length)
-                          ? `<div style="margin-top:6px;font-size:11px;opacity:0.78;">${activeFilm.genres.map(g => escapeHtml(g)).join(' • ')}</div>`
+                          ? `<div style="margin-top:6px;font-size:11px;color:rgba(226,232,240,0.8);">${activeFilm.genres.map(g => escapeHtml(g)).join(' • ')}</div>`
                           : ''}
                         ${activeFilm.streaming
-                          ? `<div style="margin-top:5px;font-size:11px;font-weight:700;color:#0284c7;">▶ ${escapeHtml(activeFilm.streaming)}</div>`
+                          ? `<div style="margin-top:5px;font-size:11px;font-weight:700;color:#38bdf8;">▶ ${escapeHtml(activeFilm.streaming)}</div>`
                           : ''}
                         ${!isAlreadySaved
-                          ? `<button type="button" onclick="BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(activeFilm)}')" style="margin-top:8px;border:none;border-radius:999px;padding:6px 12px;background:#0f172a;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">+ Add to Watchlist</button>`
+                          ? `<button type="button" onclick="BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(activeFilm)}')" style="margin-top:8px;border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,0.18);color:#f8fafc;font-size:11px;font-weight:700;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);">+ Add to Watchlist</button>`
                           : ''}
                       </div>
                     </div>
 
                     ${isAlreadySaved ? `
-                      <div style="padding:14px;border-radius:20px;background:rgba(255,255,255,0.78);border:1px solid rgba(255,255,255,0.95);margin-bottom:12px;">
+                      <div style="padding:14px;border-radius:20px;background:rgba(15,23,42,0.44);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.18);margin-bottom:12px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                          <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;opacity:0.75;">Your Rating</span>
+                          <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:rgba(226,232,240,0.78);">Your Rating</span>
                           <div style="display:flex;gap:6px;">
                             <button type="button" onclick="BuJoFilmDiary.toggleFilmFlag('${escapeHtml(activeFilm.id)}','liked')"
-                              style="border:none;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${activeFilm.liked ? '#ffe4e6' : 'rgba(255,255,255,0.85)'};color:${activeFilm.liked ? '#e11d48' : '#334155'};">♥ Like</button>
+                              style="border:1px solid ${activeFilm.liked ? 'rgba(251,113,133,0.55)' : 'rgba(255,255,255,0.2)'};border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${activeFilm.liked ? 'rgba(225,29,72,0.35)' : 'rgba(255,255,255,0.12)'};color:${activeFilm.liked ? '#ffe4e6' : '#e2e8f0'};">♥ Like</button>
                             <button type="button" onclick="BuJoFilmDiary.toggleFilmFlag('${escapeHtml(activeFilm.id)}','rewatch')"
-                              style="border:none;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${activeFilm.rewatch ? '#e0f2fe' : 'rgba(255,255,255,0.85)'};color:${activeFilm.rewatch ? '#0284c7' : '#334155'};">↻ Rewatch</button>
+                              style="border:1px solid ${activeFilm.rewatch ? 'rgba(56,189,248,0.55)' : 'rgba(255,255,255,0.2)'};border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${activeFilm.rewatch ? 'rgba(2,132,199,0.35)' : 'rgba(255,255,255,0.12)'};color:${activeFilm.rewatch ? '#e0f2fe' : '#e2e8f0'};">↻ Rewatch</button>
                           </div>
                         </div>
                         ${renderHalfStarPicker(activeFilm.rating, `BuJoFilmDiary.setFilmRating.bind(null,'${escapeHtml(activeFilm.id)}')`, `detail_${activeFilm.id}`)}
                         ${renderContextPillsRow(activeFilm.context, `BuJoFilmDiary.toggleFilmContextPill.bind(null,'${escapeHtml(activeFilm.id)}')`)}
                         <input type="text" value="${escapeHtml(activeFilm.context || '')}" placeholder="Watch context or note..."
                           onchange="BuJoFilmDiary.setFilmContext('${escapeHtml(activeFilm.id)}', this.value)"
-                          style="width:100%;margin-top:10px;padding:8px 12px;border-radius:12px;border:1px solid rgba(15,23,42,0.12);background:rgba(255,255,255,0.9);font-size:12px;box-sizing:border-box;" />
+                          style="width:100%;margin-top:10px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:rgba(2,6,23,0.45);color:#f8fafc;font-size:12px;box-sizing:border-box;" />
                         ${activeFilm.status === 'watchlist'
                           ? `<button type="button" onclick="BuJoFilmDiary.markWatchedFromCardToday('${escapeHtml(activeFilm.id)}')"
-                              style="width:100%;margin-top:10px;border:none;border-radius:14px;padding:10px;background:#059669;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">✓ Mark as Watched (Today)</button>`
+                              style="width:100%;margin-top:10px;border:1px solid rgba(52,211,153,0.4);border-radius:14px;padding:10px;background:rgba(5,150,105,0.85);color:#fff;font-size:13px;font-weight:700;cursor:pointer;">✓ Mark as Watched (Today)</button>`
                           : ''}
                       </div>` : ''}
 
                     ${(activeFilm.cast && activeFilm.cast.length) ? `
                       <div style="margin-bottom:12px;">
-                        <div style="font-size:11px;font-weight:700;opacity:0.72;margin-bottom:6px;">Cast</div>
+                        <div style="font-size:11px;font-weight:700;color:rgba(226,232,240,0.78);margin-bottom:6px;">Cast</div>
                         <div style="display:flex;flex-wrap:wrap;gap:6px;">
                           ${activeFilm.cast.map(actor => `
                             <button type="button" onclick="BuJoFilmDiary.pushPersonView('${escapeHtml(actor)}','Actor')"
-                              style="border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:5px 11px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:600;cursor:pointer;color:inherit;">
+                              style="border:1px solid rgba(255,255,255,0.22);border-radius:999px;padding:5px 11px;background:rgba(255,255,255,0.13);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:12px;font-weight:600;cursor:pointer;color:#f8fafc;">
                               ${escapeHtml(actor)}
                             </button>`).join('')}
                         </div>
                       </div>` : ''}
 
-                    ${activeFilm.overview ? `<p style="font-size:12px;line-height:1.5;opacity:0.85;margin:0 0 12px;">${escapeHtml(activeFilm.overview)}</p>` : ''}
+                    ${activeFilm.overview ? `<p style="font-size:12px;line-height:1.55;color:rgba(241,245,249,0.88);margin:0 0 12px;">${escapeHtml(activeFilm.overview)}</p>` : ''}
 
                     <button type="button" onclick="BuJoFilmDiary.pushMoreLikeThisView('${escapeHtml(activeFilm.id)}')"
-                      style="width:100%;border:none;border-radius:16px;padding:11px 14px;background:#0f172a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
+                      style="width:100%;border:1px solid rgba(255,255,255,0.24);border-radius:16px;padding:11px 14px;background:rgba(2,6,23,0.68);color:#f8fafc;font-size:13px;font-weight:700;cursor:pointer;">
                       ✦ More Like This &amp; Series
                     </button>
                   </div>`;
               } else if (topView.type === 'person') {
                 const d = topView.data;
                 innerViewHtml = `
-                  <div style="padding-top:36px;">
-                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;opacity:0.65;">${escapeHtml(topView.role)}</div>
-                    <h3 style="margin:2px 0 12px;font-size:20px;font-weight:800;">${escapeHtml(topView.name)}</h3>
+                  <div style="padding-top:36px;text-shadow:0 1px 2px rgba(0,0,0,0.45);">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:rgba(226,232,240,0.72);">${escapeHtml(topView.role)}</div>
+                    <h3 style="margin:2px 0 12px;font-size:20px;font-weight:800;color:#f8fafc;">${escapeHtml(topView.name)}</h3>
                     ${topView.loading
-                      ? `<div style="padding:20px;text-align:center;font-size:13px;opacity:0.75;">Loading filmography...</div>`
+                      ? `<div style="padding:20px;text-align:center;font-size:13px;color:rgba(241,245,249,0.8);">Loading filmography...</div>`
                       : `
                         ${(d && d.localMatches && d.localMatches.length) ? `
                           <div style="margin-bottom:14px;">
-                            <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">In Your Diary &amp; Watchlist</div>
+                            <div style="font-size:11px;font-weight:800;color:rgba(226,232,240,0.76);margin-bottom:6px;">In Your Diary &amp; Watchlist</div>
                             ${d.localMatches.map(m => `
-                              <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(m.id)}')" style="padding:9px 12px;border-radius:14px;background:rgba(255,255,255,0.8);margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px;font-weight:600;">
+                              <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(m.id)}')" style="padding:9px 12px;border-radius:14px;background:rgba(15,23,42,0.45);border:1px solid rgba(255,255,255,0.18);margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#f8fafc;">
                                 <span>${escapeHtml(m.title)}</span>
                                 <span>${m.status === 'watched' ? `★ ${Number(m.rating || 0).toFixed(1)}` : '✓ In Watchlist'}</span>
                               </div>`).join('')}
                           </div>` : ''}
                         <div>
-                          <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">${tmdbActive() ? 'Notable Credits (TMDb)' : 'Connect TMDb in Settings for Full Filmography'}</div>
+                          <div style="font-size:11px;font-weight:800;color:rgba(226,232,240,0.76);margin-bottom:6px;">${tmdbActive() ? 'Notable Credits (TMDb)' : 'Connect TMDb in Settings for Full Filmography'}</div>
                           ${(d && d.tmdbList && d.tmdbList.length)
                             ? d.tmdbList.map(m => renderArtworkItemRow(
                                 m,
                                 '+ Watchlist',
                                 `BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(m)}')`
                               )).join('')
-                            : `<div style="font-size:12px;opacity:0.7;">${tmdbActive() ? 'No extra credits returned.' : 'Local history shown above.'}</div>`}
+                            : `<div style="font-size:12px;color:rgba(226,232,240,0.78);">${tmdbActive() ? 'No extra credits returned.' : 'Local history shown above.'}</div>`}
                         </div>`}
                   </div>`;
               } else if (topView.type === 'moreLikeThis') {
                 const d = topView.data;
                 innerViewHtml = `
-                  <div style="padding-top:36px;">
-                    <h3 style="margin:0 0 12px;font-size:19px;font-weight:800;">More Like "${escapeHtml(topView.filmTitle || (rootFilm && rootFilm.title) || '')}"</h3>
+                  <div style="padding-top:36px;text-shadow:0 1px 2px rgba(0,0,0,0.45);">
+                    <h3 style="margin:0 0 12px;font-size:19px;font-weight:800;color:#f8fafc;">More Like "${escapeHtml(topView.filmTitle || (rootFilm && rootFilm.title) || '')}"</h3>
                     ${topView.loading
-                      ? `<div style="padding:20px;text-align:center;font-size:13px;opacity:0.75;">Finding series &amp; similar films...</div>`
+                      ? `<div style="padding:20px;text-align:center;font-size:13px;color:rgba(241,245,249,0.8);">Finding series &amp; similar films...</div>`
                       : `
                         ${(d && d.seriesParts && d.seriesParts.length) ? `
                           <div style="margin-bottom:14px;">
-                            <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">In This Series</div>
+                            <div style="font-size:11px;font-weight:800;color:rgba(226,232,240,0.76);margin-bottom:6px;">In This Series</div>
                             ${d.seriesParts.map(m => renderArtworkItemRow(
                               m,
                               '+ Watchlist',
@@ -10778,7 +10778,7 @@ function formatMonthLabel(ym) {
                           </div>` : ''}
                         ${(d && d.recommendations && d.recommendations.length) ? `
                           <div style="margin-bottom:14px;">
-                            <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">Recommended</div>
+                            <div style="font-size:11px;font-weight:800;color:rgba(226,232,240,0.76);margin-bottom:6px;">Recommended</div>
                             ${d.recommendations.map(m => renderArtworkItemRow(
                               m,
                               '+ Watchlist',
@@ -10787,7 +10787,7 @@ function formatMonthLabel(ym) {
                           </div>` : ''}
                         ${(d && d.localSimilar && d.localSimilar.length) ? `
                           <div>
-                            <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">From Your Library</div>
+                            <div style="font-size:11px;font-weight:800;color:rgba(226,232,240,0.76);margin-bottom:6px;">From Your Library</div>
                             ${d.localSimilar.map(m => renderArtworkItemRow(
                               m,
                               '+ Watchlist',
@@ -10795,7 +10795,7 @@ function formatMonthLabel(ym) {
                             )).join('')}
                           </div>` : ''}
                         ${(!d || (!(d.seriesParts && d.seriesParts.length) && !(d.recommendations && d.recommendations.length) && !(d.localSimilar && d.localSimilar.length)))
-                          ? `<div style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.65);font-size:12px;opacity:0.75;">No related titles found yet.</div>`
+                          ? `<div style="padding:14px;border-radius:14px;background:rgba(15,23,42,0.44);border:1px solid rgba(255,255,255,0.18);font-size:12px;color:rgba(241,245,249,0.8);">No related titles found yet.</div>`
                           : ''}
                       `}
                   </div>`;
