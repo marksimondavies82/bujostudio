@@ -10667,12 +10667,12 @@ if (topView.type === 'film' && activeFilm) {
                     <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">
                       ${activeFilm.posterUrl
                         ? `<img src="${escapeHtml(activeFilm.posterUrl)}" alt="" style="width:76px;height:110px;object-fit:cover;border-radius:14px;border:1px solid rgba(255,255,255,0.28);box-shadow:0 10px 24px rgba(0,0,0,0.38);flex-shrink:0;">`
-                        : `<div style="width:76px;height:110px;border-radius:14px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;">🎬</div>`}
+                        : `<div style="width:76px;height:110px;border-radius:14px;background:rgba(15,23,42,0.52);border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;">🎬</div>`}
                       <div style="flex:1;min-width:0;">
                         <h3 style="margin:0 0 4px;font-size:20px;font-weight:800;line-height:1.2;color:#f8fafc;">${escapeHtml(activeFilm.title)}</h3>
                         <div style="font-size:12px;color:rgba(241,245,249,0.86);">
                           ${activeFilm.director
-                            ? `<button type="button" onclick="BuJoFilmDiary.pushPersonView('${escapeHtml(activeFilm.director)}','Director')" style="background:rgba(255,255,255,0.72);border:1px solid rgba(255,255,255,0.88);border-radius:999px;padding:2px 9px;font-weight:700;cursor:pointer;color:#0f172a;text-shadow:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);">${escapeHtml(activeFilm.director)}</button>`
+                            ? `<button type="button" onclick="BuJoFilmDiary.pushPersonView('${escapeHtml(activeFilm.director)}','Director')" style="background:rgba(15,23,42,0.72);border:1px solid rgba(255,255,255,0.24);border-radius:999px;padding:2px 9px;font-weight:700;cursor:pointer;color:#f8fafc;text-shadow:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);">${escapeHtml(activeFilm.director)}</button>`
                             : ''}
                           ${activeFilm.year ? `<span> • ${escapeHtml(activeFilm.year)}</span>` : ''}
                           ${activeFilm.runtime ? `<span> • ${escapeHtml(activeFilm.runtime)}m</span>` : ''}
@@ -10684,7 +10684,7 @@ if (topView.type === 'film' && activeFilm) {
                           ? `<div style="margin-top:5px;font-size:11px;font-weight:700;color:#38bdf8;">▶ ${escapeHtml(activeFilm.streaming)}</div>`
                           : ''}
                         ${!isAlreadySaved
-                          ? `<button type="button" onclick="BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(activeFilm)}')" style="margin-top:8px;border:1px solid rgba(255,255,255,0.34);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,0.2);color:#f8fafc;font-size:11px;font-weight:700;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);">+ Add to Watchlist</button>`
+                          ? `<button type="button" onclick="BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(activeFilm)}')" style="margin-top:8px;border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:6px 12px;background:rgba(15,23,42,0.72);color:#f8fafc;font-size:11px;font-weight:700;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);">+ Add to Watchlist</button>`
                           : ''}
                       </div>
                     </div>
@@ -10695,16 +10695,15 @@ if (topView.type === 'film' && activeFilm) {
                           <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:rgba(226,232,240,0.82);">Your Rating</span>
                           <div style="display:flex;gap:6px;">
                             <button type="button" onclick="BuJoFilmDiary.toggleFilmFlag('${escapeHtml(activeFilm.id)}','liked')"
-                              style="border:1px solid ${activeFilm.liked ? 'rgba(251,113,133,0.65)' : 'rgba(255,255,255,0.55)'};border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${activeFilm.liked ? 'rgba(255,228,230,0.92)' : 'rgba(255,255,255,0.65)'};color:${activeFilm.liked ? '#be123c' : '#0f172a'};text-shadow:none;">♥ Like</button>
+                              style="border:1px solid ${activeFilm.liked ? 'rgba(251,113,133,0.6)' : 'rgba(255,255,255,0.24)'};border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${activeFilm.liked ? 'rgba(225,29,72,0.38)' : 'rgba(15,23,42,0.68)'};color:${activeFilm.liked ? '#ffe4e6' : '#f8fafc'};text-shadow:none;">♥ Like</button>
                             <button type="button" onclick="BuJoFilmDiary.toggleFilmFlag('${escapeHtml(activeFilm.id)}','rewatch')"
-                              style="border:1px solid ${activeFilm.rewatch ? 'rgba(56,189,248,0.65)' : 'rgba(255,255,255,0.55)'};border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${activeFilm.rewatch ? 'rgba(224,242,254,0.92)' : 'rgba(255,255,255,0.65)'};color:${activeFilm.rewatch ? '#0369a1' : '#0f172a'};text-shadow:none;">↻ Rewatch</button>
+                              style="border:1px solid ${activeFilm.rewatch ? 'rgba(56,189,248,0.6)' : 'rgba(255,255,255,0.24)'};border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${activeFilm.rewatch ? 'rgba(2,132,199,0.38)' : 'rgba(15,23,42,0.68)'};color:${activeFilm.rewatch ? '#e0f2fe' : '#f8fafc'};text-shadow:none;">↻ Rewatch</button>
                           </div>
                         </div>
                         ${renderHalfStarPicker(activeFilm.rating, `BuJoFilmDiary.setFilmRating.bind(null,'${escapeHtml(activeFilm.id)}')`, `detail_${activeFilm.id}`)}
-                        ${renderContextPillsRow(activeFilm.context, `BuJoFilmDiary.toggleFilmContextPill.bind(null,'${escapeHtml(activeFilm.id)}')`)}
                         <input type="text" value="${escapeHtml(activeFilm.context || '')}" placeholder="Watch context or note..."
                           onchange="BuJoFilmDiary.setFilmContext('${escapeHtml(activeFilm.id)}', this.value)"
-                          style="width:100%;margin-top:10px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.28);background:rgba(2,6,23,0.35);color:#f8fafc;font-size:12px;box-sizing:border-box;" />
+                          style="width:100%;margin-top:10px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.24);background:rgba(15,23,42,0.56);color:#f8fafc;font-size:12px;box-sizing:border-box;" />
                         ${activeFilm.status === 'watchlist'
                           ? `<button type="button" onclick="BuJoFilmDiary.markWatchedFromCardToday('${escapeHtml(activeFilm.id)}')"
                               style="width:100%;margin-top:10px;border:1px solid rgba(52,211,153,0.45);border-radius:14px;padding:10px;background:rgba(5,150,105,0.88);color:#fff;font-size:13px;font-weight:700;cursor:pointer;">✓ Mark as Watched (Today)</button>`
@@ -10717,7 +10716,7 @@ if (topView.type === 'film' && activeFilm) {
                         <div style="display:flex;flex-wrap:wrap;gap:6px;">
                           ${activeFilm.cast.map(actor => `
                             <button type="button" onclick="BuJoFilmDiary.pushPersonView('${escapeHtml(actor)}','Actor')"
-                              style="border:1px solid rgba(255,255,255,0.82);border-radius:999px;padding:5px 11px;background:rgba(255,255,255,0.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:12px;font-weight:600;cursor:pointer;color:#0f172a;text-shadow:none;">
+                              style="border:1px solid rgba(255,255,255,0.24);border-radius:999px;padding:5px 11px;background:rgba(15,23,42,0.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:12px;font-weight:600;cursor:pointer;color:#f8fafc;text-shadow:none;">
                               ${escapeHtml(actor)}
                             </button>`).join('')}
                         </div>
@@ -10726,7 +10725,7 @@ if (topView.type === 'film' && activeFilm) {
                     ${activeFilm.overview ? `<p style="font-size:12px;line-height:1.55;color:rgba(241,245,249,0.9);margin:0 0 12px;">${escapeHtml(activeFilm.overview)}</p>` : ''}
 
                     <button type="button" onclick="BuJoFilmDiary.pushMoreLikeThisView('${escapeHtml(activeFilm.id)}')"
-                      style="width:100%;border:1px solid rgba(255,255,255,0.28);border-radius:16px;padding:11px 14px;background:rgba(2,6,23,0.62);color:#f8fafc;font-size:13px;font-weight:700;cursor:pointer;">
+                      style="width:100%;border:1px solid rgba(255,255,255,0.24);border-radius:16px;padding:11px 14px;background:rgba(15,23,42,0.76);color:#f8fafc;font-size:13px;font-weight:700;cursor:pointer;">
                       ✦ More Like This &amp; Series
                     </button>
                   </div>`;
@@ -10739,15 +10738,6 @@ if (topView.type === 'film' && activeFilm) {
                     ${topView.loading
                       ? `<div style="padding:20px;text-align:center;font-size:13px;color:rgba(241,245,249,0.82);">Loading filmography...</div>`
                       : `
-                        ${(d && d.localMatches && d.localMatches.length) ? `
-                          <div style="margin-bottom:14px;">
-                            <div style="font-size:11px;font-weight:800;color:rgba(226,232,240,0.78);margin-bottom:6px;">In Your Diary &amp; Watchlist</div>
-                            ${d.localMatches.map(m => `
-                              <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(m.id)}')" style="padding:9px 12px;border-radius:14px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#f8fafc;">
-                                <span>${escapeHtml(m.title)}</span>
-                                <span>${m.status === 'watched' ? `★ ${Number(m.rating || 0).toFixed(1)}` : '✓ In Watchlist'}</span>
-                              </div>`).join('')}
-                          </div>` : ''}
                         <div>
                           <div style="font-size:11px;font-weight:800;color:rgba(226,232,240,0.78);margin-bottom:6px;">${tmdbActive() ? 'Notable Credits (TMDb)' : 'Connect TMDb in Settings for Full Filmography'}</div>
                           ${(d && d.tmdbList && d.tmdbList.length)
@@ -10756,7 +10746,7 @@ if (topView.type === 'film' && activeFilm) {
                                 '+ Watchlist',
                                 `BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(m)}')`
                               )).join('')
-                            : `<div style="font-size:12px;color:rgba(226,232,240,0.8);">${tmdbActive() ? 'No extra credits returned.' : 'Local history shown above.'}</div>`}
+                            : `<div style="font-size:12px;color:rgba(226,232,240,0.8);">${tmdbActive() ? 'No extra credits returned.' : 'No TMDb credits available.'}</div>`}
                         </div>`}
                   </div>`;
               } else if (topView.type === 'moreLikeThis') {
@@ -10795,7 +10785,7 @@ if (topView.type === 'film' && activeFilm) {
                             )).join('')}
                           </div>` : ''}
                         ${(!d || (!(d.seriesParts && d.seriesParts.length) && !(d.recommendations && d.recommendations.length) && !(d.localSimilar && d.localSimilar.length)))
-                          ? `<div style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);font-size:12px;color:rgba(241,245,249,0.82);">No related titles found yet.</div>`
+                          ? `<div style="padding:14px;border-radius:14px;background:rgba(15,23,42,0.56);border:1px solid rgba(255,255,255,0.22);font-size:12px;color:rgba(241,245,249,0.82);">No related titles found yet.</div>`
                           : ''}
                       `}
                   </div>`;
