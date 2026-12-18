@@ -10753,7 +10753,7 @@ function renderArtworkItemRow(item, actionLabel) {
                           ${(d && d.tmdbList && d.tmdbList.length)
                             ? d.tmdbList.map(m => renderArtworkItemRow(
                                 m,
-                                '+ Watchlist',
+                                '+ Watchlist'
                               )).join('')
                             : `<div style="font-size:12px;opacity:0.7;">${tmdbActive() ? 'No extra credits returned.' : 'Local history shown above.'}</div>`}
                         </div>`}
@@ -10771,7 +10771,7 @@ function renderArtworkItemRow(item, actionLabel) {
                             <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">In This Series</div>
                             ${d.seriesParts.map(m => renderArtworkItemRow(
                               m,
-                              '+ Watchlist',
+                              '+ Watchlist'
                             )).join('')}
                           </div>` : ''}
                         ${(d && d.recommendations && d.recommendations.length) ? `
@@ -10779,7 +10779,7 @@ function renderArtworkItemRow(item, actionLabel) {
                             <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">Recommended</div>
                             ${d.recommendations.map(m => renderArtworkItemRow(
                               m,
-                              '+ Watchlist',
+                              '+ Watchlist'
                             )).join('')}
                           </div>` : ''}
                         ${(d && d.localSimilar && d.localSimilar.length) ? `
@@ -10787,7 +10787,7 @@ function renderArtworkItemRow(item, actionLabel) {
                             <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">From Your Library</div>
                             ${d.localSimilar.map(m => renderArtworkItemRow(
                               m,
-                              '+ Watchlist',
+                              '+ Watchlist'
                             )).join('')}
                           </div>` : ''}
                         ${(!d || (!(d.seriesParts && d.seriesParts.length) && !(d.recommendations && d.recommendations.length) && !(d.localSimilar && d.localSimilar.length)))
