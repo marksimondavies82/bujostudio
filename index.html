@@ -10589,7 +10589,7 @@ function formatMonthLabel(ym) {
                 const monthFilms = grouped[yr][ym];
                 const filmCardsHtml = monthFilms.map(f => `
                   <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')"
-                    style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,0.68);border:1px solid rgba(255,255,255,0.88);cursor:pointer;margin-top:8px;">
+                    style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.72);cursor:pointer;margin-top:8px;">
                     ${f.posterUrl
                       ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:42px;height:60px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
                       : `<div style="width:42px;height:60px;border-radius:10px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎬</div>`}
