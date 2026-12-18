@@ -10777,8 +10777,7 @@ function renderArtworkItemRow(item, actionLabel) {
                 <div>
                   <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">${tmdbActive() ? 'Notable Credits (TMDb)' : 'Connect TMDb in Settings for Full Filmography'}</div>
                   ${(d && d.tmdbList && d.tmdbList.length)
-                    ? d.tmdbList.map(m => renderArtworkItemRow(
-  m,'+ Watchlist')).join('')'
+                    ? d.tmdbList.map(m => renderArtworkItemRow(m,'+ Watchlist')).join('')
                     : `<div style="font-size:12px;opacity:0.7;">${tmdbActive() ? 'No extra credits returned.' : 'Local history shown above.'}</div>`}
                 </div>`}
           </div>`;
@@ -10793,19 +10792,17 @@ function renderArtworkItemRow(item, actionLabel) {
                 ${(d && d.seriesParts && d.seriesParts.length) ? `
                   <div style="margin-bottom:14px;">
                     <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">In This Series</div>
-                    ${d.seriesParts.map(m => renderArtworkItemRow(m,'+ Watchlist')).join('')'
+                    ${d.seriesParts.map(m => renderArtworkItemRow(m,'+ Watchlist')).join('')
                   </div>` : ''}
                 ${(d && d.recommendations && d.recommendations.length) ? `
                   <div style="margin-bottom:14px;">
                     <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">Recommended</div>
-                    ${d.recommendations.map(m => renderArtworkItemRow(
-                     m,'+ Watchlist')).join('')'
+                    ${d.recommendations.map(m => renderArtworkItemRow(m,'+ Watchlist')).join('')
                   </div>` : ''}
                 ${(d && d.localSimilar && d.localSimilar.length) ? `
                   <div>
                     <div style="font-size:11px;font-weight:800;opacity:0.7;margin-bottom:6px;">From Your Library</div>
-                    ${d.localSimilar.map(m => renderArtworkItemRow(
-                      m,'+ Watchlist')).join('')'
+                    ${d.localSimilar.map(m => renderArtworkItemRow(m,'+ Watchlist')).join('')
                   </div>` : ''}
                 ${(!d || (!(d.seriesParts && d.seriesParts.length) && !(d.recommendations && d.recommendations.length) && !(d.localSimilar && d.localSimilar.length)))
                   ? `<div style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.65);font-size:12px;opacity:0.75;">No related titles found yet.</div>`
