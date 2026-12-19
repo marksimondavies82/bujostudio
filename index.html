@@ -10735,28 +10735,24 @@ function syncModalPortal(html) {
                 </div>`;
             }).join('');
 
-            const watchlistCardsHtml = watchlist.map(f => `
-              <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;background:rgba(255,255,255,0.65);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.88);margin-bottom:10px;">
-                <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
-                  ${f.posterUrl
-                    ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:44px;height:62px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
-                    : `<div style="width:44px;height:62px;border-radius:10px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎞️</div>`}
-                  <div style="flex:1;min-width:0;">
-                    <div style="display:flex;align-items:center;gap:6px;">
-                      <span style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</span>
-                      <span style="padding:2px 7px;border-radius:999px;background:#dcfce7;color:#166534;font-size:10px;font-weight:800;flex-shrink:0;">✓ In Watchlist</span>
-                    </div>
-                    <div style="font-size:12px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                      ${escapeHtml(f.director || '')}${f.year ? ` • ${escapeHtml(f.year)}` : ''}${f.runtime ? ` • ${f.runtime}m` : ''}
-                    </div>
-                    ${f.streaming ? `<div style="font-size:11px;font-weight:600;color:#0284c7;margin-top:2px;">▶ ${escapeHtml(f.streaming)}</div>` : ''}
-                  </div>
-                </div>
-                <button type="button" onclick="BuJoFilmDiary.openLogNowModal('${escapeHtml(f.id)}')"
-                  style="border:none;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;background:#0f172a;color:#fff;cursor:pointer;flex-shrink:0;">
-                  ✓ Mark Watched
-                </button>
-              </div>`).join('');
+const watchlistCardsHtml = watchlist.map((f, idx) => `
+  <div style="display:flex;align-items:center;gap:12px;padding:10px 4px;${idx > 0 ? 'border-top:1px solid rgba(15,23,42,0.08);' : ''}">
+    <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
+      ${f.posterUrl
+        ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:44px;height:62px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
+        : `<div style="width:44px;height:62px;border-radius:10px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎞️</div>`}
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</div>
+        <div style="font-size:12px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          ${escapeHtml(f.director || '')}${f.year ? ` • ${escapeHtml(f.year)}` : ''}${f.runtime ? ` • ${f.runtime}m` : ''}
+        </div>
+      </div>
+    </div>
+    <button type="button" onclick="BuJoFilmDiary.openLogNowModal('${escapeHtml(f.id)}')"
+      style="border:none;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;background:#0f172a;color:#fff;cursor:pointer;flex-shrink:0;">
+      ✓ Mark Watched
+    </button>
+  </div>`).join('');
 
             let detailModalHtml = '';
             const topView = state.modalStack[state.modalStack.length - 1];
