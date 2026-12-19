@@ -10497,12 +10497,14 @@ function formatMonthLabel(ym) {
           }
 
 function bindDeckSwipe() {
+  const deck = document.getElementById('bujo-film-deck-swipe');
   const viewport = document.getElementById('bujo-carousel-viewport');
   const track = document.getElementById('bujo-carousel-track');
-  if (!viewport || !track) return;
+  if (!deck || !viewport || !track) return;
 
   let startX = 0;
   let startY = 0;
+  let activePointerId = null;
   let dragging = false;
   let lockedHorizontal = false;
   let basePct = state.tab === 'watchlist' ? -50 : 0;
@@ -10515,45 +10517,47 @@ function bindDeckSwipe() {
     track.style.transform = `translate3d(${currentPct}%, 0, 0)`;
   };
 
-  const syncHeaderAndTabs = (nextTab) => {
+  const commitTab = (nextTab) => {
     state.tab = nextTab;
     state.searchInputFocused = false;
     if (nextTab === 'watched') ensureCurrentMonthExpanded();
     render();
   };
 
-  viewport.addEventListener('pointerdown', (e) => {
+  deck.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest('input, textarea, select, button, [data-no-swipe]')) return;
 
     window.clearTimeout(settleTimer);
+    activePointerId = e.pointerId;
     startX = e.clientX;
     startY = e.clientY;
     basePct = state.tab === 'watchlist' ? -50 : 0;
     dragging = true;
     lockedHorizontal = false;
-    viewport.setPointerCapture?.(e.pointerId);
   });
 
-  viewport.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+  deck.addEventListener('pointermove', (e) => {
+    if (!dragging || e.pointerId !== activePointerId) return;
+
     const dx = e.clientX - startX;
     const dy = e.clientY - startY;
 
     if (!lockedHorizontal) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       if (Math.abs(dy) > Math.abs(dx) * 1.15) {
         dragging = false;
+        activePointerId = null;
         return;
       }
       lockedHorizontal = true;
+      deck.setPointerCapture?.(activePointerId);
     }
 
     if (e.cancelable) e.preventDefault();
 
-    const width = viewport.clientWidth || 1;
-    const deltaPct = (dx / width) * 50;
-    let nextPct = basePct + deltaPct;
+    const width = viewport.clientWidth || deck.clientWidth || 1;
+    let nextPct = basePct + (dx / width) * 50;
 
     if (nextPct > 0) nextPct *= 0.35;
     if (nextPct < -50) nextPct = -50 + (nextPct + 50) * 0.35;
@@ -10561,10 +10565,14 @@ function bindDeckSwipe() {
     setTrackPct(nextPct, false);
   });
 
-  const finishDrag = (e) => {
-    if (!dragging) return;
+  const finishSwipe = (e) => {
+    if (!dragging || e.pointerId !== activePointerId) return;
+
     dragging = false;
-    viewport.releasePointerCapture?.(e.pointerId);
+    if (deck.hasPointerCapture?.(activePointerId)) {
+      deck.releasePointerCapture(activePointerId);
+    }
+    activePointerId = null;
 
     if (!lockedHorizontal) {
       setTrackPct(basePct, true);
@@ -10572,7 +10580,7 @@ function bindDeckSwipe() {
     }
 
     const dx = e.clientX - startX;
-    const width = viewport.clientWidth || 1;
+    const width = viewport.clientWidth || deck.clientWidth || 1;
     const threshold = Math.min(72, width * 0.18);
 
     let targetTab = state.tab;
@@ -10582,59 +10590,12 @@ function bindDeckSwipe() {
     setTrackPct(targetTab === 'watchlist' ? -50 : 0, true);
 
     if (targetTab !== state.tab) {
-      settleTimer = window.setTimeout(() => syncHeaderAndTabs(targetTab), 220);
+      settleTimer = window.setTimeout(() => commitTab(targetTab), 220);
     }
   };
 
-  viewport.addEventListener('pointerup', finishDrag);
-  viewport.addEventListener('pointercancel', finishDrag);
-}
-
-        function renderArtworkItemRow(item, actionLabel, actionHandler) {
-  const safeItem = item || {};
-  const titleText = String(safeItem.title || 'Untitled');
-  const titleKey = titleText.trim().toLowerCase();
-
-  const matchingFilm = state.films.find(f => {
-    const sameTitle = String(f.title || '').trim().toLowerCase() === titleKey;
-    const sameTmdb = safeItem.tmdbId && f.tmdbId && String(f.tmdbId) === String(safeItem.tmdbId);
-    return sameTitle || sameTmdb;
-  });
-
-  const isWatched = Boolean(matchingFilm && matchingFilm.status === 'watched');
-  const isInWatchlist = Boolean(matchingFilm && matchingFilm.status !== 'watched');
-
-  const encoded = String(encodeJsonAttr(safeItem) || '')
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, '&#39;');
-
-  const onAction = actionHandler || `BuJoFilmDiary.addCandidateToWatchlist('${encoded}')`;
-
-  const posterHtml = safeItem.posterUrl
-    ? `<img src="${escapeHtml(safeItem.posterUrl)}" alt="" style="width:38px;height:56px;object-fit:cover;border-radius:9px;border:1px solid rgba(255,255,255,0.65);flex-shrink:0;">`
-    : `<div style="width:38px;height:56px;border-radius:9px;background:transparent;border:1px solid rgba(255,255,255,0.48);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🎬</div>`;
-
-  let statusHtml = '';
-  if (isWatched) {
-    statusHtml = `<span style="padding:5px 10px;border-radius:999px;background:rgba(15,23,42,0.42);border:1px solid rgba(255,255,255,0.72);color:#bae6fd;font-size:11px;font-weight:800;flex-shrink:0;white-space:nowrap;">✓ Watched</span>`;
-  } else if (isInWatchlist) {
-    statusHtml = `<span style="padding:5px 10px;border-radius:999px;background:rgba(15,23,42,0.35);border:1px solid rgba(255,255,255,0.72);color:#dcfce7;font-size:11px;font-weight:800;flex-shrink:0;white-space:nowrap;">✓ In Watchlist</span>`;
-  } else {
-    statusHtml = `<button type="button" onclick="event.stopPropagation(); ${onAction}" style="border:1px solid rgba(255,255,255,0.85);border-radius:999px;padding:6px 11px;background:rgba(15,23,42,0.42);color:#fff;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap;">${escapeHtml(actionLabel || '+ Watchlist')}</button>`;
-  }
-
-  return `
-    <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:transparent;border:1px solid rgba(255,255,255,0.48);margin-bottom:7px;color:#f8fafc;box-sizing:border-box;">
-      <div onclick="BuJoFilmDiary.openExternalCandidateInModal('${encoded}')"
-        style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;">
-        ${posterHtml}
-        <div style="min-width:0;flex:1;text-shadow:0 1px 3px rgba(0,0,0,0.72);">
-          <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f8fafc;">${escapeHtml(titleText)}</div>
-          <div style="font-size:11px;color:rgba(241,245,249,0.82);">${safeItem.year ? escapeHtml(safeItem.year) : 'Film'}</div>
-        </div>
-      </div>
-      ${statusHtml}
-    </div>`;
+  deck.addEventListener('pointerup', finishSwipe);
+  deck.addEventListener('pointercancel', finishSwipe);
 }
 let cleanupCardHeaderFade = null;
 
