@@ -10496,99 +10496,18 @@ function formatMonthLabel(ym) {
             pickNextSuggestion();
           }
 
-        function bindDeckSwipe() {
-  const viewport = document.getElementById('bujo-carousel-viewport');
-  const track = document.getElementById('bujo-carousel-track');
-  if (!viewport || !track) return;
-
-  let startX = 0;
-  let startY = 0;
-  let dragging = false;
-  let lockedHorizontal = false;
-  let basePct = state.tab === 'watchlist' ? -50 : 0;
-  let currentPct = basePct;
-  let settleTimer = null;
-
-  const setTrackPct = (pct, animate = true) => {
-    currentPct = Math.max(-50, Math.min(0, pct));
-    track.classList.toggle('is-dragging', !animate);
-    track.style.transform = `translate3d(${currentPct}%, 0, 0)`;
-  };
-
-  const syncHeaderAndTabs = (nextTab) => {
-    state.tab = nextTab;
-    state.searchInputFocused = false;
-    if (nextTab === 'watched') ensureCurrentMonthExpanded();
-    render();
-  };
-
-  viewport.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.target.closest('input, textarea, select, button, [data-no-swipe]')) return;
-
-    window.clearTimeout(settleTimer);
-    startX = e.clientX;
-    startY = e.clientY;
-    basePct = state.tab === 'watchlist' ? -50 : 0;
-    dragging = true;
-    lockedHorizontal = false;
-    viewport.setPointerCapture?.(e.pointerId);
-  });
-
-  viewport.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-
-    if (!lockedHorizontal) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      if (Math.abs(dy) > Math.abs(dx) * 1.15) {
-        dragging = false;
-        return;
-      }
-      lockedHorizontal = true;
-    }
-
-    if (e.cancelable) e.preventDefault();
-
-    const width = viewport.clientWidth || 1;
-    const deltaPct = (dx / width) * 50;
-    let nextPct = basePct + deltaPct;
-
-    if (nextPct > 0) nextPct *= 0.35;
-    if (nextPct < -50) nextPct = -50 + (nextPct + 50) * 0.35;
-
-    setTrackPct(nextPct, false);
-  });
-
-  const finishDrag = (e) => {
-    if (!dragging) return;
-    dragging = false;
-    viewport.releasePointerCapture?.(e.pointerId);
-
-    if (!lockedHorizontal) {
-      setTrackPct(basePct, true);
-      return;
-    }
-
-    const dx = e.clientX - startX;
-    const width = viewport.clientWidth || 1;
-    const threshold = Math.min(72, width * 0.18);
-
-    let targetTab = state.tab;
-    if (state.tab === 'watched' && dx < -threshold) targetTab = 'watchlist';
-    if (state.tab === 'watchlist' && dx > threshold) targetTab = 'watched';
-
-    setTrackPct(targetTab === 'watchlist' ? -50 : 0, true);
-
-    if (targetTab !== state.tab) {
-      settleTimer = window.setTimeout(() => syncHeaderAndTabs(targetTab), 220);
-    }
-  };
-
-  viewport.addEventListener('pointerup', finishDrag);
-  viewport.addEventListener('pointercancel', finishDrag);
-}
+          function bindDeckSwipe() {
+            const deck = document.getElementById('bujo-film-deck-swipe');
+            if (!deck) return;
+            deck.addEventListener('touchstart', (e) => {
+              if (!e.touches || !e.touches.length) return;
+              deckSwipe = {
+                startX: e.touches[0].clientX,
+                startY: e.touches[0].clientY,
+                tracking: true,
+                locked: null,
+              };
+            }, { passive: true });
 
             deck.addEventListener('touchmove', (e) => {
               if (!deckSwipe.tracking || !e.touches || !e.touches.length) return;
@@ -11094,59 +11013,161 @@ detailModalHtml = `
                 </div>`;
             }
 
-          const carouselOffsetPct = state.tab === 'watchlist' ? -50 : 0;
+          
 
-            const watchlistBodyHtml = (() => {
-              const isGrid = state.watchlistView === 'grid';
-              const toggleHtml = `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
-                  <span style="font-size:12px;font-weight:700;color:rgba(15,23,42,0.72);">${watchlist.length} in Watchlist</span>
-                  <div style="display:inline-flex;padding:3px;border-radius:999px;background:rgba(15,23,42,0.12);border:1px solid rgba(255,255,255,0.85);">
-                    <button type="button" onclick="BuJoFilmDiary.setWatchlistView('list')"
-                      style="border:none;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;background:${!isGrid ? '#0f172a' : 'transparent'};color:${!isGrid ? '#fff' : '#0f172a'};">
-                      ☰ List
-                    </button>
-                    <button type="button" onclick="BuJoFilmDiary.setWatchlistView('grid')"
-                      style="border:none;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;background:${isGrid ? '#0f172a' : 'transparent'};color:${isGrid ? '#fff' : '#0f172a'};">
-                      ⊞ Grid
-                    </button>
-                  </div>
+            mountEl.innerHTML = `
+              <style>
+                @keyframes bujoSlideRight { from { opacity:0; transform:translateX(22px); } to { opacity:1; transform:translateX(0); } }
+                @keyframes bujoSlideLeft { from { opacity:0; transform:translateX(-22px); } to { opacity:1; transform:translateX(0); } }
+                @keyframes bujoSlideIn { from { opacity:0; transform:scale(0.97); } to { opacity:1; transform:scale(1); } }
+                .bujo-slide-right { animation: bujoSlideRight 0.24s cubic-bezier(0.22,1,0.36,1) forwards; }
+                .bujo-slide-left { animation: bujoSlideLeft 0.24s cubic-bezier(0.22,1,0.36,1) forwards; }
+                .bujo-slide-in { animation: bujoSlideIn 0.2s cubic-bezier(0.22,1,0.36,1) forwards; }
+                .bujo-card-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 4px 10px;
+  margin: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  opacity: var(--fade, 1);
+  transform: translateY(var(--shift, 0px));
+  transition: opacity 140ms ease-out, transform 180ms ease-out;
+  will-change: opacity, transform;
+  pointer-events: none;
+}
+
+.bujo-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bujo-card-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: #0f172a;
+}
+
+.bujo-tmdb-logo {
+  display: block;
+  height: 12px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.bujo-card-subtitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: rgba(15, 23, 42, 0.62);
+}
+              </style>
+              <div class="bujo-card-header" data-scroll-fade>
+  <div class="bujo-card-title-row">
+    <h2 class="bujo-card-title">Film Diary</h2>
+    ${tmdbActive()
+      ? `<img class="bujo-tmdb-logo" src="blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB">`
+      : ''}
+  </div>
+  <div class="bujo-card-subtitle">${state.tab === 'watchlist' ? 'Watchlist' : 'Watched'}</div>
+</div>
+              <div id="bujo-film-deck-swipe" style="border-radius:28px;padding:18px;background:rgba(255,255,255,0.58);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 14px 34px -12px rgba(15,23,42,0.12);touch-action:pan-y;">
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+                  <button type="button" onclick="BuJoFilmDiary.openAddModal()"
+                    style="border:none;border-radius:999px;padding:7px 14px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Movie</button>
+                  ${state.tab === 'watched'
+                    ? `<button type="button" onclick="BuJoFilmDiary.toggleExpandAll()"
+                        style="border:1px solid rgba(255,255,255,0.95);border-radius:999px;padding:7px 13px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:inherit;">${allExpanded ? 'Collapse All' : 'Expand All'}</button>`
+                    : ''}
                 </div>
-              `;
-              const gridHtml = watchlist.length
-                ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;">
-                    ${watchlist.map(f => `
-                      <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(String(f.id))}')"
-                        style="position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.85);background:rgba(15,23,42,0.45);cursor:pointer;aspect-ratio:2 / 3;">
-                        ${f.posterUrl
-                          ? `<img src="${escapeHtml(f.posterUrl)}" alt="${escapeHtml(f.title)}" style="width:100%;height:100%;object-fit:cover;display:block;">`
-                          : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px;">🎬</div>`}
-                        <div style="position:absolute;inset:auto 0 0 0;padding:18px 8px 7px;background:linear-gradient(to top,rgba(2,6,23,0.88),rgba(2,6,23,0));">
-                          <div style="font-size:11px;font-weight:700;line-height:1.2;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                            ${escapeHtml(f.title)}
-                          </div>
-                          ${f.year ? `<div style="font-size:10px;color:rgba(226,232,240,0.78);">${escapeHtml(String(f.year))}</div>` : ''}
-                        </div>
-                      </div>
-                    `).join('')}
-                  </div>`
-                : '';
-              return toggleHtml + ((isGrid ? gridHtml : watchlistCardsHtml)
-                || `<div style="padding:28px;text-align:center;font-size:13px;opacity:0.7;">Your Watchlist is empty — tap + Add Movie to queue one up.</div>`);
-            })();
 
-  try {
-              mountEl.innerHTML = `
-                ... your existing <style>, header, #bujo-film-deck-swipe, and modals ...
-              `;
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+                  <button type="button" onclick="BuJoFilmDiary.setTab('watched')"
+                    style="border:none;border-radius:999px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:${state.tab === 'watched' ? '#0f172a' : 'rgba(255,255,255,0.65)'};color:${state.tab === 'watched' ? '#fff' : '#0f172a'};">Watched (${watchedAll.length})</button>
+                  <button type="button" onclick="BuJoFilmDiary.setTab('watchlist')"
+                    style="border:none;border-radius:999px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:${state.tab === 'watchlist' ? '#0f172a' : 'rgba(255,255,255,0.65)'};color:${state.tab === 'watchlist' ? '#fff' : '#0f172a'};">Watchlist (${watchlist.length})</button>
+                </div>
 
+                ${state.tab === 'watched' ? `
+                  <div style="display:flex;gap:8px;margin-bottom:14px;">
+                    <input id="bujo-film-search-input" type="text" value="${escapeHtml(state.searchQuery)}"
+                      placeholder="Search title, director, or cast..."
+                      oninput="BuJoFilmDiary.handleSearchInput(this)"
+                      onfocus="BuJoFilmDiary.setSearchFocus(true)"
+                      style="flex:1;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.92);background:rgba(255,255,255,0.78);font-size:13px;outline:none;color:#0f172a;box-sizing:border-box;" />
+                    ${state.searchQuery
+                      ? `<button type="button" onclick="BuJoFilmDiary.clearSearchQuery()" style="border:none;border-radius:999px;padding:0 14px;background:rgba(255,255,255,0.85);font-size:12px;font-weight:700;cursor:pointer;">Clear</button>`
+                      : ''}
+                  </div>
+                  ${watchedSectionsHtml || `<div style="padding:28px;text-align:center;font-size:13px;opacity:0.7;">No watched films match your search.</div>`}
+                ` : `
+                  <div style="display:flex;gap:8px;margin-bottom:14px;">
+                    <button type="button" onclick="BuJoFilmDiary.shuffleWatchlist()"
+                      style="flex:1;border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:#0f172a;">🎲 Shuffle</button>
+                    <button type="button" onclick="BuJoFilmDiary.openSmartSuggest()"
+                      style="flex:1;border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:#0f172a;">✦ Suggest Something</button>
+                  </div>
+                  ${(() => {
+  const isGrid = state.watchlistView === 'grid';
+  const toggleHtml = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+      <span style="font-size:12px;font-weight:700;color:rgba(15,23,42,0.72);">${watchlist.length} in Watchlist</span>
+      <div style="display:inline-flex;padding:3px;border-radius:999px;background:rgba(15,23,42,0.12);border:1px solid rgba(255,255,255,0.85);">
+        <button type="button" onclick="BuJoFilmDiary.setWatchlistView('list')"
+          style="border:none;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;background:${!isGrid ? '#0f172a' : 'transparent'};color:${!isGrid ? '#fff' : '#0f172a'};">
+          ☰ List
+        </button>
+        <button type="button" onclick="BuJoFilmDiary.setWatchlistView('grid')"
+          style="border:none;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;background:${isGrid ? '#0f172a' : 'transparent'};color:${isGrid ? '#fff' : '#0f172a'};">
+          ⊞ Grid
+        </button>
+      </div>
+    </div>
+  `;
+  const gridHtml = watchlist.length
+    ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;">
+        ${watchlist.map(f => `
+          <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(String(f.id))}')"
+            style="position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.85);background:rgba(15,23,42,0.45);cursor:pointer;aspect-ratio:2 / 3;">
+            ${f.posterUrl
+              ? `<img src="${escapeHtml(f.posterUrl)}" alt="${escapeHtml(f.title)}" style="width:100%;height:100%;object-fit:cover;display:block;">`
+              : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px;">🎬</div>`}
+            <div style="position:absolute;inset:auto 0 0 0;padding:18px 8px 7px;background:linear-gradient(to top,rgba(2,6,23,0.88),rgba(2,6,23,0));">
+              <div style="font-size:11px;font-weight:700;line-height:1.2;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${escapeHtml(f.title)}
+              </div>
+              ${f.year ? `<div style="font-size:10px;color:rgba(226,232,240,0.78);">${escapeHtml(String(f.year))}</div>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>`
+    : '';
+  const contentHtml = (isGrid ? gridHtml : watchlistCardsHtml)
+    || `<div style="padding:28px;text-align:center;font-size:13px;opacity:0.7;">Your Watchlist is empty — tap + Add Movie to queue one up.</div>`;
+  return toggleHtml + contentHtml;
+})()}
+                `}
+              </div>
+              ${detailModalHtml}
+              ${logNowModalHtml}
+              ${addModalHtml}
+              ${suggestModalHtml}
+            `;
+
+            bindDeckSwipe();
               bindDeckSwipe();
-              if (typeof cleanupCardHeaderFade === 'function') cleanupCardHeaderFade();
-              cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
-            } catch (err) {
-              console.error('BuJoFilmDiary render error:', err);
-              mountEl.innerHTML = `<pre style="padding:14px;border-radius:16px;background:#0f172a;color:#fecaca;font-size:12px;white-space:pre-wrap;">${escapeHtml(err && (err.stack || err.message) ? (err.stack || err.message) : String(err))}</pre>`;
-            }
+if (typeof cleanupCardHeaderFade === 'function') cleanupCardHeaderFade();
+cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
 
             if (state.searchInputFocused && state.tab === 'watched') {
               const inp = document.getElementById('bujo-film-search-input');
