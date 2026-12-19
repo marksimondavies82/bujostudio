@@ -11228,6 +11228,14 @@ const watchlistBodyHtml = (() => {
   </div>
   <div class="bujo-card-subtitle">${state.tab === 'watchlist' ? 'Watchlist' : 'Watched'}</div>
 </div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+  <button type="button" onclick="BuJoFilmDiary.setTab('watched')"
+    style="border:none;border-radius:999px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:${state.tab === 'watched' ? '#0f172a' : 'rgba(255,255,255,0.72)'};color:${state.tab === 'watched' ? '#fff' : '#0f172a'};backdrop-filter:blur(16px);">Watched (${watchedAll.length})</button>
+  <button type="button" onclick="BuJoFilmDiary.setTab('watchlist')"
+    style="border:none;border-radius:999px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:${state.tab === 'watchlist' ? '#0f172a' : 'rgba(255,255,255,0.72)'};color:${state.tab === 'watchlist' ? '#fff' : '#0f172a'};backdrop-filter:blur(16px);">Watchlist (${watchlist.length})</button>
+</div>
+
+<div id="bujo-film-deck-swipe" style="border-radius:28px;padding:18px;background:rgba(255,255,255,0.58);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 14px 34px -12px rgba(15,23,42,0.12);touch-action:pan-y;">
               <div id="bujo-film-deck-swipe" style="border-radius:28px;padding:18px;background:rgba(255,255,255,0.58);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 14px 34px -12px rgba(15,23,42,0.12);touch-action:pan-y;">
         <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
                   <button type="button" onclick="BuJoFilmDiary.openAddModal()"
@@ -11238,12 +11246,7 @@ const watchlistBodyHtml = (() => {
                     : ''}
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-                  <button type="button" onclick="BuJoFilmDiary.setTab('watched')"
-                    style="border:none;border-radius:999px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:${state.tab === 'watched' ? '#0f172a' : 'rgba(255,255,255,0.65)'};color:${state.tab === 'watched' ? '#fff' : '#0f172a'};">Watched (${watchedAll.length})</button>
-                  <button type="button" onclick="BuJoFilmDiary.setTab('watchlist')"
-                    style="border:none;border-radius:999px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:${state.tab === 'watchlist' ? '#0f172a' : 'rgba(255,255,255,0.65)'};color:${state.tab === 'watchlist' ? '#fff' : '#0f172a'};">Watchlist (${watchlist.length})</button>
-                </div>
+                
 
 <div id="bujo-carousel-viewport" class="bujo-carousel-viewport">
   <div id="bujo-carousel-track" class="bujo-carousel-track" style="transform:translate3d(${carouselOffsetPct}%,0,0);">
