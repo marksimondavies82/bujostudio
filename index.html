@@ -10496,49 +10496,99 @@ function formatMonthLabel(ym) {
             pickNextSuggestion();
           }
 
-          function bindDeckSwipe() {
-            const deck = document.getElementById('bujo-film-deck-swipe');
-            if (!deck) return;
-            deck.addEventListener('touchstart', (e) => {
-              if (!e.touches || !e.touches.length) return;
-              deckSwipe = {
-                startX: e.touches[0].clientX,
-                startY: e.touches[0].clientY,
-                tracking: true,
-                locked: null,
-              };
-            }, { passive: true });
+function bindDeckSwipe() {
+  const viewport = document.getElementById('bujo-carousel-viewport');
+  const track = document.getElementById('bujo-carousel-track');
+  if (!viewport || !track) return;
 
-            deck.addEventListener('touchmove', (e) => {
-              if (!deckSwipe.tracking || !e.touches || !e.touches.length) return;
-              const dx = e.touches[0].clientX - deckSwipe.startX;
-              const dy = e.touches[0].clientY - deckSwipe.startY;
-              if (!deckSwipe.locked) {
-                if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-                  deckSwipe.locked = 'x';
-                } else if (Math.abs(dy) > 12) {
-                  deckSwipe.locked = 'y';
-                }
-              }
-              if (deckSwipe.locked === 'x') {
-                e.preventDefault();
-              }
-            }, { passive: false });
+  let startX = 0;
+  let startY = 0;
+  let dragging = false;
+  let lockedHorizontal = false;
+  let basePct = state.tab === 'watchlist' ? -50 : 0;
+  let currentPct = basePct;
+  let settleTimer = null;
 
-            deck.addEventListener('touchend', (e) => {
-              if (!deckSwipe.tracking) return;
-              const endX = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : deckSwipe.startX;
-              const dx = endX - deckSwipe.startX;
-              const wasX = deckSwipe.locked === 'x';
-              deckSwipe.tracking = false;
-              deckSwipe.locked = null;
-              if (wasX && Math.abs(dx) > 55) {
-                state.tab = dx < 0 ? 'watchlist' : 'watched';
-                state.searchInputFocused = false;
-                render();
-              }
-            }, { passive: true });
-          }
+  const setTrackPct = (pct, animate = true) => {
+    currentPct = Math.max(-50, Math.min(0, pct));
+    track.classList.toggle('is-dragging', !animate);
+    track.style.transform = `translate3d(${currentPct}%, 0, 0)`;
+  };
+
+  const syncHeaderAndTabs = (nextTab) => {
+    state.tab = nextTab;
+    state.searchInputFocused = false;
+    if (nextTab === 'watched') ensureCurrentMonthExpanded();
+    render();
+  };
+
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('input, textarea, select, button, [data-no-swipe]')) return;
+
+    window.clearTimeout(settleTimer);
+    startX = e.clientX;
+    startY = e.clientY;
+    basePct = state.tab === 'watchlist' ? -50 : 0;
+    dragging = true;
+    lockedHorizontal = false;
+    viewport.setPointerCapture?.(e.pointerId);
+  });
+
+  viewport.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+
+    if (!lockedHorizontal) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+        dragging = false;
+        return;
+      }
+      lockedHorizontal = true;
+    }
+
+    if (e.cancelable) e.preventDefault();
+
+    const width = viewport.clientWidth || 1;
+    const deltaPct = (dx / width) * 50;
+    let nextPct = basePct + deltaPct;
+
+    if (nextPct > 0) nextPct *= 0.35;
+    if (nextPct < -50) nextPct = -50 + (nextPct + 50) * 0.35;
+
+    setTrackPct(nextPct, false);
+  });
+
+  const finishDrag = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.releasePointerCapture?.(e.pointerId);
+
+    if (!lockedHorizontal) {
+      setTrackPct(basePct, true);
+      return;
+    }
+
+    const dx = e.clientX - startX;
+    const width = viewport.clientWidth || 1;
+    const threshold = Math.min(72, width * 0.18);
+
+    let targetTab = state.tab;
+    if (state.tab === 'watched' && dx < -threshold) targetTab = 'watchlist';
+    if (state.tab === 'watchlist' && dx > threshold) targetTab = 'watched';
+
+    setTrackPct(targetTab === 'watchlist' ? -50 : 0, true);
+
+    if (targetTab !== state.tab) {
+      settleTimer = window.setTimeout(() => syncHeaderAndTabs(targetTab), 220);
+    }
+  };
+
+  viewport.addEventListener('pointerup', finishDrag);
+  viewport.addEventListener('pointercancel', finishDrag);
+}
 
         function renderArtworkItemRow(item, actionLabel, actionHandler) {
   const safeItem = item || {};
