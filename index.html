@@ -10586,7 +10586,44 @@ function formatMonthLabel(ym) {
       ${statusHtml}
     </div>`;
 }
+let cleanupCardHeaderFade = null;
 
+function bindCardHeaderScrollFade(scrollRoot = window) {
+  const isWin = scrollRoot === window;
+  const scope = isWin ? document : scrollRoot;
+  const headers = Array.from(scope.querySelectorAll('[data-scroll-fade]'));
+  if (!headers.length) return () => {};
+
+  let ticking = false;
+
+  const update = () => {
+    ticking = false;
+    const topEdge = isWin ? 0 : scrollRoot.getBoundingClientRect().top;
+    const fadeDistance = 64;
+
+    for (const el of headers) {
+      const rect = el.getBoundingClientRect();
+      const offset = rect.top - topEdge;
+      const raw = offset < 0 ? 1 - Math.min(1, Math.abs(offset) / fadeDistance) : 1;
+      const eased = raw * raw * (3 - 2 * raw);
+      const shift = offset < 0 ? Math.max(-14, offset * 0.25) : 0;
+
+      el.style.setProperty('--fade', eased.toFixed(3));
+      el.style.setProperty('--shift', `${shift.toFixed(1)}px`);
+    }
+  };
+
+  const onScroll = () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(update);
+    }
+  };
+
+  update();
+  scrollRoot.addEventListener('scroll', onScroll, { passive: true });
+  return () => scrollRoot.removeEventListener('scroll', onScroll);
+}
           function render() {
             if (!mountEl) return;
             const watchedAll = state.films.filter(f => f.status === 'watched');
@@ -10976,9 +11013,7 @@ detailModalHtml = `
                 </div>`;
             }
 
-            const tmdbPill = tmdbActive()
-              ? `<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,0.88);color:#5eead4;font-size:10px;font-weight:800;letter-spacing:0.06em;">TMDB</span>`
-              : '';
+          
 
             mountEl.innerHTML = `
               <style>
@@ -10988,21 +11023,72 @@ detailModalHtml = `
                 .bujo-slide-right { animation: bujoSlideRight 0.24s cubic-bezier(0.22,1,0.36,1) forwards; }
                 .bujo-slide-left { animation: bujoSlideLeft 0.24s cubic-bezier(0.22,1,0.36,1) forwards; }
                 .bujo-slide-in { animation: bujoSlideIn 0.2s cubic-bezier(0.22,1,0.36,1) forwards; }
+                .bujo-card-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 4px 10px;
+  margin: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  opacity: var(--fade, 1);
+  transform: translateY(var(--shift, 0px));
+  transition: opacity 140ms ease-out, transform 180ms ease-out;
+  will-change: opacity, transform;
+  pointer-events: none;
+}
+
+.bujo-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bujo-card-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: #0f172a;
+}
+
+.bujo-tmdb-logo {
+  display: block;
+  height: 12px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.bujo-card-subtitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: rgba(15, 23, 42, 0.62);
+}
               </style>
+              <div class="bujo-card-header" data-scroll-fade>
+  <div class="bujo-card-title-row">
+    <h2 class="bujo-card-title">Film Diary</h2>
+    ${tmdbActive()
+      ? `<img class="bujo-tmdb-logo" src="blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB">`
+      : ''}
+  </div>
+  <div class="bujo-card-subtitle">${state.tab === 'watchlist' ? 'Watchlist' : 'Watched'}</div>
+</div>
               <div id="bujo-film-deck-swipe" style="border-radius:28px;padding:18px;background:rgba(255,255,255,0.58);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 14px 34px -12px rgba(15,23,42,0.12);touch-action:pan-y;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <h2 style="margin:0;font-size:20px;font-weight:800;">Film Diary</h2>
-                    ${tmdbPill}
-                  </div>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <button type="button" onclick="BuJoFilmDiary.openAddModal()"
-                      style="border:none;border-radius:999px;padding:7px 14px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Movie</button>
-                    ${state.tab === 'watched'
-                      ? `<button type="button" onclick="BuJoFilmDiary.toggleExpandAll()"
-                          style="border:1px solid rgba(255,255,255,0.95);border-radius:999px;padding:7px 13px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:inherit;">${allExpanded ? 'Collapse All' : 'Expand All'}</button>`
-                      : ''}
-                  </div>
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+                  <button type="button" onclick="BuJoFilmDiary.openAddModal()"
+                    style="border:none;border-radius:999px;padding:7px 14px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Movie</button>
+                  ${state.tab === 'watched'
+                    ? `<button type="button" onclick="BuJoFilmDiary.toggleExpandAll()"
+                        style="border:1px solid rgba(255,255,255,0.95);border-radius:999px;padding:7px 13px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:inherit;">${allExpanded ? 'Collapse All' : 'Expand All'}</button>`
+                    : ''}
                 </div>
 
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
@@ -11079,6 +11165,9 @@ detailModalHtml = `
             `;
 
             bindDeckSwipe();
+              bindDeckSwipe();
+if (typeof cleanupCardHeaderFade === 'function') cleanupCardHeaderFade();
+cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
 
             if (state.searchInputFocused && state.tab === 'watched') {
               const inp = document.getElementById('bujo-film-search-input');
