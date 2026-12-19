@@ -10540,37 +10540,41 @@ function formatMonthLabel(ym) {
             }, { passive: true });
           }
 
-          function renderArtworkItemRow(item, actionLabel, actionHandler) {
+        function renderArtworkItemRow(item, actionLabel, actionHandler) {
   const safeItem = item || {};
   const titleText = String(safeItem.title || 'Untitled');
-  const alreadyInWatchlist = state.films.some(
-    f => String(f.title || '').toLowerCase() === titleText.toLowerCase()
-  );
-  const encoded = encodeJsonAttr(safeItem);
+  const titleKey = titleText.trim().toLowerCase();
+
+  const matchingFilm = state.films.find(f => {
+    const sameTitle = String(f.title || '').trim().toLowerCase() === titleKey;
+    const sameTmdb = safeItem.tmdbId && f.tmdbId && String(f.tmdbId) === String(safeItem.tmdbId);
+    return sameTitle || sameTmdb;
+  });
+
+  const isWatched = Boolean(matchingFilm && matchingFilm.status === 'watched');
+  const isInWatchlist = Boolean(matchingFilm && matchingFilm.status !== 'watched');
+
+  const encoded = String(encodeJsonAttr(safeItem) || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, '&#39;');
+
   const onAction = actionHandler || `BuJoFilmDiary.addCandidateToWatchlist('${encoded}')`;
-  const rowStyle = [
-    'display:flex',
-    'align-items:center',
-    'gap:10px',
-    'padding:9px 12px',
-    'border-radius:14px',
-    'background:transparent',
-    'border:1px solid rgba(255,255,255,0.48)',
-    'margin-bottom:7px',
-    'color:#f8fafc',
-    'box-sizing:border-box'
-  ].join(';');
 
   const posterHtml = safeItem.posterUrl
     ? `<img src="${escapeHtml(safeItem.posterUrl)}" alt="" style="width:38px;height:56px;object-fit:cover;border-radius:9px;border:1px solid rgba(255,255,255,0.65);flex-shrink:0;">`
     : `<div style="width:38px;height:56px;border-radius:9px;background:transparent;border:1px solid rgba(255,255,255,0.48);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🎬</div>`;
 
-  const actionHtml = alreadyInWatchlist
-    ? `<span style="padding:5px 10px;border-radius:999px;background:rgba(15,23,42,0.35);border:1px solid rgba(255,255,255,0.72);color:#dcfce7;font-size:11px;font-weight:800;flex-shrink:0;white-space:nowrap;">✓ In Watchlist</span>`
-    : `<button type="button" onclick="event.stopPropagation(); ${onAction}" style="border:1px solid rgba(255,255,255,0.85);border-radius:999px;padding:6px 11px;background:rgba(15,23,42,0.42);color:#fff;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap;">${escapeHtml(actionLabel || '+ Watchlist')}</button>`;
+  let statusHtml = '';
+  if (isWatched) {
+    statusHtml = `<span style="padding:5px 10px;border-radius:999px;background:rgba(15,23,42,0.42);border:1px solid rgba(255,255,255,0.72);color:#bae6fd;font-size:11px;font-weight:800;flex-shrink:0;white-space:nowrap;">✓ Watched</span>`;
+  } else if (isInWatchlist) {
+    statusHtml = `<span style="padding:5px 10px;border-radius:999px;background:rgba(15,23,42,0.35);border:1px solid rgba(255,255,255,0.72);color:#dcfce7;font-size:11px;font-weight:800;flex-shrink:0;white-space:nowrap;">✓ In Watchlist</span>`;
+  } else {
+    statusHtml = `<button type="button" onclick="event.stopPropagation(); ${onAction}" style="border:1px solid rgba(255,255,255,0.85);border-radius:999px;padding:6px 11px;background:rgba(15,23,42,0.42);color:#fff;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap;">${escapeHtml(actionLabel || '+ Watchlist')}</button>`;
+  }
 
   return `
-    <div style="${rowStyle}">
+    <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:transparent;border:1px solid rgba(255,255,255,0.48);margin-bottom:7px;color:#f8fafc;box-sizing:border-box;">
       <div onclick="BuJoFilmDiary.openExternalCandidateInModal('${encoded}')"
         style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;">
         ${posterHtml}
@@ -10579,7 +10583,7 @@ function formatMonthLabel(ym) {
           <div style="font-size:11px;color:rgba(241,245,249,0.82);">${safeItem.year ? escapeHtml(safeItem.year) : 'Film'}</div>
         </div>
       </div>
-      ${actionHtml}
+      ${statusHtml}
     </div>`;
 }
 
