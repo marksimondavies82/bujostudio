@@ -10671,17 +10671,29 @@ function syncModalPortal(html) {
     document.body.style.overflow = '';
   }
 }     
-      function renderArtworkItemRow(item, actionLabel, actionOnClick) {
+   function encodeJsSingleQuoteAttr(value) {
+  const json = typeof value === 'string' ? value : JSON.stringify(value || {});
+  return escapeHtml(
+    json
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/\r/g, '\\r')
+      .replace(/\n/g, '\\n')
+  );
+}         
+   function renderArtworkItemRow(item, actionLabel, actionOnClick) {
   const title = escapeHtml(item && item.title ? item.title : 'Untitled');
   const year = item && item.year ? ` (${escapeHtml(String(item.year))})` : '';
   const meta = [
-    item && item.director ? escapeHtml(item.director) : '',
-    item && item.releaseDate ? escapeHtml(String(item.releaseDate).slice(0, 4)) : '',
-  ].filter(Boolean).join(' • ');
+    item && item.director ? item.director : '',
+    item && item.releaseDate ? String(item.releaseDate).slice(0, 4) : '',
+  ].filter(Boolean).map(escapeHtml).join(' • ');
+
   const poster = item && item.posterUrl
     ? `<img src="${escapeHtml(item.posterUrl)}" alt="" style="width:38px;height:56px;object-fit:cover;border-radius:8px;flex-shrink:0;">`
     : `<div style="width:38px;height:56px;border-radius:8px;background:rgba(15,23,42,0.52);border:1px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px;">🎬</div>`;
-  const candidateAttr = encodeJsonAttr(item || {});
+
+  const candidateAttr = encodeJsSingleQuoteAttr(item || {});
 
   return `
     <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.14);">
@@ -10692,12 +10704,12 @@ function syncModalPortal(html) {
           ${meta ? `<div style="font-size:11px;color:rgba(226,232,240,0.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${meta}</div>` : ''}
         </div>
       </div>
-      <button type="button" onclick="${actionOnClick}"
+      <button type="button" onclick="${escapeHtml(actionOnClick)}"
         style="border:1px solid rgba(255,255,255,0.24);border-radius:999px;padding:5px 10px;background:rgba(15,23,42,0.74);color:#f8fafc;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">
         ${escapeHtml(actionLabel || '+ Watchlist')}
       </button>
     </div>`;
-}      
+}
           function render() {
             if (!mountEl) return;
             const watchedAll = state.films.filter(f => f.status === 'watched');
@@ -10873,7 +10885,7 @@ if (topView.type === 'film' && activeFilm) {
                             ? d.tmdbList.map(m => renderArtworkItemRow(
                                 m,
                                 '+ Watchlist',
-                                `BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(m)}')`
+                                `BuJoFilmDiary.addCandidateToWatchlist('${encodeJsSingleQuoteAttr(m)}')`
                               )).join('')
                             : `<div style="font-size:12px;color:rgba(226,232,240,0.8);">${tmdbActive() ? 'No extra credits returned.' : 'No TMDb credits available.'}</div>`}
                         </div>`}
@@ -10892,7 +10904,7 @@ if (topView.type === 'film' && activeFilm) {
                             ${d.seriesParts.map(m => renderArtworkItemRow(
                               m,
                               '+ Watchlist',
-                              `BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(m)}')`
+                              `BuJoFilmDiary.addCandidateToWatchlist('${encodeJsSingleQuoteAttr(m)}')`
                             )).join('')}
                           </div>` : ''}
                         ${(d && d.recommendations && d.recommendations.length) ? `
@@ -10901,7 +10913,7 @@ if (topView.type === 'film' && activeFilm) {
                             ${d.recommendations.map(m => renderArtworkItemRow(
                               m,
                               '+ Watchlist',
-                              `BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(m)}')`
+                              `BuJoFilmDiary.addCandidateToWatchlist('${encodeJsSingleQuoteAttr(m)}')`
                             )).join('')}
                           </div>` : ''}
                         ${(d && d.localSimilar && d.localSimilar.length) ? `
@@ -10910,7 +10922,7 @@ if (topView.type === 'film' && activeFilm) {
                             ${d.localSimilar.map(m => renderArtworkItemRow(
                               m,
                               '+ Watchlist',
-                              `BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(m)}')`
+                              `BuJoFilmDiary.addCandidateToWatchlist('${encodeJsSingleQuoteAttr(m)}')`
                             )).join('')}
                           </div>` : ''}
                         ${(!d || (!(d.seriesParts && d.seriesParts.length) && !(d.recommendations && d.recommendations.length) && !(d.localSimilar && d.localSimilar.length)))
