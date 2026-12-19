@@ -10674,6 +10674,29 @@ function bindCardHeaderScrollFade(scrollRoot = window) {
   scrollRoot.addEventListener('scroll', onScroll, { passive: true });
   return () => scrollRoot.removeEventListener('scroll', onScroll);
 }
+
+       let modalPortalEl = null;
+
+function syncModalPortal(html) {
+  const isOpen = Boolean(html && html.trim());
+
+  if (isOpen) {
+    if (!modalPortalEl) {
+      modalPortalEl = document.createElement('div');
+      modalPortalEl.id = 'bujo-film-modal-portal';
+      document.body.appendChild(modalPortalEl);
+    }
+    modalPortalEl.innerHTML = html;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+  } else {
+    if (modalPortalEl) {
+      modalPortalEl.innerHTML = '';
+    }
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+  }
+}     
           function render() {
             if (!mountEl) return;
             const watchedAll = state.films.filter(f => f.status === 'watched');
@@ -10905,9 +10928,17 @@ if (topView.type === 'film' && activeFilm) {
               }
 detailModalHtml = `
   <div onclick="if(event.target===this) BuJoFilmDiary.closeFilmModal()"
-    style="position:fixed;inset:0;z-index:1100;overflow:hidden;overscroll-behavior:none;touch-action:none;background:${bgPoster ? `linear-gradient(rgba(2,6,23,0.28),rgba(2,6,23,0.45)),url('${escapeHtml(bgPoster)}') center/cover no-repeat` : 'rgba(2,6,23,0.65)'};display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+    style="position:fixed;inset:0;z-index:2147483000;overflow:hidden;overscroll-behavior:none;touch-action:none;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+    ${bgPoster ? `
+      <img src="${escapeHtml(bgPoster)}" alt=""
+        style="position:fixed;inset:0;width:100vw;height:100dvh;object-fit:cover;object-position:center;pointer-events:none;z-index:0;" />
+    ` : `
+      <div style="position:fixed;inset:0;background:rgba(2,6,23,0.72);pointer-events:none;z-index:0;"></div>
+    `}
+    <div style="position:fixed;inset:0;background:linear-gradient(rgba(2,6,23,0.34),rgba(2,6,23,0.58));pointer-events:none;z-index:1;"></div>
+
     <div onclick="event.stopPropagation()"
-      style="position:relative;display:flex;flex-direction:column;width:100%;max-width:460px;max-height:86dvh;border-radius:30px;padding:18px 20px 22px;background:rgba(15,23,42,0.44);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,0.22);box-shadow:0 24px 60px rgba(0,0,0,0.45);color:#f8fafc;box-sizing:border-box;overflow:hidden;">
+      style="position:relative;z-index:2;display:flex;flex-direction:column;width:100%;max-width:460px;max-height:86dvh;border-radius:30px;padding:18px 20px 22px;background:rgba(15,23,42,0.52);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,0.22);box-shadow:0 24px 60px rgba(0,0,0,0.45);color:#f8fafc;box-sizing:border-box;overflow:hidden;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-shrink:0;">
         ${state.modalStack.length > 1
           ? `<button type="button" onclick="BuJoFilmDiary.popModalView()" style="border:1px solid rgba(255,255,255,0.22);border-radius:999px;padding:6px 12px;background:rgba(15,23,42,0.58);color:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;">‹ Back</button>`
@@ -10915,8 +10946,8 @@ detailModalHtml = `
         <button type="button" onclick="BuJoFilmDiary.closeFilmModal()" aria-label="Close"
           style="border:1px solid rgba(255,255,255,0.22);border-radius:999px;width:32px;height:32px;background:rgba(15,23,42,0.58);color:#f8fafc;font-size:14px;font-weight:800;cursor:pointer;">✕</button>
       </div>
-      <div class="${state.slideAnimClass}" style="flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-right:2px;">
-        ${innerViewHtml}
+      <div style="flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-right:2px;">
+        <div class="${state.slideAnimClass}">${innerViewHtml}</div>
       </div>
     </div>
   </div>`;
@@ -11241,12 +11272,12 @@ const watchlistBodyHtml = (() => {
     </section>
   </div>
 </div>
-              ${detailModalHtml}
+              
               ${logNowModalHtml}
               ${addModalHtml}
               ${suggestModalHtml}
             `;
-
+syncModalPortal(detailModalHtml);
             bindDeckSwipe();
               bindDeckSwipe();
 if (typeof cleanupCardHeaderFade === 'function') cleanupCardHeaderFade();
