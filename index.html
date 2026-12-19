@@ -10495,7 +10495,6 @@ function formatMonthLabel(ym) {
             }
             pickNextSuggestion();
           }
-
 function bindDeckSwipe() {
   const deck = document.getElementById('bujo-film-deck-swipe');
   const viewport = document.getElementById('bujo-carousel-viewport');
@@ -10507,14 +10506,19 @@ function bindDeckSwipe() {
   let activePointerId = null;
   let dragging = false;
   let lockedHorizontal = false;
-  let basePct = state.tab === 'watchlist' ? -50 : 0;
-  let currentPct = basePct;
   let settleTimer = null;
 
-  const setTrackPct = (pct, animate = true) => {
-    currentPct = Math.max(-50, Math.min(0, pct));
-    track.classList.toggle('is-dragging', !animate);
-    track.style.transform = `translate3d(${currentPct}%, 0, 0)`;
+  const resetDeckPosition = () => {
+    deck.style.transition = 'none';
+    deck.style.transform = '';
+    deck.style.opacity = '';
+  };
+
+  const setDeckDragPx = (px, animate = false) => {
+    deck.style.transition = animate
+      ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease'
+      : 'none';
+    deck.style.transform = `translate3d(${px}px, 0, 0)`;
   };
 
   const commitTab = (nextTab) => {
@@ -10524,15 +10528,18 @@ function bindDeckSwipe() {
     render();
   };
 
+  // Always start a fresh render with the card centered.
+  resetDeckPosition();
+
   deck.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest('input, textarea, select, button, [data-no-swipe]')) return;
 
     window.clearTimeout(settleTimer);
+    resetDeckPosition();
     activePointerId = e.pointerId;
     startX = e.clientX;
     startY = e.clientY;
-    basePct = state.tab === 'watchlist' ? -50 : 0;
     dragging = true;
     lockedHorizontal = false;
   });
@@ -10556,18 +10563,17 @@ function bindDeckSwipe() {
 
     if (e.cancelable) e.preventDefault();
 
-    const width = viewport.clientWidth || deck.clientWidth || 1;
-    let nextPct = basePct + (dx / width) * 50;
+    const isEdgeBounce =
+      (state.tab === 'watched' && dx > 0) || (state.tab === 'watchlist' && dx < 0);
+    const dampedDx = isEdgeBounce ? dx * 0.3 : dx;
 
-    if (nextPct > 0) nextPct *= 0.35;
-    if (nextPct < -50) nextPct = -50 + (nextPct + 50) * 0.35;
-
-    setTrackPct(nextPct, false);
+    setDeckDragPx(dampedDx, false);
   });
 
   const finishSwipe = (e) => {
     if (!dragging || e.pointerId !== activePointerId) return;
 
+    const dx = e.clientX - startX;
     dragging = false;
     if (deck.hasPointerCapture?.(activePointerId)) {
       deck.releasePointerCapture(activePointerId);
@@ -10575,28 +10581,35 @@ function bindDeckSwipe() {
     activePointerId = null;
 
     if (!lockedHorizontal) {
-      setTrackPct(basePct, true);
+      resetDeckPosition();
       return;
     }
 
-    const dx = e.clientX - startX;
-    const width = viewport.clientWidth || deck.clientWidth || 1;
+    const width = deck.clientWidth || 1;
     const threshold = Math.min(72, width * 0.18);
 
     let targetTab = state.tab;
     if (state.tab === 'watched' && dx < -threshold) targetTab = 'watchlist';
     if (state.tab === 'watchlist' && dx > threshold) targetTab = 'watched';
 
-    setTrackPct(targetTab === 'watchlist' ? -50 : 0, true);
-
-    if (targetTab !== state.tab) {
-      settleTimer = window.setTimeout(() => commitTab(targetTab), 220);
+    if (targetTab === state.tab) {
+      setDeckDragPx(0, true);
+      settleTimer = window.setTimeout(resetDeckPosition, 240);
+      return;
     }
+
+    const exitPx = targetTab === 'watchlist' ? -width * 0.92 : width * 0.92;
+    deck.style.transition = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease';
+    deck.style.opacity = '0.35';
+    deck.style.transform = `translate3d(${exitPx}px, 0, 0)`;
+
+    settleTimer = window.setTimeout(() => commitTab(targetTab), 185);
   };
 
   deck.addEventListener('pointerup', finishSwipe);
   deck.addEventListener('pointercancel', finishSwipe);
 }
+
 let cleanupCardHeaderFade = null;
 
 function bindCardHeaderScrollFade(scrollRoot = window) {
