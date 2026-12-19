@@ -11212,7 +11212,6 @@ const gridHtml = watchlist.length
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
-
 .bujo-carousel-track.is-dragging {
   transition: none;
 }
@@ -11223,11 +11222,7 @@ const gridHtml = watchlist.length
   min-width: 0;
   box-sizing: border-box;
 }
-.bujo-carousel-panel.is-hidden-panel {
-  max-height: 320px;
-  overflow: hidden;
-}
-              </style>
+   </style>
               <div class="bujo-card-header" data-scroll-fade>
   <div class="bujo-card-title-row">
     <h2 class="bujo-card-title">Film Diary</h2>
@@ -11258,7 +11253,7 @@ const gridHtml = watchlist.length
 
 <div id="bujo-carousel-viewport" class="bujo-carousel-viewport">
   <div id="bujo-carousel-track" class="bujo-carousel-track" style="transform:translate3d(${carouselOffsetPct}%,0,0);">
-    <section class="bujo-carousel-panel ${state.tab !== 'watched' ? 'is-hidden-panel' : ''}" data-tab="watched">
+    <section class="bujo-carousel-panel" data-tab="watched">
       <div style="display:flex;gap:8px;margin-bottom:14px;">
         <input id="bujo-film-search-input" type="text" value="${escapeHtml(state.searchQuery)}"
           placeholder="Search title, director, or cast..."
@@ -11272,7 +11267,7 @@ const gridHtml = watchlist.length
       ${watchedSectionsHtml || `<div style="padding:28px;text-align:center;font-size:13px;opacity:0.7;">No watched films match your search.</div>`}
     </section>
 
-    <section class="bujo-carousel-panel ${state.tab !== 'watchlist' ? 'is-hidden-panel' : ''}" data-tab="watchlist">
+    <section class="bujo-carousel-panel" data-tab="watchlist">
       <div style="display:flex;gap:8px;margin-bottom:14px;">
         <button type="button" onclick="BuJoFilmDiary.shuffleWatchlist()"
           style="flex:1;border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:#0f172a;">🎲 Shuffle</button>
