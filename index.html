@@ -742,6 +742,29 @@
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
         } 
+       /* Hard-lock background scrolling/bouncing while a dock pop-up is open */
+        html.dock-popup-open,
+        body.dock-popup-open {
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+        }
+
+        body.dock-popup-open #app,
+        body.dock-popup-open main,
+        body.dock-popup-open .spread-container,
+        body.dock-popup-open [data-view-container] {
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+            touch-action: none !important;
+        }
+
+        /* Keep open pop-ups and their scrollable lists responsive */
+        body.dock-popup-open [id^="popup-"],
+        body.dock-popup-open [id^="popup-"] .morph-glass-sheet {
+            touch-action: pan-y;
+            overscroll-behavior: contain;
+        }
+        
     </style>
 </head>
 <body class="antialiased selection:bg-sky-200/70 selection:text-slate-900">
@@ -11971,19 +11994,48 @@ scheduleWatchlistFilmToFutureLog,
     </script>
     <script>
         (() => {
-            const stopPopupSwipeBleed = (e) => {
-                const popup = e.target && e.target.closest ? e.target.closest('[id^="popup-"]') : null;
-                if (!popup) return;
-                const style = getComputedStyle(popup);
-                const isVisible = style.display !== 'none' && style.visibility !== 'hidden' && popup.offsetParent !== null;
-                if (isVisible) {
-                    e.stopPropagation();
-                }
+            const isPopupVisible = (el) => {
+                if (!el) return false;
+                const s = getComputedStyle(el);
+                return s.display !== 'none' && s.visibility !== 'hidden' && parseFloat(s.opacity || '1') > 0 && el.offsetParent !== null;
             };
 
-            ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointermove'].forEach((evt) => {
-                document.addEventListener(evt, stopPopupSwipeBleed, { capture: true, passive: true });
+            const hasOpenDockPopup = () => {
+                if (window.app && window.app.activeDockPopup) return true;
+                return [...document.querySelectorAll('[id^="popup-"]')].some(isPopupVisible);
+            };
+
+            const syncDockPopupLock = () => {
+                const locked = hasOpenDockPopup();
+                document.documentElement.classList.toggle('dock-popup-open', locked);
+                document.body.classList.toggle('dock-popup-open', locked);
+            };
+
+            if (window.app && typeof window.app.renderDock === 'function' && !window.app._dockLockWrapped) {
+                const origRenderDock = window.app.renderDock.bind(window.app);
+                window.app.renderDock = (...args) => {
+                    const res = origRenderDock(...args);
+                    syncDockPopupLock();
+                    return res;
+                };
+                window.app._dockLockWrapped = true;
+            }
+
+            const observer = new MutationObserver(syncDockPopupLock);
+            observer.observe(document.body, {
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['class', 'style', 'hidden', 'aria-hidden']
             });
+            syncDockPopupLock();
+
+            document.addEventListener('touchmove', (e) => {
+                if (!hasOpenDockPopup()) return;
+                const insidePopup = e.target && e.target.closest ? e.target.closest('[id^="popup-"]') : null;
+                if (!insidePopup) {
+                    e.preventDefault();
+                }
+            }, { capture: true, passive: false });
         })();
         </script>
     </body>
