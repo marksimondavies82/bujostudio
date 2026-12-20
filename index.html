@@ -1192,6 +1192,74 @@
                 app.showToast('Entry removed');
             },
 
+            addFilmEntry(film, dateISO) {
+                if (!film || !dateISO) return null;
+                const existing = (app.state.futureLogs || []).find(
+                    x => x.filmId && String(x.filmId) === String(film.id) && x.date === dateISO && x.status !== 'done'
+                );
+                if (existing) {
+                    return existing.id;
+                }
+
+                const horizonIdx = this.diffDaysFromToday(dateISO) <= 30
+                    ? 0
+                    : (this.diffDaysFromToday(dateISO) <= 120 ? 1 : 2);
+                const bucketMap = ['This Month', 'Next Month', 'Q2 / Later', 'Someday'];
+
+                const entry = {
+                    id: app.uid(),
+                    type: 'event',
+                    text: `Watch: ${film.title}${film.year ? ` (${film.year})` : ''}`,
+                    date: dateISO,
+                    blockTime: '',
+                    endTime: '',
+                    notes: film.runtime ? `Runtime: ${film.runtime} mins` : '',
+                    source: 'Watchlist',
+                    filmId: film.id,
+                    yearly: false,
+                    horizonOverride: horizonIdx,
+                    month: bucketMap[horizonIdx],
+                    status: 'open',
+                    prepSteps: []
+                };
+
+                app.state.futureLogs = Array.isArray(app.state.futureLogs) ? app.state.futureLogs : [];
+                app.state.futureLogs.unshift(entry);
+                app.saveState();
+                return entry.id;
+            },
+
+            jumpToEntry(entryId) {
+                const entries = app.state.futureLogs || [];
+                const entry = entries.find(x => String(x.id) === String(entryId));
+                if (!entry) {
+                    app.showToast('Scheduled Future Log entry no longer exists');
+                    return;
+                }
+
+                // Switch host app to the Future Log tab/view if available
+                if (typeof app.setView === 'function') app.setView('future');
+                else if (typeof app.switchTab === 'function') app.switchTab('future');
+
+                const slideIdx = this.getHorizonIndexForEntry(entry);
+                this.ui.activeSlide = slideIdx;
+                this.ui.expandedId = entry.id;
+                if (slideIdx === 0 && entry.date) {
+                    this.ui.selectedCalendarDate = entry.date;
+                }
+
+                app.render();
+
+                setTimeout(() => {
+                    const el = document.getElementById(`fl-entry-${entry.id}`);
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        el.classList.add('ring-2', 'ring-sky-400');
+                        setTimeout(() => el.classList.remove('ring-2', 'ring-sky-400'), 1800);
+                    }
+                }, 80);
+            },
+
             selectSlide(idx) {
                 const total = this.HORIZONS.length;
                 const wrapped = ((idx % total) + total) % total;
@@ -1222,6 +1290,7 @@
                 if (prepList.length) subParts.push(`🧩 ${prepList.length} prep`);
 
                 return `
+                id="fl-entry-${entry.id}"
                     <div class="liquid-panel rounded-2xl p-2 sm:p-2.5 transition-all ${cd.urgent && !isDone ? 'ring-1 ring-sky-400/50' : ''}">
                         <!-- Collapsed Pill-Row Title Bar -->
                         <div class="entry-pill-row ${isExpanded ? 'is-expanded' : ''} p-1.5 flex items-center justify-between gap-2.5">
@@ -10794,7 +10863,62 @@ return `
   closeWatchlistMenu();
   render();
 } 
-          function scheduleWatchlistFilmToFutureLog() {}
+function scheduleWatchlistFilmToFutureLog(filmId) {
+  if (!filmId) return;
+  const list = Array.isArray(state.watchlist) ? state.watchlist : [];
+  const film = list.find((f) => String(f.id) === String(filmId));
+  if (!film) return;
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const defaultDate = film.scheduledDate || todayIso;
+  const picked = window.prompt(
+    `Schedule "${film.title}" in Future Log (YYYY-MM-DD):`,
+    defaultDate
+  );
+  if (!picked) return;
+
+  const dateStr = picked.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    window.alert('Please enter a date as YYYY-MM-DD.');
+    return;
+  }
+
+  let entryId = null;
+  if (window.FutureLogModule && typeof window.FutureLogModule.addFilmEntry === 'function') {
+    entryId = window.FutureLogModule.addFilmEntry(film, dateStr);
+  } else if (window.app?.state) {
+    entryId = `fl_film_${film.id}_${Date.now()}`;
+    window.app.state.futureLogs = Array.isArray(window.app.state.futureLogs) ? window.app.state.futureLogs : [];
+    window.app.state.futureLogs.unshift({
+      id: entryId,
+      type: 'event',
+      text: `Watch: ${film.title}${film.year ? ` (${film.year})` : ''}`,
+      date: dateStr,
+      source: 'Watchlist',
+      filmId: film.id,
+      status: 'open',
+      prepSteps: []
+    });
+    if (typeof window.app.saveState === 'function') window.app.saveState();
+  }
+
+  // Keep film on Watchlist, but attach the badge metadata
+  film.scheduledDate = dateStr;
+  film.futureLogEntryId = entryId;
+
+  if (typeof saveState === 'function') saveState();
+  else if (typeof persist === 'function') persist();
+
+  closeWatchlistMenu();
+  render();
+}
+
+function openFutureLogEntry(entryId) {
+  closeWatchlistMenu();
+  if (window.FutureLogModule && typeof window.FutureLogModule.jumpToEntry === 'function') {
+    window.FutureLogModule.jumpToEntry(entryId);
+  }
+}
           function render() {
             if (!mountEl) return;
         
