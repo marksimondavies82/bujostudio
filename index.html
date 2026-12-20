@@ -742,6 +742,17 @@
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
         } 
+        /* Lock background scroll only while a dock pop-up is actively open */
+        html.dock-popup-open,
+        body.dock-popup-open {
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+        }
+
+        body.dock-popup-open [id^="popup-"].morph-glass-sheet,
+        body.dock-popup-open .dock-popup-card {
+            overscroll-behavior: contain;
+        }
     </style>
 </head>
 <body class="antialiased selection:bg-sky-200/70 selection:text-slate-900">
@@ -11969,5 +11980,54 @@ scheduleWatchlistFilmToFutureLog,
             app.init();
         }
     </script>
+    <script>
+        (() => {
+            const POPUP_IDS = [
+                'popup-index',
+                'popup-focus',
+                'popup-capture',
+                'popup-tools',
+                'popup-voice'
+            ];
+
+            const isSheetOpen = (id) => {
+                const el = document.getElementById(id);
+                if (!el) return false;
+                if (el.hidden || el.getAttribute('aria-hidden') === 'true' || el.classList.contains('hidden')) {
+                    return false;
+                }
+                const s = getComputedStyle(el);
+                if (
+                    s.display === 'none' ||
+                    s.visibility === 'hidden' ||
+                    s.pointerEvents === 'none' ||
+                    parseFloat(s.opacity || '0') <= 0.1
+                ) {
+                    return false;
+                }
+                const r = el.getBoundingClientRect();
+                return r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < window.innerHeight;
+            };
+
+            const syncDockScrollLock = () => {
+                const open = POPUP_IDS.some(isSheetOpen);
+                document.documentElement.classList.toggle('dock-popup-open', open);
+                document.body.classList.toggle('dock-popup-open', open);
+            };
+
+            // Sync on interactions, transitions, and route changes (never blocks touchmove globally)
+            ['click', 'touchend', 'pointerup', 'keydown', 'transitionend', 'hashchange', 'popstate'].forEach((evt) => {
+                document.addEventListener(evt, () => {
+                    syncDockScrollLock();
+                    requestAnimationFrame(syncDockScrollLock);
+                    setTimeout(syncDockScrollLock, 350);
+                }, { passive: true });
+            });
+
+            window.addEventListener('load', syncDockScrollLock);
+            syncDockScrollLock();
+        })();
+        </script>
+    
 </body>
 </html>
