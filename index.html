@@ -9577,6 +9577,7 @@ Return ONLY valid JSON:
             tmdbSearchHits: [],
             tmdbSearching: false,
             logNowDraft: null,
+              watchlistMenu: null,
             modalStack: [],
             slideAnimClass: '',
             tmdbCache: { person: {}, recs: {}, details: {} },
@@ -10424,6 +10425,7 @@ function formatMonthLabel(ym) {
           }
 
           function closeFilmModal() {
+              closeWatchlistMenu();
             state.modalStack = [];
             state.slideAnimClass = '';
             render();
@@ -10706,8 +10708,71 @@ return `
       </button>
     </div>`;
 }
+            function closeWatchlistMenu() {
+            if (!state.watchlistMenu) return;
+            state.watchlistMenu = null;
+            renderWatchlistMenuPortal();
+          }
+
+          function toggleWatchlistMenu(filmId, triggerEl) {
+            if (state.watchlistMenu && String(state.watchlistMenu.filmId) === String(filmId)) {
+              closeWatchlistMenu();
+              return;
+            }
+            const rect = triggerEl ? triggerEl.getBoundingClientRect() : null;
+            state.watchlistMenu = {
+              filmId,
+              top: rect ? Math.min(window.innerHeight - 160, rect.bottom + 6) : 120,
+              right: rect ? Math.max(12, window.innerWidth - rect.right) : 16,
+            };
+            renderWatchlistMenuPortal();
+          }
+
+          function renderWatchlistMenuPortal() {
+            let el = document.getElementById('bujo-watchlist-menu-portal');
+            if (!state.watchlistMenu) {
+              if (el) el.remove();
+              return;
+            }
+              el.innerHTML = `...`;
+          }
+
+          function removeWatchlistFilm() {}
+          function scheduleWatchlistFilmToFutureLog() {}
+
+          function render() {
+            if (!el) {
+              el = document.createElement('div');
+              el.id = 'bujo-watchlist-menu-portal';
+              document.body.appendChild(el);
+            }
+            const { filmId, top, right } = state.watchlistMenu;
+            const safeId = escapeHtml(filmId);
+
+            el.innerHTML = `
+              <div onclick="BuJoFilmDiary.closeWatchlistMenu()" style="position:fixed;inset:0;z-index:2147482900;"></div>
+              <div style="position:fixed;top:${top}px;right:${right}px;z-index:2147482901;min-width:190px;padding:6px;border-radius:18px;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(15,23,42,0.12);box-shadow:0 16px 36px rgba(15,23,42,0.22);display:flex;flex-direction:column;gap:2px;">
+                <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.openLogNowModal('${safeId}');"
+                  style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">
+                  ✓ Mark as Watched
+                </button>
+                <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.scheduleWatchlistFilmToFutureLog('${safeId}');"
+                  style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">
+                  🗓️ Schedule to Future Log
+                </button>
+                <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.removeWatchlistFilm('${safeId}');"
+                  style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;">
+                  🗑 Remove from Watchlist
+                </button>
+              </div>`;
+          }
+
+          function removeWatchlistFilm() {}
+          function scheduleWatchlistFilmToFutureLog() {}
           function render() {
             if (!mountEl) return;
+        
+              closeWatchlistMenu()
             const watchedAll = state.films.filter(f => f.status === 'watched');
             const watched = getFilteredWatched();
             const watchlist = getWatchlist();
@@ -10769,7 +10834,7 @@ return `
                 </div>`;
             }).join('');         
 const watchlistCardsHtml = watchlist.map((f, idx) => `
-  <div style="display:flex;align-items:center;gap:12px;padding:10px 4px;${idx > 0 ? 'border-top:1px solid rgba(15,23,42,0.08);' : ''}">
+  <div style="position:relative;display:flex;align-items:center;gap:12px;padding:10px 4px;${idx > 0 ? 'border-top:1px solid rgba(15,23,42,0.08);' : ''}">
     <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
       ${f.posterUrl
         ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:44px;height:62px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
@@ -10781,9 +10846,11 @@ const watchlistCardsHtml = watchlist.map((f, idx) => `
         </div>
       </div>
     </div>
-    <button type="button" onclick="BuJoFilmDiary.openLogNowModal('${escapeHtml(f.id)}')"
-      style="border:none;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;background:#0f172a;color:#fff;cursor:pointer;flex-shrink:0;">
-      ✓ Mark Watched
+    <button type="button"
+      aria-label="More options for ${escapeHtml(f.title)}"
+      onclick="event.stopPropagation(); BuJoFilmDiary.toggleWatchlistMenu('${escapeHtml(f.id)}', this)"
+      style="width:34px;height:34px;border-radius:999px;border:1px solid rgba(15,23,42,0.14);background:rgba(255,255,255,0.86);color:#0f172a;font-size:14px;font-weight:800;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
+      •••
     </button>
   </div>`).join('');
 
@@ -11315,6 +11382,7 @@ cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
               render();
             },
             setTab(tabName) {
+                closeWatchlistMenu();
               state.tab = tabName === 'watchlist' ? 'watchlist' : 'watched';
               state.searchInputFocused = false;
                 if (state.tab === 'watched') ensureCurrentMonthExpanded();
@@ -11339,6 +11407,10 @@ cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
             selectTmdbSearchHit,
             submitAddMovie,
             openLogNowModal,
+              toggleWatchlistMenu,
+closeWatchlistMenu,
+removeWatchlistFilm,
+scheduleWatchlistFilmToFutureLog,
             closeLogNowModal,
             setLogNowField(k, v) { if (state.logNowDraft) state.logNowDraft[k] = v; },
             setLogNowRating(r) { if (state.logNowDraft) { state.logNowDraft.rating = r; render(); } },
