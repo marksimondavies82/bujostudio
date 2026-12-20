@@ -397,7 +397,6 @@
             flex-direction: row;
             flex-wrap: nowrap;
             align-items: flex-start;
-            gap: 14px;
             width: 100%;
             transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
@@ -1202,7 +1201,7 @@
                 const track = document.getElementById('carousel-track-future');
                 if (track) {
                     track.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
-                track.style.transform = `translate3d(calc(-${wrapped * 100}% - ${wrapped * 14}px), 0, 0)`;    
+                    track.style.transform = `translate3d(-${wrapped * 100}%, 0, 0)`;
                 }
                 app.render();
             },
@@ -1618,9 +1617,9 @@
                         <!-- 3. SWIPEABLE 4-SLIDE HORIZON DECK CAROUSEL -->
                         <div id="carousel-viewport-future" class="today-deck-viewport rounded-3xl">
                             <div id="carousel-track-future"
-    class="today-deck-track"
-    style="transform: translate3d(calc(-${safeSlide * 100}% - ${safeSlide * 14}px), 0, 0); transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);">
-    ${this.HORIZONS.map((h, idx) => {
+                                style="transform: translate3d(-${safeSlide * 100}%, 0, 0); transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);"
+                                class="today-deck-track">
+                                ${this.HORIZONS.map((h, idx) => {
                                     const items = grouped[idx];
                                     const isUpcoming = h.id === 'upcoming';
                                     const calMode = isUpcoming && this.ui.upcomingViewMode === 'calendar';
@@ -10509,15 +10508,13 @@ function bindDeckSwipe() {
   let lockedHorizontal = false;
   let settleTimer = null;
 
-  const GAP_PX = 14;
-  const getStepPx = () => (viewport.clientWidth || 1) + GAP_PX;
-  const getBasePx = () => (state.tab === 'watchlist' ? -getStepPx() : 0);
+  const basePct = () => (state.tab === 'watchlist' ? -50 : 0);
 
   const resetTrack = () => {
     window.clearTimeout(settleTimer);
     track.classList.remove('is-dragging');
     track.style.transition = '';
-    track.style.transform = `translate3d(${getBasePx()}px, 0, 0)`;
+    track.style.transform = `translate3d(${basePct()}%, 0, 0)`;
   };
 
   const commitTab = (nextTab) => {
@@ -10565,16 +10562,14 @@ function bindDeckSwipe() {
 
     if (e.cancelable) e.preventDefault();
 
-    const stepPx = getStepPx();
-    const basePx = getBasePx();
+    const width = viewport.clientWidth || 1;
     const isEdgeBounce =
       (state.tab === 'watched' && dx > 0) || (state.tab === 'watchlist' && dx < 0);
     const dampedDx = isEdgeBounce ? dx * 0.3 : dx;
-    const minPx = -(stepPx + 24);
-    const maxPx = 24;
-    const nextPx = Math.max(minPx, Math.min(maxPx, basePx + dampedDx));
+    const deltaPct = (dampedDx / width) * 50; // track is 200% wide, so 100% viewport = 50% track
+    const nextPct = Math.max(-56, Math.min(6, basePct() + deltaPct));
 
-    track.style.transform = `translate3d(${nextPx}px, 0, 0)`;
+    track.style.transform = `translate3d(${nextPct}%, 0, 0)`;
   });
 
   const finishSwipe = (e) => {
@@ -10601,9 +10596,9 @@ function bindDeckSwipe() {
     if (state.tab === 'watched' && dx < -threshold) targetTab = 'watchlist';
     if (state.tab === 'watchlist' && dx > threshold) targetTab = 'watched';
 
-    const targetPx = targetTab === 'watchlist' ? -getStepPx() : 0;
+    const targetPct = targetTab === 'watchlist' ? -50 : 0;
     track.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
-    track.style.transform = `translate3d(${targetPx}px, 0, 0)`;
+    track.style.transform = `translate3d(${targetPct}%, 0, 0)`;
 
     if (targetTab === state.tab) return;
 
@@ -10699,10 +10694,8 @@ function syncModalPortal(html) {
  const candidateId = registerCandidate(item || {});
 
 return `
-    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.14);">
-      <div onclick="BuJoFilmDiary.openExternalCandidateInModal('${candidateId}')" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;">
-        ${poster}
-        <div style="flex:1;min-width:0;">
+  <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.14);">
+    <div onclick="BuJoFilmDiary.openExternalCandidateInModal('${candidateId}')" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;">
           <div style="font-size:13px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}${year}</div>
           ${meta ? `<div style="font-size:11px;color:rgba(226,232,240,0.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${meta}</div>` : ''}
         </div>
@@ -11212,7 +11205,6 @@ const gridHtml = watchlist.length
 .bujo-carousel-track {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
   width: 200%;
   transform: translate3d(0%, 0, 0);
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -11223,8 +11215,8 @@ const gridHtml = watchlist.length
 }
 
 .bujo-carousel-panel {
-  flex: 0 0 calc((100% - 14px) / 2);
-  width: calc((100% - 14px) / 2);
+  width: 50%;
+  flex: 0 0 50%;
   min-width: 0;
   box-sizing: border-box;
 }
@@ -11251,7 +11243,7 @@ const gridHtml = watchlist.length
 
 <div id="bujo-film-deck-swipe" style="touch-action:pan-y;">
   <div id="bujo-carousel-viewport" class="bujo-carousel-viewport">
-    <div id="bujo-carousel-track" class="bujo-carousel-track" style="transform:translate3d(${state.tab === 'watchlist' ? 'calc(-100% - 14px)' : '0px'},0,0);">
+    <div id="bujo-carousel-track" class="bujo-carousel-track" style="transform:translate3d(${carouselOffsetPct}%,0,0);">
       <section class="bujo-carousel-panel" data-tab="watched">
         <div class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-3.5">
           <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
