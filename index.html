@@ -1209,7 +1209,7 @@
                 app.showToast('Entry removed');
             },
 addFilmEntry(film, dateISO) {
-                const targetApp = window.app;
+                const targetApp = typeof app !== 'undefined' ? app : window.app;
                 if (!targetApp?.state || !film || !dateISO) return null;
 
                 targetApp.state.futureLogs = Array.isArray(targetApp.state.futureLogs)
@@ -1223,7 +1223,8 @@ addFilmEntry(film, dateISO) {
                     return existing.id;
                 }
 
-                const diff = this.diffDaysFromToday(dateISO);
+                const diffRaw = this.diffDaysFromToday(dateISO);
+                const diff = typeof diffRaw === 'number' && !Number.isNaN(diffRaw) ? diffRaw : 0;
                 const horizonIdx = diff <= 30 ? 0 : (diff <= 120 ? 1 : 2);
                 const bucketMap = ['This Month', 'Next Month', 'Q2 / Later', 'Someday'];
 
@@ -10907,10 +10908,11 @@ function scheduleWatchlistFilmToFutureLog(filmId) {
     return;
   }
 
-  let entryId = null;
+ let entryId = null;
   if (window.FutureLogModule && typeof window.FutureLogModule.addFilmEntry === 'function') {
     entryId = window.FutureLogModule.addFilmEntry(film, dateStr);
-  } else if (window.app?.state) {
+  }
+  if (!entryId && window.app?.state) {
     entryId = `fl_film_${film.id}_${Date.now()}`;
     window.app.state.futureLogs = Array.isArray(window.app.state.futureLogs) ? window.app.state.futureLogs : [];
     window.app.state.futureLogs.unshift({
@@ -10925,6 +10927,7 @@ function scheduleWatchlistFilmToFutureLog(filmId) {
     });
     if (typeof window.app.saveState === 'function') window.app.saveState();
   }
+
 
 film.scheduledDate = dateStr;
   film.futureLogEntryId = entryId;
