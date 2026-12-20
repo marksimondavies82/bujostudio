@@ -1087,7 +1087,9 @@
 
             diffDaysFromToday(isoDate) {
                 if (!isoDate) return null;
-                const todayMs = this.parseISO(app.getTodayISO()).getTime();
+                const targetApp = typeof app !== 'undefined' ? app : window.app;
+                const todayIso = targetApp?.getTodayISO ? targetApp.getTodayISO() : new Date().toISOString().slice(0, 10);
+                const todayMs = this.parseISO(todayIso).getTime();
                 const targetMs = this.parseISO(isoDate).getTime();
                 return Math.round((targetMs - todayMs) / 86400000);
             },
@@ -1531,7 +1533,7 @@
                 }
             },
 
-        deleteEntry(id) {
+            deleteEntry(id) {
                 const removedEntry = (app.state.futureLogs || []).find(x => x.id === id);
                 app.state.futureLogs = (app.state.futureLogs || []).filter(x => x.id !== id);
                 if (this.ui.expandedId === id) this.ui.expandedId = null;
@@ -1555,7 +1557,8 @@
                 app.render();
                 app.showToast('Entry removed');
             },
-addFilmEntry(film, dateISO) {
+
+            addFilmEntry(film, dateISO) {
                 const targetApp = typeof app !== 'undefined' ? app : window.app;
                 if (!targetApp?.state || !film || !dateISO) return null;
 
@@ -1563,22 +1566,23 @@ addFilmEntry(film, dateISO) {
                     ? targetApp.state.futureLogs
                     : [];
 
-                const existing = targetApp.state.futureLogs.find(
-                    x => x.filmId && String(x.filmId) === String(film.id) && x.date === dateISO && x.status !== 'done'
-                );
-                if (existing) {
-                    return existing.id;
-                }
-
                 const diffRaw = this.diffDaysFromToday(dateISO);
                 const diff = typeof diffRaw === 'number' && !Number.isNaN(diffRaw) ? diffRaw : 0;
                 const horizonIdx = diff <= 30 ? 0 : (diff <= 120 ? 1 : 2);
                 const bucketMap = ['This Month', 'Next Month', 'Q2 / Later', 'Someday'];
+                const label = `Watch: ${film.title}${film.year ? ` (${film.year})` : ''}`;
+                const monthYm = String(dateISO).slice(0, 7);
+
+                const existingIdx = targetApp.state.futureLogs.findIndex(
+                    x => x && x.filmId && String(x.filmId) === String(film.id) && x.status !== 'done'
+                );
 
                 const entry = {
-                    id: typeof targetApp.uid === 'function' ? targetApp.uid() : `fl_film_${film.id}_${Date.now()}`,
+                    id: existingIdx >= 0
+                        ? targetApp.state.futureLogs[existingIdx].id
+                        : (typeof targetApp.uid === 'function' ? targetApp.uid() : `fl_film_${film.id}_${Date.now()}`),
                     type: 'event',
-                    text: `Watch: ${film.title}${film.year ? ` (${film.year})` : ''}`,
+                    text: label,
                     date: dateISO,
                     blockTime: '',
                     endTime: '',
@@ -1589,10 +1593,34 @@ addFilmEntry(film, dateISO) {
                     horizonOverride: horizonIdx,
                     month: bucketMap[horizonIdx],
                     status: 'open',
-                    prepSteps: []
+                    prepSteps: existingIdx >= 0 ? (targetApp.state.futureLogs[existingIdx].prepSteps || []) : []
                 };
 
-                targetApp.state.futureLogs.unshift(entry);
+                if (existingIdx >= 0) {
+                    targetApp.state.futureLogs[existingIdx] = {
+                        ...targetApp.state.futureLogs[existingIdx],
+                        ...entry
+                    };
+                } else {
+                    targetApp.state.futureLogs.unshift(entry);
+                }
+
+                if (Array.isArray(targetApp.state.futureLog)) {
+                    const mIdx = targetApp.state.futureLog.findIndex(
+                        x => x && (String(x.filmId) === String(film.id) || x.id === entry.id)
+                    );
+                    const monthEntry = {
+                        id: entry.id,
+                        month: monthYm,
+                        type: 'event',
+                        text: label,
+                        date: dateISO,
+                        filmId: film.id
+                    };
+                    if (mIdx >= 0) targetApp.state.futureLog[mIdx] = { ...targetApp.state.futureLog[mIdx], ...monthEntry };
+                    else targetApp.state.futureLog.unshift(monthEntry);
+                }
+
                 if (typeof targetApp.saveState === 'function') targetApp.saveState();
                 if (targetApp.state.currentView === 'future' && typeof targetApp.render === 'function') {
                     targetApp.render();
@@ -1601,16 +1629,17 @@ addFilmEntry(film, dateISO) {
             },
 
             jumpToEntry(entryId) {
-                const entries = app.state.futureLogs || [];
+                const targetApp = typeof app !== 'undefined' ? app : window.app;
+                const entries = targetApp?.state?.futureLogs || [];
                 const entry = entries.find(x => String(x.id) === String(entryId));
                 if (!entry) {
-                    app.showToast('Scheduled Future Log entry no longer exists');
+                    targetApp?.showToast?.('Scheduled Future Log entry no longer exists');
                     return;
                 }
 
                 // Switch host app to the Future Log tab/view if available
-                if (typeof app.setView === 'function') app.setView('future');
-                else if (typeof app.switchTab === 'function') app.switchTab('future');
+                if (typeof targetApp.setView === 'function') targetApp.setView('future');
+                else if (typeof targetApp.switchTab === 'function') targetApp.switchTab('future');
 
                 const slideIdx = this.getHorizonIndexForEntry(entry);
                 this.ui.activeSlide = slideIdx;
@@ -1619,7 +1648,7 @@ addFilmEntry(film, dateISO) {
                     this.ui.selectedCalendarDate = entry.date;
                 }
 
-                app.render();
+                if (typeof targetApp.render === 'function') targetApp.render();
 
                 setTimeout(() => {
                     const el = document.getElementById(`fl-entry-${entry.id}`);
@@ -1910,7 +1939,22 @@ addFilmEntry(film, dateISO) {
             },
 
             render() {
-                const entries = app.state.futureLogs || [];
+                const targetApp = typeof app !== 'undefined' ? app : window.app;
+                try {
+                    const raw = localStorage.getItem('bujo_studio_v4_state');
+                    const st = raw ? JSON.parse(raw) : null;
+                    if (st && Array.isArray(st.futureLogs) && targetApp?.state) {
+                        const memTs = Number(targetApp.state.updatedAt || 0);
+                        const diskTs = Number(st.updatedAt || 0);
+                        if (diskTs > memTs || !Array.isArray(targetApp.state.futureLogs)) {
+                            targetApp.state.futureLogs = st.futureLogs;
+                            if (Array.isArray(st.futureLog)) targetApp.state.futureLog = st.futureLog;
+                            targetApp.state.updatedAt = diskTs;
+                        }
+                    }
+                } catch {}
+
+                const entries = (targetApp?.state?.futureLogs) || [];
                 const grouped = [[], [], [], []];
                 entries.forEach(entry => {
                     const idx = this.getHorizonIndexForEntry(entry);
@@ -2118,7 +2162,45 @@ addFilmEntry(film, dateISO) {
             }
         };
 
-        /* =====================================================================
+        window.addEventListener('bujo:film-scheduled', (e) => {
+            const targetApp = typeof app !== 'undefined' ? app : window.app;
+            if (!targetApp || !targetApp.state) return;
+
+            try {
+                const raw = localStorage.getItem('bujo_studio_v4_state');
+                const st = raw ? JSON.parse(raw) : null;
+                if (!st || !Array.isArray(st.futureLogs)) return;
+
+                targetApp.state.futureLogs = st.futureLogs;
+                if (Array.isArray(st.futureLog)) {
+                    targetApp.state.futureLog = st.futureLog;
+                }
+                if (st.updatedAt) {
+                    targetApp.state.updatedAt = st.updatedAt;
+                }
+
+                const detail = e && e.detail;
+                if (detail && typeof FutureLogModule.getHorizonIndexForEntry === 'function') {
+                    const entry = targetApp.state.futureLogs.find(
+                        x => x && (String(x.id) === String(detail.entryId) || String(x.filmId) === String(detail.filmId))
+                    );
+                    if (entry) {
+                        FutureLogModule.ui.activeSlide = FutureLogModule.getHorizonIndexForEntry(entry);
+                        FutureLogModule.ui.expandedId = entry.id;
+                        if (FutureLogModule.ui.activeSlide === 0 && entry.date) {
+                            FutureLogModule.ui.selectedCalendarDate = entry.date;
+                        }
+                    }
+                }
+
+                if (targetApp.state.currentView === 'future' && typeof targetApp.render === 'function') {
+                    targetApp.render();
+                }
+            } catch (err) {
+                console.error('[FutureLog sync failed]', err);
+            }
+        });
+            /* =====================================================================
            3. CENTRAL SPREAD REGISTRY (SINGLE SOURCE OF TRUTH FOR ALL 10 SPREADS)
            ===================================================================== */
         const SPREAD_REGISTRY = {
