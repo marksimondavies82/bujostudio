@@ -10888,7 +10888,10 @@ function scheduleWatchlistFilmToFutureLog(filmId) {
   if (!filmId) return;
   const list = typeof getWatchlist === 'function' ? getWatchlist() : (state.films || []);
   const film = list.find((f) => String(f.id) === String(filmId));
-  if (!film) return;
+  if (!film) {
+    window.app?.showToast?.('Could not find film in Watchlist');
+    return;
+  }
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const defaultDate = film.scheduledDate || todayIso;
@@ -10923,15 +10926,15 @@ function scheduleWatchlistFilmToFutureLog(filmId) {
     if (typeof window.app.saveState === 'function') window.app.saveState();
   }
 
-  film.scheduledDate = dateStr;
+film.scheduledDate = dateStr;
   film.futureLogEntryId = entryId;
 
   if (typeof saveData === 'function') saveData();
-  else if (typeof saveState === 'function') saveState();
-  else if (typeof persist === 'function') persist();
-
   closeWatchlistMenu();
   render();
+  if (entryId) {
+    window.app?.showToast?.(`Scheduled for ${dateStr} in Future Log`);
+  }
 }
 
 function openFutureLogEntry(entryId) {
@@ -11033,7 +11036,7 @@ const watchlistCardsHtml = watchlist.map((f, idx) => `
       </div>
     </div>
 
-    ${f.scheduledDate ? `
+${f.scheduledDate ? `
       <button type="button"
         onclick="event.stopPropagation(); BuJoFilmDiary.openFutureLogEntry('${escapeHtml(f.futureLogEntryId || '')}');"
         style="padding:4px 9px;border-radius:999px;border:1px solid rgba(2,132,199,0.35);background:rgba(224,242,254,0.95);color:#0369a1;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;white-space:nowrap;">
