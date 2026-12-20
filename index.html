@@ -1208,23 +1208,27 @@
                 app.render();
                 app.showToast('Entry removed');
             },
+addFilmEntry(film, dateISO) {
+                const targetApp = window.app;
+                if (!targetApp?.state || !film || !dateISO) return null;
 
-            addFilmEntry(film, dateISO) {
-                if (!film || !dateISO) return null;
-                const existing = (app.state.futureLogs || []).find(
+                targetApp.state.futureLogs = Array.isArray(targetApp.state.futureLogs)
+                    ? targetApp.state.futureLogs
+                    : [];
+
+                const existing = targetApp.state.futureLogs.find(
                     x => x.filmId && String(x.filmId) === String(film.id) && x.date === dateISO && x.status !== 'done'
                 );
                 if (existing) {
                     return existing.id;
                 }
 
-                const horizonIdx = this.diffDaysFromToday(dateISO) <= 30
-                    ? 0
-                    : (this.diffDaysFromToday(dateISO) <= 120 ? 1 : 2);
+                const diff = this.diffDaysFromToday(dateISO);
+                const horizonIdx = diff <= 30 ? 0 : (diff <= 120 ? 1 : 2);
                 const bucketMap = ['This Month', 'Next Month', 'Q2 / Later', 'Someday'];
 
                 const entry = {
-                    id: app.uid(),
+                    id: typeof targetApp.uid === 'function' ? targetApp.uid() : `fl_film_${film.id}_${Date.now()}`,
                     type: 'event',
                     text: `Watch: ${film.title}${film.year ? ` (${film.year})` : ''}`,
                     date: dateISO,
@@ -1240,9 +1244,11 @@
                     prepSteps: []
                 };
 
-                app.state.futureLogs = Array.isArray(app.state.futureLogs) ? app.state.futureLogs : [];
-                app.state.futureLogs.unshift(entry);
-                app.saveState();
+                targetApp.state.futureLogs.unshift(entry);
+                if (typeof targetApp.saveState === 'function') targetApp.saveState();
+                if (targetApp.state.currentView === 'future' && typeof targetApp.render === 'function') {
+                    targetApp.render();
+                }
                 return entry.id;
             },
 
@@ -10917,11 +10923,11 @@ function scheduleWatchlistFilmToFutureLog(filmId) {
     if (typeof window.app.saveState === 'function') window.app.saveState();
   }
 
-  // Keep film on Watchlist, but attach the badge metadata
   film.scheduledDate = dateStr;
   film.futureLogEntryId = entryId;
 
-  if (typeof saveState === 'function') saveState();
+  if (typeof saveData === 'function') saveData();
+  else if (typeof saveState === 'function') saveState();
   else if (typeof persist === 'function') persist();
 
   closeWatchlistMenu();
@@ -10935,7 +10941,7 @@ function openFutureLogEntry(entryId) {
   }
 }
 function clearWatchlistSchedule(filmId, entryId) {
-  const list = typeof getWatchlist === 'function' ? getWatchlist() : (state.watchlist || []);
+  const list = typeof getWatchlist === 'function' ? getWatchlist() : (state.films || []);
   const film = list.find((f) => String(f.id) === String(filmId));
   if (!film) return;
   if (entryId && film.futureLogEntryId && String(film.futureLogEntryId) !== String(entryId)) return;
@@ -11027,9 +11033,9 @@ const watchlistCardsHtml = watchlist.map((f, idx) => `
       </div>
     </div>
 
-    ${f.scheduledDate ? `
+   ${f.scheduledDate && f.futureLogEntryId ? `
       <button type="button"
-        onclick="event.stopPropagation(); BuJoFilmDiary.openFutureLogEntry('${escapeHtml(f.futureLogEntryId || '')}');"
+        onclick="event.stopPropagation(); BuJoFilmDiary.openFutureLogEntry('${escapeHtml(f.futureLogEntryId)}');"
         style="padding:4px 9px;border-radius:999px;border:1px solid rgba(2,132,199,0.35);background:rgba(224,242,254,0.95);color:#0369a1;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;white-space:nowrap;">
         🗓️ ${escapeHtml(f.scheduledDate)}
       </button>
