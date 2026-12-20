@@ -10300,7 +10300,7 @@ function formatMonthLabel(ym) {
           }
 
           function addCandidateToWatchlist(rawOrEncoded) {
-            const candidate = decodeJsonAttr(rawOrEncoded);
+  const candidate = getRegisteredCandidate(rawOrEncoded);
             if (!candidate || !candidate.title) return null;
             const existing = state.films.find(f => f.title.toLowerCase() === String(candidate.title).toLowerCase());
             if (existing) {
@@ -10801,6 +10801,7 @@ if (topView.type === 'film' && activeFilm) {
                 const isAlreadySaved = Boolean(
                   topView.isSaved || state.films.some(f => String(f.id) === String(activeFilm.id) || f.title.toLowerCase() === activeFilm.title.toLowerCase())
                 );
+    const activeCandId = registerCandidate(activeFilm);
                 innerViewHtml = `
                   <div style="padding-top:44px;text-shadow:0 1px 2px rgba(0,0,0,0.45);">
                     <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">
@@ -10823,7 +10824,7 @@ if (topView.type === 'film' && activeFilm) {
                           ? `<div style="margin-top:5px;font-size:11px;font-weight:700;color:#38bdf8;">▶ ${escapeHtml(activeFilm.streaming)}</div>`
                           : ''}
                         ${!isAlreadySaved
-                          ? `<button type="button" onclick="BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(activeFilm)}')" style="margin-top:8px;border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:6px 12px;background:rgba(15,23,42,0.72);color:#f8fafc;font-size:11px;font-weight:700;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);">+ Add to Watchlist</button>`
+                          ? `<button type="button" onclick="BuJoFilmDiary.addCandidateToWatchlist('${activeCandId}')" style="margin-top:8px;border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:6px 12px;background:rgba(15,23,42,0.72);color:#f8fafc;font-size:11px;font-weight:700;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);">+ Add to Watchlist</button>`
                           : ''}
                       </div>
                     </div>
@@ -11064,6 +11065,7 @@ detailModalHtml = `
             if (state.suggestModalOpen) {
               const sug = state.currentSuggestion;
               const item = sug && sug.film;
+                const sugCandId = item ? registerCandidate(item) : '';
               suggestModalHtml = `
                 <div onclick="if(event.target===this) BuJoFilmDiary.closeSuggestModal()"
                   style="position:fixed;inset:0;z-index:1150;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;">
@@ -11089,7 +11091,7 @@ detailModalHtml = `
                       </div>
                       <div style="display:flex;flex-wrap:wrap;gap:8px;">
                         ${!item._fromWatchlist
-                          ? `<button type="button" onclick="BuJoFilmDiary.addCandidateToWatchlist('${encodeJsonAttr(item)}'); BuJoFilmDiary.closeSuggestModal();" style="flex:1;border:none;border-radius:14px;padding:9px;background:#059669;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add to Watchlist</button>`
+                          ? `<button type="button" onclick="BuJoFilmDiary.addCandidateToWatchlist('${sugCandId}'); BuJoFilmDiary.closeSuggestModal();" style="flex:1;border:none;border-radius:14px;padding:9px;background:#059669;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add to Watchlist</button>`
                           : `<button type="button" onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(item.id)}'); BuJoFilmDiary.closeSuggestModal();" style="flex:1;border:none;border-radius:14px;padding:9px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Open Card ›</button>`}
                         <button type="button" onclick="BuJoFilmDiary.pickNextSuggestion()" style="border:none;border-radius:14px;padding:9px 12px;background:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer;">Next Pick ↻</button>
                         <button type="button" onclick="BuJoFilmDiary.dismissCurrentSuggestion()" style="border:none;border-radius:14px;padding:9px 12px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;cursor:pointer;">Not My Vibe</button>
