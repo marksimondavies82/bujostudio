@@ -11098,18 +11098,20 @@ function bindCardHeaderScrollFade(scrollRoot = window) {
 function syncModalPortal(html) {
   const isOpen = Boolean(html && html.trim());
 
-  if (isOpen) {
+if (isOpen) {
     if (!modalPortalEl) {
       modalPortalEl = document.createElement('div');
       modalPortalEl.id = 'bujo-film-modal-portal';
       document.body.appendChild(modalPortalEl);
     }
+    modalPortalEl.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;z-index:2147483000;overflow:hidden;';
     modalPortalEl.innerHTML = html;
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
   } else {
     if (modalPortalEl) {
       modalPortalEl.innerHTML = '';
+      modalPortalEl.style.cssText = '';
     }
     document.documentElement.style.overflow = '';
     document.body.style.overflow = '';
@@ -11117,14 +11119,14 @@ function syncModalPortal(html) {
 }     
    function encodeJsSingleQuoteAttr(value) {
   const json = typeof value === 'string' ? value : JSON.stringify(value || {});
-  return escapeHtml(
-    json
-      .replace(/\\/g, '\\\\')
-      .replace(/'/g, "\\'")
-      .replace(/\r/g, '\\r')
-      .replace(/\n/g, '\\n')
-  );
-}         
+  const jsSafe = json
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/</g, '\\u003c');
+  return escapeHtml(jsSafe);
+}
    function renderArtworkItemRow(item, actionLabel, actionOnClick) {
   const title = escapeHtml(item && item.title ? item.title : 'Untitled');
   const year = item && item.year ? ` (${escapeHtml(String(item.year))})` : '';
@@ -12069,6 +12071,28 @@ scheduleWatchlistFilmToFutureLog,
             syncDockScrollLock();
         })();
         </script>
-    
+  <script>
+        (() => {
+            const api = window.BuJoFilmDiary;
+            if (!api || typeof api.addCandidateToWatchlist !== 'function' || api._watchlistWrapped) return;
+            const orig = api.addCandidateToWatchlist.bind(api);
+            api.addCandidateToWatchlist = (payload) => {
+                let normalized = payload;
+                if (typeof payload === 'string') {
+                    const txt = document.createElement('textarea');
+                    txt.innerHTML = payload;
+                    const decoded = txt.value;
+                    try {
+                        normalized = JSON.parse(decoded);
+                    } catch {
+                        normalized = decoded;
+                    }
+                }
+                console.log('[Watchlist click]', normalized);
+                return orig(normalized);
+            };
+            api._watchlistWrapped = true;
+        })();
+        </script>  
 </body>
 </html>
