@@ -10512,12 +10512,12 @@ function bindDeckSwipe() {
   const getStepPx = () => (viewport.clientWidth || 1) + GAP_PX;
   const getBasePx = () => (state.tab === 'watchlist' ? -getStepPx() : 0);
 
-const resetTrack = () => {
-  window.clearTimeout(settleTimer);
-  track.classList.remove('is-dragging');
-  track.style.transition = '';
-  track.style.transform = `translate3d(${getBasePx()}px, 0, 0)`;
-};
+  const resetTrack = () => {
+    window.clearTimeout(settleTimer);
+    track.classList.remove('is-dragging');
+    track.style.transition = '';
+    track.style.transform = `translate3d(${getBasePx()}px, 0, 0)`;
+  };
 
   const commitTab = (nextTab) => {
     if (nextTab === state.tab) {
@@ -10564,11 +10564,7 @@ const resetTrack = () => {
 
     if (e.cancelable) e.preventDefault();
 
-    const width = viewport.clientWidth || 1;
-    const isEdgeBounce =
-      (state.tab === 'watched' && dx > 0) || (state.tab === 'watchlist' && dx < 0);
-    const dampedDx = isEdgeBounce ? dx * 0.3 : dx;
-   const stepPx = getStepPx();
+    const stepPx = getStepPx();
     const basePx = getBasePx();
     const isEdgeBounce =
       (state.tab === 'watched' && dx > 0) || (state.tab === 'watchlist' && dx < 0);
@@ -10578,7 +10574,6 @@ const resetTrack = () => {
     const nextPx = Math.max(minPx, Math.min(maxPx, basePx + dampedDx));
 
     track.style.transform = `translate3d(${nextPx}px, 0, 0)`;
-
   });
 
   const finishSwipe = (e) => {
