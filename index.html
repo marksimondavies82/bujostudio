@@ -10880,7 +10880,7 @@ return `
 } 
 function scheduleWatchlistFilmToFutureLog(filmId) {
   if (!filmId) return;
-  const list = Array.isArray(state.watchlist) ? state.watchlist : [];
+  const list = typeof getWatchlist === 'function' ? getWatchlist() : (state.films || []);
   const film = list.find((f) => String(f.id) === String(filmId));
   if (!film) return;
 
@@ -11013,7 +11013,7 @@ function clearWatchlistSchedule(filmId, entryId) {
                 </div>`;
             }).join('');         
 
-    const watchlistCardsHtml = watchlist.map((f, idx) => `
+const watchlistCardsHtml = watchlist.map((f, idx) => `
   <div style="position:relative;display:flex;align-items:center;gap:12px;padding:10px 4px;${idx > 0 ? 'border-top:1px solid rgba(15,23,42,0.08);' : ''}">
     <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
       ${f.posterUrl
@@ -11035,13 +11035,6 @@ function clearWatchlistSchedule(filmId, entryId) {
       </button>
     ` : ''}
 
-    <button type="button"
-      aria-label="More options for ${escapeHtml(f.title)}"
-      onclick="event.stopPropagation(); BuJoFilmDiary.toggleWatchlistMenu('${escapeHtml(f.id)}', this)"
-      style="width:34px;height:34px;border-radius:999px;border:1px solid rgba(15,23,42,0.14);background:rgba(255,255,255,0.86);color:#0f172a;font-size:14px;font-weight:800;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
-      •••
-    </button>
-  </div>`).join('');
     <button type="button"
       aria-label="More options for ${escapeHtml(f.title)}"
       onclick="event.stopPropagation(); BuJoFilmDiary.toggleWatchlistMenu('${escapeHtml(f.id)}', this)"
