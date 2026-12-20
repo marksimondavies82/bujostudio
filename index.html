@@ -753,6 +753,26 @@
         body.dock-popup-open .dock-popup-card {
             overscroll-behavior: contain;
         }
+        html.dock-popup-open,
+        body.dock-popup-open {
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+        }
+
+        body.dock-popup-open {
+            position: fixed !important;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            touch-action: none !important;
+        }
+
+        body.dock-popup-open #bottom-dock-wrapper,
+        body.dock-popup-open [id^="popup-"].morph-glass-sheet,
+        body.dock-popup-open .dock-popup-card {
+            touch-action: pan-y;
+            overscroll-behavior: contain;
+        }
     </style>
 </head>
 <body class="antialiased selection:bg-sky-200/70 selection:text-slate-900">
@@ -11990,6 +12010,9 @@ scheduleWatchlistFilmToFutureLog,
                 'popup-voice'
             ];
 
+            let lockedScrollY = 0;
+            let isLocked = false;
+
             const isSheetOpen = (id) => {
                 const el = document.getElementById(id);
                 if (!el) return false;
@@ -12009,13 +12032,31 @@ scheduleWatchlistFilmToFutureLog,
                 return r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < window.innerHeight;
             };
 
-            const syncDockScrollLock = () => {
-                const open = POPUP_IDS.some(isSheetOpen);
-                document.documentElement.classList.toggle('dock-popup-open', open);
-                document.body.classList.toggle('dock-popup-open', open);
+            const applyLock = (shouldLock) => {
+                const html = document.documentElement;
+                const body = document.body;
+
+                if (shouldLock && !isLocked) {
+                    lockedScrollY = window.scrollY || window.pageYOffset || 0;
+                    isLocked = true;
+                    html.classList.add('dock-popup-open');
+                    body.classList.add('dock-popup-open');
+                    body.style.top = `-${lockedScrollY}px`;
+                } else if (!shouldLock && isLocked) {
+                    const restoreY = lockedScrollY;
+                    isLocked = false;
+                    html.classList.remove('dock-popup-open');
+                    body.classList.remove('dock-popup-open');
+                    body.style.top = '';
+                    window.scrollTo(0, restoreY);
+                }
             };
 
-            // Sync on interactions, transitions, and route changes (never blocks touchmove globally)
+            const syncDockScrollLock = () => {
+                const open = POPUP_IDS.some(isSheetOpen);
+                applyLock(open);
+            };
+
             ['click', 'touchend', 'pointerup', 'keydown', 'transitionend', 'hashchange', 'popstate'].forEach((evt) => {
                 document.addEventListener(evt, () => {
                     syncDockScrollLock();
