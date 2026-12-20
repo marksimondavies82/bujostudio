@@ -1771,6 +1771,10 @@ addFilmEntry(film, dateISO) {
             }
         };
 
+        };
+
+        window.FutureLogModule = FutureLogModule;
+
         /* =====================================================================
            3. CENTRAL SPREAD REGISTRY (SINGLE SOURCE OF TRUTH FOR ALL 10 SPREADS)
            ===================================================================== */
@@ -9619,6 +9623,8 @@ Return ONLY valid JSON:
             }
         };
 
+       window.app = app;
+ 
         window.BuJoFilmDiary = (function () {
           const DEFAULTS = {
             storageKey: 'bujo_films_v1',
