@@ -10508,35 +10508,33 @@ function bindDeckSwipe() {
   let lockedHorizontal = false;
   let settleTimer = null;
 
-  const resetDeckPosition = () => {
-    deck.style.transition = 'none';
-    deck.style.transform = '';
-    deck.style.opacity = '';
-  };
+  const basePct = () => (state.tab === 'watchlist' ? -50 : 0);
 
-  const setDeckDragPx = (px, animate = false) => {
-    deck.style.transition = animate
-      ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease'
-      : 'none';
-    deck.style.transform = `translate3d(${px}px, 0, 0)`;
+  const resetTrack = () => {
+    window.clearTimeout(settleTimer);
+    track.classList.remove('is-dragging');
+    track.style.transition = '';
+    track.style.transform = `translate3d(${basePct()}%, 0, 0)`;
   };
 
   const commitTab = (nextTab) => {
+    if (nextTab === state.tab) {
+      resetTrack();
+      return;
+    }
     state.tab = nextTab;
     state.searchInputFocused = false;
     if (nextTab === 'watched') ensureCurrentMonthExpanded();
     render();
   };
 
-  // Always start a fresh render with the card centered.
-  resetDeckPosition();
+  resetTrack();
 
   deck.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest('input, textarea, select, button, [data-no-swipe]')) return;
 
     window.clearTimeout(settleTimer);
-    resetDeckPosition();
     activePointerId = e.pointerId;
     startX = e.clientX;
     startY = e.clientY;
@@ -10558,16 +10556,20 @@ function bindDeckSwipe() {
         return;
       }
       lockedHorizontal = true;
+      track.classList.add('is-dragging');
       deck.setPointerCapture?.(activePointerId);
     }
 
     if (e.cancelable) e.preventDefault();
 
+    const width = viewport.clientWidth || 1;
     const isEdgeBounce =
       (state.tab === 'watched' && dx > 0) || (state.tab === 'watchlist' && dx < 0);
     const dampedDx = isEdgeBounce ? dx * 0.3 : dx;
+    const deltaPct = (dampedDx / width) * 50; // track is 200% wide, so 100% viewport = 50% track
+    const nextPct = Math.max(-56, Math.min(6, basePct() + deltaPct));
 
-    setDeckDragPx(dampedDx, false);
+    track.style.transform = `translate3d(${nextPct}%, 0, 0)`;
   });
 
   const finishSwipe = (e) => {
@@ -10576,40 +10578,36 @@ function bindDeckSwipe() {
     const dx = e.clientX - startX;
     dragging = false;
     if (deck.hasPointerCapture?.(activePointerId)) {
-      deck.releasePointerCapture(activePointerId);
+      try { deck.releasePointerCapture(activePointerId); } catch {}
     }
     activePointerId = null;
 
     if (!lockedHorizontal) {
-      resetDeckPosition();
+      resetTrack();
       return;
     }
 
-    const width = deck.clientWidth || 1;
+    track.classList.remove('is-dragging');
+
+    const width = viewport.clientWidth || 1;
     const threshold = Math.min(72, width * 0.18);
 
     let targetTab = state.tab;
     if (state.tab === 'watched' && dx < -threshold) targetTab = 'watchlist';
     if (state.tab === 'watchlist' && dx > threshold) targetTab = 'watched';
 
-    if (targetTab === state.tab) {
-      setDeckDragPx(0, true);
-      settleTimer = window.setTimeout(resetDeckPosition, 240);
-      return;
-    }
+    const targetPct = targetTab === 'watchlist' ? -50 : 0;
+    track.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+    track.style.transform = `translate3d(${targetPct}%, 0, 0)`;
 
-    const exitPx = targetTab === 'watchlist' ? -width * 0.92 : width * 0.92;
-    deck.style.transition = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease';
-    deck.style.opacity = '0.35';
-    deck.style.transform = `translate3d(${exitPx}px, 0, 0)`;
+    if (targetTab === state.tab) return;
 
-    settleTimer = window.setTimeout(() => commitTab(targetTab), 185);
+    settleTimer = window.setTimeout(() => commitTab(targetTab), 245);
   };
 
   deck.addEventListener('pointerup', finishSwipe);
   deck.addEventListener('pointercancel', finishSwipe);
 }
-
 let cleanupCardHeaderFade = null;
 
 function bindCardHeaderScrollFade(scrollRoot = window) {
