@@ -12038,10 +12038,24 @@ scheduleWatchlistFilmToFutureLog,
             }, { capture: true, passive: false });
         })();
         </script>
-    <script>
+<script>
         (() => {
-            const isPopupActuallyOpen = (el) => {
+            const DOCK_POPUP_IDS = new Set([
+                'popup-index',
+                'popup-focus',
+                'popup-capture',
+                'popup-tools',
+                'popup-voice'
+            ]);
+
+            const isDockPopupOpen = (el) => {
                 if (!el) return false;
+                const isKnownSheet =
+                    DOCK_POPUP_IDS.has(el.id) ||
+                    el.classList.contains('dock-popup-card') ||
+                    (el.id && el.id.startsWith('popup-') && el.classList.contains('morph-glass-sheet'));
+                if (!isKnownSheet) return false;
+
                 if (el.hidden || el.getAttribute('aria-hidden') === 'true' || el.classList.contains('hidden')) {
                     return false;
                 }
@@ -12052,36 +12066,45 @@ scheduleWatchlistFilmToFutureLog,
                 if (parseFloat(s.opacity || '1') <= 0.05) {
                     return false;
                 }
-                const rect = el.getBoundingClientRect();
-                return rect.width > 0 && rect.height > 0;
-            };
-
-            const hasOpenDockPopup = () => {
-                const popups = [...document.querySelectorAll('[id^="popup-"]')];
-                return popups.some(isPopupActuallyOpen);
+                const r = el.getBoundingClientRect();
+                return (
+                    r.width > 20 &&
+                    r.height > 20 &&
+                    r.bottom > 0 &&
+                    r.top < window.innerHeight &&
+                    r.right > 0 &&
+                    r.left < window.innerWidth
+                );
             };
 
             const syncDockPopupLock = () => {
-                const locked = hasOpenDockPopup();
+                const candidates = document.querySelectorAll('[id^="popup-"], .dock-popup-card');
+                const locked = [...candidates].some(isDockPopupOpen);
                 document.documentElement.classList.toggle('dock-popup-open', locked);
                 document.body.classList.toggle('dock-popup-open', locked);
             };
 
-            // Run only on actual user/UI events + short settle checks (no MutationObserver loop)
+            window.__unlockDockScroll = () => {
+                document.documentElement.classList.remove('dock-popup-open');
+                document.body.classList.remove('dock-popup-open');
+            };
+
             ['click', 'touchend', 'pointerup', 'keydown'].forEach((evt) => {
                 document.addEventListener(evt, () => {
                     syncDockPopupLock();
                     requestAnimationFrame(syncDockPopupLock);
-                    setTimeout(syncDockPopupLock, 350);
+                    setTimeout(syncDockPopupLock, 400);
                 }, { passive: true });
             });
 
-            window.addEventListener('DOMContentLoaded', syncDockPopupLock);
+            window.addEventListener('load', syncDockPopupLock);
             syncDockPopupLock();
 
             document.addEventListener('touchmove', (e) => {
                 if (!document.body.classList.contains('dock-popup-open')) return;
-                const insidePopup = e.target && e.target.closest ? e.target.closest('[id^="popup-"]') : null;
+                const insidePopup = e.target && e.target.closest
+                    ? e.target.closest('[id^="popup-"].morph-glass-sheet, .dock-popup-card')
+                    : null;
                 if (!insidePopup) {
                     e.preventDefault();
                 }
