@@ -11239,43 +11239,47 @@ const gridHtml = watchlist.length
     style="border:none;border-radius:999px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:${state.tab === 'watchlist' ? '#0f172a' : 'rgba(255,255,255,0.72)'};color:${state.tab === 'watchlist' ? '#fff' : '#0f172a'};backdrop-filter:blur(16px);">Watchlist (${watchlist.length})</button>
 </div>
 
-<div id="bujo-film-deck-swipe" style="border-radius:28px;padding:18px 18px 12px;background:rgba(255,255,255,0.22);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.45);box-shadow:0 14px 34px -12px rgba(15,23,42,0.10);touch-action:pan-y;">
-        <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-                  <button type="button" onclick="BuJoFilmDiary.openAddModal()"
-                    style="border:none;border-radius:999px;padding:7px 14px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Movie</button>
-                  ${state.tab === 'watched'
-                    ? `<button type="button" onclick="BuJoFilmDiary.toggleExpandAll()"
-                        style="border:1px solid rgba(255,255,255,0.95);border-radius:999px;padding:7px 13px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:inherit;">${allExpanded ? 'Collapse All' : 'Expand All'}</button>`
-                    : ''}
-                </div>
+<div id="bujo-film-deck-swipe" style="touch-action:pan-y;">
+  <div id="bujo-carousel-viewport" class="bujo-carousel-viewport">
+    <div id="bujo-carousel-track" class="bujo-carousel-track" style="transform:translate3d(${carouselOffsetPct}%,0,0);">
+      <section class="bujo-carousel-panel" data-tab="watched">
+        <div class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-3.5">
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+            <button type="button" onclick="BuJoFilmDiary.openAddModal()"
+              style="border:none;border-radius:999px;padding:7px 14px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Movie</button>
+            <button type="button" onclick="BuJoFilmDiary.toggleExpandAll()"
+              style="border:1px solid rgba(255,255,255,0.95);border-radius:999px;padding:7px 13px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:inherit;">${allExpanded ? 'Collapse All' : 'Expand All'}</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:14px;">
+            <input id="bujo-film-search-input" type="text" value="${escapeHtml(state.searchQuery)}"
+              placeholder="Search title, director, or cast..."
+              oninput="BuJoFilmDiary.handleSearchInput(this)"
+              onfocus="BuJoFilmDiary.setSearchFocus(true)"
+              style="flex:1;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.92);background:rgba(255,255,255,0.78);font-size:13px;outline:none;color:#0f172a;box-sizing:border-box;" />
+            ${state.searchQuery
+              ? `<button type="button" onclick="BuJoFilmDiary.clearSearchQuery()" style="border:none;border-radius:999px;padding:0 14px;background:rgba(255,255,255,0.85);font-size:12px;font-weight:700;cursor:pointer;">Clear</button>`
+              : ''}
+          </div>
+          ${watchedSectionsHtml || `<div style="padding:28px;text-align:center;font-size:13px;opacity:0.7;">No watched films match your search.</div>`}
+        </div>
+      </section>
 
-                
-
-<div id="bujo-carousel-viewport" class="bujo-carousel-viewport">
-  <div id="bujo-carousel-track" class="bujo-carousel-track" style="transform:translate3d(${carouselOffsetPct}%,0,0);">
-    <section class="bujo-carousel-panel" data-tab="watched">
-      <div style="display:flex;gap:8px;margin-bottom:14px;">
-        <input id="bujo-film-search-input" type="text" value="${escapeHtml(state.searchQuery)}"
-          placeholder="Search title, director, or cast..."
-          oninput="BuJoFilmDiary.handleSearchInput(this)"
-          onfocus="BuJoFilmDiary.setSearchFocus(true)"
-          style="flex:1;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.92);background:rgba(255,255,255,0.78);font-size:13px;outline:none;color:#0f172a;box-sizing:border-box;" />
-        ${state.searchQuery
-          ? `<button type="button" onclick="BuJoFilmDiary.clearSearchQuery()" style="border:none;border-radius:999px;padding:0 14px;background:rgba(255,255,255,0.85);font-size:12px;font-weight:700;cursor:pointer;">Clear</button>`
-          : ''}
-      </div>
-      ${watchedSectionsHtml || `<div style="padding:28px;text-align:center;font-size:13px;opacity:0.7;">No watched films match your search.</div>`}
-    </section>
-
-    <section class="bujo-carousel-panel" data-tab="watchlist">
-      <div style="display:flex;gap:8px;margin-bottom:14px;">
-        <button type="button" onclick="BuJoFilmDiary.shuffleWatchlist()"
-          style="flex:1;border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:#0f172a;">🎲 Shuffle</button>
-        <button type="button" onclick="BuJoFilmDiary.openSmartSuggest()"
-          style="flex:1;border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:#0f172a;">✦ Suggest Something</button>
-      </div>
-      ${watchlistBodyHtml}
-    </section>
+      <section class="bujo-carousel-panel" data-tab="watchlist">
+        <div class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-3.5">
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+            <button type="button" onclick="BuJoFilmDiary.openAddModal()"
+              style="border:none;border-radius:999px;padding:7px 14px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Movie</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:14px;">
+            <button type="button" onclick="BuJoFilmDiary.shuffleWatchlist()"
+              style="flex:1;border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:#0f172a;">🎲 Shuffle</button>
+            <button type="button" onclick="BuJoFilmDiary.openSmartSuggest()"
+              style="flex:1;border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:#0f172a;">✦ Suggest Something</button>
+          </div>
+          ${watchlistBodyHtml}
+        </div>
+      </section>
+    </div>
   </div>
 </div>
               
