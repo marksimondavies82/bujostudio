@@ -1618,8 +1618,9 @@
                         <!-- 3. SWIPEABLE 4-SLIDE HORIZON DECK CAROUSEL -->
                         <div id="carousel-viewport-future" class="today-deck-viewport rounded-3xl">
                             <div id="carousel-track-future"
-                                style="transform: translate3d(calc(-${safeSlide * 100}% - ${safeSlide * 14}px), 0, 0); transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);"
-                                ${this.HORIZONS.map((h, idx) => {
+    class="today-deck-track"
+    style="transform: translate3d(calc(-${safeSlide * 100}% - ${safeSlide * 14}px), 0, 0); transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);">
+    ${this.HORIZONS.map((h, idx) => {
                                     const items = grouped[idx];
                                     const isUpcoming = h.id === 'upcoming';
                                     const calMode = isUpcoming && this.ui.upcomingViewMode === 'calendar';
@@ -10698,8 +10699,10 @@ function syncModalPortal(html) {
  const candidateId = registerCandidate(item || {});
 
 return `
-  <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.14);">
-    <div onclick="BuJoFilmDiary.openExternalCandidateInModal('${candidateId}')" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;">
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.14);">
+      <div onclick="BuJoFilmDiary.openExternalCandidateInModal('${candidateId}')" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;">
+        ${poster}
+        <div style="flex:1;min-width:0;">
           <div style="font-size:13px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}${year}</div>
           ${meta ? `<div style="font-size:11px;color:rgba(226,232,240,0.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${meta}</div>` : ''}
         </div>
