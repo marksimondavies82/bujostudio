@@ -10728,26 +10728,24 @@ return `
             renderWatchlistMenuPortal();
           }
 
-          function renderWatchlistMenuPortal() {
+ function renderWatchlistMenuPortal() {
             let el = document.getElementById('bujo-watchlist-menu-portal');
             if (!state.watchlistMenu) {
               if (el) el.remove();
               return;
             }
-              el.innerHTML = `...`;
+            if (!el) {
+              el = document.createElement('div');
+              el.id = 'bujo-watchlist-menu-portal';
+              document.body.appendChild(el);
+            }
+            el.innerHTML = `...`;
           }
 
           function removeWatchlistFilm() {}
           function scheduleWatchlistFilmToFutureLog() {}
 
           function render() {
-            if (!el) {
-              el = document.createElement('div');
-              el.id = 'bujo-watchlist-menu-portal';
-              document.body.appendChild(el);
-            }
-            const { filmId, top, right } = state.watchlistMenu;
-            const safeId = escapeHtml(filmId);
 
             el.innerHTML = `
               <div onclick="BuJoFilmDiary.closeWatchlistMenu()" style="position:fixed;inset:0;z-index:2147482900;"></div>
