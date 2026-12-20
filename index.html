@@ -1307,9 +1307,7 @@
                 if (prepList.length) subParts.push(`🧩 ${prepList.length} prep`);
 
                 return `
-                id="fl-entry-${entry.id}"
-                    <div class="liquid-panel rounded-2xl p-2 sm:p-2.5 transition-all ${cd.urgent && !isDone ? 'ring-1 ring-sky-400/50' : ''}">
-                        <!-- Collapsed Pill-Row Title Bar -->
+    <div id="fl-entry-${entry.id}" class="liquid-panel rounded-2xl p-2 sm:p-2.5 transition-all ${cd.urgent && !isDone ? 'ring-1 ring-sky-400/50' : ''}">
                         <div class="entry-pill-row ${isExpanded ? 'is-expanded' : ''} p-1.5 flex items-center justify-between gap-2.5">
                             <div class="flex items-center gap-2.5 min-w-0 flex-1">
                                 <div class="relative shrink-0" data-popover-root="true">
@@ -11014,19 +11012,7 @@ function clearWatchlistSchedule(filmId, entryId) {
                   ${yExpanded ? `<div style="margin-top:6px;">${monthsHtml}</div>` : ''}
                 </div>`;
             }).join('');         
-const watchlistCardsHtml = watchlist.map((f, idx) => `
-  <div style="position:relative;display:flex;align-items:center;gap:12px;padding:10px 4px;${idx > 0 ? 'border-top:1px solid rgba(15,23,42,0.08);' : ''}">
-    <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
-      ${f.posterUrl
-        ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:44px;height:62px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
-        : `<div style="width:44px;height:62px;border-radius:10px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎞️</div>`}
-      <div style="flex:1;min-width:0;">
-        <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</div>
-        <div style="font-size:12px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-          ${escapeHtml(f.director || '')}${f.year ? ` • ${escapeHtml(f.year)}` : ''}${f.runtime ? ` • ${f.runtime}m` : ''}
-        </div>
-      </div>
-    </div>
+
     const watchlistCardsHtml = watchlist.map((f, idx) => `
   <div style="position:relative;display:flex;align-items:center;gap:12px;padding:10px 4px;${idx > 0 ? 'border-top:1px solid rgba(15,23,42,0.08);' : ''}">
     <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
@@ -11622,6 +11608,7 @@ closeWatchlistMenu,
 removeWatchlistFilm,
 scheduleWatchlistFilmToFutureLog,
             openFutureLogEntry,  
+              clearWatchlistSchedule,
             closeLogNowModal,
             setLogNowField(k, v) { if (state.logNowDraft) state.logNowDraft[k] = v; },
             setLogNowRating(r) { if (state.logNowDraft) { state.logNowDraft.rating = r; render(); } },
