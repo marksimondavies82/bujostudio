@@ -10765,7 +10765,35 @@ return `
       </button>
     </div>`;
 }
-          function removeWatchlistFilm() {}
+       function removeWatchlistFilm(filmId) {
+  if (!filmId) return;
+
+  // Match your diary's state shape (most likely state.watchlist)
+  if (Array.isArray(state.watchlist)) {
+    const next = state.watchlist.filter((f) => String(f.id) !== String(filmId));
+    if (next.length === state.watchlist.length) return;
+    state.watchlist = next;
+  } else if (Array.isArray(state.films)) {
+    state.films = state.films.filter((f) => String(f.id) !== String(filmId));
+  }
+
+  // Persist using your existing save helper if present, plus localStorage fallback
+  if (typeof saveState === 'function') {
+    saveState();
+  } else if (typeof persist === 'function') {
+    persist();
+  } else {
+    try {
+      localStorage.setItem('bujo_films_v1', JSON.stringify({
+        watched: state.watched || [],
+        watchlist: state.watchlist || [],
+      }));
+    } catch (_) {}
+  }
+
+  closeWatchlistMenu();
+  render();
+} 
           function scheduleWatchlistFilmToFutureLog() {}
           function render() {
             if (!mountEl) return;
