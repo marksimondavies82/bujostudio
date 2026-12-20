@@ -10022,6 +10022,7 @@ Return ONLY valid JSON:
             tmdbSearching: false,
             logNowDraft: null,
               watchlistMenu: null,
+              futureLogDraft: null,
             modalStack: [],
             slideAnimClass: '',
             tmdbCache: { person: {}, recs: {}, details: {} },
@@ -10153,6 +10154,8 @@ function formatMonthLabel(ym) {
               collection: f.collection || null,
               tmdbId: f.tmdbId || null,
               overview: f.overview || f.synopsis || '',
+                scheduledDate: f.scheduledDate || '',
+              futureLogEntryId: f.futureLogEntryId || '',
             };
           }
 
@@ -11245,59 +11248,117 @@ function renderArtworkItemRow(item, actionLabel, actionOnClick) {
   closeWatchlistMenu();
   render();
 } 
+function openScheduleFutureLogModal(filmId) {
+  const film = state.films.find(f => String(f.id) === String(filmId));
+  if (!film) return;
+  closeWatchlistMenu();
+  state.futureLogDraft = {
+    filmId: film.id,
+    title: film.title,
+    year: film.year || '',
+    date: film.scheduledDate || todayIso(),
+  };
+  render();
+}
+
+function closeScheduleFutureLogModal() {
+  state.futureLogDraft = null;
+  render();
+}
+
 function scheduleWatchlistFilmToFutureLog(filmId) {
-  if (!filmId) return;
-  const list = typeof getWatchlist === 'function' ? getWatchlist() : (state.films || []);
-  const film = list.find((f) => String(f.id) === String(filmId));
-  if (!film) {
-    window.app?.showToast?.('Could not find film in Watchlist');
-    return;
-  }
+  openScheduleFutureLogModal(filmId);
+}
 
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const defaultDate = film.scheduledDate || todayIso;
-  const picked = window.prompt(
-    `Schedule "${film.title}" in Future Log (YYYY-MM-DD):`,
-    defaultDate
+function upsertByFilmOrId(list, entry, filmId, entryId) {
+  const arr = Array.isArray(list) ? list.slice() : [];
+  const idx = arr.findIndex(
+    item => item && (String(item.filmId) === String(filmId) || (entryId && item.id === entryId))
   );
-  if (!picked) return;
+  if (idx >= 0) arr[idx] = { ...arr[idx], ...entry };
+  else arr.unshift(entry);
+  return arr;
+}
 
-  const dateStr = picked.trim();
+function confirmScheduleFutureLog() {
+  const draft = state.futureLogDraft;
+  if (!draft) return;
+
+  const inputEl = document.getElementById('bujo-futurelog-date-input');
+  const dateStr = (inputEl ? inputEl.value : draft.date || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    window.alert('Please enter a date as YYYY-MM-DD.');
+    window.alert('Please choose a valid date.');
     return;
   }
 
- let entryId = null;
-  if (window.FutureLogModule && typeof window.FutureLogModule.addFilmEntry === 'function') {
-    entryId = window.FutureLogModule.addFilmEntry(film, dateStr);
+  const film = state.films.find(f => String(f.id) === String(draft.filmId));
+  if (!film) {
+    closeScheduleFutureLogModal();
+    return;
   }
-  if (!entryId && window.app?.state) {
-    entryId = `fl_film_${film.id}_${Date.now()}`;
-    window.app.state.futureLogs = Array.isArray(window.app.state.futureLogs) ? window.app.state.futureLogs : [];
-    window.app.state.futureLogs.unshift({
+
+  const entryId = film.futureLogEntryId || `fl_film_${film.id}_${Date.now()}`;
+  const label = `Watch: ${film.title}${film.year ? ` (${film.year})` : ''}`;
+  const monthYm = dateStr.slice(0, 7);
+
+  film.scheduledDate = dateStr;
+  film.futureLogEntryId = entryId;
+  saveData();
+
+  try {
+    const raw = localStorage.getItem('bujo_studio_v4_state');
+    const studioState = raw ? JSON.parse(raw) : {};
+
+    const futureLogsEntry = {
       id: entryId,
       type: 'event',
-      text: `Watch: ${film.title}${film.year ? ` (${film.year})` : ''}`,
+      text: label,
       date: dateStr,
+      month: monthYm,
       source: 'Watchlist',
       filmId: film.id,
       status: 'open',
-      prepSteps: []
-    });
-    if (typeof window.app.saveState === 'function') window.app.saveState();
-  }
+      prepSteps: [],
+    };
 
+    const futureLogMonthEntry = {
+      id: entryId,
+      month: monthYm,
+      type: 'event',
+      text: label,
+      date: dateStr,
+      filmId: film.id,
+    };
 
-film.scheduledDate = dateStr;
-  film.futureLogEntryId = entryId;
+    studioState.futureLogs = upsertByFilmOrId(studioState.futureLogs, futureLogsEntry, film.id, entryId);
+    studioState.futureLog = upsertByFilmOrId(studioState.futureLog, futureLogMonthEntry, film.id, entryId);
 
-  if (typeof saveData === 'function') saveData();
-  closeWatchlistMenu();
+    // Keep studio-side film copies in sync if present so switching views doesn't wipe the pill
+    if (Array.isArray(studioState.films)) {
+      studioState.films = studioState.films.map(f =>
+        f && (String(f.id) === String(film.id) || f.title === film.title)
+          ? { ...f, scheduledDate: dateStr, futureLogEntryId: entryId }
+          : f
+      );
+    }
+    if (Array.isArray(studioState.filmDiary)) {
+      studioState.filmDiary = studioState.filmDiary.map(f =>
+        f && (String(f.id) === String(film.id) || f.title === film.title)
+          ? { ...f, scheduledDate: dateStr, futureLogEntryId: entryId }
+          : f
+      );
+    }
+
+    studioState.updatedAt = Date.now();
+    localStorage.setItem('bujo_studio_v4_state', JSON.stringify(studioState));
+  } catch {}
+
+  window.dispatchEvent(new CustomEvent('bujo:film-scheduled', {
+    detail: { filmId: film.id, title: film.title, year: film.year || '', date: dateStr, entryId }
+  }));
+
+  state.futureLogDraft = null;
   render();
-  if (entryId) {
-    window.app?.showToast?.(`Scheduled for ${dateStr} in Future Log`);
-  }
 }
 
 function openFutureLogEntry(entryId) {
@@ -11620,6 +11681,29 @@ detailModalHtml = `
                 </div>`;
             }
 
+            let futureLogModalHtml = '';
+            if (state.futureLogDraft) {
+              const fl = state.futureLogDraft;
+              futureLogModalHtml = `
+                <div onclick="if(event.target===this) BuJoFilmDiary.closeScheduleFutureLogModal()"
+                  style="position:fixed;inset:0;z-index:2147483050;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;">
+                  <div onclick="event.stopPropagation()"
+                    style="width:100%;max-width:360px;border-radius:26px;padding:20px;background:rgba(255,255,255,0.96);border:1px solid rgba(255,255,255,0.98);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
+                    <h3 style="margin:0 0 4px;font-size:17px;font-weight:800;">Schedule in Future Log</h3>
+                    <div style="font-size:12px;opacity:0.72;margin-bottom:12px;">${escapeHtml(fl.title)}${fl.year ? ` (${escapeHtml(fl.year)})` : ''}</div>
+                    <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Pick a date</label>
+                    <input id="bujo-futurelog-date-input" type="date" value="${escapeHtml(fl.date)}"
+                      onchange="BuJoFilmDiary.setFutureLogDraftDate(this.value)"
+                      style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:14px;margin-bottom:14px;box-sizing:border-box;" />
+                    <div style="display:flex;justify-content:flex-end;gap:8px;">
+                      <button type="button" onclick="BuJoFilmDiary.closeScheduleFutureLogModal()" style="border:none;border-radius:12px;padding:8px 14px;background:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer;">Cancel</button>
+                      <button type="button" onclick="BuJoFilmDiary.confirmScheduleFutureLog()" style="border:none;border-radius:12px;padding:8px 16px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Add to Future Log</button>
+                    </div>
+                  </div>
+                </div>`;
+            }
+
+            
             let addModalHtml = '';
             if (state.addModalOpen) {
               const ad = state.addDraft;
@@ -11928,6 +12012,7 @@ const gridHtml = watchlist.length
 </div>
               
               ${logNowModalHtml}
+              ${futureLogModalHtml}
               ${addModalHtml}
               ${suggestModalHtml}
             `;
@@ -11986,6 +12071,10 @@ cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
 closeWatchlistMenu,
 removeWatchlistFilm,
 scheduleWatchlistFilmToFutureLog,
+              openScheduleFutureLogModal,
+              closeScheduleFutureLogModal,
+              setFutureLogDraftDate(v) { if (state.futureLogDraft) state.futureLogDraft.date = v; },
+              confirmScheduleFutureLog,
             openFutureLogEntry,  
               clearWatchlistSchedule,
             closeLogNowModal,
