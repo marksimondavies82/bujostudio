@@ -11969,5 +11969,23 @@ scheduleWatchlistFilmToFutureLog,
             app.init();
         }
     </script>
+    <script>
+        (() => {
+            const stopPopupSwipeBleed = (e) => {
+                const popup = e.target && e.target.closest ? e.target.closest('[id^="popup-"]') : null;
+                if (!popup) return;
+                const style = getComputedStyle(popup);
+                const isVisible = style.display !== 'none' && style.visibility !== 'hidden' && popup.offsetParent !== null;
+                if (isVisible) {
+                    e.stopPropagation();
+                }
+            };
+
+            ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointermove'].forEach((evt) => {
+                document.addEventListener(evt, stopPopupSwipeBleed, { capture: true, passive: true });
+            });
+        })();
+        </script>
+    </body>
 </body>
 </html>
