@@ -724,6 +724,24 @@
             content: none !important;
             display: none !important;
         }     
+       /* Prevent swipe/scroll bleed-through from open dock pop-ups */
+        [id^="popup-"] {
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+        }
+
+        [id^="popup-"] .morph-glass-sheet {
+            overscroll-behavior: contain;
+            touch-action: none;
+        }
+
+        /* Allow vertical scrolling inside pop-ups that actually overflow */
+        [id^="popup-"] .morph-glass-sheet.is-scrollable,
+        [id^="popup-"] [data-scrollable="true"] {
+            touch-action: pan-y;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        } 
     </style>
 </head>
 <body class="antialiased selection:bg-sky-200/70 selection:text-slate-900">
