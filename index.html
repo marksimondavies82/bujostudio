@@ -10729,42 +10729,42 @@ return `
           }
 
  function renderWatchlistMenuPortal() {
-            let el = document.getElementById('bujo-watchlist-menu-portal');
-            if (!state.watchlistMenu) {
-              if (el) el.remove();
-              return;
-            }
-            if (!el) {
-              el = document.createElement('div');
-              el.id = 'bujo-watchlist-menu-portal';
-              document.body.appendChild(el);
-            }
-            el.innerHTML = `...`;
-          }
+  const existing = document.getElementById('bujo-watchlist-menu-portal');
+  if (!state.watchlistMenu) {
+    if (existing) existing.remove();
+    renderWatchlistMenuPortal._el = null;
+    return;
+  }
+  if (!document.body) return;
 
-          function removeWatchlistFilm() {}
-          function scheduleWatchlistFilmToFutureLog() {}
+  let el = renderWatchlistMenuPortal._el || existing;
+  if (!el || !el.isConnected) {
+    el = document.createElement('div');
+    el.id = 'bujo-watchlist-menu-portal';
+    document.body.appendChild(el);
+    renderWatchlistMenuPortal._el = el;
+  }
 
-          function render() {
+  const { filmId, top, right } = state.watchlistMenu;
+  const safeId = escapeHtml(filmId);
 
-            el.innerHTML = `
-              <div onclick="BuJoFilmDiary.closeWatchlistMenu()" style="position:fixed;inset:0;z-index:2147482900;"></div>
-              <div style="position:fixed;top:${top}px;right:${right}px;z-index:2147482901;min-width:190px;padding:6px;border-radius:18px;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(15,23,42,0.12);box-shadow:0 16px 36px rgba(15,23,42,0.22);display:flex;flex-direction:column;gap:2px;">
-                <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.openLogNowModal('${safeId}');"
-                  style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">
-                  ✓ Mark as Watched
-                </button>
-                <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.scheduleWatchlistFilmToFutureLog('${safeId}');"
-                  style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">
-                  🗓️ Schedule to Future Log
-                </button>
-                <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.removeWatchlistFilm('${safeId}');"
-                  style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;">
-                  🗑 Remove from Watchlist
-                </button>
-              </div>`;
-          }
-
+  el.innerHTML = `
+    <div onclick="BuJoFilmDiary.closeWatchlistMenu()" style="position:fixed;inset:0;z-index:2147482900;"></div>
+    <div style="position:fixed;top:${top}px;right:${right}px;z-index:2147482901;min-width:190px;padding:6px;border-radius:18px;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(15,23,42,0.12);box-shadow:0 16px 36px rgba(15,23,42,0.22);display:flex;flex-direction:column;gap:2px;">
+      <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.openLogNowModal('${safeId}');"
+        style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">
+        ✓ Mark as Watched
+      </button>
+      <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.scheduleWatchlistFilmToFutureLog('${safeId}');"
+        style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">
+        🗓️ Schedule to Future Log
+      </button>
+      <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.removeWatchlistFilm('${safeId}');"
+        style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;">
+        🗑 Remove from Watchlist
+      </button>
+    </div>`;
+}
           function removeWatchlistFilm() {}
           function scheduleWatchlistFilmToFutureLog() {}
           function render() {
