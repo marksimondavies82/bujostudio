@@ -248,16 +248,120 @@
         ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.28); border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.45); }
 
-        .clear-liquid-dock {
+/* Lower-profile iOS 26 Liquid Glass dock */
+        .dock-bar-v26 {
             position: relative;
-            background: var(--surface-dock);
-            backdrop-filter: blur(20px) saturate(215%) brightness(1.06);
-            -webkit-backdrop-filter: blur(20px) saturate(215%) brightness(1.06);
-            border: 1.25px solid var(--surface-dock-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 4px;
+            border-radius: 9999px;
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.42) 0%,
+                rgba(255, 255, 255, 0.16) 50%,
+                rgba(255, 255, 255, 0.28) 100%
+            );
+            backdrop-filter: blur(28px) saturate(210%) brightness(1.08);
+            -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.08);
+            border: 1px solid rgba(255, 255, 255, 0.78);
             box-shadow:
-                0 22px 44px -12px rgba(15, 23, 42, 0.22),
-                0 6px 16px -4px rgba(15, 23, 42, 0.08),
-                inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+                0 14px 32px -10px rgba(15, 23, 42, 0.22),
+                0 2px 8px -2px rgba(15, 23, 42, 0.08),
+                inset 0 1px 1px rgba(255, 255, 255, 0.92),
+                inset 0 -1px 2px rgba(255, 255, 255, 0.25);
+        }
+
+        html.dark-theme .dock-bar-v26 {
+            background: linear-gradient(
+                180deg,
+                rgba(30, 41, 59, 0.56) 0%,
+                rgba(15, 23, 42, 0.36) 55%,
+                rgba(30, 41, 59, 0.46) 100%
+            );
+            border-color: rgba(255, 255, 255, 0.22);
+            box-shadow:
+                0 18px 36px -12px rgba(0, 0, 0, 0.55),
+                inset 0 1px 1px rgba(255, 255, 255, 0.24);
+        }
+
+        /* Flat icon slot on the glass (no permanent circle) */
+        .dock-slot-v26 {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 54px;
+            height: 44px;
+            padding: 0 12px;
+            border-radius: 9999px;
+            color: var(--text-primary);
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
+        }
+
+        .dock-slot-v26 svg {
+            position: relative;
+            z-index: 2;
+            width: 21px;
+            height: 21px;
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .dock-slot-v26:hover svg {
+            transform: translateY(-1px) scale(1.06);
+        }
+
+        .dock-slot-v26:active {
+            transform: scale(0.93);
+        }
+
+        /* Water-droplet pill that appears on active/pressed slot */
+        .dock-droplet-pill {
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.68, 0.82);
+            background:
+                radial-gradient(120% 90% at 30% 15%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.45) 48%, rgba(186, 230, 253, 0.38) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow:
+                0 6px 16px -4px rgba(14, 165, 233, 0.28),
+                inset 0 2px 3px rgba(255, 255, 255, 0.95),
+                inset 0 -2px 4px rgba(255, 255, 255, 0.4);
+            transition:
+                opacity 0.18s ease,
+                transform 0.44s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        html.dark-theme .dock-droplet-pill {
+            background:
+                radial-gradient(120% 90% at 30% 15%, rgba(255, 255, 255, 0.34) 0%, rgba(148, 163, 184, 0.18) 55%, rgba(56, 189, 248, 0.22) 100%);
+            border-color: rgba(255, 255, 255, 0.36);
+            box-shadow:
+                0 6px 18px -4px rgba(0, 0, 0, 0.45),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.35);
+        }
+
+        .dock-slot-v26.is-open .dock-droplet-pill {
+            opacity: 1;
+            transform: scale(1, 1);
+        }
+
+        @keyframes dropletBounceIn {
+            0%   { opacity: 0.25; transform: scale(0.62, 0.78); }
+            50%  { opacity: 1;    transform: scale(1.12, 1.06); }
+            78%  { opacity: 1;    transform: scale(0.96, 0.98); }
+            100% { opacity: 1;    transform: scale(1, 1); }
+        }
+
+        .dock-slot-v26.is-bouncing .dock-droplet-pill {
+            opacity: 1;
+            animation: dropletBounceIn 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
 
         .round-glass-orb {
@@ -627,10 +731,10 @@
                 </div>
             </div>
 
-            <!-- PRIMARY 5-ORB BOTTOM LIQUID GLASS DOCK -->
-            <div id="bottom-dock-bar"
-                class="clear-liquid-dock pointer-events-auto w-fit rounded-full px-3.5 sm:px-4 py-2.5 flex items-center justify-center gap-3 sm:gap-4">
-            </div>
+          <!-- PRIMARY 5-ORB BOTTOM LIQUID GLASS DOCK -->
+          <div id="bottom-dock-bar"
+              class="dock-bar-v26 pointer-events-auto w-fit">
+          </div> 
         </div>
     </nav>
 
@@ -3046,18 +3150,26 @@ Return ONLY valid JSON:
                 });
             },
 
-            animateOrbEl(el) {
-                if (!el) return;
-                const orb = el.classList.contains('round-glass-orb') ? el : el.querySelector('.round-glass-orb');
-                if (!orb) return;
-                orb.classList.remove('animate-spring-pop');
-                void orb.offsetWidth;
-                orb.classList.add('animate-spring-pop');
-                const ripple = document.createElement('span');
-                ripple.className = 'press-ripple';
-                orb.appendChild(ripple);
-                ripple.addEventListener('animationend', () => ripple.remove());
-            },
+    animateOrbEl(el) {
+              if (!el) return;
+              if (el.classList.contains('dock-slot-v26')) {
+                  el.classList.remove('is-bouncing');
+                  void el.offsetWidth;
+                  el.classList.add('is-bouncing');
+                  clearTimeout(el._dropletTimer);
+                  el._dropletTimer = setTimeout(() => el.classList.remove('is-bouncing'), 500);
+                  return;
+              }
+              const orb = el.classList.contains('round-glass-orb') ? el : el.querySelector('.round-glass-orb');
+              if (!orb) return;
+              orb.classList.remove('animate-spring-pop');
+              void orb.offsetWidth;
+              orb.classList.add('animate-spring-pop');
+              const ripple = document.createElement('span');
+              ripple.className = 'press-ripple';
+              orb.appendChild(ripple);
+              ripple.addEventListener('animationend', () => ripple.remove());
+          },
 
             toggleDockPopup(id, btnEl = null) {
                 if (btnEl) this.animateOrbEl(btnEl);
@@ -3153,20 +3265,18 @@ Return ONLY valid JSON:
                     { id: 'tools', label: 'Tools', glow: 'rgba(245, 158, 11, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(254,243,199,0.68) 60%, rgba(251,191,36,0.44) 100%)', svg: '<svg class="orb-icon-glyph w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.35" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"/></svg>' },
                     { id: 'voice', label: 'Microphone', glow: 'rgba(99, 102, 241, 0.34)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(224,231,255,0.68) 60%, rgba(129,140,248,0.45) 100%)', svg: '<svg class="orb-icon-glyph w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" fill="currentColor" fill-opacity="0.14" d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2m7 9v4m-4 0h8"/></svg>' }
                 ];
-                bar.innerHTML = dockOrbs.map(orb => {
-                    const isOpen = this.activeDockPopup === orb.id;
-                    return `
-                        <button type="button" onclick="app.toggleDockPopup('${orb.id}', this)" aria-label="${orb.label}" title="${orb.label}"
-                            class="dock-slot flex flex-col items-center gap-1.5 focus:outline-none">
-                            <div style="--orb-glow: ${orb.glow}; background: ${orb.bg}; ${isOpen ? 'box-shadow: 0 0 0 2.5px rgba(255,255,255,0.95), 0 12px 26px -4px rgba(14,165,233,0.4);' : ''}"
-                                class="round-glass-orb w-12 h-12 sm:w-[52px] sm:h-[52px] flex items-center justify-center">
-                                ${orb.svg}
-                            </div>
-                            <span class="w-1.5 h-1.5 rounded-full bg-slate-900 transition-all duration-200"
-                                style="opacity: ${isOpen ? '1' : '0'}; transform: scale(${isOpen ? '1' : '0.4'});"></span>
-                        </button>
-                    `;
-                }).join('');
+            bar.innerHTML = dockOrbs.map(orb => {
+                  const isOpen = this.activeDockPopup === orb.id;
+                  return `
+                      <button type="button" data-dock-id="${orb.id}"
+                          onclick="app.toggleDockPopup('${orb.id}', this)"
+                          aria-label="${orb.label}" title="${orb.label}"
+                          class="dock-slot-v26 ${isOpen ? 'is-open' : ''} focus:outline-none">
+                          <span class="dock-droplet-pill" aria-hidden="true"></span>
+                          ${orb.svg}
+                      </button>
+                  `;
+              }).join('');
                 this.renderIndexPopupSpreads();
                 this.renderFocusAndToolsPopups();
                 this.renderDockQuickAddControls();
