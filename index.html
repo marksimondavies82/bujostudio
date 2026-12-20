@@ -1184,9 +1184,26 @@
                 }
             },
 
-            deleteEntry(id) {
-                app.state.futureLogs = app.state.futureLogs.filter(x => x.id !== id);
+        deleteEntry(id) {
+                const removedEntry = (app.state.futureLogs || []).find(x => x.id === id);
+                app.state.futureLogs = (app.state.futureLogs || []).filter(x => x.id !== id);
                 if (this.ui.expandedId === id) this.ui.expandedId = null;
+
+                // Clear the Watchlist badge if this entry was scheduled from a film
+                if (removedEntry && removedEntry.filmId) {
+                    const diary = window.BuJoFilmDiary;
+                    if (diary && typeof diary.clearWatchlistSchedule === 'function') {
+                        diary.clearWatchlistSchedule(removedEntry.filmId, id);
+                    } else if (diary && typeof diary.getWatchlist === 'function') {
+                        const match = diary.getWatchlist().find(f => String(f.id) === String(removedEntry.filmId));
+                        if (match && (!match.futureLogEntryId || match.futureLogEntryId === id)) {
+                            delete match.scheduledDate;
+                            delete match.futureLogEntryId;
+                            if (typeof diary.render === 'function') diary.render();
+                        }
+                    }
+                }
+
                 app.saveState();
                 app.render();
                 app.showToast('Entry removed');
@@ -10919,6 +10936,20 @@ function openFutureLogEntry(entryId) {
     window.FutureLogModule.jumpToEntry(entryId);
   }
 }
+function clearWatchlistSchedule(filmId, entryId) {
+  const list = typeof getWatchlist === 'function' ? getWatchlist() : (state.watchlist || []);
+  const film = list.find((f) => String(f.id) === String(filmId));
+  if (!film) return;
+  if (entryId && film.futureLogEntryId && String(film.futureLogEntryId) !== String(entryId)) return;
+
+  delete film.scheduledDate;
+  delete film.futureLogEntryId;
+
+  if (typeof saveState === 'function') saveState();
+  else if (typeof persist === 'function') persist();
+  render();
+}
+            
           function render() {
             if (!mountEl) return;
         
@@ -10996,6 +11027,35 @@ const watchlistCardsHtml = watchlist.map((f, idx) => `
         </div>
       </div>
     </div>
+    const watchlistCardsHtml = watchlist.map((f, idx) => `
+  <div style="position:relative;display:flex;align-items:center;gap:12px;padding:10px 4px;${idx > 0 ? 'border-top:1px solid rgba(15,23,42,0.08);' : ''}">
+    <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
+      ${f.posterUrl
+        ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:44px;height:62px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
+        : `<div style="width:44px;height:62px;border-radius:10px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎞️</div>`}
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</div>
+        <div style="font-size:12px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          ${escapeHtml(f.director || '')}${f.year ? ` • ${escapeHtml(f.year)}` : ''}${f.runtime ? ` • ${f.runtime}m` : ''}
+        </div>
+      </div>
+    </div>
+
+    ${f.scheduledDate ? `
+      <button type="button"
+        onclick="event.stopPropagation(); BuJoFilmDiary.openFutureLogEntry('${escapeHtml(f.futureLogEntryId || '')}');"
+        style="padding:4px 9px;border-radius:999px;border:1px solid rgba(2,132,199,0.35);background:rgba(224,242,254,0.95);color:#0369a1;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;white-space:nowrap;">
+        🗓️ ${escapeHtml(f.scheduledDate)}
+      </button>
+    ` : ''}
+
+    <button type="button"
+      aria-label="More options for ${escapeHtml(f.title)}"
+      onclick="event.stopPropagation(); BuJoFilmDiary.toggleWatchlistMenu('${escapeHtml(f.id)}', this)"
+      style="width:34px;height:34px;border-radius:999px;border:1px solid rgba(15,23,42,0.14);background:rgba(255,255,255,0.86);color:#0f172a;font-size:14px;font-weight:800;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
+      •••
+    </button>
+  </div>`).join('');
     <button type="button"
       aria-label="More options for ${escapeHtml(f.title)}"
       onclick="event.stopPropagation(); BuJoFilmDiary.toggleWatchlistMenu('${escapeHtml(f.id)}', this)"
@@ -11561,6 +11621,7 @@ cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
 closeWatchlistMenu,
 removeWatchlistFilm,
 scheduleWatchlistFilmToFutureLog,
+            openFutureLogEntry,  
             closeLogNowModal,
             setLogNowField(k, v) { if (state.logNowDraft) state.logNowDraft[k] = v; },
             setLogNowRating(r) { if (state.logNowDraft) { state.logNowDraft.rating = r; render(); } },
