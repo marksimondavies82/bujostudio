@@ -11033,9 +11033,9 @@ const watchlistCardsHtml = watchlist.map((f, idx) => `
       </div>
     </div>
 
-   ${f.scheduledDate && f.futureLogEntryId ? `
+    ${f.scheduledDate ? `
       <button type="button"
-        onclick="event.stopPropagation(); BuJoFilmDiary.openFutureLogEntry('${escapeHtml(f.futureLogEntryId)}');"
+        onclick="event.stopPropagation(); BuJoFilmDiary.openFutureLogEntry('${escapeHtml(f.futureLogEntryId || '')}');"
         style="padding:4px 9px;border-radius:999px;border:1px solid rgba(2,132,199,0.35);background:rgba(224,242,254,0.95);color:#0369a1;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;white-space:nowrap;">
         🗓️ ${escapeHtml(f.scheduledDate)}
       </button>
