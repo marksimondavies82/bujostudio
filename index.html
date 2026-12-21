@@ -11301,35 +11301,58 @@ function renderArtworkItemRow(item, actionLabel, actionOnClick) {
       </button>
     </div>`;
 }
-       function removeWatchlistFilm(filmId) {
+function removeWatchlistFilm(filmId) {
   if (!filmId) return;
+  const targetId = String(filmId);
 
-  // Match your diary's state shape (most likely state.watchlist)
-  if (Array.isArray(state.watchlist)) {
-    const next = state.watchlist.filter((f) => String(f.id) !== String(filmId));
-    if (next.length === state.watchlist.length) return;
-    state.watchlist = next;
-  } else if (Array.isArray(state.films)) {
-    state.films = state.films.filter((f) => String(f.id) !== String(filmId));
+  const currentFilms = Array.isArray(state.films) ? state.films : [];
+  const nextFilms = currentFilms.filter(f => f && String(f.id) !== targetId);
+
+  // Never overwrite storage if nothing matched
+  if (nextFilms.length === currentFilms.length) return;
+
+  state.films = nextFilms;
+  if (typeof closeWatchlistMenu === 'function') closeWatchlistMenu();
+
+  // Persist to bujo_films_v1 without dropping films whose status isn't strictly 'watchlist'
+  try {
+    const rawFilms = localStorage.getItem('bujo_films_v1');
+    let parsedFilms = null;
+    try { parsedFilms = rawFilms ? JSON.parse(rawFilms) : null; } catch {}
+
+    if (Array.isArray(parsedFilms)) {
+      localStorage.setItem('bujo_films_v1', JSON.stringify(nextFilms));
+    } else {
+      const nextPayload = {
+        watchlist: nextFilms.filter(f => (f.status || 'watchlist') !== 'watched'),
+        watched: nextFilms.filter(f => f.status === 'watched'),
+      };
+      localStorage.setItem('bujo_films_v1', JSON.stringify(nextPayload));
+    }
+  } catch (err) {
+    console.error('[Watchlist delete bujo_films_v1 save failed]', err);
   }
 
-  // Persist using your existing save helper if present, plus localStorage fallback
-  if (typeof saveState === 'function') {
-    saveState();
-  } else if (typeof persist === 'function') {
-    persist();
-  } else {
-    try {
-      localStorage.setItem('bujo_films_v1', JSON.stringify({
-        watched: state.watched || [],
-        watchlist: state.watchlist || [],
-      }));
-    } catch (_) {}
+  // Keep studio-side mirrored film arrays in sync
+  try {
+    const rawStudio = localStorage.getItem('bujo_studio_v4_state');
+    if (rawStudio) {
+      const studioState = JSON.parse(rawStudio);
+      if (Array.isArray(studioState.films)) {
+        studioState.films = studioState.films.filter(f => f && String(f.id) !== targetId);
+      }
+      if (Array.isArray(studioState.filmDiary)) {
+        studioState.filmDiary = studioState.filmDiary.filter(f => f && String(f.id) !== targetId);
+      }
+      studioState.updatedAt = Date.now();
+      localStorage.setItem('bujo_studio_v4_state', JSON.stringify(studioState));
+    }
+  } catch (err) {
+    console.error('[Watchlist delete studio sync failed]', err);
   }
 
-  closeWatchlistMenu();
-  render();
-} 
+  if (typeof render === 'function') render();
+}
 function openScheduleFutureLogModal(filmId) {
   const film = state.films.find(f => String(f.id) === String(filmId));
   if (!film) return;
