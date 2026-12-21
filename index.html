@@ -11820,70 +11820,94 @@ let futureLogModalHtml = '';
                 </div>`;
             }
             
-            let addModalHtml = '';
+           let addModalHtml = '';
             if (state.addModalOpen) {
               const ad = state.addDraft;
               addModalHtml = `
                 <div onclick="if(event.target===this) BuJoFilmDiary.closeAddModal()"
-                  style="position:fixed;inset:0;z-index:1150;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;">
+                  style="position:fixed;inset:0;z-index:2147483045;background:rgba(15,23,42,0.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;box-sizing:border-box;">
                   <div onclick="event.stopPropagation()"
-                    style="width:100%;max-width:440px;max-height:86vh;overflow-y:auto;border-radius:28px;padding:22px;background:rgba(255,255,255,0.95);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,0.98);box-shadow:0 24px 60px rgba(0,0,0,0.25);color:#0f172a;">
+                    style="width:100%;max-width:440px;max-height:86vh;overflow-y:auto;min-width:0;box-sizing:border-box;border-radius:26px;padding:22px;background:linear-gradient(155deg,rgba(255,255,255,0.48) 0%,rgba(255,255,255,0.26) 100%);-webkit-backdrop-filter:blur(28px) saturate(185%);backdrop-filter:blur(28px) saturate(185%);border:1px solid rgba(255,255,255,0.72);box-shadow:0 24px 60px rgba(15,23,42,0.18),inset 0 1px 0 rgba(255,255,255,0.88);color:#0f172a;">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                      <h3 style="margin:0;font-size:18px;font-weight:800;">+ Add Movie</h3>
-                      <button type="button" onclick="BuJoFilmDiary.closeAddModal()" style="border:none;border-radius:999px;width:30px;height:30px;background:#e2e8f0;font-weight:800;cursor:pointer;">✕</button>
+                      <h3 style="margin:0;font-size:18px;font-weight:800;letter-spacing:-0.01em;">+ Add Movie</h3>
+                      <button type="button" onclick="BuJoFilmDiary.closeAddModal()" style="border:1px solid rgba(255,255,255,0.68);border-radius:999px;width:30px;height:30px;background:rgba(255,255,255,0.34);color:#0f172a;font-weight:800;cursor:pointer;">✕</button>
                     </div>
-                    <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Title</label>
-                    <input id="bujo-add-title-input" type="text" value="${escapeHtml(ad.title)}" placeholder="Type movie title..."
-                      oninput="BuJoFilmDiary.scheduleTmdbAddSearch(this.value)"
-                      style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid #cbd5e1;font-size:13px;margin-bottom:6px;box-sizing:border-box;" />
-                    <div id="bujo-add-tmdb-dropdown" style="display:none;margin-bottom:10px;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc;overflow:hidden;"></div>
 
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-                      <div>
-                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Director</label>
-                        <input type="text" value="${escapeHtml(ad.director)}" oninput="BuJoFilmDiary.setAddField('director', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
+                    <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:4px;">Title</label>
+                    <div style="width:100%;min-width:0;box-sizing:border-box;overflow:hidden;border-radius:14px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.74);box-shadow:inset 0 1px 2px rgba(15,23,42,0.06);margin-bottom:6px;">
+                      <input id="bujo-add-title-input" type="text" value="${escapeHtml(ad.title)}" placeholder="Type movie title..."
+                        oninput="BuJoFilmDiary.scheduleTmdbAddSearch(this.value)"
+                        style="display:block;width:100%;min-width:0;max-width:100%;padding:9px 12px;border:none;background:transparent;color:#0f172a;font-size:13px;box-sizing:border-box;" />
+                    </div>
+                    <div id="bujo-add-tmdb-dropdown" style="display:none;margin-bottom:10px;border-radius:14px;border:1px solid rgba(255,255,255,0.72);background:rgba(255,255,255,0.42);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);overflow:hidden;"></div>
+
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px;">
+                      <div style="min-width:0;">
+                        <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:3px;">Director</label>
+                        <div style="width:100%;min-width:0;overflow:hidden;border-radius:14px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.74);box-shadow:inset 0 1px 2px rgba(15,23,42,0.06);">
+                          <input type="text" value="${escapeHtml(ad.director)}" oninput="BuJoFilmDiary.setAddField('director', this.value, false)" style="display:block;width:100%;min-width:0;max-width:100%;padding:8px 10px;border:none;background:transparent;color:#0f172a;font-size:12px;box-sizing:border-box;" />
+                        </div>
                       </div>
-                      <div>
-                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Year</label>
-                        <input type="text" value="${escapeHtml(ad.year)}" oninput="BuJoFilmDiary.setAddField('year', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
+                      <div style="min-width:0;">
+                        <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:3px;">Year</label>
+                        <div style="width:100%;min-width:0;overflow:hidden;border-radius:14px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.74);box-shadow:inset 0 1px 2px rgba(15,23,42,0.06);">
+                          <input type="text" value="${escapeHtml(ad.year)}" oninput="BuJoFilmDiary.setAddField('year', this.value, false)" style="display:block;width:100%;min-width:0;max-width:100%;padding:8px 10px;border:none;background:transparent;color:#0f172a;font-size:12px;box-sizing:border-box;" />
+                        </div>
                       </div>
                     </div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-                      <div>
-                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Add To</label>
-                        <select onchange="BuJoFilmDiary.setAddField('status', this.value, true)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;background:#fff;box-sizing:border-box;">
-                          <option value="watchlist" ${ad.status === 'watchlist' ? 'selected' : ''}>Watchlist</option>
-                          <option value="watched" ${ad.status === 'watched' ? 'selected' : ''}>Watched</option>
-                        </select>
+
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px;">
+                      <div style="min-width:0;">
+                        <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:3px;">Add To</label>
+                        <div style="width:100%;min-width:0;overflow:hidden;border-radius:14px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.74);box-shadow:inset 0 1px 2px rgba(15,23,42,0.06);">
+                          <select onchange="BuJoFilmDiary.setAddField('status', this.value, true)" style="display:block;width:100%;min-width:0;max-width:100%;padding:8px 10px;border:none;background:transparent;color:#0f172a;font-size:12px;font-weight:600;box-sizing:border-box;">
+                            <option value="watchlist" ${ad.status === 'watchlist' ? 'selected' : ''}>Watchlist</option>
+                            <option value="watched" ${ad.status === 'watched' ? 'selected' : ''}>Watched</option>
+                          </select>
+                        </div>
                       </div>
-                      <div>
-                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Runtime (mins)</label>
-                        <input type="number" value="${escapeHtml(ad.runtime)}" oninput="BuJoFilmDiary.setAddField('runtime', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
-                      </div>
-                    </div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-                      <div>
-                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Genres (comma-sep)</label>
-                        <input type="text" value="${escapeHtml(ad.genres)}" oninput="BuJoFilmDiary.setAddField('genres', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
-                      </div>
-                      <div>
-                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Streaming (UK)</label>
-                        <input type="text" value="${escapeHtml(ad.streaming)}" oninput="BuJoFilmDiary.setAddField('streaming', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
+                      <div style="min-width:0;">
+                        <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:3px;">Runtime (mins)</label>
+                        <div style="width:100%;min-width:0;overflow:hidden;border-radius:14px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.74);box-shadow:inset 0 1px 2px rgba(15,23,42,0.06);">
+                          <input type="number" value="${escapeHtml(ad.runtime)}" oninput="BuJoFilmDiary.setAddField('runtime', this.value, false)" style="display:block;width:100%;min-width:0;max-width:100%;padding:8px 10px;border:none;background:transparent;color:#0f172a;font-size:12px;box-sizing:border-box;" />
+                        </div>
                       </div>
                     </div>
-                    <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Cast (comma-separated)</label>
-                    <input type="text" value="${escapeHtml(ad.cast)}" oninput="BuJoFilmDiary.setAddField('cast', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;margin-bottom:10px;box-sizing:border-box;" />
+
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px;">
+                      <div style="min-width:0;">
+                        <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:3px;">Genres (comma-sep)</label>
+                        <div style="width:100%;min-width:0;overflow:hidden;border-radius:14px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.74);box-shadow:inset 0 1px 2px rgba(15,23,42,0.06);">
+                          <input type="text" value="${escapeHtml(ad.genres)}" oninput="BuJoFilmDiary.setAddField('genres', this.value, false)" style="display:block;width:100%;min-width:0;max-width:100%;padding:8px 10px;border:none;background:transparent;color:#0f172a;font-size:12px;box-sizing:border-box;" />
+                        </div>
+                      </div>
+                      <div style="min-width:0;">
+                        <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:3px;">Streaming (UK)</label>
+                        <div style="width:100%;min-width:0;overflow:hidden;border-radius:14px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.74);box-shadow:inset 0 1px 2px rgba(15,23,42,0.06);">
+                          <input type="text" value="${escapeHtml(ad.streaming)}" oninput="BuJoFilmDiary.setAddField('streaming', this.value, false)" style="display:block;width:100%;min-width:0;max-width:100%;padding:8px 10px;border:none;background:transparent;color:#0f172a;font-size:12px;box-sizing:border-box;" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:3px;">Cast (comma-separated)</label>
+                    <div style="width:100%;min-width:0;box-sizing:border-box;overflow:hidden;border-radius:14px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.74);box-shadow:inset 0 1px 2px rgba(15,23,42,0.06);margin-bottom:10px;">
+                      <input type="text" value="${escapeHtml(ad.cast)}" oninput="BuJoFilmDiary.setAddField('cast', this.value, false)" style="display:block;width:100%;min-width:0;max-width:100%;padding:8px 10px;border:none;background:transparent;color:#0f172a;font-size:12px;box-sizing:border-box;" />
+                    </div>
+
                     ${ad.status === 'watched' ? `
                       <div style="margin-bottom:10px;">
-                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;">Watch Date</label>
-                        <input type="date" value="${escapeHtml(ad.watchedDate || todayIso())}" onchange="BuJoFilmDiary.setAddField('watchedDate', this.value, false)" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid #cbd5e1;font-size:12px;box-sizing:border-box;" />
+                        <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:3px;">Watch Date</label>
+                        <div style="width:100%;min-width:0;box-sizing:border-box;overflow:hidden;border-radius:14px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.74);box-shadow:inset 0 1px 2px rgba(15,23,42,0.06);">
+                          <input type="date" value="${escapeHtml(ad.watchedDate || todayIso())}" onchange="BuJoFilmDiary.setAddField('watchedDate', this.value, false)" style="display:block;width:100%;min-width:0;max-width:100%;padding:8px 10px;border:none;background:transparent;color:#0f172a;font-size:12px;font-weight:600;box-sizing:border-box;-webkit-appearance:none;appearance:none;" />
+                        </div>
                       </div>
                       <div style="margin-bottom:12px;">
                         ${renderHalfStarPicker(ad.rating, 'BuJoFilmDiary.setAddRating', 'add_picker')}
                       </div>` : ''}
+
                     <div style="display:flex;justify-content:flex-end;gap:8px;">
-                      <button type="button" onclick="BuJoFilmDiary.closeAddModal()" style="border:none;border-radius:12px;padding:8px 14px;background:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer;">Cancel</button>
-                      <button type="button" onclick="BuJoFilmDiary.submitAddMovie()" style="border:none;border-radius:12px;padding:8px 16px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Save Movie</button>
+                      <button type="button" onclick="BuJoFilmDiary.closeAddModal()" style="border:1px solid rgba(255,255,255,0.68);border-radius:999px;padding:8px 14px;background:rgba(255,255,255,0.34);color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">Cancel</button>
+                      <button type="button" onclick="BuJoFilmDiary.submitAddMovie()" style="border:none;border-radius:999px;padding:8px 16px;background:rgba(15,23,42,0.88);color:#fff;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(15,23,42,0.18);">Save Movie</button>
                     </div>
                   </div>
                 </div>`;
