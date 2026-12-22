@@ -19,3 +19,12 @@
     color: #ffffff;
     border-color: #0f172a;
 }
+
+#menu-mockup-trigger.is-active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+}
+#menu-mockup-trigger.is-active .orb-icon-glyph {
+    color: #ffffff;
+}
