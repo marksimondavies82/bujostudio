@@ -3556,7 +3556,29 @@ Return ONLY valid JSON:
                     this.renderIndexPopupSpreads();
                 }
             },
+            
+closeFloatingMenu() {
+                this.activeFloatingMenu = null;
+                const layer = document.getElementById('floating-popover-layer');
+                if (!layer) return;
+                layer.innerHTML = '';
+                layer.classList.add('pointer-events-none');
+            },
 
+            closeAllDockPopups() {
+                if (!this.activeDockPopup) return;
+                this.activeDockPopup = null;
+                this.dockResting = true;
+                ['index', 'focus', 'capture', 'tools', 'voice', 'settings'].forEach(pid => {
+                    const el = document.getElementById(`popup-${pid}`);
+                    if (!el) return;
+                    el.classList.remove('is-open', 'morph-popup-open');
+                    el.classList.add('morph-popup-base');
+                });
+                const bd = document.getElementById('dock-more-backdrop');
+                if (bd) bd.classList.add('hidden');
+                this.renderDock();
+            },
 renderDock() {
                 const bar = document.getElementById('bottom-dock-bar');
                 if (!bar) return;
