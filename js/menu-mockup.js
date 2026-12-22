@@ -233,46 +233,26 @@ openDiTab(tab) {
             this.syncDynamicIsland(false);
         },
 
-        submitDiCapture() {
-            const text = (this.diDraft || '').trim();
-            if (!text) return;
-            if (typeof this.addQuickEntry === 'function') {
-                this.addQuickEntry(text, this.diCaptureMode === 'task' ? 'task' : this.diRapidType);
-            } else if (typeof this.openCreateEntryModal === 'function') {
-                this.openCreateEntryModal();
-            }
-            this.diDraft = '';
-            this.diFlash = this.diCaptureMode === 'task' ? 'Task saved' : 'Logged';
-            setTimeout(() => { this.diFlash = ''; this.syncDynamicIsland(false); }, 1600);
-            this.syncDynamicIsland(false);
-        },
-
-        setDiVoiceState(state) {
+setDiVoiceState(state) {
             this.diVoice.muted = false;
             this.diVoice.state = state;
             this.syncDynamicIsland(false);
         },
-
         bargeInDiVoice() {
             this.diVoice.muted = false;
             this.diVoice.state = 'listening';
             this.syncDynamicIsland(false);
         },
-
         toggleDiVoiceMute() {
             this.diVoice.muted = !this.diVoice.muted;
             this.syncDynamicIsland(false);
         },
-
         endDiVoice() {
             this.diVoice.active = false;
             this.diVoice.muted = false;
             this.diVoice.state = 'listening';
-            if (this.diOverlayMode === 'menu' && this.diTab === 'voice') {
-                this.dismissDiOverlay();
-            } else {
-                this.syncDynamicIsland(false);
-            }
+            if (this.diOverlayMode === 'menu' && this.diTab === 'voice') this.dismissDiOverlay();
+            else this.syncDynamicIsland(false);
         },
         openFullVoiceHud() {
             if (typeof this.openVoiceModal === 'function') {
@@ -419,14 +399,11 @@ if (tab === 'voice') {
                             <p class="text-sm font-bold leading-snug">${app.escapeHtml(v.aiText)}</p>
                             <p class="text-xs opacity-60 italic">“${app.escapeHtml(v.userText)}”</p>
                         </div>
-                      <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
-                            <div class="flex items-center gap-1">
-                                <button type="button" onclick="app.setDiVoiceState('listening')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'listening' && !v.muted ? 'bg-emerald-600 text-white' : 'bg-white/30'}">Listen</button>
-                                <button type="button" onclick="app.setDiVoiceState('thinking')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'thinking' && !v.muted ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}">Think</button>
-                                <button type="button" onclick="app.setDiVoiceState('speaking')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'speaking' && !v.muted ? 'bg-emerald-700 text-white' : 'bg-white/30'}">Speak</button>
-                            </div>
-                            <button type="button" onclick="app.openFullVoiceHud()" class="px-2.5 py-1 rounded-full bg-white/30 text-[10px] font-bold">Full Mic ›</button>
-                        </div>  
+                        <div class="flex items-center gap-1 pt-1">
+                            <button type="button" onclick="app.setDiVoiceState('listening')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'listening' && !v.muted ? 'bg-emerald-600 text-white' : 'bg-white/30'}">Listen</button>
+                            <button type="button" onclick="app.setDiVoiceState('thinking')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'thinking' && !v.muted ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}">Think</button>
+                            <button type="button" onclick="app.setDiVoiceState('speaking')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'speaking' && !v.muted ? 'bg-emerald-700 text-white' : 'bg-white/30'}">Speak</button>
+                        </div>
                     </div>
                 `;
             }
@@ -517,12 +494,11 @@ if (tab === 'voice') {
             if (!island || !panel || !liveSlot || !backdrop) return;
 
             const mode = this.diOverlayMode;
-           const isContext = mode === 'menu' && (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
-            const chassis = mode === 'menu' ? 'mode-menu' : (mode === 'timer-card' ? 'mode-timer-card' : (this.diTimer.active ? 'mode-live' : 'mode-rest'));
+const isContext = mode === 'menu' && (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
+            const hasLive = this.diTimer.active || this.diVoice.active;
+            const chassis = mode === 'menu' ? 'mode-menu' : (mode === 'timer-card' ? 'mode-timer-card' : (hasLive ? 'mode-live' : 'mode-rest'));
             const voiceGlow = this.diVoice.active || (mode === 'menu' && this.diTab === 'voice');
-const glow = this.diTimer.active
-    ? (this.diTimer.done ? 'glow-red-pulse' : 'glow-red')
-    : (voiceGlow ? 'glow-green' : '');
+            const glow = this.diTimer.active ? (this.diTimer.done ? 'glow-red-pulse' : 'glow-red') : (voiceGlow ? 'glow-green' : '');
             island.className = ['dynamic-island', chassis, isContext ? 'mode-context-bar' : '', glow, 'optical-glass-surface', this.diSurface === 'frosted' ? 'surface-frosted' : ''].filter(Boolean).join(' ');
             document.documentElement.style.setProperty('--island-accent', TAB_ACCENTS[this.diTab] || TAB_ACCENTS.index);
 
