@@ -1,20 +1,5 @@
 Object.assign(app, {
-    addHabit(e) {
-        e.preventDefault();
-        const inp = document.getElementById('habit-name');
-        const name = inp ? inp.value.trim() : '';
-        if (!name) return;
-        this.state.habits.push({ id: this.uid(), name, icon: '✨', checks: {} });
-        e.target.reset();
-        this.saveState();
-        this.render();
-    },
-    deleteHabit(habitId) {
-        this.state.habits = this.state.habits.filter(h => h.id !== habitId);
-        this.saveState();
-        this.render();
-        this.showToast('Habit deleted');
-    }
+    
                 addHabit(e) {
                 e.preventDefault();
                 const inp = document.getElementById('habit-name');
@@ -3537,5 +3522,4 @@ Return ONLY valid JSON:
                     </section>
                 `;
             }
-        };
 });
