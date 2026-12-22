@@ -4220,4 +4220,5 @@ User note: "${st.reflection.trim()}"`;
                 h.checks[isoDate] = !h.checks[isoDate];
                 this.saveState();
                 this.render();
+            }
 };
