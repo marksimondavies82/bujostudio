@@ -997,9 +997,21 @@
             <!-- PRIMARY 5-ORB BOTTOM LIQUID GLASS DOCK -->
             <div id="bottom-dock-bar"
                 class="di-bar dock-bar-v26 pointer-events-auto w-fit"></div>
-```[cite: 1]
+            </div>
+    </nav>
 
-That closes off Step 2 cleanly right after `</div>` of `#bottom-dock-bar`[cite: 1]. Ready for Step 3 whenever you are.
+    <!-- Reusable Modal Container (Supports Morphing Origin Animation) -->
+    <div id="modal-backdrop" onclick="if(event.target===this) app.closeModal()"
+        class="hidden fixed inset-0 z-50 w-screen h-screen bg-slate-950/60 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
+        <div id="modal-content" class="liquid-modal rounded-3xl w-full max-w-2xl max-h-[85dvh] my-auto overflow-y-auto p-5 sm:p-6"></div>
+    </div>
+
+    <!-- Non-Blocking Toast Notification -->
+    <div id="toast-banner"
+        class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 backdrop-blur-md text-white text-xs font-medium shadow-xl ring-1 ring-white/20 opacity-0 pointer-events-none transition-opacity duration-200">
+    </div>
+
+    <script>
 
         /* =====================================================================
            2. MODULAR FUTURE LOG SPREAD MODULE
