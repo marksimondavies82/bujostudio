@@ -8,7 +8,7 @@ const app = {
         focus: { id: 'focus', label: 'Focus Tunnel' },
         capture: { id: 'capture', label: 'New Entry' },
         projects: { id: 'projects', label: 'Projects' },
-        voice: { id: 'voice', label: 'Gemini Voice' }
+        voice: { id: 'voice', label: 'Gemini Voice' },
     },
 
     getTodayISO() {
@@ -43,7 +43,7 @@ const app = {
                 focus: { id: 'focus', label: 'Focus Tunnel' },
                 capture: { id: 'capture', label: 'New Entry' },
                 projects: { id: 'projects', label: 'Projects' },
-                voice: { id: 'voice', label: 'Gemini Voice' }
+                voice: { id: 'voice', label: 'Gemini Voice' },
             },
 
             googleAccessToken: '',
@@ -82,7 +82,7 @@ const app = {
                 mood: 'Calm & Focused',
                 energy: 4,
                 saving: false,
-                completedSummary: null
+                completedSummary: null,
             },
 
             momentDraft: {
@@ -90,7 +90,7 @@ const app = {
                 reason: '',
                 isPrivate: false,
                 listening: false,
-                joyJarItem: null
+                joyJarItem: null,
             },
             momentSpeechRec: null,
 
@@ -134,7 +134,7 @@ const app = {
                 projectId: '',
                 energy: 'med',
                 pinned: false,
-                showMore: false
+                showMore: false,
             },
 
             liveStatusText: 'Ready for two-way voice conversation',
