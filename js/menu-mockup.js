@@ -16,6 +16,34 @@
         menuMockupOpen: false,
         menuMockupTab: 'quick',
 
+        mountMenuMockupTrigger() {
+            if (document.getElementById('menu-mockup-trigger')) return;
+            const dockWrapper = document.getElementById('bottom-dock-wrapper');
+            const bar = document.getElementById('bottom-dock-bar');
+            if (!dockWrapper || !bar || !bar.parentNode) return;
+
+            const btn = document.createElement('button');
+            btn.id = 'menu-mockup-trigger';
+            btn.type = 'button';
+            btn.setAttribute('aria-label', 'Open New Menu Mockup');
+            btn.title = 'New Menu (Mockup)';
+            btn.className = 'bujo-menu-pill pointer-events-auto text-xs font-bold text-slate-900 mt-2';
+            btn.innerHTML = '<span>✦</span><span>Menu</span>';
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                app.toggleMenuMockup();
+            };
+
+            bar.parentNode.appendChild(btn);
+            this.syncMenuMockupTriggerState();
+        },
+
+        syncMenuMockupTriggerState() {
+            const btn = document.getElementById('menu-mockup-trigger');
+            if (!btn) return;
+            btn.classList.toggle('is-active', !!this.menuMockupOpen);
+        },
+
         toggleMenuMockup(forceState) {
             const next = typeof forceState === 'boolean' ? forceState : !this.menuMockupOpen;
             this.menuMockupOpen = next;
@@ -23,6 +51,7 @@
                 this.closeFloatingMenu?.();
                 this.closeAllDockPopups?.();
             }
+            this.syncMenuMockupTriggerState?.();
             this.renderMenuMockupOverlay?.();
         },
 
@@ -106,7 +135,7 @@
 
             root.innerHTML = `
                 <div onclick="app.toggleMenuMockup(false)"
-                    style="position:fixed;inset:0;z-index:2147482800;background:rgba(15,23,42,0.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:16px 12px 92px;box-sizing:border-box;">
+                    style="position:fixed;inset:0;z-index:2147482800;background:rgba(15,23,42,0.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:16px 12px 116px;box-sizing:border-box;">
                     <div onclick="event.stopPropagation()"
                         class="liquid-modal rounded-3xl p-4 w-full max-w-md space-y-3 border border-white shadow-2xl">
                         <div class="flex items-center justify-between gap-2">
@@ -125,4 +154,19 @@
             `;
         },
     });
+
+    if (!window._menuMockupEscapeBound) {
+        window._menuMockupEscapeBound = true;
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && app.menuMockupOpen) {
+                app.toggleMenuMockup(false);
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => app.mountMenuMockupTrigger());
+    } else {
+        app.mountMenuMockupTrigger();
+    }
 })();
