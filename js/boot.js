@@ -1,37 +1,3 @@
-const app = {
-    STORAGE_KEY: 'bujo_studio_v4_state',
-    state: null,
-    activeDockPopup: null,
-
-    DOCK_CATALOG: {
-        daily: { id: 'daily', label: 'Today' },
-        focus: { id: 'focus', label: 'Focus Tunnel' },
-        capture: { id: 'capture', label: 'New Entry' },
-        projects: { id: 'projects', label: 'Projects' },
-        voice: { id: 'voice', label: 'Gemini Voice' },
-    },
-
-    getTodayISO() {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    },
-
-    escapeHtml(str) {
-        if (str === null || str === undefined) return '';
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
-    },
-
-    init() {
-        this.loadState?.();
-        this.applyAppearancePreferences?.();
-        this.bindGlobalShortcuts?.();
-        this.render?.();
-    }
 
          const app = {
             STORAGE_KEY: 'bujo_studio_v4_state',
@@ -4255,5 +4221,4 @@ User note: "${st.reflection.trim()}"`;
                 h.checks[isoDate] = !h.checks[isoDate];
                 this.saveState();
                 this.render();
-            };
 };
