@@ -1,112 +1,108 @@
 (() => {
     if (typeof app === 'undefined') return;
 
-    const INDEX_ICON_SVG = `
-        <svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/>
-            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/>
-            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/>
-            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>
-        </svg>
-    `;
-
-    const QUICK_ACTIONS = [
-        { label: 'Quick Entry', sub: 'Add task, event or note', action: 'app.openCreateEntryModal()', icon: 'plus' },
-        { label: 'Brain Dump', sub: 'Split rough notes into items', action: "app.createModalMode='dump'; app.openCreateEntryModal();", icon: 'dump' },
-        { label: 'Focus Tunnel', sub: '25m deep work timer', action: 'app.openFocusTunnel(1500)', icon: 'focus' },
-        { label: 'Moment Log', sub: 'Capture happy/sad & Joy Jar', action: 'app.openMomentLogModal()', icon: 'moment' },
-        { label: 'Day Briefing', sub: 'Weather & energy schedule', action: 'app.openDailyBriefingModal()', icon: 'briefing' },
-        { label: 'Evening Sweep', sub: 'Triage open tasks & reflect', action: 'app.openEveningSweepModal()', icon: 'sweep' },
-        { label: 'Calendar Sync', sub: 'Import or export .ics', action: 'app.openGoogleSyncModal()', icon: 'sync' },
-        { label: 'Settings', sub: 'Theme, API keys & backup', action: 'app.openSettingsHubModal()', icon: 'settings' },
-    ];
-
-    const SPREAD_ICONS = {
-        daily: `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path stroke-linecap="round" d="M16 3v4M8 3v4M3 10h18"/><circle cx="12" cy="15" r="1.5" fill="currentColor"/></svg>`,
-        inbox: `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0l-3.2 4.8a2 2 0 01-1.66.9H8.86a2 2 0 01-1.66-.9L4 13m16 0h-4.5l-1.5 2.5h-4L8.5 13H4"/></svg>`,
-        projects: `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>`,
-        future: `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>`,
-        weekly: `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path stroke-linecap="round" d="M16 3v4M8 3v4M3 10h18M7 14h10"/></svg>`,
-        monthly: `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path stroke-linecap="round" d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>`,
-        habits: `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
-        moments: `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.18L12 21z"/></svg>`,
-        film: `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path stroke-linecap="round" d="M7 5v14M17 5v14M3 12h18"/></svg>`,
-        review: `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>`,
+    const ICONS = {
+        menu:     '<svg class="bare-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>',
+        focus:    '<svg class="bare-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>',
+        plus:     '<svg class="bare-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>',
+        tools:    '<svg class="bare-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z"/></svg>',
+        voice:    '<svg class="bare-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2m7 9v4m-4 0h8"/></svg>',
+        daily:    '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2.5v2.2m0 14.6v2.2M5.28 5.28l1.55 1.55m10.34 10.34l1.55 1.55M2.5 12h2.2m14.6 0h2.2"/></svg>',
+        triage:   '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 13h4l2 3h4l2-3h4v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l2-7h10l2 7"/></svg>',
+        projects: '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>',
+        future:   '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path stroke-linecap="round" d="M8 3v4M16 3v4M3.5 9.5h17"/></svg>',
+        habits:   '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+        films:    '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path stroke-linecap="round" d="M7.5 5v14M16.5 5v14M3.5 12h17"/></svg>',
+        timer:    '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path stroke-linecap="round" d="M12 9v4l2.5 1.5M9.5 2.5h5"/></svg>',
+        sun:      '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 3v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M3 12h2m14 0h2"/></svg>',
+        moon:     '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>',
+        settings: '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>',
+        note:     '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h4m-7 4h10a2 2 0 002-2V6a2 2 0 00-2-2H8a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>',
+        sparkle:  '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z"/></svg>',
     };
 
-    function renderActionGlyph(key) {
-        switch (key) {
-            case 'plus':
-                return `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>`;
-            case 'dump':
-                return `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18h6m-5 3h4M12 3a6 6 0 00-3.5 10.85c.55.4.95 1.05 1.05 1.65h4.9c.1-.6.5-1.25 1.05-1.65A6 6 0 0012 3z"/></svg>`;
-            case 'focus':
-                return `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>`;
-            case 'moment':
-                return `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><circle cx="9.2" cy="10" r="1" fill="currentColor"/><circle cx="14.8" cy="10" r="1" fill="currentColor"/></svg>`;
-            case 'briefing':
-                return `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
-            case 'sweep':
-                return `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>`;
-            case 'sync':
-                return `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path stroke-linecap="round" d="M16 3v4M8 3v4M3 10h18"/></svg>`;
-            case 'settings':
-                return `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>`;
-            default:
-                return INDEX_ICON_SVG;
-        }
+    const TAB_ACCENTS = {
+        index: 'rgba(14, 165, 233, 0.14)',
+        focus: 'rgba(244, 63, 94, 0.16)',
+        capture: 'rgba(15, 23, 42, 0.10)',
+        tools: 'rgba(168, 85, 247, 0.15)',
+        voice: 'rgba(16, 185, 129, 0.16)',
+        settings: 'rgba(99, 102, 241, 0.15)',
+    };
+
+    function pickSpreadIcon(item) {
+        const key = `${item.id || ''} ${item.label || ''}`.toLowerCase();
+        if (key.includes('daily')) return ICONS.daily;
+        if (key.includes('inbox') || key.includes('triage')) return ICONS.triage;
+        if (key.includes('project')) return ICONS.projects;
+        if (key.includes('future') || key.includes('week') || key.includes('month')) return ICONS.future;
+        if (key.includes('habit') || key.includes('mood') || key.includes('goal')) return ICONS.habits;
+        if (key.includes('film') || key.includes('movie') || key.includes('diary')) return ICONS.films;
+        return ICONS.note;
     }
 
-    function renderSpreadGlyph(item) {
-        if (item.iconSvg) {
-            return item.iconSvg.replace(/round-glass-orb[^"]*/g, '');
-        }
-        if (typeof item.icon === 'string' && item.icon.trim().startsWith('<svg')) {
-            return item.icon;
-        }
-        const key = `${item.id || ''} ${item.label || ''}`.toLowerCase();
-        for (const [token, svg] of Object.entries(SPREAD_ICONS)) {
-            if (key.includes(token)) return svg;
-        }
-        if (key.includes('diary') || key.includes('journal') || key.includes('movie')) {
-            return SPREAD_ICONS.film;
-        }
-        if (key.includes('goal') || key.includes('track')) {
-            return SPREAD_ICONS.habits;
-        }
-        return `<svg class="orb-icon-glyph w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>`;
+    function rowHtml(iconSvg, label, badge, isActive, onClickJs) {
+        return `
+            <button type="button" onclick="${onClickJs}" class="menu-item-row ${isActive ? 'is-active' : ''}">
+                <div class="flex items-center gap-3 min-w-0">
+                    ${iconSvg}
+                    <span class="text-xs sm:text-[13px] ${isActive ? 'font-bold' : 'font-medium'} truncate">${app.escapeHtml(label)}</span>
+                </div>
+                ${badge ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/35 tabular-nums shrink-0">${app.escapeHtml(badge)}</span>` : ''}
+            </button>
+        `;
     }
 
     Object.assign(app, {
         menuMockupOpen: false,
-        menuMockupTab: 'quick',
+        diTab: 'index',
+        diSurface: 'glass',
 
-        mountMenuMockupTrigger(retries = 12) {
-            if (document.getElementById('menu-mockup-trigger')) {
-                this.syncMenuMockupTriggerState();
-                return;
+        mountDynamicIsland() {
+            if (!document.getElementById('menu-backdrop')) {
+                const bd = document.createElement('div');
+                bd.id = 'menu-backdrop';
+                bd.className = 'is-hidden';
+                bd.onclick = () => app.toggleMenuMockup(false);
+                document.body.appendChild(bd);
             }
-            const btn = document.createElement('button');
-            btn.id = 'menu-mockup-trigger';
-            btn.type = 'button';
-            btn.setAttribute('aria-label', 'Open Menu');
-            btn.title = 'Menu';
-            btn.className = 'round-glass-orb w-12 h-12 flex items-center justify-center bg-white/90 shadow-lg border border-white';
-            btn.style.cssText = 'position:fixed;right:18px;bottom:86px;z-index:2147482799;';
-            btn.innerHTML = INDEX_ICON_SVG;
-            btn.onclick = (e) => {
-                e.stopPropagation();
-                app.toggleMenuMockup();
-            };
 
-            document.body.appendChild(btn);
-            this.syncMenuMockupTriggerState();
-        },
+            if (!document.getElementById('di-nav-wrapper')) {
+                const nav = document.createElement('nav');
+                nav.id = 'di-nav-wrapper';
+                nav.setAttribute('aria-label', 'Dynamic Island Bottom Dock');
+                nav.innerHTML = `
+                    <div id="dynamic-island" class="dynamic-island mode-rest optical-glass-surface">
+                        <div class="island-expand-drawer">
+                            <div class="island-expand-inner">
+                                <div id="island-panel-body" class="island-panel-body no-scrollbar"></div>
+                            </div>
+                        </div>
+                        <div class="island-divider" aria-hidden="true"></div>
+                        <div class="island-bar-stage">
+                            <button type="button" onclick="app.handleDiMenuBtn()" aria-label="Open Menu" class="island-rest-btn">${ICONS.menu}</button>
+                            <div class="island-five-icons">
+                                <button type="button" data-tab="focus" onclick="app.openDiTab('focus')" aria-label="Focus" class="dock-tab-btn">${ICONS.focus}</button>
+                                <button type="button" data-tab="capture" onclick="app.openDiTab('capture')" aria-label="Quick Add" class="dock-tab-btn">${ICONS.plus}</button>
+                                <button type="button" data-tab="index" onclick="app.handleDiMenuBtn()" aria-label="Menu & Index" class="dock-tab-btn">${ICONS.menu}</button>
+                                <button type="button" data-tab="tools" onclick="app.openDiTab('tools')" aria-label="Quick Tools" class="dock-tab-btn">${ICONS.tools}</button>
+                                <button type="button" data-tab="voice" onclick="app.openDiTab('voice')" aria-label="Voice" class="dock-tab-btn">${ICONS.voice}</button>
+                            </div>
+                            <button type="button" onclick="app.handleDiMenuBtn()" aria-label="Index" class="island-left-menu-btn">${ICONS.menu}</button>
+                            <div id="island-live-slot" class="island-live-slot"></div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(nav);
+            }
 
-        syncMenuMockupTriggerState() {
-            const btn = document.getElementById('menu-mockup-trigger');
-            if (!btn) return;
-            btn.classList.toggle('is-active', !!this.menuMockupOpen);
+            // Temporarily hide the legacy dock bar so only the Dynamic Island shows
+            const legacyDock = document.getElementById('bottom-dock-bar');
+            if (legacyDock) legacyDock.style.display = 'none';
+            const legacyTrigger = document.getElementById('menu-mockup-trigger');
+            if (legacyTrigger) legacyTrigger.remove();
+
+            this.syncDynamicIsland();
         },
 
         toggleMenuMockup(forceState) {
@@ -116,122 +112,170 @@
                 this.closeFloatingMenu?.();
                 this.closeAllDockPopups?.();
             }
-            this.syncMenuMockupTriggerState?.();
-            this.renderMenuMockupOverlay?.();
+            this.syncDynamicIsland();
         },
 
-        setMenuMockupTab(tab) {
-            this.menuMockupTab = tab || 'quick';
-            this.renderMenuMockupOverlay?.();
-        },
-
-        renderMenuMockupQuickTab() {
-            return `
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 py-1">
-                    ${QUICK_ACTIONS.map(item => `
-                        <button type="button"
-                            onclick="app.toggleMenuMockup(false); ${item.action};"
-                            class="spread-pill-row w-full px-3 py-2.5 flex items-center gap-3 text-left focus:outline-none">
-                            ${renderActionGlyph(item.icon)}
-                            <div class="min-w-0 flex-1">
-                                <span class="block text-xs font-bold text-slate-900 truncate">${this.escapeHtml(item.label)}</span>
-                                <span class="block text-[10px] text-slate-600 truncate">${this.escapeHtml(item.sub)}</span>
-                            </div>
-                        </button>
-                    `).join('')}
-                </div>
-            `;
-        },
-
-        renderMenuMockupSpreadsTab() {
-            const registry = typeof SPREAD_REGISTRY === 'object' && SPREAD_REGISTRY ? Object.values(SPREAD_REGISTRY) : [];
-            if (!registry.length) {
-                return `<p class="text-xs text-slate-600 px-1 py-2">No spreads registered yet.</p>`;
+        handleDiMenuBtn() {
+            if (this.menuMockupOpen && this.diTab === 'index') {
+                this.toggleMenuMockup(false);
+            } else {
+                this.diTab = 'index';
+                this.toggleMenuMockup(true);
             }
-
-            const groupOrder = ['Core Planning', 'Reflection & Habits', 'Media & Collections'];
-            const groups = groupOrder
-                .map(title => ({ title, items: registry.filter(sp => sp.group === title) }))
-                .filter(g => g.items.length > 0);
-
-            const ungrouped = registry.filter(sp => !groupOrder.includes(sp.group));
-            if (ungrouped.length) groups.push({ title: 'More', items: ungrouped });
-
-            return `
-                <div class="space-y-2.5 max-h-[52vh] overflow-y-auto no-scrollbar pr-0.5 py-1">
-                    ${groups.map(group => `
-                        <div class="space-y-1">
-                            <div class="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">${this.escapeHtml(group.title)}</div>
-                            <div class="space-y-1">
-                                ${group.items.map(item => {
-                                    const isActive = item.id === this.state?.currentView;
-                                    const badgeVal = typeof item.getBadge === 'function' ? item.getBadge(this) : '';
-                                    return `
-                                        <button type="button"
-                                            onclick="app.toggleMenuMockup(false); app.setView('${item.id}');"
-                                            class="spread-pill-row w-full px-3 py-2 flex items-center justify-between gap-2.5 text-left focus:outline-none ${isActive ? 'ring-1 ring-slate-900/20 bg-white/90' : ''}">
-                                            <div class="flex items-center gap-3 min-w-0">
-                                                ${renderSpreadGlyph(item)}
-                                                <span class="text-xs font-bold text-slate-900 truncate">${this.escapeHtml(item.label)}</span>
-                                            </div>
-                                            ${badgeVal ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/75 text-slate-700 shrink-0">${this.escapeHtml(badgeVal)}</span>` : ''}
-                                        </button>
-                                    `;
-                                }).join('')}
-                            </div>
-                        </div>
-                    `).join('')}
-                </div>
-            `;
         },
 
-        renderMenuMockupOverlay() {
-            let root = document.getElementById('menu-mockup-portal');
-            if (!this.menuMockupOpen) {
-                if (root) root.remove();
-                document.body.classList.remove('overflow-hidden');
+        openDiTab(tab) {
+            if (this.menuMockupOpen && this.diTab === tab) {
+                this.toggleMenuMockup(false);
                 return;
             }
-            if (!root) {
-                root = document.createElement('div');
-                root.id = 'menu-mockup-portal';
-                document.body.appendChild(root);
-            }
-            document.body.classList.add('overflow-hidden');
+            this.diTab = tab || 'index';
+            this.toggleMenuMockup(true);
+        },
 
-            const tab = this.menuMockupTab || 'quick';
-            const bodyHtml = tab === 'spreads'
-                ? this.renderMenuMockupSpreadsTab()
-                : this.renderMenuMockupQuickTab();
+        setDiSurface(mode) {
+            this.diSurface = mode === 'frosted' ? 'frosted' : 'glass';
+            this.syncDynamicIsland();
+        },
 
-            root.innerHTML = `
-                <div onclick="app.toggleMenuMockup(false)"
-                    style="position:fixed;inset:0;z-index:2147482800;background:rgba(15,23,42,0.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:16px 12px 116px;box-sizing:border-box;">
-                    <div onclick="event.stopPropagation()"
-                        class="liquid-modal rounded-3xl p-4 w-full max-w-md space-y-3 border border-white shadow-2xl">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="app.setMenuMockupTab('quick')"
-                                    class="bujo-menu-pill text-xs font-bold ${tab === 'quick' ? 'is-active' : 'text-slate-800'}">Quick</button>
-                                <button type="button" onclick="app.setMenuMockupTab('spreads')"
-                                    class="bujo-menu-pill text-xs font-bold ${tab === 'spreads' ? 'is-active' : 'text-slate-800'}">Spreads</button>
-                            </div>
-                            <button type="button" onclick="app.toggleMenuMockup(false)" aria-label="Close menu"
-                                class="round-glass-orb w-8 h-8 bg-white/85 flex items-center justify-center shrink-0">
-                                <svg class="orb-icon-glyph w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
-                                </svg>
-                            </button>
+        renderDiPanelHtml() {
+            const tab = this.diTab || 'index';
+
+            if (tab === 'index') {
+                const registry = typeof SPREAD_REGISTRY === 'object' && SPREAD_REGISTRY ? Object.values(SPREAD_REGISTRY) : [];
+                const rows = registry.map(item => {
+                    const badge = typeof item.getBadge === 'function' ? item.getBadge(this) : '';
+                    const active = item.id === this.state?.currentView;
+                    return rowHtml(pickSpreadIcon(item), item.label, badge, active, `app.toggleMenuMockup(false); app.setView('${item.id}');`);
+                }).join('');
+
+                return `
+                    <div class="space-y-2.5">
+                        <div class="px-1">
+                            <span class="block text-[10px] font-bold uppercase tracking-widest opacity-60">BuJo Studio</span>
+                            <span class="block text-sm font-extrabold">Index &amp; Spreads</span>
                         </div>
-                        ${bodyHtml}
+                        <div class="space-y-1">${rows || '<p class="text-xs opacity-70 px-1">No spreads registered.</p>'}</div>
+                        <div class="border-t border-white/20 pt-1.5">
+                            ${rowHtml(ICONS.settings, 'Settings', '›', false, "app.openDiTab('settings')")}
+                        </div>
                     </div>
-                </div>
-            `;
+                `;
+            }
+
+            if (tab === 'focus') {
+                return `
+                    <div class="space-y-2">
+                        <div class="px-1 text-sm font-extrabold">Focus Tunnel</div>
+                        ${rowHtml(ICONS.timer, '10m Quick Start', '10m', false, 'app.toggleMenuMockup(false); app.openFocusTunnel(600);')}
+                        ${rowHtml(ICONS.timer, '15m Momentum Sprint', '15m', false, 'app.toggleMenuMockup(false); app.openFocusTunnel(900);')}
+                        ${rowHtml(ICONS.timer, '25m Deep Focus', '25m', true, 'app.toggleMenuMockup(false); app.openFocusTunnel(1500);')}
+                        ${rowHtml(ICONS.timer, '45m Flow Block', '45m', false, 'app.toggleMenuMockup(false); app.openFocusTunnel(2700);')}
+                    </div>
+                `;
+            }
+
+            if (tab === 'capture') {
+                return `
+                    <div class="space-y-2">
+                        <div class="px-1 text-sm font-extrabold">Quick Add</div>
+                        ${rowHtml(ICONS.plus, 'Quick Entry', 'New', false, 'app.toggleMenuMockup(false); app.openCreateEntryModal();')}
+                        ${rowHtml(ICONS.note, 'Brain Dump', 'Split', false, "app.toggleMenuMockup(false); app.createModalMode='dump'; app.openCreateEntryModal();")}
+                        ${rowHtml(ICONS.sparkle, 'Moment Log', 'Joy', false, 'app.toggleMenuMockup(false); app.openMomentLogModal();')}
+                    </div>
+                `;
+            }
+
+            if (tab === 'tools') {
+                return `
+                    <div class="space-y-2">
+                        <div class="px-1 text-sm font-extrabold">Quick Tools</div>
+                        ${rowHtml(ICONS.sun, 'Day Briefing', 'Today', false, 'app.toggleMenuMockup(false); app.openDailyBriefingModal();')}
+                        ${rowHtml(ICONS.moon, 'Evening Sweep', 'Triage', false, 'app.toggleMenuMockup(false); app.openEveningSweepModal();')}
+                        ${rowHtml(ICONS.future, 'Calendar Sync', '.ics', false, 'app.toggleMenuMockup(false); app.openGoogleSyncModal();')}
+                    </div>
+                `;
+            }
+
+            if (tab === 'voice') {
+                return `
+                    <div class="space-y-2">
+                        <div class="px-1 text-sm font-extrabold">Voice</div>
+                        ${rowHtml(ICONS.voice, 'Open Voice Assistant', 'Live', false, 'app.toggleMenuMockup(false); app.openVoiceModal?.();')}
+                    </div>
+                `;
+            }
+
+            if (tab === 'settings') {
+                return `
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between px-1">
+                            <button type="button" onclick="app.openDiTab('index')" class="text-xs font-bold">‹ Back</button>
+                            <span class="text-sm font-extrabold">Settings</span>
+                            <span class="w-10"></span>
+                        </div>
+                        ${rowHtml(ICONS.settings, 'Settings Hub', 'Open', false, 'app.toggleMenuMockup(false); app.openSettingsHubModal();')}
+                    </div>
+                `;
+            }
+
+            return '';
+        },
+
+        renderDiLiveSlotHtml() {
+            if (this.menuMockupOpen && this.diTab === 'settings') {
+                return `
+                    <div class="segmented-slider ${this.diSurface === 'frosted' ? 'is-second' : ''} shrink-0">
+                        <div class="segmented-slider-thumb"></div>
+                        <button type="button" onclick="app.setDiSurface('glass')">Glass</button>
+                        <button type="button" onclick="app.setDiSurface('frosted')">Frost</button>
+                    </div>
+                `;
+            }
+            return '';
+        },
+
+        syncDynamicIsland() {
+            const island = document.getElementById('dynamic-island');
+            const panel = document.getElementById('island-panel-body');
+            const liveSlot = document.getElementById('island-live-slot');
+            const backdrop = document.getElementById('menu-backdrop');
+            if (!island || !panel || !liveSlot || !backdrop) return;
+
+            const isMenu = !!this.menuMockupOpen;
+            const isContext = isMenu && this.diTab === 'settings';
+            const glow = isMenu && this.diTab === 'voice' ? 'glow-green' : (isMenu && this.diTab === 'focus' ? 'glow-red' : '');
+
+            island.className = [
+                'dynamic-island',
+                isMenu ? 'mode-menu' : 'mode-rest',
+                isContext ? 'mode-context-bar' : '',
+                glow,
+                'optical-glass-surface',
+                this.diSurface === 'frosted' ? 'surface-frosted' : '',
+            ].filter(Boolean).join(' ');
+
+            document.documentElement.style.setProperty('--island-accent', TAB_ACCENTS[this.diTab] || TAB_ACCENTS.index);
+
+            island.querySelectorAll('.dock-tab-btn').forEach(btn => {
+                btn.classList.toggle('is-active', isMenu && btn.dataset.tab === this.diTab);
+            });
+
+            if (isMenu) {
+                panel.innerHTML = this.renderDiPanelHtml();
+                backdrop.classList.remove('is-hidden');
+                document.body.classList.add('overflow-hidden');
+            } else {
+                backdrop.classList.add('is-hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+
+            liveSlot.innerHTML = this.renderDiLiveSlotHtml();
         },
     });
 
-    if (!window._menuMockupEscapeBound) {
-        window._menuMockupEscapeBound = true;
+    if (!window._diEscapeBound) {
+        window._diEscapeBound = true;
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && app.menuMockupOpen) {
                 app.toggleMenuMockup(false);
@@ -240,8 +284,8 @@
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => app.mountMenuMockupTrigger());
+        document.addEventListener('DOMContentLoaded', () => app.mountDynamicIsland());
     } else {
-        app.mountMenuMockupTrigger();
+        app.mountDynamicIsland();
     }
 })();
