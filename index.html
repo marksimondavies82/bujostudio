@@ -3506,8 +3506,18 @@ Return ONLY valid JSON:
                     el.classList.toggle('morph-popup-base', !isOpen);
                 });
 
-                const bd = document.getElementById('dock-more-backdrop');
+               const bd = document.getElementById('dock-more-backdrop');
                 if (bd) bd.classList.toggle('hidden', !this.activeDockPopup);
+
+                this.renderDock();
+                if (this.activeDockPopup === 'capture') {
+                    setTimeout(() => document.getElementById('dock-quick-add-input')?.focus(), 160);
+                } else if (this.activeDockPopup === 'index') {
+                    this.renderIndexPopupSpreads();
+                }
+            },
+
+            renderDock() {
 
 renderDock() {
                 const bar = document.getElementById('bottom-dock-bar');
@@ -12548,6 +12558,7 @@ scheduleWatchlistFilmToFutureLog,
                 'popup-capture',
                 'popup-tools',
                 'popup-voice'
+                'popup-settings'
             ];
 
             let lockedScrollY = 0;
