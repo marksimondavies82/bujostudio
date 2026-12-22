@@ -808,9 +808,9 @@
         class="fixed bottom-4 sm:bottom-5 inset-x-0 z-50 flex flex-col items-center px-3 pointer-events-none">
         <div class="relative w-full max-w-[390px] flex flex-col items-center">
 
-            <!-- 1. MORPHING INDEX & SPREADS POP-UP -->
+<!-- 1. MORPHING INDEX & SPREADS POP-UP -->
             <div id="popup-index"
-                class="morph-glass-sheet morph-popup-base origin-orb-1 absolute bottom-full left-0 mb-3.5 w-full max-w-[350px] rounded-[32px] p-3.5 flex flex-col max-h-[min(74vh,540px)]">
+                class="di-drawer-shell morph-glass-sheet morph-popup-base origin-orb-1 absolute bottom-full left-0 mb-3.5 w-full max-w-[350px] rounded-[32px] p-3.5 flex flex-col max-h-[min(74vh,540px)]">
                 <div class="flex items-center justify-between px-1.5 pb-2 shrink-0">
                     <div>
                         <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-600">BuJo Studio</span>
@@ -836,7 +836,7 @@
                 <div id="spreads-list-container" class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2.5 pr-0.5 py-1"></div>
 
                 <div class="pt-2 mt-2 border-t border-white/50 shrink-0">
-                    <button type="button" onclick="app.animateOrbEl(this); app.closeAllDockPopups(); app.openSettingsHubModal();"
+                    <button type="button" onclick="app.animateOrbEl(this); app.toggleDockPopup('settings');"
                         class="spread-pill-row w-full p-1.5 flex items-center justify-between gap-3 text-left focus:outline-none">
                         <div class="flex items-center gap-2.5">
                             <div style="--orb-glow: rgba(71, 85, 105, 0.25); background: linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(226,232,240,0.68) 100%);"
@@ -858,7 +858,7 @@
 
             <!-- 2. MORPHING FOCUS & ROUTINES MENU POP-UP -->
             <div id="popup-focus"
-                class="morph-glass-sheet morph-popup-base origin-orb-2 absolute bottom-full left-0 mb-3.5 w-full max-w-[350px] rounded-[32px] p-3.5 flex flex-col max-h-[min(74vh,520px)]">
+                class="di-drawer-shell morph-glass-sheet morph-popup-base origin-orb-2 absolute bottom-full left-0 mb-3.5 w-full max-w-[350px] rounded-[32px] p-3.5 flex flex-col max-h-[min(74vh,520px)]">
                 <div class="flex items-center justify-between px-1.5 pb-2.5 border-b border-white/40 shrink-0">
                     <div>
                         <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-600">Deep Work &amp; Stacks</span>
@@ -876,7 +876,7 @@
 
             <!-- 3. MORPHING QUICK ADD POP-UP CARD -->
             <div id="popup-capture"
-                class="morph-glass-sheet morph-popup-base origin-orb-3 absolute bottom-full inset-x-0 mx-auto mb-3.5 w-full max-w-[360px] rounded-[32px] p-4 space-y-3">
+                class="di-drawer-shell morph-glass-sheet morph-popup-base origin-orb-3 absolute bottom-full inset-x-0 mx-auto mb-3.5 w-full max-w-[360px] rounded-[32px] p-4 space-y-3">
                 <div class="flex items-center justify-between px-1">
                     <div>
                         <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-600">Rapid Log</span>
@@ -919,7 +919,7 @@
 
             <!-- 4. MORPHING TOOLS MENU POP-UP -->
             <div id="popup-tools"
-                class="morph-glass-sheet morph-popup-base origin-orb-4 absolute bottom-full right-0 mb-3.5 w-full max-w-[350px] rounded-[32px] p-3.5 flex flex-col max-h-[min(74vh,520px)]">
+                class="di-drawer-shell morph-glass-sheet morph-popup-base origin-orb-4 absolute bottom-full right-0 mb-3.5 w-full max-w-[350px] rounded-[32px] p-3.5 flex flex-col max-h-[min(74vh,520px)]">
                 <div class="flex items-center justify-between px-1.5 pb-2.5 border-b border-white/40 shrink-0">
                     <div>
                         <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-600">Utilities &amp; Rituals</span>
@@ -937,7 +937,7 @@
 
             <!-- 5. MORPHING MICROPHONE / VOICE CO-PILOT CARD -->
             <div id="popup-voice"
-                class="morph-glass-sheet morph-popup-base origin-orb-5 absolute bottom-full right-0 mb-3.5 w-full max-w-[360px] rounded-[32px] p-4 space-y-3">
+                class="di-drawer-shell morph-glass-sheet morph-popup-base origin-orb-5 absolute bottom-full right-0 mb-3.5 w-full max-w-[360px] rounded-[32px] p-4 space-y-3">
                 <div class="flex items-center justify-between px-1">
                     <div class="flex items-center gap-2.5">
                         <div style="--orb-glow: rgba(99, 102, 241, 0.34); background: linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,231,255,0.72) 100%);"
@@ -949,7 +949,7 @@
                         </div>
                         <div>
                             <span class="block text-sm font-bold tracking-tight text-slate-900">BuJo Voice Co-Pilot</span>
-                            <span id="dock-voice-status" class="block text-[10px] font-semibold text-slate-600">Hands-free spoken capture</span>
+                            <span id="dock-voice-status" class="block text-[10px] font-semibold" style="color: var(--di-text);">Hands-free spoken capture</span>
                         </div>
                     </div>
                     <button type="button" onclick="app.stopLiveVoiceSession(); app.closeAllDockPopups();" aria-label="Close Voice Card"
@@ -974,54 +974,32 @@
                 </div>
             </div>
 
-          <!-- PRIMARY 5-ORB BOTTOM LIQUID GLASS DOCK -->
-          <div id="bottom-dock-bar"
-              class="dock-bar-v26 pointer-events-auto w-fit">
-          </div> 
-        </div>
-    </nav>
+            <!-- 6. IN-DRAWER SETTINGS SHELL (BAR-SCOPED THEME & SURFACE CONTROLS) -->
+            <div id="popup-settings"
+                class="di-drawer-shell morph-popup-base origin-orb-3 absolute bottom-full inset-x-0 mx-auto mb-3.5 w-full max-w-[360px] rounded-[32px] p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <button type="button" onclick="app.toggleDockPopup('index')"
+                        class="text-xs font-bold" style="color: var(--di-text);">‹ Back</button>
+                    <span class="text-sm font-bold" style="color: var(--di-text);">Settings</span>
+                    <span class="w-8"></span>
+                </div>
+                <div id="di-settings-body" class="space-y-2 text-xs">
+                    <p style="color: var(--di-text-muted);">Theme &amp; surface finish are live in the bar below.</p>
+                    <button type="button" onclick="app.closeAllDockPopups(); app.openApiSettingsModal();"
+                        class="w-full text-left px-3.5 py-2.5 rounded-2xl liquid-pill font-semibold">API Keys &amp; Integrations ›</button>
+                    <button type="button" onclick="app.closeAllDockPopups(); app.openCloudSyncModal();"
+                        class="w-full text-left px-3.5 py-2.5 rounded-2xl liquid-pill font-semibold">GitHub Gist Cloud Sync ›</button>
+                    <button type="button" onclick="app.closeAllDockPopups(); app.openPreferencesModal();"
+                        class="w-full text-left px-3.5 py-2.5 rounded-2xl liquid-pill font-semibold">Full Preferences ›</button>
+                </div>
+            </div>
 
-    <!-- Reusable Modal Container (Supports Morphing Origin Animation) -->
-    <div id="modal-backdrop" onclick="if(event.target===this) app.closeModal()"
-        class="hidden fixed inset-0 z-50 w-screen h-screen bg-slate-950/60 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
-        <div id="modal-content" class="liquid-modal rounded-3xl w-full max-w-2xl max-h-[85dvh] my-auto overflow-y-auto p-5 sm:p-6"></div>
-    </div>
+            <!-- PRIMARY 5-ORB BOTTOM LIQUID GLASS DOCK -->
+            <div id="bottom-dock-bar"
+                class="di-bar dock-bar-v26 pointer-events-auto w-fit"></div>
+```[cite: 1]
 
-    <!-- Non-Blocking Toast Notification -->
-    <div id="toast-banner"
-        class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 backdrop-blur-md text-white text-xs font-medium shadow-xl ring-1 ring-white/20 opacity-0 pointer-events-none transition-opacity duration-200">
-    </div>
-
-    <script>
-        const STACK_GLYPHS = {
-            morning: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2.5v2.2m0 14.6v2.2M5.28 5.28l1.55 1.55m10.34 10.34l1.55 1.55M2.5 12h2.2m14.6 0h2.2M5.28 18.72l1.55-1.55m10.34-10.34l1.55-1.55"/></svg>',
-            focus: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>',
-            evening: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>',
-            cycle: '<svg class="orb-icon-glyph w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 0113.66-5.66L20 8.5m0-4.5v4.5h-4.5M20 12a8 8 0 01-13.66 5.66L4 15.5m0 4.5v-4.5h4.5"/></svg>'
-        };
-
-        const STACK_THEMES = {
-            morning: {
-                orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.72) 100%)',
-                orbGlow: 'rgba(245, 158, 11, 0.34)',
-                accent: 'from-amber-400 to-orange-500'
-            },
-            focus: {
-                orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(224,242,254,0.72) 100%)',
-                orbGlow: 'rgba(14, 165, 233, 0.34)',
-                accent: 'from-sky-500 to-indigo-600'
-            },
-            evening: {
-                orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(237,233,254,0.72) 100%)',
-                orbGlow: 'rgba(139, 92, 246, 0.34)',
-                accent: 'from-indigo-500 to-purple-600'
-            },
-            cycle: {
-                orbBg: 'linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(204,251,241,0.72) 100%)',
-                orbGlow: 'rgba(20, 184, 166, 0.32)',
-                accent: 'from-emerald-500 to-teal-600'
-            }
-        };
+That closes off Step 2 cleanly right after `</div>` of `#bottom-dock-bar`[cite: 1]. Ready for Step 3 whenever you are.
 
         /* =====================================================================
            2. MODULAR FUTURE LOG SPREAD MODULE
@@ -2309,7 +2287,12 @@
         const app = {
             STORAGE_KEY: 'bujo_studio_v4_state',
             state: null,
-            activeDockPopup: null,
+           activeDockPopup: null,
+            dockResting: true,
+            quickAddMode: 'rapid',
+            quickAddDraft: '',
+            voiceHudState: 'listening',
+            voiceMuted: false,
 
             DOCK_CATALOG: {
                 daily: { id: 'daily', label: 'Today' },
@@ -2562,7 +2545,7 @@
                 };
             },
 
-            applyAppearancePreferences() {
+ applyAppearancePreferences() {
                 const prefs = this.getPreferences();
                 const html = document.documentElement;
                 const body = document.body;
@@ -2571,6 +2554,9 @@
                 const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
                 const useDark = prefs.theme === 'dark' || (prefs.theme === 'auto' && prefersDark);
                 html.classList.toggle('dark-theme', useDark);
+
+                const finish = prefs.surfaceFinish === 'frosted' ? 'frosted' : 'glass';
+                body.classList.toggle('surface-frosted', finish === 'frosted');
 
                 body.classList.toggle('high-contrast', !!prefs.highContrast);
                 body.classList.remove('wallpaper-sand', 'wallpaper-lavender', 'wallpaper-slate');
@@ -2728,12 +2714,15 @@
                 `);
             },
 
-            updatePreferenceInstant(key, value) {
+          updatePreferenceInstant(key, value) {
                 if (!this.state.preferences) this.state.preferences = this.getDefaultPreferences();
                 this.state.preferences[key] = value;
                 this.applyAppearancePreferences();
                 this.saveState();
-                this.openPreferencesModal();
+                const backdrop = document.getElementById('modal-backdrop');
+                if (backdrop && !backdrop.classList.contains('hidden')) {
+                    this.openPreferencesModal();
+                }
             },
 
             savePreferencesForm(e) {
@@ -3496,122 +3485,158 @@ Return ONLY valid JSON:
               ripple.addEventListener('animationend', () => ripple.remove());
           },
 
-            toggleDockPopup(id, btnEl = null) {
+      toggleDockPopup(id, btnEl = null) {
                 if (btnEl) this.animateOrbEl(btnEl);
                 this.closeFloatingMenu();
-                const nextId = this.activeDockPopup === id ? null : id;
-                this.activeDockPopup = nextId;
-                ['index', 'focus', 'capture', 'tools', 'voice'].forEach(pid => {
+
+                if (this.activeDockPopup === id) {
+                    this.activeDockPopup = null;
+                    this.dockResting = true;
+                } else {
+                    this.activeDockPopup = id;
+                    this.dockResting = false;
+                }
+
+                ['index', 'focus', 'capture', 'tools', 'voice', 'settings'].forEach(pid => {
                     const el = document.getElementById(`popup-${pid}`);
                     if (!el) return;
                     const isOpen = pid === this.activeDockPopup;
+                    el.classList.toggle('is-open', isOpen);
                     el.classList.toggle('morph-popup-open', isOpen);
                     el.classList.toggle('morph-popup-base', !isOpen);
                 });
+
                 const bd = document.getElementById('dock-more-backdrop');
                 if (bd) bd.classList.toggle('hidden', !this.activeDockPopup);
-                this.renderDock();
-                if (this.activeDockPopup === 'capture') setTimeout(() => document.getElementById('dock-quick-add-input')?.focus(), 160);
-                else if (this.activeDockPopup === 'index') this.renderIndexPopupSpreads();
-            },
 
-            closeAllDockPopups() {
-                if (!this.activeDockPopup) return;
-                this.toggleDockPopup(this.activeDockPopup);
-            },
-
-            closeFloatingMenu() {
-                this.activeFloatingMenu = null;
-                const layer = document.getElementById('floating-popover-layer');
-                if (layer) {
-                    layer.innerHTML = '';
-                    layer.classList.add('pointer-events-none');
-                }
-            },
-
-            openFloatingBulletMenu(bulletId, triggerEl) {
-                if (this.activeFloatingMenu && this.activeFloatingMenu.type === 'bullet' && this.activeFloatingMenu.id === bulletId) {
-                    this.closeFloatingMenu();
-                    return;
-                }
-                this.activeFloatingMenu = { type: 'bullet', id: bulletId };
-                const layer = document.getElementById('floating-popover-layer');
-                if (!layer || !triggerEl) return;
-                const rect = triggerEl.getBoundingClientRect();
-                const top = Math.min(window.innerHeight - 230, Math.max(24, rect.bottom + 8));
-                const left = Math.min(window.innerWidth - 220, Math.max(12, rect.left));
-                layer.classList.remove('pointer-events-none');
-                layer.innerHTML = `
-                    <div onclick="event.stopPropagation()" style="top: ${top}px; left: ${left}px;"
-                        class="fixed w-52 rounded-2xl liquid-modal p-1.5 shadow-2xl text-xs space-y-0.5 pointer-events-auto border border-white">
-                        <button type="button" onclick="app.setBulletStatusDirect('${bulletId}', 'open')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-slate-800"><span class="w-5 text-center font-bold">•</span> Open Task</button>
-                        <button type="button" onclick="app.setBulletStatusDirect('${bulletId}', 'done')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-emerald-700"><span class="w-5 text-center font-bold">✕</span> Mark Complete</button>
-                        <button type="button" onclick="app.setBulletStatusDirect('${bulletId}', 'migrated')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-sky-700"><span class="w-5 text-center font-bold">›</span> Migrate to Tomorrow</button>
-                        <button type="button" onclick="app.setBulletStatusDirect('${bulletId}', 'scheduled')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-indigo-700"><span class="w-5 text-center font-bold">‹</span> Schedule to Future Log</button>
-                    </div>
-                `;
-            },
-
-            openFloatingContextMenu(bulletId, triggerEl) {
-                if (this.activeFloatingMenu && this.activeFloatingMenu.type === 'context' && this.activeFloatingMenu.id === bulletId) {
-                    this.closeFloatingMenu();
-                    return;
-                }
-                this.activeFloatingMenu = { type: 'context', id: bulletId };
-                const layer = document.getElementById('floating-popover-layer');
-                if (!layer || !triggerEl) return;
-                const isFuture = (this.state.futureLogs || []).some(x => x.id === bulletId);
-                const b = isFuture ? (this.state.futureLogs || []).find(x => x.id === bulletId) : (this.state.bullets || []).find(x => x.id === bulletId);
-                if (!b) return;
-                const rect = triggerEl.getBoundingClientRect();
-                const top = Math.min(window.innerHeight - 270, Math.max(24, rect.bottom + 8));
-                const left = Math.min(window.innerWidth - 236, Math.max(12, rect.right - 224));
-                layer.classList.remove('pointer-events-none');
-                layer.innerHTML = `
-                    <div onclick="event.stopPropagation()" style="top: ${top}px; left: ${left}px;"
-                        class="fixed w-56 rounded-2xl liquid-modal p-1.5 shadow-2xl text-xs space-y-0.5 pointer-events-auto border border-white">
-                        <button type="button" onclick="app.openSmartAssistModal('${bulletId}')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-semibold text-sky-700"><span>✦</span> Smart Assist (AI &amp; Links)</button>
-                        <button type="button" onclick="app.lockInBulletFocus('${bulletId}')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-rose-600"><span>🎯</span> Lock into Focus Tunnel</button>
-                        <button type="button" onclick="app.togglePinBullet('${bulletId}')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-slate-800"><span>📌</span> ${b.pinned ? 'Unpin from Top 3' : 'Pin to Top 3 Anchors'}</button>
-                        ${!isFuture ? `<button type="button" onclick="app.togglePriorityBullet('${bulletId}')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-amber-700"><span>★</span> ${b.priority ? 'Remove Priority Star' : 'Mark High Priority'}</button>` : ''}
-                        <div class="border-t border-white/60 my-1"></div>
-                        <button type="button" onclick="app.deleteBullet('${bulletId}')" class="liquid-menu-item w-full text-left px-3 py-2 flex items-center gap-2.5 font-medium text-rose-600"><span>🗑</span> Delete Entry</button>
-                    </div>
-                `;
-            },
-
-            renderDock() {
+renderDock() {
                 const bar = document.getElementById('bottom-dock-bar');
                 if (!bar) return;
-                const dockOrbs = [
-                    { id: 'index', label: 'Index & Spreads', glow: 'rgba(14, 165, 233, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(224,242,254,0.68) 60%, rgba(56,189,248,0.44) 100%)', svg: '<svg class="orb-icon-glyph w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>' },
-                    { id: 'focus', label: 'Focus & Routines', glow: 'rgba(244, 63, 94, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(255,228,230,0.68) 60%, rgba(251,113,133,0.44) 100%)', svg: '<svg class="orb-icon-glyph w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity="0.12"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>' },
-                    { id: 'capture', label: 'Quick Add', glow: 'rgba(15, 23, 42, 0.24)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.94) 0%, rgba(226,232,240,0.72) 60%, rgba(148,163,184,0.44) 100%)', svg: '<svg class="orb-icon-glyph w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.65" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>' },
-                    { id: 'tools', label: 'Tools', glow: 'rgba(245, 158, 11, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(254,243,199,0.68) 60%, rgba(251,191,36,0.44) 100%)', svg: '<svg class="orb-icon-glyph w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.35" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"/></svg>' },
-                    { id: 'voice', label: 'Microphone', glow: 'rgba(99, 102, 241, 0.34)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(224,231,255,0.68) 60%, rgba(129,140,248,0.45) 100%)', svg: '<svg class="orb-icon-glyph w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" fill="currentColor" fill-opacity="0.14" d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2m7 9v4m-4 0h8"/></svg>' }
+
+                const timerActive = !!(this.routineTimerRunning || this.focusTimerRunning);
+                const activeSecs = this.routineTimerRunning ? this.routineTimerSeconds : this.focusTimerSeconds;
+                const mm = String(Math.floor(activeSecs / 60)).padStart(2, '0');
+                const ss = String(activeSecs % 60).padStart(2, '0');
+                const overtime = !!this.routineTimerExpired;
+
+                const voicePopup = document.getElementById('popup-voice');
+                if (voicePopup) {
+                    voicePopup.classList.remove('voice-listening', 'voice-thinking', 'voice-speaking');
+                    voicePopup.classList.add(`voice-${this.voiceHudState || 'listening'}`);
+                }
+
+                bar.className = 'di-bar pointer-events-auto';
+                if (!this.activeDockPopup && !timerActive && !this.liveSessionActive && this.dockResting) {
+                    bar.classList.add('is-resting');
+                }
+                if (timerActive) bar.classList.add('has-timer-glow');
+                if (this.liveSessionActive) bar.classList.add('has-voice-glow');
+                if (overtime) bar.classList.add('is-overtime');
+
+                const menuBtnHtml = `
+                    <button type="button" onclick="app.toggleDockPopup('index', this)" aria-label="Index Menu"
+                        class="di-icon-btn ${this.activeDockPopup === 'index' ? 'is-active' : ''}" style="flex:0 0 38px;">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/>
+                            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>
+                        </svg>
+                    </button>`;
+
+                const rightTimerPill = timerActive
+                    ? `<button type="button" onclick="app.activeRoutineTunnelId ? app.openRoutineTunnel(app.activeRoutineTunnelId) : app.openFocusTunnel()" class="di-right-pill">${mm}:${ss}</button>`
+                    : '';
+
+                if (this.activeDockPopup === 'settings') {
+                    const prefs = this.getPreferences();
+                    const theme = prefs.theme || 'light';
+                    const finish = prefs.surfaceFinish === 'frosted' ? 'frosted' : 'glass';
+                    bar.innerHTML = `
+                        ${menuBtnHtml}
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                            <div class="di-seg">
+                                ${['light', 'dark', 'auto'].map(t => `<button type="button" onclick="app.updatePreferenceInstant('theme','${t}'); app.renderDock();" class="${theme === t ? 'is-selected' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}
+                            </div>
+                            <div class="di-seg">
+                                ${['glass', 'frosted'].map(f => `<button type="button" onclick="app.updatePreferenceInstant('surfaceFinish','${f}'); app.renderDock();" class="${finish === f ? 'is-selected' : ''}">${f === 'glass' ? 'Glass' : 'Frost'}</button>`).join('')}
+                            </div>
+                        </div>
+                        ${rightTimerPill}
+                    `;
+                    return;
+                }
+
+                if (this.activeDockPopup === 'capture') {
+                    bar.innerHTML = `
+                        ${menuBtnHtml}
+                        <div class="di-seg">
+                            <button type="button" onclick="app.quickAddMode='rapid'; app.renderDock();" class="${this.quickAddMode === 'rapid' ? 'is-selected' : ''}">Rapid Log</button>
+                            <button type="button" onclick="app.quickAddMode='task'; app.renderDock();" class="${this.quickAddMode === 'task' ? 'is-selected' : ''}">Add Task</button>
+                        </div>
+                        ${rightTimerPill}
+                    `;
+                    this.renderDockQuickAddControls();
+                    return;
+                }
+
+                if (this.activeDockPopup === 'voice' || this.liveSessionActive) {
+                    const stateCls = `voice-${this.voiceHudState || 'listening'}`;
+                    bar.innerHTML = `
+                        ${menuBtnHtml}
+                        <div class="di-wave ${stateCls}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                        <div class="flex items-center gap-1.5 ml-auto">
+                            <button type="button" onclick="app.voiceMuted=!app.voiceMuted; app.renderDock();" class="di-voice-ctrl">${this.voiceMuted ? 'Unmute' : 'Mute'}</button>
+                            <button type="button" onclick="app.stopLiveVoiceSession(); app.closeAllDockPopups();" class="di-voice-ctrl">End</button>
+                            ${rightTimerPill}
+                        </div>
+                    `;
+                    this.renderDockVoicePreview();
+                    return;
+                }
+
+                if (!this.activeDockPopup && !timerActive && this.dockResting) {
+                    bar.innerHTML = `<button type="button" onclick="app.toggleDockPopup('index', this)" class="text-xs font-bold tracking-wide" style="color:var(--di-text);">Menu</button>`;
+                    return;
+                }
+
+                const icons = [
+                    { id: 'focus',   label: 'Focus',       svg: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>' },
+                    { id: 'capture', label: 'Quick Add',   svg: '<path stroke-linecap="round" d="M12 5v14M5 12h14"/>' },
+                    { id: 'index',   label: 'Menu',        svg: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>' },
+                    { id: 'tools',   label: 'Quick Tools', svg: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"/>' },
+                    { id: 'voice',   label: 'Voice',       svg: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path stroke-linecap="round" d="M19 10v2a7 7 0 01-14 0v-2m7 9v4m-4 0h8"/>' }
                 ];
-            bar.innerHTML = dockOrbs.map(orb => {
-                  const isOpen = this.activeDockPopup === orb.id;
-                  return `
-                      <button type="button" data-dock-id="${orb.id}"
-                          onclick="app.toggleDockPopup('${orb.id}', this)"
-                          aria-label="${orb.label}" title="${orb.label}"
-                          class="dock-slot-v26 ${isOpen ? 'is-open' : ''} focus:outline-none">
-                          <span class="dock-droplet-pill" aria-hidden="true"></span>
-                          ${orb.svg}
-                      </button>
-                  `;
-              }).join('');
+
+                const rt = (this.state.routines || []).find(r => r.id === this.activeRoutineTunnelId);
+                const pct = rt && rt.steps?.length ? Math.round((rt.steps.filter(s => s.done).length / rt.steps.length) * 100) : 0;
+
+                bar.innerHTML = `
+                    <div class="di-icons-row">
+                        ${icons.map(i => `
+                            <button type="button" onclick="app.toggleDockPopup('${i.id}', this)" aria-label="${i.label}"
+                                class="di-icon-btn ${this.activeDockPopup === i.id ? 'is-active' : ''}">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">${i.svg}</svg>
+                            </button>`).join('')}
+                    </div>
+                    ${rt && timerActive ? `<div class="di-routine-hairline"><span style="width:${pct}%"></span></div>` : ''}
+                `;
+
                 this.renderIndexPopupSpreads();
                 this.renderFocusAndToolsPopups();
                 this.renderDockQuickAddControls();
                 this.renderDockVoicePreview();
             },
 
-            renderIndexPopupSpreads() {
+          renderIndexPopupSpreads() {
+                const dateSub = document.getElementById('popup-date-subtitle');
+                if (dateSub) {
+                    dateSub.textContent = new Date().toLocaleDateString('en-GB', {
+                        weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'
+                    });
+                }
+
                 const container = document.getElementById('spreads-list-container');
                 if (!container) return;
-                const groupOrder = ['Core Planning', 'Reflection & Habits', 'Media & Collections'];
+                const groupOrder = ['Core Planning', 'Media & Collections', 'Reflection & Habits'];
                 const allSpreads = Object.values(SPREAD_REGISTRY);
                 const groups = groupOrder.map(title => ({
                     title,
@@ -3643,7 +3668,6 @@ Return ONLY valid JSON:
                     </div>
                 `).join('');
             },
-
             renderFocusAndToolsPopups() {
                 const focusBox = document.getElementById('focus-menu-container');
                 if (focusBox) {
@@ -12090,6 +12114,272 @@ const gridHtml = watchlist.length
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
         }
+      /* =====================================================================
+   OPTICAL GLASS DYNAMIC ISLAND DOCK (PATCH)
+   ===================================================================== */
+:root {
+    --di-stretch-dur: 0.24s;
+    --di-rise-dur: 0.34s;
+    --di-glass-bg: linear-gradient(180deg, rgba(255,255,255,0.44) 0%, rgba(255,255,255,0.18) 55%, rgba(255,255,255,0.28) 100%);
+    --di-glass-blur: blur(22px) saturate(210%) brightness(1.06);
+    --di-text: #0F172A;
+    --di-text-muted: #475569;
+    --di-border: rgba(255, 255, 255, 0.85);
+}
+
+html.dark-theme {
+    --di-glass-bg: linear-gradient(180deg, rgba(30,41,59,0.58) 0%, rgba(15,23,42,0.40) 55%, rgba(30,41,59,0.50) 100%);
+    --di-text: #FFFFFF;
+    --di-text-muted: #CBD5E1;
+    --di-border: rgba(255, 255, 255, 0.24);
+}
+
+body.surface-frosted {
+    --di-glass-bg: linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(248,250,252,0.72) 100%);
+    --di-glass-blur: blur(42px) saturate(165%) brightness(1.04);
+}
+
+html.dark-theme body.surface-frosted {
+    --di-glass-bg: linear-gradient(180deg, rgba(30,41,59,0.88) 0%, rgba(15,23,42,0.82) 100%);
+}
+
+/* Unified Dynamic Island Bar */
+#bottom-dock-bar.di-bar {
+    position: relative;
+    width: 100%;
+    max-width: 382px;
+    min-height: 52px;
+    padding: 5px 8px;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    color: var(--di-text);
+    background: var(--di-glass-bg);
+    backdrop-filter: var(--di-glass-blur);
+    -webkit-backdrop-filter: var(--di-glass-blur);
+    border: 1px solid var(--di-border);
+    box-shadow:
+        0 18px 40px -12px rgba(15, 23, 42, 0.28),
+        inset 0 1px 1px rgba(255, 255, 255, 0.72);
+    overflow: hidden;
+    transition: width var(--di-stretch-dur) cubic-bezier(0.22, 1, 0.36, 1),
+                max-width var(--di-stretch-dur) cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.28s ease;
+}
+
+#bottom-dock-bar.di-bar.is-resting {
+    width: 118px;
+    justify-content: center;
+    padding: 5px 14px;
+}
+
+/* Inner-edge state glows */
+#bottom-dock-bar.di-bar.has-timer-glow {
+    box-shadow:
+        0 18px 40px -12px rgba(15, 23, 42, 0.28),
+        inset 0 0 18px rgba(239, 68, 68, 0.42),
+        inset 0 1px 1px rgba(255, 255, 255, 0.65);
+}
+
+#bottom-dock-bar.di-bar.has-voice-glow {
+    box-shadow:
+        0 18px 40px -12px rgba(15, 23, 42, 0.28),
+        inset 0 0 18px rgba(16, 185, 129, 0.46),
+        inset 0 1px 1px rgba(255, 255, 255, 0.65);
+}
+
+@keyframes diOvertimePulse {
+    0%, 100% { box-shadow: inset 0 0 16px rgba(239, 68, 68, 0.45), 0 0 0 0 rgba(239, 68, 68, 0.28); }
+    50%      { box-shadow: inset 0 0 26px rgba(239, 68, 68, 0.85), 0 0 0 6px rgba(239, 68, 68, 0.14); }
+}
+#bottom-dock-bar.di-bar.is-overtime {
+    animation: diOvertimePulse 1.15s ease-in-out infinite;
+}
+
+/* Routine step-progress hairline along the bottom edge */
+.di-routine-hairline {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 2px;
+    height: 2px;
+    border-radius: 9999px;
+    background: rgba(148, 163, 184, 0.25);
+    overflow: hidden;
+    pointer-events: none;
+}
+.di-routine-hairline > span {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #0EA5E9, #10B981);
+    transition: width 0.35s ease;
+}
+
+/* Equal 5-icon spacing */
+.di-icons-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.di-icon-btn {
+    flex: 1 1 0;
+    height: 40px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--di-text);
+    background: transparent;
+    border: none;
+    transition: transform 0.16s ease, background 0.18s ease;
+}
+.di-icon-btn.is-active {
+    background: rgba(255, 255, 255, 0.34);
+}
+html.dark-theme .di-icon-btn.is-active {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+/* Two-phase stretch-then-rise drawer shell */
+.di-drawer-shell {
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: bottom center;
+    transform: translateY(10px) scaleY(0.18);
+    transition:
+        opacity 0.18s ease,
+        transform var(--di-rise-dur) cubic-bezier(0.22, 1, 0.36, 1) 0.10s;
+    color: var(--di-text);
+    background: var(--di-glass-bg);
+    backdrop-filter: var(--di-glass-blur);
+    -webkit-backdrop-filter: var(--di-glass-blur);
+    border: 1px solid var(--di-border);
+    box-shadow: 0 26px 56px -14px rgba(15, 23, 42, 0.28), inset 0 1px 1px rgba(255,255,255,0.65);
+}
+.di-drawer-shell.is-open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scaleY(1);
+}
+
+/* Segmented controls inside the Dynamic Island bar (wider thumb targets) */
+.di-seg {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    gap: 2px;
+}
+html.dark-theme .di-seg {
+    background: rgba(255, 255, 255, 0.10);
+    border-color: rgba(255, 255, 255, 0.18);
+}
+.di-seg button {
+    padding: 5px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--di-text);
+    white-space: nowrap;
+    transition: background 0.18s ease, color 0.18s ease;
+}
+.di-seg button.is-selected {
+    background: #0F172A;
+    color: #FFFFFF;
+}
+html.dark-theme .di-seg button.is-selected {
+    background: #FFFFFF;
+    color: #0F172A;
+}
+
+/* Voice HUD 7-bar waveform & distinct state animations */
+.di-wave {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 22px;
+}
+.di-wave span {
+    width: 3px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
+}
+@keyframes diListenWave {
+    0%, 100% { height: 6px; opacity: 0.65; }
+    50%      { height: 14px; opacity: 1; }
+}
+@keyframes diThinkSweep {
+    0%, 100% { height: 5px; opacity: 0.35; transform: scaleY(0.9); }
+    50%      { height: 12px; opacity: 1; transform: scaleY(1.25); }
+}
+@keyframes diSpeakWave {
+    0%, 100% { height: 5px; }
+    25%      { height: 22px; }
+    55%      { height: 10px; }
+    80%      { height: 19px; }
+}
+.voice-listening .di-wave span { animation: diListenWave 1.3s ease-in-out infinite; }
+.voice-thinking  .di-wave span { animation: diThinkSweep 0.65s ease-in-out infinite; }
+.voice-speaking  .di-wave span { animation: diSpeakWave 0.55s ease-in-out infinite; }
+.di-wave span:nth-child(2) { animation-delay: 0.08s; }
+.di-wave span:nth-child(3) { animation-delay: 0.16s; }
+.di-wave span:nth-child(4) { animation-delay: 0.24s; }
+.di-wave span:nth-child(5) { animation-delay: 0.32s; }
+.di-wave span:nth-child(6) { animation-delay: 0.40s; }
+.di-wave span:nth-child(7) { animation-delay: 0.48s; }
+
+/* Voice card shimmer sweep during Thinking */
+@keyframes diCardShimmer {
+    0%   { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+#popup-voice.voice-thinking::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,0.48) 50%, transparent 75%);
+    background-size: 200% 100%;
+    animation: diCardShimmer 1.25s linear infinite;
+}
+
+/* Larger, right-aligned Voice Mute / End buttons */
+.di-voice-ctrl {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--di-text);
+    background: rgba(255, 255, 255, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.68);
+}
+html.dark-theme .di-voice-ctrl {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Right-hand compact pill when a timer/voice runs alongside Settings or Voice */
+.di-right-pill {
+    padding: 5px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--di-text);
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    white-space: nowrap;
+}  
    </style>
               <div class="bujo-card-header" data-scroll-fade>
   <div class="bujo-card-title-row">
