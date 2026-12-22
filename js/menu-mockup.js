@@ -30,6 +30,8 @@
         settings: 'rgba(99, 102, 241, 0.15)',
     };
 
+    const fmtMMSS = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+
     function pickSpreadIcon(item) {
         const key = `${item.id || ''} ${item.label || ''}`.toLowerCase();
         if (key.includes('daily')) return ICONS.daily;
@@ -55,15 +57,22 @@
 
     Object.assign(app, {
         menuMockupOpen: false,
+        diOverlayMode: 'none', // 'none' | 'menu' | 'timer-card'
         diTab: 'index',
         diSurface: 'glass',
+        diTheme: 'auto',
+        diCaptureMode: 'rapid',
+        diRapidType: 'task',
+        diDraft: '',
+        diFlash: '',
+        diTimer: { active: false, paused: false, done: false, sec: 1500, total: 1500, title: 'Focus Sprint', isRoutine: false, step: 0, stepsTotal: 3, handle: null },
 
         mountDynamicIsland() {
             if (!document.getElementById('menu-backdrop')) {
                 const bd = document.createElement('div');
                 bd.id = 'menu-backdrop';
                 bd.className = 'is-hidden';
-                bd.onclick = () => app.toggleMenuMockup(false);
+                bd.onclick = () => app.dismissDiOverlay();
                 document.body.appendChild(bd);
             }
 
@@ -91,33 +100,45 @@
                             <button type="button" onclick="app.handleDiMenuBtn()" aria-label="Index" class="island-left-menu-btn">${ICONS.menu}</button>
                             <div id="island-live-slot" class="island-live-slot"></div>
                         </div>
+                        <div id="routine-hairline" class="routine-hairline-track hidden" aria-hidden="true">
+                            <div id="routine-hairline-fill" class="routine-hairline-fill" style="width: 33%;"></div>
+                        </div>
                     </div>
                 `;
                 document.body.appendChild(nav);
             }
 
-            // Temporarily hide the legacy dock bar so only the Dynamic Island shows
             const legacyDock = document.getElementById('bottom-dock-bar');
             if (legacyDock) legacyDock.style.display = 'none';
             const legacyTrigger = document.getElementById('menu-mockup-trigger');
             if (legacyTrigger) legacyTrigger.remove();
 
-            this.syncDynamicIsland();
+            this.syncDynamicIsland(false);
         },
 
         toggleMenuMockup(forceState) {
-            const next = typeof forceState === 'boolean' ? forceState : !this.menuMockupOpen;
-            this.menuMockupOpen = next;
+            const next = typeof forceState === 'boolean' ? forceState : this.diOverlayMode !== 'menu';
             if (next) {
                 this.closeFloatingMenu?.();
                 this.closeAllDockPopups?.();
+                this.diOverlayMode = 'menu';
+                this.menuMockupOpen = true;
+            } else {
+                this.diOverlayMode = 'none';
+                this.menuMockupOpen = false;
             }
-            this.syncDynamicIsland();
+            this.syncDynamicIsland(true);
+        },
+
+        dismissDiOverlay() {
+            this.diOverlayMode = 'none';
+            this.menuMockupOpen = false;
+            this.syncDynamicIsland(false);
         },
 
         handleDiMenuBtn() {
-            if (this.menuMockupOpen && this.diTab === 'index') {
-                this.toggleMenuMockup(false);
+            if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
+                this.dismissDiOverlay();
             } else {
                 this.diTab = 'index';
                 this.toggleMenuMockup(true);
@@ -125,8 +146,8 @@
         },
 
         openDiTab(tab) {
-            if (this.menuMockupOpen && this.diTab === tab) {
-                this.toggleMenuMockup(false);
+            if (this.diOverlayMode === 'menu' && this.diTab === tab) {
+                this.dismissDiOverlay();
                 return;
             }
             this.diTab = tab || 'index';
@@ -135,27 +156,150 @@
 
         setDiSurface(mode) {
             this.diSurface = mode === 'frosted' ? 'frosted' : 'glass';
-            this.syncDynamicIsland();
+            this.syncDynamicIsland(false);
+        },
+
+        setDiTheme(mode) {
+            this.diTheme = mode;
+            const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+            document.documentElement.classList.toggle('dark-theme', mode === 'dark' || (mode === 'auto' && prefersDark));
+            this.syncDynamicIsland(false);
+        },
+
+        startDiTimer(secs, title, isRoutine = false) {
+            clearInterval(this.diTimer.handle);
+            this.diTimer = {
+                active: true, paused: false, done: false,
+                sec: secs, total: Math.max(1, secs),
+                title: title || 'Focus Sprint',
+                isRoutine: !!isRoutine, step: 0, stepsTotal: 3, handle: null,
+            };
+            this.diOverlayMode = 'timer-card';
+            this.menuMockupOpen = false;
+            this.runDiTimerLoop();
+            this.syncDynamicIsland(true);
+        },
+
+        runDiTimerLoop() {
+            clearInterval(this.diTimer.handle);
+            if (!this.diTimer.active || this.diTimer.paused || this.diTimer.done) return;
+            this.diTimer.handle = setInterval(() => {
+                if (this.diTimer.sec > 1) {
+                    this.diTimer.sec--;
+                    const el = document.getElementById('di-card-countdown');
+                    const pill = document.getElementById('di-live-countdown');
+                    if (el) el.textContent = fmtMMSS(this.diTimer.sec);
+                    if (pill) pill.textContent = fmtMMSS(this.diTimer.sec);
+                } else {
+                    this.diTimer.sec = 0;
+                    this.diTimer.done = true;
+                    clearInterval(this.diTimer.handle);
+                    this.syncDynamicIsland(false);
+                }
+            }, 1000);
+        },
+
+        toggleDiTimerPause() {
+            if (!this.diTimer.active || this.diTimer.done) return;
+            this.diTimer.paused = !this.diTimer.paused;
+            this.runDiTimerLoop();
+            this.syncDynamicIsland(false);
+        },
+
+        addDiTimerMinutes(mins) {
+            if (!this.diTimer.active) return;
+            this.diTimer.sec += mins * 60;
+            this.diTimer.total = Math.max(this.diTimer.total, this.diTimer.sec);
+            this.diTimer.done = false;
+            this.diTimer.paused = false;
+            this.runDiTimerLoop();
+            this.syncDynamicIsland(false);
+        },
+
+        stopDiTimer() {
+            clearInterval(this.diTimer.handle);
+            this.diTimer.active = false;
+            this.diTimer.done = false;
+            this.diTimer.paused = false;
+            if (this.diOverlayMode === 'timer-card') this.diOverlayMode = 'none';
+            this.syncDynamicIsland(false);
+        },
+
+        submitDiCapture() {
+            const text = (this.diDraft || '').trim();
+            if (!text) return;
+            if (typeof this.addQuickEntry === 'function') {
+                this.addQuickEntry(text, this.diCaptureMode === 'task' ? 'task' : this.diRapidType);
+            } else if (typeof this.openCreateEntryModal === 'function') {
+                this.openCreateEntryModal();
+            }
+            this.diDraft = '';
+            this.diFlash = this.diCaptureMode === 'task' ? 'Task saved' : 'Logged';
+            setTimeout(() => { this.diFlash = ''; this.syncDynamicIsland(false); }, 1600);
+            this.syncDynamicIsland(false);
         },
 
         renderDiPanelHtml() {
-            const tab = this.diTab || 'index';
+            if (this.diOverlayMode === 'timer-card' && this.diTimer.active) {
+                const t = this.diTimer;
+                const r = 64, c = 2 * Math.PI * r;
+                const offset = c * (1 - Math.max(0, Math.min(1, t.sec / t.total)));
+                return `
+                    <div class="space-y-3.5 text-center">
+                        <div class="flex items-center justify-between gap-2 text-left">
+                            <div class="min-w-0">
+                                <span class="block text-[10px] font-bold uppercase tracking-widest text-rose-600 dark:text-rose-400">${t.done ? 'Complete' : (t.isRoutine ? 'Routine Stack' : 'Focus Tunnel')}</span>
+                                <span class="block text-sm font-extrabold truncate">${app.escapeHtml(t.title)}</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="app.dismissDiOverlay()" class="px-2.5 py-1 rounded-full bg-white/35 text-[11px] font-bold">⌄ Min</button>
+                                <button type="button" onclick="app.stopDiTimer()" class="w-7 h-7 rounded-full bg-rose-500/20 text-xs font-bold">✕</button>
+                            </div>
+                        </div>
+                        <div class="relative w-36 h-36 mx-auto flex items-center justify-center">
+                            <svg class="w-full h-full -rotate-90" viewBox="0 0 156 156">
+                                <circle cx="78" cy="78" r="${r}" fill="none" stroke="rgba(244,63,94,0.22)" stroke-width="10"/>
+                                <circle cx="78" cy="78" r="${r}" fill="none" stroke="#F43F5E" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
+                            </svg>
+                            <span id="di-card-countdown" class="absolute text-2xl font-extrabold font-mono tabular-nums">${fmtMMSS(t.sec)}</span>
+                        </div>
+                        <div class="flex justify-center gap-1.5">
+                            <button type="button" onclick="app.toggleDiTimerPause()" class="px-4 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold">${t.paused ? '▶ Resume' : '⏸ Pause'}</button>
+                            <button type="button" onclick="app.addDiTimerMinutes(1)" class="px-3 py-1.5 rounded-full bg-white/35 text-xs font-bold">+1m</button>
+                            <button type="button" onclick="app.addDiTimerMinutes(5)" class="px-3 py-1.5 rounded-full bg-white/35 text-xs font-bold">+5m</button>
+                        </div>
+                    </div>
+                `;
+            }
 
+            const tab = this.diTab || 'index';
             if (tab === 'index') {
-                const registry = typeof SPREAD_REGISTRY === 'object' && SPREAD_REGISTRY ? Object.values(SPREAD_REGISTRY) : [];
-                const rows = registry.map(item => {
-                    const badge = typeof item.getBadge === 'function' ? item.getBadge(this) : '';
-                    const active = item.id === this.state?.currentView;
-                    return rowHtml(pickSpreadIcon(item), item.label, badge, active, `app.toggleMenuMockup(false); app.setView('${item.id}');`);
-                }).join('');
+                const list = typeof SPREAD_REGISTRY === 'object' && SPREAD_REGISTRY ? Object.values(SPREAD_REGISTRY) : [];
+                const groupOrder = ['Core Planning', 'Reflection & Habits', 'Media & Collections'];
+                const groups = groupOrder.map(g => ({ g, items: list.filter(x => x.group === g) })).filter(x => x.items.length);
+                const rest = list.filter(x => !groupOrder.includes(x.group));
+                if (rest.length) groups.push({ g: 'More', items: rest });
+
+                const sections = groups.map(({ g, items }) => `
+                    <div class="space-y-1">
+                        <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider opacity-55">${app.escapeHtml(g)}</div>
+                        ${items.map(item => rowHtml(
+                            pickSpreadIcon(item),
+                            item.label,
+                            typeof item.getBadge === 'function' ? item.getBadge(this) : '',
+                            item.id === this.state?.currentView,
+                            `app.dismissDiOverlay(); app.setView('${item.id}');`
+                        )).join('')}
+                    </div>
+                `).join('');
 
                 return `
-                    <div class="space-y-2.5">
+                    <div class="space-y-3">
                         <div class="px-1">
                             <span class="block text-[10px] font-bold uppercase tracking-widest opacity-60">BuJo Studio</span>
                             <span class="block text-sm font-extrabold">Index &amp; Spreads</span>
                         </div>
-                        <div class="space-y-1">${rows || '<p class="text-xs opacity-70 px-1">No spreads registered.</p>'}</div>
+                        ${sections || '<p class="text-xs opacity-70 px-1">No spreads registered.</p>'}
                         <div class="border-t border-white/20 pt-1.5">
                             ${rowHtml(ICONS.settings, 'Settings', '›', false, "app.openDiTab('settings')")}
                         </div>
@@ -165,34 +309,44 @@
 
             if (tab === 'focus') {
                 return `
-                    <div class="space-y-2">
-                        <div class="px-1 text-sm font-extrabold">Focus Tunnel</div>
-                        ${rowHtml(ICONS.timer, '10m Quick Start', '10m', false, 'app.toggleMenuMockup(false); app.openFocusTunnel(600);')}
-                        ${rowHtml(ICONS.timer, '15m Momentum Sprint', '15m', false, 'app.toggleMenuMockup(false); app.openFocusTunnel(900);')}
-                        ${rowHtml(ICONS.timer, '25m Deep Focus', '25m', true, 'app.toggleMenuMockup(false); app.openFocusTunnel(1500);')}
-                        ${rowHtml(ICONS.timer, '45m Flow Block', '45m', false, 'app.toggleMenuMockup(false); app.openFocusTunnel(2700);')}
+                    <div class="space-y-1.5">
+                        <div class="px-1 text-sm font-extrabold mb-1">Focus Tunnel &amp; Stacks</div>
+                        ${rowHtml(ICONS.timer, '10m Quick Start', '10m', false, "app.startDiTimer(600, 'Quick Start Sprint', false)")}
+                        ${rowHtml(ICONS.timer, '25m Deep Focus', '25m', true, "app.startDiTimer(1500, 'Deep Focus Sprint', false)")}
+                        ${rowHtml(ICONS.timer, '45m Flow Block', '45m', false, "app.startDiTimer(2700, 'Deep Flow Block', false)")}
+                        ${rowHtml(ICONS.sun, 'Morning Launch Stack', '9m', false, "app.startDiTimer(540, 'Morning Launch Stack', true)")}
                     </div>
                 `;
             }
 
             if (tab === 'capture') {
+                const isTask = this.diCaptureMode === 'task';
                 return `
-                    <div class="space-y-2">
-                        <div class="px-1 text-sm font-extrabold">Quick Add</div>
-                        ${rowHtml(ICONS.plus, 'Quick Entry', 'New', false, 'app.toggleMenuMockup(false); app.openCreateEntryModal();')}
-                        ${rowHtml(ICONS.note, 'Brain Dump', 'Split', false, "app.toggleMenuMockup(false); app.createModalMode='dump'; app.openCreateEntryModal();")}
-                        ${rowHtml(ICONS.sparkle, 'Moment Log', 'Joy', false, 'app.toggleMenuMockup(false); app.openMomentLogModal();')}
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between px-1">
+                            <span class="text-sm font-extrabold">${isTask ? 'Add Task' : 'Rapid Log'}</span>
+                            ${this.diFlash ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20">${app.escapeHtml(this.diFlash)}</span>` : ''}
+                        </div>
+                        ${!isTask ? `
+                            <div class="grid grid-cols-3 gap-1.5 text-xs font-bold">
+                                ${['task', 'event', 'note'].map(t => `<button type="button" onclick="app.diRapidType='${t}'; app.syncDynamicIsland(false);" class="py-1.5 rounded-full ${this.diRapidType === t ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}">${t === 'event' ? '○ Event' : t === 'note' ? '– Note' : '• Task'}</button>`).join('')}
+                            </div>
+                        ` : ''}
+                        <div class="flex items-center gap-2">
+                            <input type="text" value="${app.escapeHtml(this.diDraft)}" oninput="app.diDraft=this.value" onkeydown="if(event.key==='Enter')app.submitDiCapture()" placeholder="${isTask ? 'Task title...' : 'Brain dump for today...'}" class="flex-1 px-3.5 py-2 rounded-2xl text-xs bg-white/30 border border-white/45 focus:outline-none">
+                            <button type="button" onclick="app.submitDiCapture()" class="px-4 py-2 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold">Save</button>
+                        </div>
                     </div>
                 `;
             }
 
             if (tab === 'tools') {
                 return `
-                    <div class="space-y-2">
-                        <div class="px-1 text-sm font-extrabold">Quick Tools</div>
-                        ${rowHtml(ICONS.sun, 'Day Briefing', 'Today', false, 'app.toggleMenuMockup(false); app.openDailyBriefingModal();')}
-                        ${rowHtml(ICONS.moon, 'Evening Sweep', 'Triage', false, 'app.toggleMenuMockup(false); app.openEveningSweepModal();')}
-                        ${rowHtml(ICONS.future, 'Calendar Sync', '.ics', false, 'app.toggleMenuMockup(false); app.openGoogleSyncModal();')}
+                    <div class="space-y-1.5">
+                        <div class="px-1 text-sm font-extrabold mb-1">Quick Tools</div>
+                        ${rowHtml(ICONS.sun, 'Day Briefing', 'Today', false, 'app.dismissDiOverlay(); app.openDailyBriefingModal?.();')}
+                        ${rowHtml(ICONS.moon, 'Evening Sweep', 'Triage', false, 'app.dismissDiOverlay(); app.openEveningSweepModal?.();')}
+                        ${rowHtml(ICONS.future, 'Calendar Sync', '.ics', false, 'app.dismissDiOverlay(); app.openGoogleSyncModal?.();')}
                     </div>
                 `;
             }
@@ -201,68 +355,96 @@
                 return `
                     <div class="space-y-2">
                         <div class="px-1 text-sm font-extrabold">Voice</div>
-                        ${rowHtml(ICONS.voice, 'Open Voice Assistant', 'Live', false, 'app.toggleMenuMockup(false); app.openVoiceModal?.();')}
+                        ${rowHtml(ICONS.voice, 'Open Voice Assistant', 'Live', false, 'app.dismissDiOverlay(); app.openVoiceModal?.();')}
                     </div>
                 `;
             }
 
-            if (tab === 'settings') {
-                return `
-                    <div class="space-y-2.5">
-                        <div class="flex items-center justify-between px-1">
-                            <button type="button" onclick="app.openDiTab('index')" class="text-xs font-bold">‹ Back</button>
-                            <span class="text-sm font-extrabold">Settings</span>
-                            <span class="w-10"></span>
-                        </div>
-                        ${rowHtml(ICONS.settings, 'Settings Hub', 'Open', false, 'app.toggleMenuMockup(false); app.openSettingsHubModal();')}
+            return `
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between px-1">
+                        <button type="button" onclick="app.openDiTab('index')" class="text-xs font-bold">‹ Back</button>
+                        <span class="text-sm font-extrabold">Settings</span>
+                        <span class="w-10"></span>
                     </div>
-                `;
-            }
-
-            return '';
+                    ${rowHtml(ICONS.settings, 'Settings Hub', 'Open', false, 'app.dismissDiOverlay(); app.openSettingsHubModal?.();')}
+                </div>
+            `;
         },
 
         renderDiLiveSlotHtml() {
-            if (this.menuMockupOpen && this.diTab === 'settings') {
+            const rightTimer = this.diTimer.active
+                ? `<button type="button" onclick="app.diOverlayMode='timer-card'; app.syncDynamicIsland(true);" id="di-live-countdown" class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-extrabold font-mono tabular-nums shrink-0">${fmtMMSS(this.diTimer.sec)}</button>`
+                : '';
+
+            if (this.diOverlayMode === 'menu' && this.diTab === 'settings') {
+                const themes = ['light', 'dark', 'auto'].map(m => `<button type="button" onclick="app.setDiTheme('${m}')" class="px-2 py-1 rounded-full ${this.diTheme === m ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'opacity-80'}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('');
                 return `
-                    <div class="segmented-slider ${this.diSurface === 'frosted' ? 'is-second' : ''} shrink-0">
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        <div class="inline-flex items-center p-0.5 rounded-full bg-white/25 border border-white/40 text-[10px] font-bold shrink-0">${themes}</div>
+                        <div class="segmented-slider ${this.diSurface === 'frosted' ? 'is-second' : ''} shrink-0">
+                            <div class="segmented-slider-thumb"></div>
+                            <button type="button" onclick="app.setDiSurface('glass')">Glass</button>
+                            <button type="button" onclick="app.setDiSurface('frosted')">Frost</button>
+                        </div>
+                    </div>
+                    ${rightTimer}
+                `;
+            }
+
+            if (this.diOverlayMode === 'menu' && this.diTab === 'capture') {
+                return `
+                    <div class="segmented-slider ${this.diCaptureMode === 'task' ? 'is-second' : ''} shrink-0">
                         <div class="segmented-slider-thumb"></div>
-                        <button type="button" onclick="app.setDiSurface('glass')">Glass</button>
-                        <button type="button" onclick="app.setDiSurface('frosted')">Frost</button>
+                        <button type="button" onclick="app.diCaptureMode='rapid'; app.syncDynamicIsland(true);">Rapid Log</button>
+                        <button type="button" onclick="app.diCaptureMode='task'; app.syncDynamicIsland(true);">Add Task</button>
+                    </div>
+                    ${rightTimer}
+                `;
+            }
+
+            if (this.diTimer.active && this.diOverlayMode !== 'menu') {
+                return `
+                    <button type="button" onclick="app.diOverlayMode = app.diOverlayMode === 'timer-card' ? 'none' : 'timer-card'; app.syncDynamicIsland(true);" class="flex items-center gap-2 min-w-0 flex-1 text-left">
+                        <span class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}</span>
+                        <span class="text-xs font-bold truncate">${app.escapeHtml(this.diTimer.title)}</span>
+                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="app.toggleDiTimerPause()" class="px-2.5 py-1 rounded-full bg-rose-500/25 text-[11px] font-bold">${this.diTimer.paused ? '▶' : '⏸'}</button>
+                        <button type="button" onclick="app.stopDiTimer()" class="w-7 h-7 rounded-full bg-white/35 text-xs font-bold">✕</button>
                     </div>
                 `;
             }
+
             return '';
         },
 
-        syncDynamicIsland() {
+        syncDynamicIsland(animate = false) {
             const island = document.getElementById('dynamic-island');
             const panel = document.getElementById('island-panel-body');
             const liveSlot = document.getElementById('island-live-slot');
             const backdrop = document.getElementById('menu-backdrop');
+            const hairline = document.getElementById('routine-hairline');
+            const hairlineFill = document.getElementById('routine-hairline-fill');
             if (!island || !panel || !liveSlot || !backdrop) return;
 
-            const isMenu = !!this.menuMockupOpen;
-            const isContext = isMenu && this.diTab === 'settings';
-            const glow = isMenu && this.diTab === 'voice' ? 'glow-green' : (isMenu && this.diTab === 'focus' ? 'glow-red' : '');
+            const mode = this.diOverlayMode;
+            const isContext = mode === 'menu' && (this.diTab === 'settings' || this.diTab === 'capture');
+            const chassis = mode === 'menu' ? 'mode-menu' : (mode === 'timer-card' ? 'mode-timer-card' : (this.diTimer.active ? 'mode-live' : 'mode-rest'));
+            const glow = this.diTimer.active ? (this.diTimer.done ? 'glow-red-pulse' : 'glow-red') : (mode === 'menu' && this.diTab === 'voice' ? 'glow-green' : '');
 
-            island.className = [
-                'dynamic-island',
-                isMenu ? 'mode-menu' : 'mode-rest',
-                isContext ? 'mode-context-bar' : '',
-                glow,
-                'optical-glass-surface',
-                this.diSurface === 'frosted' ? 'surface-frosted' : '',
-            ].filter(Boolean).join(' ');
-
+            island.className = ['dynamic-island', chassis, isContext ? 'mode-context-bar' : '', glow, 'optical-glass-surface', this.diSurface === 'frosted' ? 'surface-frosted' : ''].filter(Boolean).join(' ');
             document.documentElement.style.setProperty('--island-accent', TAB_ACCENTS[this.diTab] || TAB_ACCENTS.index);
 
-            island.querySelectorAll('.dock-tab-btn').forEach(btn => {
-                btn.classList.toggle('is-active', isMenu && btn.dataset.tab === this.diTab);
-            });
+            island.querySelectorAll('.dock-tab-btn').forEach(btn => btn.classList.toggle('is-active', mode === 'menu' && btn.dataset.tab === this.diTab));
 
-            if (isMenu) {
+            if (mode === 'menu' || mode === 'timer-card') {
                 panel.innerHTML = this.renderDiPanelHtml();
+                if (animate) {
+                    panel.classList.remove('is-animating');
+                    void panel.offsetWidth;
+                    panel.classList.add('is-animating');
+                }
                 backdrop.classList.remove('is-hidden');
                 document.body.classList.add('overflow-hidden');
             } else {
@@ -271,16 +453,21 @@
             }
 
             liveSlot.innerHTML = this.renderDiLiveSlotHtml();
+
+            if (hairline && hairlineFill) {
+                const show = this.diTimer.active && this.diTimer.isRoutine && mode !== 'timer-card';
+                hairline.classList.toggle('hidden', !show);
+                if (show) {
+                    const pct = Math.max(6, Math.min(100, (1 - this.diTimer.sec / this.diTimer.total) * 100));
+                    hairlineFill.style.width = `${pct.toFixed(1)}%`;
+                }
+            }
         },
     });
 
     if (!window._diEscapeBound) {
         window._diEscapeBound = true;
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && app.menuMockupOpen) {
-                app.toggleMenuMockup(false);
-            }
-        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && app.diOverlayMode !== 'none') app.dismissDiOverlay(); });
     }
 
     if (document.readyState === 'loading') {
