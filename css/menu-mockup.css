@@ -94,8 +94,13 @@ html.dark-theme .optical-glass-surface.surface-frosted {
         border-color 0.30s ease;
     will-change: width, border-radius, box-shadow;
 }
-.dynamic-island.mode-rest { width: 58px; }
-.dynamic-island.mode-live { width: var(--island-width); }
+.dynamic-island.mode-rest {
+    width: 58px;
+}
+.dynamic-island.mode-live {
+    width: var(--island-width);
+    border-radius: 9999px;
+}
 .dynamic-island.mode-menu,
 .dynamic-island.mode-timer-card {
     width: var(--island-width);
@@ -220,6 +225,16 @@ html.dark-theme .dock-tab-btn.is-active { background: rgba(255, 255, 255, 0.20);
     opacity: 0;
     pointer-events: none;
 }
+.dynamic-island.mode-live .island-rest-btn,
+.dynamic-island.mode-timer-card .island-rest-btn,
+.dynamic-island.mode-context-bar .island-rest-btn,
+.dynamic-island.mode-live .island-five-icons,
+.dynamic-island.mode-timer-card .island-five-icons,
+.dynamic-island.mode-context-bar .island-five-icons {
+    opacity: 0;
+    pointer-events: none;
+}
+
 .dynamic-island.mode-live .island-left-menu-btn,
 .dynamic-island.mode-timer-card .island-left-menu-btn,
 .dynamic-island.mode-context-bar .island-left-menu-btn {
@@ -229,16 +244,21 @@ html.dark-theme .dock-tab-btn.is-active { background: rgba(255, 255, 255, 0.20);
 
 .island-live-slot {
     position: absolute;
-    top: 0; bottom: 0;
-    left: 54px; right: 10px;
+    top: 0;
+    bottom: 0;
+    left: 54px;
+    right: 10px;
+    min-width: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     opacity: 0;
     pointer-events: none;
+    overflow: hidden;
     transition: opacity 0.22s ease;
 }
+
 .dynamic-island.mode-live .island-live-slot,
 .dynamic-island.mode-timer-card .island-live-slot,
 .dynamic-island.mode-context-bar .island-live-slot {
