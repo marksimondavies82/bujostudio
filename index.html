@@ -2714,7 +2714,7 @@ That closes off Step 2 cleanly right after `</div>` of `#bottom-dock-bar`[cite: 
                 `);
             },
 
-          updatePreferenceInstant(key, value) {
+  updatePreferenceInstant(key, value) {
                 if (!this.state.preferences) this.state.preferences = this.getDefaultPreferences();
                 this.state.preferences[key] = value;
                 this.applyAppearancePreferences();
