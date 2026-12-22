@@ -1,5 +1,4 @@
-
-         const app = {
+const app = {
             STORAGE_KEY: 'bujo_studio_v4_state',
             state: null,
             activeDockPopup: null,
