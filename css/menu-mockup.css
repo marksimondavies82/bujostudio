@@ -337,4 +337,80 @@ html.dark-theme .menu-item-row:hover { background: rgba(255, 255, 255, 0.10); }
     height: 100%;
     background: linear-gradient(90deg, #F43F5E 0%, #FB7185 100%);
     transition: width 0.35s var(--di-ease);
+}/* =====================================================================
+   INLINE VOICE HUD (Pass B)
+   ===================================================================== */
+@keyframes diThinkingSweep {
+    0%   { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
 }
+.voice-thinking-shimmer {
+    background: linear-gradient(
+        100deg,
+        rgba(16, 185, 129, 0.04) 0%,
+        rgba(16, 185, 129, 0.30) 45%,
+        rgba(255, 255, 255, 0.48) 50%,
+        rgba(16, 185, 129, 0.30) 55%,
+        rgba(16, 185, 129, 0.04) 100%
+    );
+    background-size: 200% 100%;
+    animation: diThinkingSweep 1.35s ease-in-out infinite;
+}
+
+@keyframes diWaveListening {
+    0%, 100% { height: 6px; opacity: 0.72; }
+    50%      { height: 15px; opacity: 1; }
+}
+@keyframes diWaveThinking {
+    0%, 100% { height: 7px; opacity: 0.30; transform: scaleY(0.9); }
+    50%      { height: 13px; opacity: 1; transform: scaleY(1.15); }
+}
+@keyframes diWaveSpeaking {
+    0%, 100% { height: 5px; opacity: 0.85; }
+    50%      { height: 32px; opacity: 1; }
+}
+@keyframes diWaveSmListening {
+    0%, 100% { height: 5px; opacity: 0.72; }
+    50%      { height: 12px; opacity: 1; }
+}
+@keyframes diWaveSmSpeaking {
+    0%, 100% { height: 4px; opacity: 0.85; }
+    50%      { height: 20px; opacity: 1; }
+}
+
+.wave-bar {
+    width: 4px;
+    border-radius: 9999px;
+    background: #10B981;
+    animation: diWaveListening 1.35s ease-in-out infinite;
+}
+.wave-bar-sm {
+    width: 3px;
+    border-radius: 9999px;
+    background: #10B981;
+    animation: diWaveSmListening 1.3s ease-in-out infinite;
+}
+.wave-bar.is-thinking,
+.wave-bar-sm.is-thinking {
+    background: #0F172A;
+    animation: diWaveThinking 0.75s ease-in-out infinite;
+}
+html.dark-theme .wave-bar.is-thinking,
+html.dark-theme .wave-bar-sm.is-thinking {
+    background: #FFFFFF;
+}
+.wave-bar.is-speaking {
+    background: #059669;
+    animation: diWaveSpeaking 0.48s ease-in-out infinite;
+}
+.wave-bar-sm.is-speaking {
+    background: #059669;
+    animation: diWaveSmSpeaking 0.48s ease-in-out infinite;
+}
+.wave-bar.is-muted,
+.wave-bar-sm.is-muted {
+    animation: none !important;
+    height: 4px !important;
+    opacity: 0.32;
+}
+
