@@ -274,7 +274,19 @@ openDiTab(tab) {
                 this.syncDynamicIsland(false);
             }
         },
-        
+        openFullVoiceHud() {
+            if (typeof this.openVoiceModal === 'function') {
+                this.dismissDiOverlay();
+                this.openVoiceModal();
+                return;
+            }
+            this.diVoice.active = true;
+            this.diVoice.aiText = 'Full voice modal is not wired in this build yet — staying in inline HUD.';
+            this.diOverlayMode = 'menu';
+            this.diTab = 'voice';
+            this.menuMockupOpen = true;
+            this.syncDynamicIsland(true);
+        },
 
         renderDiPanelHtml() {
             if (this.diOverlayMode === 'timer-card' && this.diTimer.active) {
@@ -407,14 +419,14 @@ if (tab === 'voice') {
                             <p class="text-sm font-bold leading-snug">${app.escapeHtml(v.aiText)}</p>
                             <p class="text-xs opacity-60 italic">“${app.escapeHtml(v.userText)}”</p>
                         </div>
-                        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                      <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
                             <div class="flex items-center gap-1">
                                 <button type="button" onclick="app.setDiVoiceState('listening')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'listening' && !v.muted ? 'bg-emerald-600 text-white' : 'bg-white/30'}">Listen</button>
                                 <button type="button" onclick="app.setDiVoiceState('thinking')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'thinking' && !v.muted ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}">Think</button>
                                 <button type="button" onclick="app.setDiVoiceState('speaking')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'speaking' && !v.muted ? 'bg-emerald-700 text-white' : 'bg-white/30'}">Speak</button>
                             </div>
-                            <button type="button" onclick="app.dismissDiOverlay(); app.openVoiceModal?.();" class="px-2.5 py-1 rounded-full bg-white/30 text-[10px] font-bold">Full Mic ›</button>
-                        </div>
+                            <button type="button" onclick="app.openFullVoiceHud()" class="px-2.5 py-1 rounded-full bg-white/30 text-[10px] font-bold">Full Mic ›</button>
+                        </div>  
                     </div>
                 `;
             }
