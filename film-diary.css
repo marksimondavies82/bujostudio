@@ -1,0 +1,16 @@
+@keyframes bujoSlideRight { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes bujoSlideLeft { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes bujoSlideIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+.bujo-slide-right { animation: bujoSlideRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.bujo-slide-left { animation: bujoSlideLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.bujo-slide-in { animation: bujoSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.bujo-card-header { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 4px 10px; opacity: var(--fade, 1); transform: translateY(var(--shift, 0px)); pointer-events: none; }
+.bujo-card-title-row { display: flex; align-items: center; gap: 8px; }
+.bujo-card-title { margin: 0; font-size: 20px; font-weight: 800; color: #0f172a; }
+.bujo-tmdb-logo { display: block; height: 12px; width: auto; flex-shrink: 0; }
+.bujo-card-subtitle { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: rgba(15, 23, 42, 0.62); }
+.bujo-carousel-viewport { overflow: hidden; border-radius: 22px; touch-action: pan-y; }
+.bujo-carousel-track { display: flex; align-items: flex-start; width: 200%; transform: translate3d(0%, 0, 0); transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
+.bujo-carousel-track.is-dragging { transition: none; }
+.bujo-carousel-panel { width: 50%; flex: 0 0 50%; min-width: 0; box-sizing: border-box; }
+#bujo-film-modal-portal, #bujo-film-modal-portal > div[style*="position:fixed"] { overflow-y: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
