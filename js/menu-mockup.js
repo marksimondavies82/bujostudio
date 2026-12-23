@@ -167,14 +167,26 @@
             this.syncDynamicIsland(false);
         },
 
-        handleDiMenuBtn() {
-            if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
-                this.dismissDiOverlay();
-            } else {
-                this.diTab = 'index';
-                this.toggleMenuMockup(true);
-            }
-        },
+  handleDiMenuBtn() {
+    if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
+        this._diReopeningFromLive = false;
+        this.dismissDiOverlay();
+        return;
+    }
+
+    const fromLive = this.diOverlayMode !== 'menu' && (this.diTimer.active || this.diVoice.active);
+    this.diTab = 'index';
+    this._diReopeningFromLive = fromLive;
+    this.toggleMenuMockup(true);
+
+    if (fromLive) {
+        clearTimeout(this._diReopenTimer);
+        this._diReopenTimer = setTimeout(() => {
+            this._diReopeningFromLive = false;
+            this.syncDynamicIsland(false);
+        }, 360);
+    }
+},
 
         openDiTab(tab) {
             if (this.diOverlayMode === 'menu' && this.diTab === tab) {
@@ -591,20 +603,39 @@
             const hairline = document.getElementById('routine-hairline');
             const hairlineFill = document.getElementById('routine-hairline-fill');
             if (!island || !panel || !liveSlot || !backdrop) return;
-
+            
             const mode = this.diOverlayMode;
             const isContext = mode === 'menu' && (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
             const hasLive = this.diTimer.active || this.diVoice.active;
-            const chassis = mode === 'menu' ? 'mode-menu' : (mode === 'timer-card' ? 'mode-timer-card' : (hasLive ? 'mode-live' : 'mode-rest'));
+            const isReopeningFromLive = mode === 'menu' && !isContext && hasLive && this._diReopeningFromLive;
+
+            const chassis = mode === 'menu'
+                ? 'mode-menu'
+                : (mode === 'timer-card' ? 'mode-timer-card' : (hasLive ? 'mode-live' : 'mode-rest'));
+
             const voiceGlow = this.diVoice.active || (mode === 'menu' && this.diTab === 'voice');
             const glow = this.diTimer.active ? (this.diTimer.done ? 'glow-red-pulse' : 'glow-red') : (voiceGlow ? 'glow-green' : '');
-            island.className = ['dynamic-island', chassis, isContext ? 'mode-context-bar' : '', glow, 'optical-glass-surface', this.diSurface === 'frosted' ? 'surface-frosted' : ''].filter(Boolean).join(' ');
+
+            island.className = [
+                'dynamic-island',
+                chassis,
+                isContext ? 'mode-context-bar' : '',
+                isReopeningFromLive ? 'is-reopening-from-live' : '',
+                glow,
+                'optical-glass-surface',
+                this.diSurface === 'frosted' ? 'surface-frosted' : '',
+            ].filter(Boolean).join(' ');
             document.documentElement.style.setProperty('--island-accent', TAB_ACCENTS[this.diTab] || TAB_ACCENTS.index);
+
+            const leftBtn = island.querySelector('.island-left-menu-btn');
+            if (leftBtn) {
+                leftBtn.classList.toggle('is-selected', mode !== 'menu' && hasLive);
+            }
 
             island.querySelectorAll('.dock-tab-btn').forEach((btn) => {
                 btn.classList.toggle('is-active', mode === 'menu' && btn.dataset.tab === this.diTab);
             });
-
+       
             if (mode === 'menu' || mode === 'timer-card') {
                 panel.innerHTML = this.renderDiPanelHtml();
                 if (animate) {
