@@ -106,24 +106,49 @@
             } catch (_) {}
         },
 
-        executeTool(name, args = {}) {
+  executeTool(name, args = {}) {
             if (name === 'add_bullet') {
                 const type = ['task', 'event', 'note'].includes(args.type) ? args.type : 'task';
                 const text = String(args.text || '').trim();
                 if (!text) return { ok: false, message: 'Empty bullet text.' };
 
+                const beforeIds = new Set((app.state?.bullets || []).map(b => b.id));
                 let createdId = null;
-                if (typeof app.addEntry === 'function') {
-                    const entry = app.addEntry({ type, text, pinned: Boolean(args.pinned), source: 'voice' });
-                    createdId = entry?.id || null;
-                } else if (typeof app.createBullet === 'function') {
-                    const entry = app.createBullet(text, type);
-                    createdId = entry?.id || null;
-                } else if (Array.isArray(app.state?.entries)) {
+
+                if (typeof app.addBulletItem === 'function') {
+                    // Snapshot length so we can detect whether addBulletItem accepted our arguments
+                    const beforeLen = Array.isArray(app.state?.bullets) ? app.state.bullets.length : 0;
+                    try {
+                        app.addBulletItem(text, type, app.state?.selectedDate);
+                    } catch (_) {
+                        try { app.addBulletItem({ type, text, date: app.state?.selectedDate, pinned: Boolean(args.pinned) }); } catch (_) {}
+                    }
+                    if (Array.isArray(app.state?.bullets) && app.state.bullets.length > beforeLen) {
+                        const created = app.state.bullets.find(b => !beforeIds.has(b.id));
+                        createdId = created?.id || null;
+                    }
+                }
+
+                // Fallback: write directly to app.state.bullets if addBulletItem didn't insert one
+                if (!createdId && Array.isArray(app.state?.bullets)) {
                     createdId = `voice_${Date.now()}`;
-                    app.state.entries.unshift({ id: createdId, type, text, pinned: Boolean(args.pinned), done: false, createdAt: Date.now() });
+                    app.state.bullets.unshift({
+                        id: createdId,
+                        date: app.state?.selectedDate || new Date().toISOString().slice(0, 10),
+                        type,
+                        text,
+                        title: text,
+                        status: 'open',
+                        pinned: Boolean(args.pinned),
+                        done: false,
+                        createdAt: Date.now(),
+                    });
                     app.saveState?.();
                     app.render?.();
+                }
+
+                if (createdId && args.pinned && typeof app.togglePinBullet === 'function') {
+                    try { app.togglePinBullet(createdId); } catch (_) {}
                 }
 
                 const rec = { id: createdId, text, type, at: Date.now() };
@@ -155,10 +180,14 @@
                 this.speak(msg);
                 return { ok: false, message: msg };
             }
-            if (rec.id && Array.isArray(app.state?.entries)) {
-                app.state.entries = app.state.entries.filter(e => e.id !== rec.id);
-                app.saveState?.();
-                app.render?.();
+            if (rec.id) {
+                if (typeof app.deleteBullet === 'function') {
+                    try { app.deleteBullet(rec.id); } catch (_) {}
+                } else if (Array.isArray(app.state?.bullets)) {
+                    app.state.bullets = app.state.bullets.filter(b => b.id !== rec.id);
+                    app.saveState?.();
+                    app.render?.();
+                }
             }
             this.lastUndo = null;
             saveUndoRecord(null);
@@ -225,13 +254,15 @@ if (!res.ok) {
             const parts = data?.candidates?.[0]?.content?.parts || [];
             const fnCall = parts.find(p => p.functionCall)?.functionCall;
 
-            if (fnCall) {
+           if (fnCall) {
                 this.history.push({ role: 'model', parts: [{ functionCall: fnCall }] });
                 const result = this.executeTool(fnCall.name, fnCall.args || {});
                 this.history.push({
                     role: 'user',
                     parts: [{ functionResponse: { name: fnCall.name, response: result } }],
                 });
+                return result.message || 'Done.';
+            }
 
                 const followUp = await fetch(endpoint, {
                     method: 'POST',
