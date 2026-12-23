@@ -833,15 +833,22 @@ if (tab === 'index') {
            const isSettingsSheetOpen = this.diOverlayMode === 'menu' &&
                 (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
 
-            if (isSettingsSheetOpen) {
-                const themes = ['light', 'dark', 'auto'].map((m) => `<button type="button" onclick="app.setDiTheme('${m}')" class="px-2 py-1 rounded-full ${this.diTheme === m ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'opacity-80'}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('');
+   if (isSettingsSheetOpen) {
+                const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+                const isDark = this.diTheme === 'dark' || (this.diTheme === 'auto' && prefersDark);
+                const isFrosted = this.diSurface === 'frosted';
+
                 return `
-                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                        <div class="inline-flex items-center p-0.5 rounded-full bg-white/25 border border-white/40 text-[10px] font-bold shrink-0">${themes}</div>
-                        <div class="segmented-slider ${this.diSurface === 'frosted' ? 'is-second' : ''} shrink-0">
-                            <div class="segmented-slider-thumb"></div>
-                            <button type="button" onclick="app.setDiSurface('glass')">Glass</button>
-                            <button type="button" onclick="app.setDiSurface('frosted')">Frost</button>
+                    <div class="di-dock-controls" role="group" aria-label="Theme and surface controls">
+                        <div class="di-dock-slider ${isDark ? 'is-second' : ''}" data-count="2">
+                            <span class="di-dock-slider-thumb" aria-hidden="true"></span>
+                            <button type="button" onclick="app.setDiTheme('light')" class="${!isDark ? 'is-active' : ''}">Light</button>
+                            <button type="button" onclick="app.setDiTheme('dark')" class="${isDark ? 'is-active' : ''}">Dark</button>
+                        </div>
+                        <div class="di-dock-slider ${isFrosted ? 'is-second' : ''}" data-count="2">
+                            <span class="di-dock-slider-thumb" aria-hidden="true"></span>
+                            <button type="button" onclick="app.setDiSurface('glass')" class="${!isFrosted ? 'is-active' : ''}">Glass</button>
+                            <button type="button" onclick="app.setDiSurface('frosted')" class="${isFrosted ? 'is-active' : ''}">Frost</button>
                         </div>
                     </div>
                     ${rightTimer}
