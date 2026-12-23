@@ -70,6 +70,8 @@
         diOverlayMode: 'none', // 'none' | 'menu' | 'timer-card'
         diTab: 'index',
         diIndexOpenGroup: 'Core Planning',
+        diActiveToolSheet: '',   
+        diSettingsOpenGroup: '',
         diSurface: 'glass',
         diTheme: 'auto',
         diCaptureMode: 'rapid',
@@ -222,6 +224,21 @@ handleDiMenuBtn() {
             const next = this.diIndexOpenGroup === groupName ? '' : groupName;
             this.diIndexOpenGroup = next;
             document.querySelectorAll('#island-panel-body .di-accordion-item').forEach((el) => {
+                el.classList.toggle('is-open', el.dataset.group === next);
+            });
+        },
+
+        openDiToolSheet(sheetName) {
+            this.diActiveToolSheet = sheetName || '';
+            const root = document.querySelector('#island-panel-body .di-tools-stack');
+            if (!root) return;
+            root.classList.toggle('is-sheet-open', Boolean(this.diActiveToolSheet));
+        },
+
+        toggleDiSettingsGroup(group) {
+            const next = this.diSettingsOpenGroup === group ? '' : group;
+            this.diSettingsOpenGroup = next;
+            document.querySelectorAll('#island-panel-body .di-settings-sheet .di-accordion-item').forEach((el) => {
                 el.classList.toggle('is-open', el.dataset.group === next);
             });
         },
@@ -539,17 +556,72 @@ if (tab === 'index') {
                 `;
             }
 
-            if (tab === 'tools') {
-                return `
-                    <div class="space-y-1.5">
-                        <div class="px-1 text-sm font-extrabold mb-1">Quick Tools</div>
-                        ${rowHtml(ICONS.sun, 'Day Briefing', 'Today', false, 'app.dismissDiOverlay(); app.openDailyBriefingModal?.();')}
-                        ${rowHtml(ICONS.moon, 'Evening Sweep', 'Triage', false, 'app.dismissDiOverlay(); app.openEveningSweepModal?.();')}
-                        ${rowHtml(ICONS.future, 'Calendar Sync', '.ics', false, 'app.dismissDiOverlay(); app.openGoogleSyncModal?.();')}
-                    </div>
-                    <div class="border-t border-white/20 pt-1.5 mt-1.5">
-                            ${rowHtml(ICONS.settings, 'Settings', '›', false, "app.openDiTab('settings')")}
+  if (tab === 'tools') {
+                const activeSheet = this.diActiveToolSheet || '';
+                const openGroup = this.diSettingsOpenGroup || '';
+
+                const subItem = (id, label, bodyHtml, idx) => `
+                    <div class="di-accordion-item ${openGroup === id ? 'is-open' : ''} ${idx > 0 ? 'border-t border-white/20 pt-1.5' : ''}" data-group="${id}">
+                        <button type="button" onclick="app.toggleDiSettingsGroup('${id}')" class="di-accordion-trigger">
+                            <span>${label}</span>
+                            <svg class="di-accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 9l6 6 6-6"/></svg>
+                        </button>
+                        <div class="di-accordion-body">
+                            <div class="di-accordion-inner px-2.5 pb-2 pt-1 space-y-2 text-xs">
+                                ${bodyHtml}
+                            </div>
                         </div>
+                    </div>
+                `;
+
+                return `
+                    <div class="di-tools-stack ${activeSheet ? 'is-sheet-open' : ''}">
+                        <!-- Base layer: Quick Tools Hub -->
+                        <div class="di-tools-base di-index-layout">
+                            <div class="px-1 pb-2 shrink-0">
+                                <span class="block text-[10px] font-bold uppercase tracking-widest opacity-60">BuJo Studio</span>
+                                <span class="block text-sm font-extrabold">Quick Tools</span>
+                            </div>
+                            <div class="di-index-scroll no-scrollbar space-y-1.5">
+                                ${rowHtml(ICONS.sun, 'Day Briefing', 'Today', false, 'app.dismissDiOverlay(); app.openDailyBriefingModal?.();')}
+                                ${rowHtml(ICONS.moon, 'Evening Sweep', 'Triage', false, 'app.dismissDiOverlay(); app.openEveningSweepModal?.();')}
+                                ${rowHtml(ICONS.future, 'Calendar Sync', '.ics', false, 'app.dismissDiOverlay(); app.openGoogleSyncModal?.();')}
+                                <div class="border-t border-white/20 pt-1.5 mt-1.5">
+                                    ${rowHtml(ICONS.settings, 'Settings', '›', false, "app.openDiToolSheet('settings')")}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sliding overlay sheet: Settings -->
+                        <div class="di-tool-sheet di-settings-sheet di-index-layout">
+                            <div class="px-1 pb-2 shrink-0 flex items-center justify-between">
+                                <div>
+                                    <span class="block text-[10px] font-bold uppercase tracking-widest opacity-60">Quick Tools</span>
+                                    <span class="block text-sm font-extrabold">Settings</span>
+                                </div>
+                                <button type="button" onclick="app.openDiToolSheet('')" class="di-sheet-close-btn" aria-label="Collapse Settings">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+                                </button>
+                            </div>
+                            <div class="di-index-scroll no-scrollbar space-y-1.5">
+                                ${subItem('styles', 'Styles', `
+                                    <p class="opacity-70 text-[11px]">Choose your canvas background or app style.</p>
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <button type="button" class="px-2.5 py-1.5 rounded-lg bg-white/25 font-bold text-left">Default</button>
+                                        <button type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 font-semibold text-left opacity-70">Notebook</button>
+                                        <button type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 font-semibold text-left opacity-70">Basic</button>
+                                    </div>
+                                `, 0)}
+                                ${subItem('sync', 'API Keys & Sync', `
+                                    <p class="opacity-70 text-[11px]">Keys are stored locally on this device.</p>
+                                    <button type="button" onclick="app.dismissDiOverlay(); app.openSettingsHubModal?.();" class="w-full py-1.5 rounded-lg bg-white/25 font-bold">Open Full Key Config</button>
+                                `, 1)}
+                                ${subItem('data', 'Data & Backup', `
+                                    <button type="button" onclick="app.dismissDiOverlay(); app.openSettingsHubModal?.();" class="w-full py-1.5 rounded-lg bg-white/25 font-bold">Export JSON Snapshot</button>
+                                `, 2)}
+                            </div>
+                        </div>
+                    </div>
                 `;
             }
 
