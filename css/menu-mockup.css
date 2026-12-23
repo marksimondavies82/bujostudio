@@ -91,7 +91,7 @@ html.dark-theme .dynamic-island.surface-frosted {
     grid-template-rows: 0fr;
     opacity: 0;
     pointer-events: none;
-    transition: grid-template-rows 0.32s var(--di-ease), opacity 0.2s ease;
+    transition: grid-template-rows 0.36s var(--di-ease), opacity 0.24s var(--di-ease) 0.05s;
 }
 .dynamic-island.mode-menu .island-expand-drawer,
 .dynamic-island.mode-timer-card .island-expand-drawer {
@@ -155,9 +155,10 @@ html.dark-theme .dynamic-island.surface-frosted {
     pointer-events: none;
     transition: opacity 0.18s ease;
 }
-.dynamic-island.mode-menu:not(.mode-context-bar) .island-five-icons {
+.dynamic-island.mode-menu:not(.mode-context-bar):not(.is-reopening-from-live-prep):not(.is-reopening-from-live) .island-five-icons {
     opacity: 1;
     pointer-events: auto;
+    transition: opacity 0.14s ease 0.02s;
 }
 .dynamic-island.mode-menu .island-rest-btn {
     opacity: 0;
