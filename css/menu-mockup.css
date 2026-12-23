@@ -391,4 +391,34 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
     pointer-events: auto;
     transition: opacity 0.2s ease;
 }
+/* =====================================================================
+   INDEX & SPREADS — PINNED HEADER / FOOTER + SOFT SCROLL FADE
+   ===================================================================== */
+.di-index-layout {
+    display: flex;
+    flex-direction: column;
+    max-height: min(58dvh, 420px);
+}
 
+.di-index-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 10px;
+    padding-bottom: 12px;
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        #000 18px,
+        #000 calc(100% - 18px),
+        transparent 100%
+    );
+    mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        #000 18px,
+        #000 calc(100% - 18px),
+        transparent 100%
+    );
+}
