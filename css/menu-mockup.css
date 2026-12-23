@@ -687,3 +687,76 @@ html.dark-theme .di-dock-slider-thumb {
 .di-dock-slider button.is-active {
     opacity: 1;
 }
+/* =====================================================================
+   FOCUS TIMER — DOCK ICON CONTROLS & ROUND CARD CONTROLS
+   ===================================================================== */
+.di-dock-icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.16);
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.18s ease, transform 0.16s ease;
+}
+.di-dock-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+.di-dock-icon-btn:active {
+    transform: scale(0.94);
+}
+.di-dock-icon-btn.is-stop {
+    color: #E11D48;
+}
+html.dark-theme .di-dock-icon-btn.is-stop {
+    color: #FB7185;
+}
+
+.di-card-collapse-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.22);
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.18s ease, transform 0.16s ease;
+}
+.di-card-collapse-btn:hover {
+    background: rgba(255, 255, 255, 0.36);
+}
+.di-card-collapse-btn:active {
+    transform: scale(0.94);
+}
+
+.di-timer-round-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 9999px;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.32);
+    transition: transform 0.16s ease, filter 0.16s ease;
+}
+.di-timer-round-btn:active {
+    transform: scale(0.93);
+}
+.di-timer-round-btn.is-amber {
+    background: #F59E0B;
+    color: #0F172A;
+}
+.di-timer-round-btn.is-red {
+    background: #E11D48;
+    color: #FFFFFF;
+}
+
