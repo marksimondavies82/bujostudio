@@ -397,9 +397,8 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
 .di-index-layout {
     display: flex;
     flex-direction: column;
-    max-height: min(58dvh, 420px);
+    max-height: min(72dvh, 540px);
 }
-
 .di-index-scroll {
     flex: 1 1 auto;
     min-height: 0;
@@ -544,4 +543,117 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
 .di-sheet-close-btn:hover {
     background: rgba(255, 255, 255, 0.34);
 }
+/* Soft-merging overlay sheet */
+.di-tools-stack {
+    position: relative;
+    overflow: hidden;
+    min-height: 220px;
+}
+
+.di-tools-base {
+    transform-origin: center top;
+    will-change: opacity, transform, filter;
+    transition: opacity 0.18s ease, transform 0.28s var(--di-ease), filter 0.22s ease;
+}
+
+.di-tools-stack.is-sheet-open .di-tools-base {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+    filter: blur(4px);
+    pointer-events: none;
+}
+
+.di-tool-sheet {
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    border-radius: inherit;
+    transform: translateY(28px) scale(0.985);
+    opacity: 0;
+    filter: blur(3px);
+    pointer-events: none;
+    will-change: opacity, transform, filter;
+    transition: opacity 0.22s ease 0.04s, transform 0.30s var(--di-ease), filter 0.24s ease 0.02s;
+    z-index: 2;
+}
+
+.di-tools-stack.is-sheet-open .di-tool-sheet {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    filter: blur(0);
+    pointer-events: auto;
+}
+
+.di-sheet-close-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255, 255, 255, 0.22);
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.di-sheet-close-btn:hover {
+    background: rgba(255, 255, 255, 0.34);
+}
+
+/* Inline rotating + → × rows (API Keys & Sync) */
+.di-api-row {
+    border-radius: 12px;
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.10);
+}
+
+.di-api-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.di-api-plus {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255, 255, 255, 0.22);
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: transform 0.24s var(--di-ease), background-color 0.16s ease;
+}
+
+.di-api-plus:hover {
+    background: rgba(255, 255, 255, 0.34);
+}
+
+.di-api-row.is-open .di-api-plus {
+    transform: rotate(45deg);
+}
+
+.di-api-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.26s var(--di-ease), opacity 0.18s ease;
+}
+
+.di-api-row.is-open .di-api-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.di-api-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
 
