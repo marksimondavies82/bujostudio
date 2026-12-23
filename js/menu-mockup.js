@@ -19,6 +19,10 @@
         settings: '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>',
         note:     '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h4m-7 4h10a2 2 0 002-2V6a2 2 0 00-2-2H8a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>',
         sparkle:  '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z"/></svg>',
+        pause:    '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 5v14M16 5v14"/></svg>',
+        play:     '<svg class="bare-icon-sm" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>',
+        stop:     '<svg class="bare-icon-sm" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.2"/></svg>',
+        collapse: '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 9l6 6 6-6"/></svg>',
     };
 
     const TAB_ACCENTS = {
@@ -314,17 +318,39 @@ toggleDiApiRow(rowId) {
             this.syncDynamicIsland(true);
         },
 
+updateDiTimerDom() {
+            const t = this.diTimer;
+            const formatted = fmtMMSS(t.sec);
+
+            const cardEl = document.getElementById('di-card-countdown');
+            const pillEl = document.getElementById('di-live-countdown');
+            if (cardEl) cardEl.textContent = formatted;
+            if (pillEl) pillEl.textContent = formatted;
+
+            const ring = document.getElementById('di-card-ring');
+            if (ring) {
+                const r = 64;
+                const c = 2 * Math.PI * r;
+                const offset = c * (1 - Math.max(0, Math.min(1, t.sec / Math.max(1, t.total))));
+                ring.setAttribute('stroke-dashoffset', offset.toFixed(1));
+            }
+
+            const hairlineFill = document.getElementById('routine-hairline-fill');
+            if (hairlineFill && t.active && t.isRoutine) {
+                const pct = Math.max(6, Math.min(100, (1 - t.sec / Math.max(1, t.total)) * 100));
+                hairlineFill.style.width = `${pct.toFixed(1)}%`;
+            }
+        },
+
         runDiTimerLoop() {
             clearInterval(this.diTimer.handle);
             if (!this.diTimer.active || this.diTimer.paused || this.diTimer.done) return;
             this.diTimer.handle = setInterval(() => {
-                if (this.diTimer.sec > 1) {
+                if (this.diTimer.sec > 0) {
                     this.diTimer.sec--;
-                    const el = document.getElementById('di-card-countdown');
-                    const pill = document.getElementById('di-live-countdown');
-                    if (el) el.textContent = fmtMMSS(this.diTimer.sec);
-                    if (pill) pill.textContent = fmtMMSS(this.diTimer.sec);
-                } else {
+                    this.updateDiTimerDom();
+                }
+                if (this.diTimer.sec <= 0) {
                     this.diTimer.sec = 0;
                     this.diTimer.done = true;
                     clearInterval(this.diTimer.handle);
@@ -459,29 +485,31 @@ toggleDiApiRow(rowId) {
                 const r = 64;
                 const c = 2 * Math.PI * r;
                 const offset = c * (1 - Math.max(0, Math.min(1, t.sec / t.total)));
-                return `
+return `
                     <div class="space-y-3.5 text-center">
                         <div class="flex items-center justify-between gap-2 text-left">
                             <div class="min-w-0">
                                 <span class="block text-[10px] font-bold uppercase tracking-widest text-rose-600 dark:text-rose-400">${t.done ? 'Complete' : (t.isRoutine ? 'Routine Stack' : 'Focus Tunnel')}</span>
                                 <span class="block text-sm font-extrabold truncate">${escapeText(t.title)}</span>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="app.dismissDiOverlay()" class="px-2.5 py-1 rounded-full bg-white/35 text-[11px] font-bold">⌄ Min</button>
-                                <button type="button" onclick="app.stopDiTimer()" class="w-7 h-7 rounded-full bg-rose-500/20 text-xs font-bold">✕</button>
-                            </div>
+                            <button type="button" onclick="app.dismissDiOverlay()" class="di-card-collapse-btn shrink-0" aria-label="Collapse Focus Card">
+                                ${ICONS.collapse}
+                            </button>
                         </div>
                         <div class="relative w-36 h-36 mx-auto flex items-center justify-center">
                             <svg class="w-full h-full -rotate-90" viewBox="0 0 156 156">
                                 <circle cx="78" cy="78" r="${r}" fill="none" stroke="rgba(244,63,94,0.22)" stroke-width="10"/>
-                                <circle cx="78" cy="78" r="${r}" fill="none" stroke="#F43F5E" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
+                                <circle id="di-card-ring" cx="78" cy="78" r="${r}" fill="none" stroke="#F43F5E" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
                             </svg>
                             <span id="di-card-countdown" class="absolute text-2xl font-extrabold font-mono tabular-nums">${fmtMMSS(t.sec)}</span>
                         </div>
-                        <div class="flex justify-center gap-1.5">
-                            <button type="button" onclick="app.toggleDiTimerPause()" class="px-4 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold">${t.paused ? '▶ Resume' : '⏸ Pause'}</button>
-                            <button type="button" onclick="app.addDiTimerMinutes(1)" class="px-3 py-1.5 rounded-full bg-white/35 text-xs font-bold">+1m</button>
-                            <button type="button" onclick="app.addDiTimerMinutes(5)" class="px-3 py-1.5 rounded-full bg-white/35 text-xs font-bold">+5m</button>
+                        <div class="flex items-center justify-center gap-4 pt-1">
+                            <button type="button" onclick="app.toggleDiTimerPause()" class="di-timer-round-btn is-amber" aria-label="${t.paused ? 'Resume timer' : 'Pause timer'}">
+                                ${t.paused ? ICONS.play : ICONS.pause}
+                            </button>
+                            <button type="button" onclick="app.stopDiTimer()" class="di-timer-round-btn is-red" aria-label="End timer">
+                                ${ICONS.stop}
+                            </button>
                         </div>
                     </div>
                 `;
@@ -885,14 +913,20 @@ if (tab === 'index') {
             }
 
             if (this.diTimer.active && this.diOverlayMode !== 'menu') {
+  if (this.diTimer.active && this.diOverlayMode !== 'menu') {
+                const pauseIcon = this.diTimer.paused ? ICONS.play : ICONS.pause;
                 return `
                     <button type="button" onclick="app.diOverlayMode = app.diOverlayMode === 'timer-card' ? 'none' : 'timer-card'; app.syncDynamicIsland(true);" class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                        <span class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}</span>
+                        <span id="di-live-countdown" class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}</span>
                         <span class="text-xs font-bold truncate">${escapeText(this.diTimer.title)}</span>
                     </button>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="app.toggleDiTimerPause()" class="px-2.5 py-1 rounded-full bg-rose-500/25 text-[11px] font-bold">${this.diTimer.paused ? '▶' : '⏸'}</button>
-                        <button type="button" onclick="app.stopDiTimer()" class="w-7 h-7 rounded-full bg-white/35 text-xs font-bold">✕</button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="app.toggleDiTimerPause()" class="di-dock-icon-btn" aria-label="${this.diTimer.paused ? 'Resume timer' : 'Pause timer'}">
+                            ${pauseIcon}
+                        </button>
+                        <button type="button" onclick="app.stopDiTimer()" class="di-dock-icon-btn is-stop" aria-label="End timer">
+                            ${ICONS.stop}
+                        </button>
                     </div>
                 `;
             }
