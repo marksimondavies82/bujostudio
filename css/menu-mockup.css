@@ -422,3 +422,59 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
         transparent 100%
     );
 }
+/* =====================================================================
+   INDEX & SPREADS — SMOOTH ACCORDIONS
+   ===================================================================== */
+.di-accordion-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 12px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.68;
+    cursor: pointer;
+    transition: opacity 0.16s ease, background-color 0.16s ease;
+}
+.di-accordion-trigger:hover,
+.di-accordion-item.is-open .di-accordion-trigger {
+    opacity: 1;
+}
+.di-accordion-trigger:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.di-accordion-chevron {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    transform: rotate(-90deg);
+    transition: transform 0.28s var(--di-ease);
+}
+.di-accordion-item.is-open .di-accordion-chevron {
+    transform: rotate(0deg);
+}
+
+.di-accordion-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+        grid-template-rows 0.32s var(--di-ease),
+        opacity 0.22s ease;
+}
+.di-accordion-item.is-open .di-accordion-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+.di-accordion-inner {
+    overflow: hidden;
+    min-height: 0;
+}
