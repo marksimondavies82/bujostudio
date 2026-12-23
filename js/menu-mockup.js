@@ -69,6 +69,7 @@
         menuMockupOpen: false,
         diOverlayMode: 'none', // 'none' | 'menu' | 'timer-card'
         diTab: 'index',
+        diIndexOpenGroup: 'Core Planning',
         diSurface: 'glass',
         diTheme: 'auto',
         diCaptureMode: 'rapid',
@@ -215,6 +216,14 @@ handleDiMenuBtn() {
             }
             this.diTab = tab || 'index';
             this.toggleMenuMockup(true);
+        },
+
+        toggleDiIndexGroup(groupName) {
+            const next = this.diIndexOpenGroup === groupName ? '' : groupName;
+            this.diIndexOpenGroup = next;
+            document.querySelectorAll('#island-panel-body .di-accordion-item').forEach((el) => {
+                el.classList.toggle('is-open', el.dataset.group === next);
+            });
         },
 
         setDiSurface(mode) {
@@ -429,25 +438,38 @@ if (tab === 'index') {
                 const dailyItem = list.find(isDaily) || null;
                 const scrollableList = list.filter((item) => item !== dailyItem);
 
-                const groupOrder = ['Core Planning', 'Reflection & Habits', 'Media & Collections'];
+                const groupOrder = ['Media & Collections', 'Reflection & Habits', 'Core Planning'];
                 const groups = groupOrder
                     .map((g) => ({ g, items: scrollableList.filter((x) => x.group === g) }))
                     .filter((x) => x.items.length);
                 const rest = scrollableList.filter((x) => !groupOrder.includes(x.group));
-                if (rest.length) groups.push({ g: 'More', items: rest });
+                if (rest.length) groups.unshift({ g: 'More', items: rest });
 
-                const sections = groups.map(({ g, items }, idx) => `
-                    <div class="${idx > 0 ? 'border-t border-white/20 pt-2' : ''} space-y-1">
-                        <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider opacity-55">${escapeText(g)}</div>
-                        ${items.map((item) => rowHtml(
-                            pickSpreadIcon(item),
-                            item.label,
-                            typeof item.getBadge === 'function' ? item.getBadge(this) : '',
-                            item.id === this.state?.currentView,
-                            `app.dismissDiOverlay(); app.setView?.('${item.id}');`
-                        )).join('')}
-                    </div>
-                `).join('');
+                const openGroup = this.diIndexOpenGroup ?? 'Core Planning';
+
+                const sections = groups.map(({ g, items }, idx) => {
+                    const isOpen = g === openGroup;
+                    const safeGroup = g.replace(/'/g, "\\'");
+                    return `
+                        <div class="di-accordion-item ${isOpen ? 'is-open' : ''} ${idx > 0 ? 'border-t border-white/20 pt-1.5' : ''}" data-group="${escapeText(g)}">
+                            <button type="button" onclick="app.toggleDiIndexGroup('${safeGroup}')" class="di-accordion-trigger">
+                                <span>${escapeText(g)}</span>
+                                <svg class="di-accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="di-accordion-body">
+                                <div class="di-accordion-inner space-y-1">
+                                    ${items.map((item) => rowHtml(
+                                        pickSpreadIcon(item),
+                                        item.label,
+                                        typeof item.getBadge === 'function' ? item.getBadge(this) : '',
+                                        item.id === this.state?.currentView,
+                                        `app.dismissDiOverlay(); app.setView?.('${item.id}');`
+                                    )).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
 
                 const todayLabel = new Date().toLocaleDateString('en-GB', {
                     weekday: 'long',
@@ -476,7 +498,7 @@ if (tab === 'index') {
                             <span class="block text-sm font-extrabold">Index &amp; Spreads</span>
                             <span class="block text-[11px] font-medium opacity-70 mt-0.5">${escapeText(todayLabel)}</span>
                         </div>
-                        <div class="di-index-scroll no-scrollbar space-y-3">
+                        <div class="di-index-scroll no-scrollbar space-y-1.5">
                             ${sections || '<p class="text-xs opacity-70 px-1">No spreads registered.</p>'}
                         </div>
                         ${dailyFooter}
