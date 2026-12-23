@@ -240,17 +240,7 @@ openDiTab(tab) {
             this.syncDynamicIsland(false);
         },
 
-bargeInDiVoice() {
-            this.diVoice.muted = false;
-            this.diVoice.state = 'listening';
-            if (this.voiceCopilot) {
-                return this.voiceCopilot.bargeIn();
-            }
-            if (typeof window.speechSynthesis !== 'undefined') {
-                window.speechSynthesis.cancel?.();
-            }
-            this.syncDynamicIsland(false);
-        },
+
 
         syncDiVoiceFromSession(patch = {}) {
             Object.assign(this.diVoice, patch);
