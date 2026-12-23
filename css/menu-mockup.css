@@ -171,7 +171,7 @@ html.dark-theme .dynamic-island.surface-frosted {
 }
 .dock-tab-btn.is-active {
     background: var(--island-accent);
-}          /* ◀── END of the block to replace */
+}    
 
 
 .bare-icon {
