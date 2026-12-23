@@ -77,11 +77,6 @@
     api._watchlistWrapped = true;
 })();
 
-if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', () => app.init());
-} else {
-    app.init();
-}
 
 if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', () => app.init());
