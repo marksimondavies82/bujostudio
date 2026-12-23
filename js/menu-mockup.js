@@ -177,7 +177,11 @@ handleDiMenuBtn() {
         return;
     }
 
-    const fromLive = this.diOverlayMode !== 'menu' && (this.diTimer.active || this.diVoice.active);
+    const isContextMenu = this.diOverlayMode === 'menu' &&
+        (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
+    const fromLive = isContextMenu ||
+        (this.diOverlayMode !== 'menu' && (this.diTimer.active || this.diVoice.active));
+
     this.diTab = 'index';
     this._diReopeningFromLive = false;
     this.toggleMenuMockup(true);
@@ -201,7 +205,7 @@ handleDiMenuBtn() {
     this._diReopenTimer = setTimeout(() => {
         this._diReopeningFromLive = false;
         this.syncDynamicIsland(false);
-    }, 460);
+    }, 360);
 },
 
         openDiTab(tab) {
