@@ -205,7 +205,7 @@ handleDiMenuBtn() {
     this._diReopenTimer = setTimeout(() => {
         this._diReopeningFromLive = false;
         this.syncDynamicIsland(false);
-    }, 360);
+    }, 300);
 },
 
         openDiTab(tab) {
