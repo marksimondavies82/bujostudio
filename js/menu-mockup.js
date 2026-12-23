@@ -162,13 +162,16 @@
         },
 
         dismissDiOverlay() {
+            clearTimeout(this._diReopenTimer);
+    this._diReopeningFromLive = false;
             this.diOverlayMode = 'none';
             this.menuMockupOpen = false;
             this.syncDynamicIsland(false);
         },
 
-  handleDiMenuBtn() {
+handleDiMenuBtn() {
     if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
+        clearTimeout(this._diReopenTimer);
         this._diReopeningFromLive = false;
         this.dismissDiOverlay();
         return;
@@ -176,16 +179,29 @@
 
     const fromLive = this.diOverlayMode !== 'menu' && (this.diTimer.active || this.diVoice.active);
     this.diTab = 'index';
-    this._diReopeningFromLive = fromLive;
+    this._diReopeningFromLive = false;
     this.toggleMenuMockup(true);
 
-    if (fromLive) {
-        clearTimeout(this._diReopenTimer);
-        this._diReopenTimer = setTimeout(() => {
-            this._diReopeningFromLive = false;
-            this.syncDynamicIsland(false);
-        }, 360);
+    clearTimeout(this._diReopenTimer);
+    if (!fromLive) return;
+
+    const island = document.getElementById('dynamic-island');
+    if (island) {
+        island.classList.add('is-reopening-from-live-prep');
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                if (this.diOverlayMode !== 'menu' || this.diTab !== 'index') return;
+                this._diReopeningFromLive = true;
+                island.classList.remove('is-reopening-from-live-prep');
+                this.syncDynamicIsland(false);
+            });
+        });
     }
+
+    this._diReopenTimer = setTimeout(() => {
+        this._diReopeningFromLive = false;
+        this.syncDynamicIsland(false);
+    }, 460);
 },
 
         openDiTab(tab) {
