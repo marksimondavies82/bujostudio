@@ -423,13 +423,17 @@ handleDiMenuBtn() {
             }
 
             const tab = this.diTab || 'index';
-            if (tab === 'index') {
+if (tab === 'index') {
                 const list = typeof SPREAD_REGISTRY === 'object' && SPREAD_REGISTRY ? Object.values(SPREAD_REGISTRY) : [];
+                const isDaily = (item) => `${item.id || ''} ${item.label || ''}`.toLowerCase().includes('daily');
+                const dailyItem = list.find(isDaily) || null;
+                const scrollableList = list.filter((item) => item !== dailyItem);
+
                 const groupOrder = ['Core Planning', 'Reflection & Habits', 'Media & Collections'];
                 const groups = groupOrder
-                    .map((g) => ({ g, items: list.filter((x) => x.group === g) }))
+                    .map((g) => ({ g, items: scrollableList.filter((x) => x.group === g) }))
                     .filter((x) => x.items.length);
-                const rest = list.filter((x) => !groupOrder.includes(x.group));
+                const rest = scrollableList.filter((x) => !groupOrder.includes(x.group));
                 if (rest.length) groups.push({ g: 'More', items: rest });
 
                 const sections = groups.map(({ g, items }, idx) => `
@@ -444,13 +448,38 @@ handleDiMenuBtn() {
                         )).join('')}
                     </div>
                 `).join('');
-return `
-                    <div class="space-y-3">
-                        <div class="px-1">
+
+                const todayLabel = new Date().toLocaleDateString('en-GB', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'short',
+                });
+
+                const dailyFooter = dailyItem
+                    ? `
+                        <div class="di-index-footer border-t border-white/20 pt-1.5 mt-1 shrink-0">
+                            ${rowHtml(
+                                pickSpreadIcon(dailyItem),
+                                dailyItem.label,
+                                typeof dailyItem.getBadge === 'function' ? dailyItem.getBadge(this) : '',
+                                dailyItem.id === this.state?.currentView,
+                                `app.dismissDiOverlay(); app.setView?.('${dailyItem.id}');`
+                            )}
+                        </div>
+                    `
+                    : '';
+
+                return `
+                    <div class="di-index-layout">
+                        <div class="px-1 pb-2 shrink-0">
                             <span class="block text-[10px] font-bold uppercase tracking-widest opacity-60">BuJo Studio</span>
                             <span class="block text-sm font-extrabold">Index &amp; Spreads</span>
+                            <span class="block text-[11px] font-medium opacity-70 mt-0.5">${escapeText(todayLabel)}</span>
                         </div>
-                        ${sections || '<p class="text-xs opacity-70 px-1">No spreads registered.</p>'}
+                        <div class="di-index-scroll no-scrollbar space-y-3">
+                            ${sections || '<p class="text-xs opacity-70 px-1">No spreads registered.</p>'}
+                        </div>
+                        ${dailyFooter}
                     </div>
                 `;
             }
