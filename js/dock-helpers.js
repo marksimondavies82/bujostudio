@@ -60,6 +60,29 @@
     api._watchlistWrapped = true;
 })();
 
+(() => {
+    const api = window.BuJoFilmDiary;
+    if (!api || typeof api.addCandidateToWatchlist !== 'function' || api._watchlistWrapped) return;
+    const orig = api.addCandidateToWatchlist.bind(api);
+    api.addCandidateToWatchlist = (payload) => {
+        let normalized = payload;
+        if (typeof payload === 'string') {
+            const txt = document.createElement('textarea');
+            txt.innerHTML = payload;
+            const decoded = txt.value;
+            try { normalized = JSON.parse(decoded); } catch { normalized = decoded; }
+        }
+        return orig(normalized);
+    };
+    api._watchlistWrapped = true;
+})();
+
+if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', () => app.init());
+} else {
+    app.init();
+}
+
 if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', () => app.init());
 } else {
