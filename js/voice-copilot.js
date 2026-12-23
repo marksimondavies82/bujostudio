@@ -2,7 +2,7 @@
     if (typeof app === 'undefined') return;
 
     const STORAGE_UNDO_KEY = 'bujo_voice_last_undo_v1';
-    const DEFAULT_MODEL = 'gemini-2.5-flash'; // Adjust if your Settings modal specifies a model
+    const DEFAULT_MODEL = 'gemini-3.5-flash'; // Adjust if your Settings modal specifies a model
 
     const TOOLS = [{
         functionDeclarations: [
@@ -173,7 +173,7 @@
             if (lower === 'undo' || lower === 'undo that') {
                 return this.undoLast().message;
             }
-            const timerMatch = lower.match(/(?:start|set)\s+(?:a\s+)?(\d+)\s*(?:min|minute|minutes)\s*(?:timer|focus)?/);
+            const timerMatch = lower.match(/(?:start|set)\s+(?:a\s+)?(\d+)[\s-]*(?:min|minute|minutes)[\s-]*(?:focus\s*)?(?:timer|focus)?/);
             if (timerMatch) {
                 const mins = Number(timerMatch[1]);
                 this.executeTool('start_focus_timer', { minutes: mins, title: `${mins}m Voice Sprint` });
