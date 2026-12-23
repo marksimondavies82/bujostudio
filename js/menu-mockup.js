@@ -70,8 +70,8 @@
         diOverlayMode: 'none', // 'none' | 'menu' | 'timer-card'
         diTab: 'index',
         diIndexOpenGroup: 'Core Planning',
-        diActiveToolSheet: '',   
-        diSettingsOpenGroup: '',
+       diActiveToolSheet: '',      // '' | 'settings' (and later 'briefing', 'sweep', etc.)
+        diSettingsOpenGroup: '',    // 'appearance' | 'preferences' | 'api' | 'sync' | 'backup'
         diSurface: 'glass',
         diTheme: 'auto',
         diCaptureMode: 'rapid',
@@ -211,12 +211,16 @@ handleDiMenuBtn() {
     }, 300);
 },
 
-        openDiTab(tab) {
+   openDiTab(tab) {
             if (this.diOverlayMode === 'menu' && this.diTab === tab) {
                 this.dismissDiOverlay();
                 return;
             }
             this.diTab = tab || 'index';
+            if (this.diTab === 'tools') {
+                this.diActiveToolSheet = '';
+                this.diSettingsOpenGroup = '';
+            }
             this.toggleMenuMockup(true);
         },
 
@@ -241,6 +245,48 @@ handleDiMenuBtn() {
             document.querySelectorAll('#island-panel-body .di-settings-sheet .di-accordion-item').forEach((el) => {
                 el.classList.toggle('is-open', el.dataset.group === next);
             });
+        },
+
+        openDiToolSheet(sheetName) {
+            this.diActiveToolSheet = sheetName || '';
+            const root = document.querySelector('#island-panel-body .di-tools-stack');
+            if (root) root.classList.toggle('is-sheet-open', Boolean(this.diActiveToolSheet));
+            // Let the Dynamic Island bar swap right-side nav icons for Glass/Frosted + Light/Dark toggles
+            document.getElementById('island-dock')?.classList.toggle('is-settings-mode', this.diActiveToolSheet === 'settings');
+        },
+
+        toggleDiSettingsGroup(group) {
+            const next = this.diSettingsOpenGroup === group ? '' : group;
+            this.diSettingsOpenGroup = next;
+            document.querySelectorAll('#island-panel-body .di-settings-sheet .di-accordion-item').forEach((el) => {
+                el.classList.toggle('is-open', el.dataset.group === next);
+            });
+        },
+
+        toggleDiApiRow(rowId) {
+            const row = document.getElementById(`di-api-row-${rowId}`);
+            if (!row) return;
+            const willOpen = !row.classList.contains('is-open');
+            document.querySelectorAll('#island-panel-body .di-api-row').forEach((el) => {
+                el.classList.remove('is-open');
+            });
+            if (willOpen) {
+                row.classList.add('is-open');
+                row.querySelector('input')?.focus();
+            }
+        },
+
+        saveDiApiKey(storageKey, inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const val = input.value.trim();
+            if (val) localStorage.setItem(storageKey, val);
+            else localStorage.removeItem(storageKey);
+
+            const row = input.closest('.di-api-row');
+            const badge = row?.querySelector('.di-api-status');
+            if (badge) badge.textContent = val ? 'Saved' : 'Not set';
+            row?.classList.remove('is-open');
         },
 
         setDiSurface(mode) {
@@ -556,9 +602,39 @@ if (tab === 'index') {
                 `;
             }
 
-  if (tab === 'tools') {
+ if (tab === 'tools') {
                 const activeSheet = this.diActiveToolSheet || '';
                 const openGroup = this.diSettingsOpenGroup || '';
+
+                const apiServices = [
+                    { id: 'gemini', label: 'Gemini API', storageKey: 'bujo_gemini_api_key', placeholder: 'AIza...', note: '' },
+                    { id: 'tmdb', label: 'TMDB (Film Diary)', storageKey: 'bujo_tmdb_api_key', placeholder: 'TMDB key...', note: '' },
+                    { id: 'oauth', label: 'Google OAuth Client ID', storageKey: 'bujo_google_client_id', placeholder: 'xxxx.apps.googleusercontent.com', note: '' },
+                    { id: 'hardcover', label: 'Hardcover API (Books)', storageKey: 'bujo_hardcover_api_key', placeholder: 'Bearer token...', note: 'Open Library works keyless as a fallback' },
+                ];
+
+                const apiRowsHtml = apiServices.map((svc) => {
+                    const existing = localStorage.getItem(svc.storageKey) || '';
+                    return `
+                        <div class="di-api-row" id="di-api-row-${svc.id}">
+                            <div class="di-api-head">
+                                <div class="min-w-0">
+                                    <span class="block text-xs font-semibold truncate">${svc.label}</span>
+                                    <span class="di-api-status block text-[10px] opacity-60">${existing ? 'Saved' : 'Not set'}${svc.note ? ` · ${svc.note}` : ''}</span>
+                                </div>
+                                <button type="button" onclick="app.toggleDiApiRow('${svc.id}')" class="di-api-plus" aria-label="Configure ${svc.label}">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M12 5v14M5 12h14"/></svg>
+                                </button>
+                            </div>
+                            <div class="di-api-body">
+                                <div class="di-api-inner flex items-center gap-1.5 pt-1.5">
+                                    <input id="di-api-input-${svc.id}" type="password" value="${escapeText(existing)}" placeholder="${svc.placeholder}" class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-white/20 border border-white/25 text-[11px] outline-none" />
+                                    <button type="button" onclick="app.saveDiApiKey('${svc.storageKey}', 'di-api-input-${svc.id}')" class="px-2.5 py-1 rounded-lg bg-white/30 text-[11px] font-bold shrink-0">Save</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
 
                 const subItem = (id, label, bodyHtml, idx) => `
                     <div class="di-accordion-item ${openGroup === id ? 'is-open' : ''} ${idx > 0 ? 'border-t border-white/20 pt-1.5' : ''}" data-group="${id}">
@@ -592,7 +668,7 @@ if (tab === 'index') {
                             </div>
                         </div>
 
-                        <!-- Sliding overlay sheet: Settings -->
+                        <!-- Soft-merging overlay sheet: Settings -->
                         <div class="di-tool-sheet di-settings-sheet di-index-layout">
                             <div class="px-1 pb-2 shrink-0 flex items-center justify-between">
                                 <div>
@@ -603,22 +679,106 @@ if (tab === 'index') {
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
                                 </button>
                             </div>
+
                             <div class="di-index-scroll no-scrollbar space-y-1.5">
-                                ${subItem('styles', 'Styles', `
-                                    <p class="opacity-70 text-[11px]">Choose your canvas background or app style.</p>
-                                    <div class="grid grid-cols-2 gap-1.5">
-                                        <button type="button" class="px-2.5 py-1.5 rounded-lg bg-white/25 font-bold text-left">Default</button>
-                                        <button type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 font-semibold text-left opacity-70">Notebook</button>
-                                        <button type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 font-semibold text-left opacity-70">Basic</button>
+                                ${subItem('appearance', 'Appearance', `
+                                    <div class="flex items-center justify-between">
+                                        <span class="opacity-80">Auto System Light / Dark</span>
+                                        <input type="checkbox" onchange="app.toggleAutoSystemTheme?.(this.checked)" class="accent-white" />
+                                    </div>
+                                    <div class="pt-1">
+                                        <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1.5">Background Styles</span>
+                                        <div class="grid grid-cols-2 gap-1.5">
+                                            <button type="button" onclick="app.setAppBackground?.('sky-frost')" class="px-2.5 py-1.5 rounded-lg bg-white/20 font-semibold text-left">Sky Frost</button>
+                                            <button type="button" onclick="app.setAppBackground?.('warm-sand')" class="px-2.5 py-1.5 rounded-lg bg-white/15 font-semibold text-left">Warm Sand</button>
+                                            <button type="button" onclick="app.setAppBackground?.('lavender-dusk')" class="px-2.5 py-1.5 rounded-lg bg-white/15 font-semibold text-left">Lavender Dusk</button>
+                                            <button type="button" onclick="app.setAppBackground?.('minimal-slate')" class="px-2.5 py-1.5 rounded-lg bg-white/15 font-semibold text-left">Minimal Slate</button>
+                                        </div>
                                     </div>
                                 `, 0)}
-                                ${subItem('sync', 'API Keys & Sync', `
-                                    <p class="opacity-70 text-[11px]">Keys are stored locally on this device.</p>
-                                    <button type="button" onclick="app.dismissDiOverlay(); app.openSettingsHubModal?.();" class="w-full py-1.5 rounded-lg bg-white/25 font-bold">Open Full Key Config</button>
+
+                                ${subItem('preferences', 'Preferences', `
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <label class="block">
+                                            <span class="block text-[10px] opacity-60 mb-0.5">Day Start</span>
+                                            <input type="time" value="07:30" class="w-full px-2 py-1 rounded-lg bg-white/20 border border-white/25 text-[11px] outline-none" />
+                                        </label>
+                                        <label class="block">
+                                            <span class="block text-[10px] opacity-60 mb-0.5">Evening Sweep</span>
+                                            <input type="time" value="21:00" class="w-full px-2 py-1 rounded-lg bg-white/20 border border-white/25 text-[11px] outline-none" />
+                                        </label>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <label class="block">
+                                            <span class="block text-[10px] opacity-60 mb-0.5">Focus Default (m)</span>
+                                            <input type="number" value="25" min="5" max="90" class="w-full px-2 py-1 rounded-lg bg-white/20 border border-white/25 text-[11px] outline-none" />
+                                        </label>
+                                        <label class="block">
+                                            <span class="block text-[10px] opacity-60 mb-0.5">Currency</span>
+                                            <select class="w-full px-2 py-1 rounded-lg bg-white/20 border border-white/25 text-[11px] outline-none">
+                                                <option value="GBP">GBP (£)</option>
+                                                <option value="USD">USD ($)</option>
+                                                <option value="EUR">EUR (€)</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <label class="block">
+                                        <span class="block text-[10px] opacity-60 mb-0.5">Home Location</span>
+                                        <input type="text" placeholder="City / Region..." class="w-full px-2 py-1 rounded-lg bg-white/20 border border-white/25 text-[11px] outline-none" />
+                                    </label>
                                 `, 1)}
-                                ${subItem('data', 'Data & Backup', `
-                                    <button type="button" onclick="app.dismissDiOverlay(); app.openSettingsHubModal?.();" class="w-full py-1.5 rounded-lg bg-white/25 font-bold">Export JSON Snapshot</button>
+
+                                ${subItem('api', 'API Keys', `
+                                    <div class="space-y-1.5">${apiRowsHtml}</div>
                                 `, 2)}
+
+                                ${subItem('sync', 'Sync', `
+                                    <div class="di-api-row" id="di-api-row-gcal">
+                                        <div class="di-api-head">
+                                            <div class="min-w-0">
+                                                <span class="block text-xs font-semibold">Google Calendar &amp; Gmail</span>
+                                                <span class="di-api-status block text-[10px] opacity-60">Tap + to configure</span>
+                                            </div>
+                                            <button type="button" onclick="app.toggleDiApiRow('gcal')" class="di-api-plus" aria-label="Configure Google Calendar and Gmail">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M12 5v14M5 12h14"/></svg>
+                                            </button>
+                                        </div>
+                                        <div class="di-api-body">
+                                            <div class="di-api-inner pt-1.5 space-y-1.5">
+                                                <button type="button" onclick="app.connectGoogleSync?.()" class="w-full py-1.5 rounded-lg bg-white/25 font-bold text-[11px]">Connect / Refresh Token</button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="di-api-row" id="di-api-row-gist">
+                                        <div class="di-api-head">
+                                            <div class="min-w-0">
+                                                <span class="block text-xs font-semibold">GitHub Gist Cloud Sync</span>
+                                                <span class="di-api-status block text-[10px] opacity-60">${localStorage.getItem('bujo_gist_token') ? 'Configured' : 'Not set'}</span>
+                                            </div>
+                                            <button type="button" onclick="app.toggleDiApiRow('gist')" class="di-api-plus" aria-label="Configure GitHub Gist Sync">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M12 5v14M5 12h14"/></svg>
+                                            </button>
+                                        </div>
+                                        <div class="di-api-body">
+                                            <div class="di-api-inner pt-1.5 space-y-1.5">
+                                                <input id="di-api-input-gist-token" type="password" value="${escapeText(localStorage.getItem('bujo_gist_token') || '')}" placeholder="Personal Access Token (ghp_...)" class="w-full px-2 py-1 rounded-lg bg-white/20 border border-white/25 text-[11px] outline-none" />
+                                                <div class="flex items-center gap-1.5">
+                                                    <input id="di-api-input-gist-id" type="text" value="${escapeText(localStorage.getItem('bujo_gist_id') || '')}" placeholder="Gist ID (optional)" class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-white/20 border border-white/25 text-[11px] outline-none" />
+                                                    <button type="button" onclick="app.saveDiApiKey('bujo_gist_token', 'di-api-input-gist-token'); app.saveDiApiKey('bujo_gist_id', 'di-api-input-gist-id');" class="px-2.5 py-1 rounded-lg bg-white/30 text-[11px] font-bold shrink-0">Save</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `, 3)}
+
+                                ${subItem('backup', 'Backup, Restore &amp; Reset', `
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <button type="button" onclick="app.exportBackupJson?.()" class="py-1.5 rounded-lg bg-white/25 font-bold">Export JSON</button>
+                                        <button type="button" onclick="app.importBackupJson?.()" class="py-1.5 rounded-lg bg-white/20 font-bold">Restore JSON</button>
+                                    </div>
+                                    <button type="button" onclick="if (confirm('Clear local cache on this device?')) { localStorage.clear(); location.reload(); }" class="w-full py-1.5 rounded-lg bg-red-500/25 border border-red-400/30 font-bold">Reset Local Cache</button>
+                                `, 4)}
                             </div>
                         </div>
                     </div>
