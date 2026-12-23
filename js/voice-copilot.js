@@ -76,8 +76,9 @@
             return (candidates.find(v => typeof v === 'string' && v.trim()) || '').trim();
         },
 
-        getModel() {
-            return (app.state?.geminiModel || app.geminiModel || DEFAULT_MODEL).trim();
+ getModel() {
+            const raw = String(app.state?.geminiModel || app.geminiModel || DEFAULT_MODEL).trim();
+            return raw.replace(/^models\//, '') || DEFAULT_MODEL;
         },
 
         syncUi(patch = {}) {
@@ -210,8 +211,14 @@
                 }),
             });
 
-            if (!res.ok) {
-                throw new Error(`Gemini HTTP ${res.status}`);
+if (!res.ok) {
+                let detail = '';
+                try {
+                    const errBody = await res.json();
+                    detail = errBody?.error?.message || '';
+                } catch (_) {}
+                console.error('[voiceCopilot] Gemini error:', res.status, detail);
+                throw new Error(`Gemini HTTP ${res.status}${detail ? ` — ${detail}` : ''}`);
             }
 
             const data = await res.json();
