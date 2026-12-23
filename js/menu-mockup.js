@@ -163,15 +163,16 @@
             }
             this.syncDynamicIsland(true);
         },
-
-        dismissDiOverlay() {
+dismissDiOverlay() {
             clearTimeout(this._diReopenTimer);
-    this._diReopeningFromLive = false;
+            this._diReopeningFromLive = false;
+            this.diActiveToolSheet = '';      // <-- added
+            this.diSettingsOpenGroup = '';    // <-- added
             this.diOverlayMode = 'none';
             this.menuMockupOpen = false;
             this.syncDynamicIsland(false);
         },
-
+        
 handleDiMenuBtn() {
     if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
         clearTimeout(this._diReopenTimer);
@@ -232,20 +233,6 @@ handleDiMenuBtn() {
             });
         },
 
-        openDiToolSheet(sheetName) {
-            this.diActiveToolSheet = sheetName || '';
-            const root = document.querySelector('#island-panel-body .di-tools-stack');
-            if (!root) return;
-            root.classList.toggle('is-sheet-open', Boolean(this.diActiveToolSheet));
-        },
-
-        toggleDiSettingsGroup(group) {
-            const next = this.diSettingsOpenGroup === group ? '' : group;
-            this.diSettingsOpenGroup = next;
-            document.querySelectorAll('#island-panel-body .di-settings-sheet .di-accordion-item').forEach((el) => {
-                el.classList.toggle('is-open', el.dataset.group === next);
-            });
-        },
 
         openDiToolSheet(sheetName) {
             this.diActiveToolSheet = sheetName || '';
@@ -263,7 +250,7 @@ handleDiMenuBtn() {
             });
         },
 
-        toggleDiApiRow(rowId) {
+toggleDiApiRow(rowId) {
             const row = document.getElementById(`di-api-row-${rowId}`);
             if (!row) return;
             const willOpen = !row.classList.contains('is-open');
@@ -272,7 +259,13 @@ handleDiMenuBtn() {
             });
             if (willOpen) {
                 row.classList.add('is-open');
-                row.querySelector('input')?.focus();
+                const input = row.querySelector('input');
+                if (input) {
+                    input.focus({ preventScroll: true });
+                    setTimeout(() => {
+                        row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    }, 300);
+                }
             }
         },
 
@@ -907,7 +900,9 @@ if (tab === 'index') {
             if (!island || !panel || !liveSlot || !backdrop) return;
             
             const mode = this.diOverlayMode;
-            const isContext = mode === 'menu' && (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
+           const isSettingsSheetOpen = mode === 'menu' &&
+                (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
+            const isContext = mode === 'menu' && (isSettingsSheetOpen || this.diTab === 'capture' || this.diTab === 'voice');
             const hasLive = this.diTimer.active || this.diVoice.active;
             const isReopeningFromLive = mode === 'menu' && !isContext && hasLive && this._diReopeningFromLive;
 
