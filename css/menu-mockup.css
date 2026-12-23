@@ -445,3 +445,102 @@ html.dark-theme .wave-bar.is-thinking, html.dark-theme .wave-bar-sm.is-thinking 
 .wave-bar.is-speaking { background: #059669; animation: diWaveSpeaking 0.48s ease-in-out infinite; }
 .wave-bar-sm.is-speaking { background: #059669; animation: diWaveSmSpeaking 0.48s ease-in-out infinite; }
 .wave-bar.is-muted, .wave-bar-sm.is-muted { animation: none !important; height: 4px !important; opacity: 0.32; }
+
+/* =====================================================================
+   INDEX SPREAD ACCORDION (Pinned Daily Log + Bouncing Sections)
+   ===================================================================== */
+.index-pinned-daily {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-bottom: 10px;
+    padding-bottom: 2px;
+}
+
+.index-section {
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    overflow: hidden;
+}
+html.dark-theme .index-section {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+.index-section + .index-section {
+    margin-top: 8px;
+}
+
+.index-section-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.18s ease;
+}
+.index-section-trigger:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.index-section-chevron {
+    transition: transform 0.34s cubic-bezier(0.34, 1.24, 0.64, 1);
+}
+.index-section.is-open .index-section-chevron {
+    transform: rotate(180deg);
+}
+
+.index-section-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+        grid-template-rows 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.16s ease,
+        transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.index-section.is-open .index-section-drawer {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+        grid-template-rows 0.44s cubic-bezier(0.34, 1.22, 0.64, 1),
+        opacity 0.24s ease 0.05s,
+        transform 0.44s cubic-bezier(0.34, 1.22, 0.64, 1);
+}
+.index-section-inner {
+    min-height: 0;
+    overflow: hidden;
+}
+.index-section-items {
+    padding: 2px 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.index-section-items .menu-item-row {
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.18, 0.64, 1);
+}
+.index-section.is-open .index-section-items .menu-item-row {
+    opacity: 1;
+    transform: translateY(0);
+}
+.index-section.is-open .index-section-items .menu-item-row:nth-child(2) { transition-delay: 0.03s; }
+.index-section.is-open .index-section-items .menu-item-row:nth-child(3) { transition-delay: 0.06s; }
+.index-section.is-open .index-section-items .menu-item-row:nth-child(4) { transition-delay: 0.09s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .index-section-drawer,
+    .index-section-chevron,
+    .index-section-items .menu-item-row {
+        transition: none !important;
+    }
+}
