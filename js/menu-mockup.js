@@ -33,7 +33,7 @@
     const fmtMMSS = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 
     function pickSpreadIcon(item) {
-        const key = `${item.id || ''} ${item.label || ''}`.toLowerCase();
+        const key = `${item.id \vert{}\vert{} ''}${item.label || ''}`.toLowerCase();
         if (key.includes('daily')) return ICONS.daily;
         if (key.includes('inbox') || key.includes('triage')) return ICONS.triage;
         if (key.includes('project')) return ICONS.projects;
@@ -66,14 +66,15 @@
         diDraft: '',
         diFlash: '',
         diTimer: { active: false, paused: false, done: false, sec: 1500, total: 1500, title: 'Focus Sprint', isRoutine: false, step: 0, stepsTotal: 3, handle: null },
-diVoice: {
+        diVoice: {
             active: false,
             state: 'listening', // 'listening' | 'thinking' | 'speaking'
             muted: false,
             userText: 'Listening for your note or task…',
-            aiText: 'Tap the waveform to interrupt, or speak to log directly into Today.',
+            aiText: 'Tap Start Voice to begin, or tap the waveform to interrupt.',
             lastAddedLabel: '',
         },
+
         mountDynamicIsland() {
             if (!document.getElementById('menu-backdrop')) {
                 const bd = document.createElement('div');
@@ -121,6 +122,7 @@ diVoice: {
             if (legacyTrigger) legacyTrigger.remove();
 
             this.syncDynamicIsland(false);
+            this.bindDiVoiceHooks();
         },
 
         toggleMenuMockup(forceState) {
@@ -152,7 +154,7 @@ diVoice: {
             }
         },
 
-openDiTab(tab) {
+        openDiTab(tab) {
             if (this.diOverlayMode === 'menu' && this.diTab === tab) {
                 this.dismissDiOverlay();
                 return;
@@ -233,39 +235,99 @@ openDiTab(tab) {
             this.syncDynamicIsland(false);
         },
 
-setDiVoiceState(state) {
+        setDiVoiceState(state) {
             this.diVoice.muted = false;
             this.diVoice.state = state;
             this.syncDynamicIsland(false);
         },
+
         bargeInDiVoice() {
             this.diVoice.muted = false;
             this.diVoice.state = 'listening';
+            if (typeof window.speechSynthesis !== 'undefined') {
+                window.speechSynthesis.cancel?.();
+            }
             this.syncDynamicIsland(false);
         },
+
+        syncDiVoiceFromSession(patch = {}) {
+            Object.assign(this.diVoice, patch);
+            if (typeof patch.active === 'boolean') {
+                this.diVoice.active = patch.active;
+            }
+            this.syncDynamicIsland(false);
+        },
+
+        startDiVoiceSession() {
+            this.diVoice.active = true;
+            this.diVoice.muted = false;
+            this.diVoice.state = 'listening';
+            this.diVoice.userText = 'Listening…';
+            this.diVoice.aiText = 'Starting live voice session…';
+            this.syncDynamicIsland(true);
+
+            if (typeof this._rawStartLiveVoiceSession === 'function') {
+                return this._rawStartLiveVoiceSession();
+            }
+            if (typeof this.startLiveVoiceSession === 'function' && !this.startLiveVoiceSession._diWrapped) {
+                return this.startLiveVoiceSession();
+            }
+        },
+
         toggleDiVoiceMute() {
-            this.diVoice.muted = !this.diVoice.muted;
+            const nextMuted = !this.diVoice.muted;
+            this.diVoice.muted = nextMuted;
+            if (typeof this.setLiveVoiceMuted === 'function') {
+                this.setLiveVoiceMuted(nextMuted);
+            } else if (typeof this.toggleVoiceMute === 'function') {
+                this.toggleVoiceMute(nextMuted);
+            }
             this.syncDynamicIsland(false);
         },
+
         endDiVoice() {
             this.diVoice.active = false;
             this.diVoice.muted = false;
             this.diVoice.state = 'listening';
-            if (this.diOverlayMode === 'menu' && this.diTab === 'voice') this.dismissDiOverlay();
-            else this.syncDynamicIsland(false);
-        },
-        openFullVoiceHud() {
-            if (typeof this.openVoiceModal === 'function') {
-                this.dismissDiOverlay();
-                this.openVoiceModal();
-                return;
+            if (this.liveSessionActive && typeof this.stopLiveVoiceSession === 'function') {
+                this.stopLiveVoiceSession();
             }
-            this.diVoice.active = true;
-            this.diVoice.aiText = 'Full voice modal is not wired in this build yet — staying in inline HUD.';
-            this.diOverlayMode = 'menu';
-            this.diTab = 'voice';
-            this.menuMockupOpen = true;
-            this.syncDynamicIsland(true);
+            if (this.diOverlayMode === 'menu' && this.diTab === 'voice') {
+                this.dismissDiOverlay();
+            } else {
+                this.syncDynamicIsland(false);
+            }
+        },
+
+        bindDiVoiceHooks() {
+            if (typeof this.startLiveVoiceSession === 'function' && !this.startLiveVoiceSession._diWrapped) {
+                const origStart = this.startLiveVoiceSession.bind(this);
+                this._rawStartLiveVoiceSession = origStart;
+                const wrappedStart = (...args) => {
+                    this.diVoice.active = true;
+                    this.diVoice.muted = false;
+                    this.diVoice.state = 'listening';
+                    this.diVoice.aiText = 'Live voice connected.';
+                    this.syncDynamicIsland(false);
+                    return origStart(...args);
+                };
+                wrappedStart._diWrapped = true;
+                this.startLiveVoiceSession = wrappedStart;
+            }
+
+            if (typeof this.stopLiveVoiceSession === 'function' && !this.stopLiveVoiceSession._diWrapped) {
+                const origStop = this.stopLiveVoiceSession.bind(this);
+                const wrappedStop = (...args) => {
+                    const res = origStop(...args);
+                    this.diVoice.active = false;
+                    this.diVoice.muted = false;
+                    this.diVoice.state = 'listening';
+                    this.syncDynamicIsland(false);
+                    return res;
+                };
+                wrappedStop._diWrapped = true;
+                this.stopLiveVoiceSession = wrappedStop;
+            }
         },
 
         renderDiPanelHtml() {
@@ -309,10 +371,9 @@ setDiVoiceState(state) {
                 const rest = list.filter(x => !groupOrder.includes(x.group));
                 if (rest.length) groups.push({ g: 'More', items: rest });
 
-               const sections = groups.map(({ g, items }, idx) => `
+                const sections = groups.map(({ g, items }, idx) => `
                     <div class="${idx > 0 ? 'border-t border-white/20 pt-2' : ''} space-y-1">
-                        <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider opacity-55">${app.escapeHtml(g)}</div>
-                        ${items.map(item => rowHtml(
+                        <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider opacity-55">${app.escapeHtml(g)}</div>${items.map(item => rowHtml(
                             pickSpreadIcon(item),
                             item.label,
                             typeof item.getBadge === 'function' ? item.getBadge(this) : '',
@@ -380,14 +441,18 @@ setDiVoiceState(state) {
                 `;
             }
 
-       
-if (tab === 'voice') {
+            if (tab === 'voice') {
                 const v = this.diVoice;
-                const stateLabel = v.muted ? 'Muted' : (v.state === 'thinking' ? 'Thinking…' : (v.state === 'speaking' ? 'Speaking' : 'Listening…'));
-                const barCls = v.muted ? 'is-muted' : (v.state === 'thinking' ? 'is-thinking' : (v.state === 'speaking' ? 'is-speaking' : ''));
+                const isLive = Boolean(this.liveSessionActive || v.active);
+                const stateLabel = v.muted
+                    ? 'Muted'
+                    : (v.state === 'thinking' ? 'Thinking…' : (v.state === 'speaking' ? 'Speaking' : (isLive ? 'Listening…' : 'Ready')));
+                const barCls = (!isLive || v.muted)
+                    ? 'is-muted'
+                    : (v.state === 'thinking' ? 'is-thinking' : (v.state === 'speaking' ? 'is-speaking' : ''));
                 const delays = [0.05, 0.16, 0.28, 0.10, 0.22, 0.08, 0.20];
                 return `
-                    <div class="space-y-3 p-1 rounded-2xl ${v.state === 'thinking' && !v.muted ? 'voice-thinking-shimmer' : ''}">
+                    <div class="space-y-3 p-1 rounded-2xl ${isLive && v.state === 'thinking' && !v.muted ? 'voice-thinking-shimmer' : ''}">
                         <div class="flex items-center justify-between px-1">
                             <span class="text-[11px] font-extrabold uppercase tracking-widest">${stateLabel}</span>
                             <button type="button" onclick="app.dismissDiOverlay()" class="px-2.5 py-1 rounded-full bg-white/30 text-[10px] font-bold">⌄ Min</button>
@@ -399,14 +464,18 @@ if (tab === 'voice') {
                             <p class="text-sm font-bold leading-snug">${app.escapeHtml(v.aiText)}</p>
                             <p class="text-xs opacity-60 italic">“${app.escapeHtml(v.userText)}”</p>
                         </div>
-                        <div class="flex items-center gap-1 pt-1">
-                            <button type="button" onclick="app.setDiVoiceState('listening')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'listening' && !v.muted ? 'bg-emerald-600 text-white' : 'bg-white/30'}">Listen</button>
-                            <button type="button" onclick="app.setDiVoiceState('thinking')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'thinking' && !v.muted ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}">Think</button>
-                            <button type="button" onclick="app.setDiVoiceState('speaking')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${v.state === 'speaking' && !v.muted ? 'bg-emerald-700 text-white' : 'bg-white/30'}">Speak</button>
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <button type="button" onclick="${isLive ? 'app.endDiVoice()' : 'app.startDiVoiceSession()'}" class="flex-1 py-2 px-3 rounded-full ${isLive ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'} text-xs font-bold">
+                                ${isLive ? 'End Session' : 'Start Voice'}
+                            </button>
+                            <button type="button" onclick="app.toggleDiVoiceMute()" class="px-3 py-2 rounded-full bg-white/35 text-xs font-bold">
+                                ${v.muted ? 'Unmute' : 'Mute'}
+                            </button>
                         </div>
                     </div>
                 `;
             }
+
             return `
                 <div class="space-y-2.5">
                     <div class="flex items-center justify-between px-1">
@@ -450,7 +519,7 @@ if (tab === 'voice') {
                 `;
             }
 
-           if (this.diVoice.active || (this.diOverlayMode === 'menu' && this.diTab === 'voice')) {
+            if (this.diVoice.active || (this.diOverlayMode === 'menu' && this.diTab === 'voice')) {
                 const v = this.diVoice;
                 const barCls = v.muted ? 'is-muted' : (v.state === 'thinking' ? 'is-thinking' : (v.state === 'speaking' ? 'is-speaking' : ''));
                 return `
@@ -466,79 +535,9 @@ if (tab === 'voice') {
                         ${rightTimer}
                     </div>
                 `;
-            } 
+            }
 
             if (this.diTimer.active && this.diOverlayMode !== 'menu') {
                 return `
                     <button type="button" onclick="app.diOverlayMode = app.diOverlayMode === 'timer-card' ? 'none' : 'timer-card'; app.syncDynamicIsland(true);" class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                        <span class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}</span>
-                        <span class="text-xs font-bold truncate">${app.escapeHtml(this.diTimer.title)}</span>
-                    </button>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="app.toggleDiTimerPause()" class="px-2.5 py-1 rounded-full bg-rose-500/25 text-[11px] font-bold">${this.diTimer.paused ? '▶' : '⏸'}</button>
-                        <button type="button" onclick="app.stopDiTimer()" class="w-7 h-7 rounded-full bg-white/35 text-xs font-bold">✕</button>
-                    </div>
-                `;
-            }
-
-            return '';
-        },
-
-        syncDynamicIsland(animate = false) {
-            const island = document.getElementById('dynamic-island');
-            const panel = document.getElementById('island-panel-body');
-            const liveSlot = document.getElementById('island-live-slot');
-            const backdrop = document.getElementById('menu-backdrop');
-            const hairline = document.getElementById('routine-hairline');
-            const hairlineFill = document.getElementById('routine-hairline-fill');
-            if (!island || !panel || !liveSlot || !backdrop) return;
-
-            const mode = this.diOverlayMode;
-const isContext = mode === 'menu' && (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
-            const hasLive = this.diTimer.active || this.diVoice.active;
-            const chassis = mode === 'menu' ? 'mode-menu' : (mode === 'timer-card' ? 'mode-timer-card' : (hasLive ? 'mode-live' : 'mode-rest'));
-            const voiceGlow = this.diVoice.active || (mode === 'menu' && this.diTab === 'voice');
-            const glow = this.diTimer.active ? (this.diTimer.done ? 'glow-red-pulse' : 'glow-red') : (voiceGlow ? 'glow-green' : '');
-            island.className = ['dynamic-island', chassis, isContext ? 'mode-context-bar' : '', glow, 'optical-glass-surface', this.diSurface === 'frosted' ? 'surface-frosted' : ''].filter(Boolean).join(' ');
-            document.documentElement.style.setProperty('--island-accent', TAB_ACCENTS[this.diTab] || TAB_ACCENTS.index);
-
-            island.querySelectorAll('.dock-tab-btn').forEach(btn => btn.classList.toggle('is-active', mode === 'menu' && btn.dataset.tab === this.diTab));
-
-            if (mode === 'menu' || mode === 'timer-card') {
-                panel.innerHTML = this.renderDiPanelHtml();
-                if (animate) {
-                    panel.classList.remove('is-animating');
-                    void panel.offsetWidth;
-                    panel.classList.add('is-animating');
-                }
-                backdrop.classList.remove('is-hidden');
-                document.body.classList.add('overflow-hidden');
-            } else {
-                backdrop.classList.add('is-hidden');
-                document.body.classList.remove('overflow-hidden');
-            }
-
-            liveSlot.innerHTML = this.renderDiLiveSlotHtml();
-
-            if (hairline && hairlineFill) {
-                const show = this.diTimer.active && this.diTimer.isRoutine && mode !== 'timer-card';
-                hairline.classList.toggle('hidden', !show);
-                if (show) {
-                    const pct = Math.max(6, Math.min(100, (1 - this.diTimer.sec / this.diTimer.total) * 100));
-                    hairlineFill.style.width = `${pct.toFixed(1)}%`;
-                }
-            }
-        },
-    });
-
-    if (!window._diEscapeBound) {
-        window._diEscapeBound = true;
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && app.diOverlayMode !== 'none') app.dismissDiOverlay(); });
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => app.mountDynamicIsland());
-    } else {
-        app.mountDynamicIsland();
-    }
-})();
+                        <span class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}
