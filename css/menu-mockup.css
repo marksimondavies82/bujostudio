@@ -103,13 +103,46 @@ html.dark-theme .index-section {
         transition: none !important;
     }
 }
+
+/* =====================================================================
+   DYNAMIC ISLAND DOCK & RESTING BUTTON RECOVERY
+   ===================================================================== */
+.dynamic-island {
+    position: fixed;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 9999;
+}
+
+.island-bar-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .island-rest-btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 48px;
+    height: 48px;
     min-width: 44px;
     min-height: 44px;
     padding: 0 12px;
     border-radius: 999px;
+    background: rgba(255, 255, 255, 0.25);
+    color: inherit;
     cursor: pointer;
+    z-index: 20;
+}
+
+.island-rest-btn svg.bare-icon {
+    width: 22px;
+    height: 22px;
+    display: block;
 }
