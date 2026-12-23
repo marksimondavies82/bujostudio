@@ -1,145 +1,105 @@
 /* =====================================================================
-   INDEX SPREAD ACCORDION (Pinned Daily Log + Bouncing Sections)
+   DYNAMIC ISLAND LEFT MENU BUTTON & LIVE SLOT
    ===================================================================== */
-.index-pinned-daily {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    margin-bottom: 10px;
-    padding-bottom: 2px;
-    background: rgba(255, 255, 255, 0.72);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-radius: 16px;
-}
-html.dark-theme .index-pinned-daily {
-    background: rgba(15, 23, 42, 0.78);
-}
-
-.index-section {
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    overflow: hidden;
-}
-html.dark-theme .index-section {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.12);
-}
-.index-section + .index-section {
-    margin-top: 8px;
-}
-
-.index-section-trigger {
-    width: 100%;
+.island-left-menu-btn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 9999px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 11px 13px;
-    font-weight: 600;
-    text-align: left;
+    justify-content: center;
     cursor: pointer;
-    transition: background-color 0.18s ease;
+    color: inherit;
+    background: rgba(255, 255, 255, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    opacity: 0;
+    pointer-events: none;
+    will-change: left, transform, opacity;
+    transition:
+        left 0.24s var(--di-ease) 0s,
+        transform 0.24s var(--di-ease) 0s,
+        opacity 0.14s ease 0s,
+        background-color 0.18s ease;
 }
-.index-section-trigger:hover {
+html.dark-theme .island-left-menu-btn {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+.island-left-menu-btn:hover {
+    background: rgba(255, 255, 255, 0.46);
+    transform: translate(-50%, -50%) scale(0.96);
+}
+html.dark-theme .island-left-menu-btn:hover {
     background: rgba(255, 255, 255, 0.22);
 }
 
-.index-section-chevron {
-    transition: transform 0.34s cubic-bezier(0.34, 1.24, 0.64, 1);
-}
-.index-section.is-open .index-section-chevron {
-    transform: rotate(180deg);
+.dynamic-island.mode-live .island-rest-btn,
+.dynamic-island.mode-timer-card .island-rest-btn,
+.dynamic-island.mode-context-bar .island-rest-btn,
+.dynamic-island.mode-live .island-five-icons,
+.dynamic-island.mode-timer-card .island-five-icons,
+.dynamic-island.mode-context-bar .island-five-icons {
+    opacity: 0;
+    pointer-events: none;
 }
 
-.index-section-drawer {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transform: translateY(-4px);
-    transition:
-        grid-template-rows 0.24s cubic-bezier(0.4, 0, 0.2, 1),
-        opacity 0.16s ease,
-        transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.index-section.is-open .index-section-drawer {
-    grid-template-rows: 1fr;
+.dynamic-island.mode-live .island-left-menu-btn,
+.dynamic-island.mode-timer-card .island-left-menu-btn,
+.dynamic-island.mode-context-bar .island-left-menu-btn {
+    left: 9px;
+    transform: translate(0, -50%) scale(1);
     opacity: 1;
-    transform: translateY(0);
+    pointer-events: auto;
     transition:
-        grid-template-rows 0.44s cubic-bezier(0.34, 1.22, 0.64, 1),
-        opacity 0.24s ease 0.05s,
-        transform 0.44s cubic-bezier(0.34, 1.22, 0.64, 1);
+        left 0.28s var(--di-ease) 0s,
+        transform 0.28s var(--di-ease) 0s,
+        opacity 0.14s ease 0s,
+        background-color 0.18s ease;
 }
-.index-section-inner {
-    min-height: 0;
-    overflow: hidden;
+
+.dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn:hover {
+    transform: translate(0, -50%) scale(1.04);
+    background: rgba(255, 255, 255, 0.46);
 }
-.index-section-items {
-    padding: 2px 6px 8px;
+html.dark-theme .dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.island-live-slot {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 65px;
+    right: 12px;
+    min-width: 0;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.index-section-items .menu-item-row {
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     opacity: 0;
-    transform: translateY(6px);
-    transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.18, 0.64, 1);
-}
-.index-section.is-open .index-section-items .menu-item-row {
-    opacity: 1;
-    transform: translateY(0);
-}
-.index-section.is-open .index-section-items .menu-item-row:nth-child(2) { transition-delay: 0.03s; }
-.index-section.is-open .index-section-items .menu-item-row:nth-child(3) { transition-delay: 0.06s; }
-.index-section.is-open .index-section-items .menu-item-row:nth-child(4) { transition-delay: 0.09s; }
-
-@media (prefers-reduced-motion: reduce) {
-    .index-section-drawer,
-    .index-section-chevron,
-    .index-section-items .menu-item-row {
-        transition: none !important;
-    }
-}
-
-/* =====================================================================
-   DYNAMIC ISLAND DOCK & RESTING BUTTON RECOVERY
-   ===================================================================== */
-
-.dynamic-island {
-    position: fixed;
-    left: 50%;
-    bottom: max(18px, env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    max-width: min(420px, calc(100vw - 24px));
-    max-height: calc(100dvh - 48px);
-    z-index: 9999;
-    background: rgba(20, 24, 33, 0.86);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-radius: 28px;
+    transform: translateX(10px);
+    pointer-events: none;
     overflow: hidden;
+    will-change: opacity, transform;
+    transition:
+        opacity 0.16s ease 0s,
+        transform 0.18s var(--di-ease) 0s;
 }
 
-.dynamic-island.mode-rest .island-panel-body:not(.is-open) {
-    display: none;
+.dynamic-island.mode-live .island-live-slot,
+.dynamic-island.mode-timer-card .island-live-slot,
+.dynamic-island.mode-context-bar .island-live-slot {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+    transition:
+        opacity 0.22s var(--di-ease) 0.15s,
+        transform 0.22s var(--di-ease) 0.15s;
 }
-
-.island-panel-body {
-    max-height: min(68dvh, 520px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-.dynamic-island svg,
-.island-panel-body svg,
-#popup-index svg {
-    width: 20px;
-    height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    flex-shrink: 0;
-}
-
