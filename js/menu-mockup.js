@@ -122,7 +122,7 @@
             if (legacyTrigger) legacyTrigger.remove();
 
             this.syncDynamicIsland(false);
-            this.bindDiVoiceHooks();
+    
         },
 
         toggleMenuMockup(forceState) {
@@ -240,9 +240,12 @@ openDiTab(tab) {
             this.syncDynamicIsland(false);
         },
 
-        bargeInDiVoice() {
+bargeInDiVoice() {
             this.diVoice.muted = false;
             this.diVoice.state = 'listening';
+            if (this.voiceCopilot) {
+                return this.voiceCopilot.bargeIn();
+            }
             if (typeof window.speechSynthesis !== 'undefined') {
                 window.speechSynthesis.cancel?.();
             }
@@ -258,66 +261,48 @@ openDiTab(tab) {
         },
 
       startDiVoiceSession() {
+            if (this.voiceCopilot) {
+                return this.voiceCopilot.start();
+            }
             this.diVoice.active = true;
             this.diVoice.sessionRunning = true;
             this.diVoice.muted = false;
             this.diVoice.state = 'listening';
             this.diVoice.userText = 'Listening…';
-            this.diVoice.aiText = 'Starting live voice session…';
+            this.diVoice.aiText = 'Voice module not loaded.';
             this.syncDynamicIsland(true);
-
-            // Step 3 goes here
-            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (SR && !this._diRecognition) {
-                const rec = new SR();
-                rec.interimResults = true;
-                rec.lang = navigator.language || 'en-GB';
-                rec.onresult = (ev) => {
-                    const transcript = Array.from(ev.results).map(r => r[0].transcript).join('');
-                    this.syncDiVoiceFromSession({ active: true, sessionRunning: true, state: 'listening', userText: transcript });
-                };
-                rec.onerror = (ev) => {
-                    this.syncDiVoiceFromSession({ aiText: `Mic error: ${ev.error}` });
-                };
-                this._diRecognition = rec;
-            }
-            if (this._diRecognition && !this.diVoice.muted) {
-                try { this._diRecognition.start(); } catch (_) {}
-            }
-
-            if (typeof this._rawStartLiveVoiceSession === 'function') {
-                return this._rawStartLiveVoiceSession();
-            }
-            if (typeof this.startLiveVoiceSession === 'function' && !this.startLiveVoiceSession._diWrapped) {
-                return this.startLiveVoiceSession();
-            }
-        },  
+        },
 
         toggleDiVoiceMute() {
             const nextMuted = !this.diVoice.muted;
             this.diVoice.muted = nextMuted;
-            if (typeof this.setLiveVoiceMuted === 'function') {
-                this.setLiveVoiceMuted(nextMuted);
-            } else if (typeof this.toggleVoiceMute === 'function') {
-                this.toggleVoiceMute(nextMuted);
+            if (this.voiceCopilot) {
+                return this.voiceCopilot.setMuted(nextMuted);
             }
             this.syncDynamicIsland(false);
         },
 
-        endDiVoice() {
-            this.diVoice.active = false;
+        bargeInDiVoice() {
+            if (this.voiceCopilot) {
+                return this.voiceCopilot.bargeIn();
+            }
             this.diVoice.muted = false;
             this.diVoice.state = 'listening';
-            if (this.liveSessionActive && typeof this.stopLiveVoiceSession === 'function') {
-                this.stopLiveVoiceSession();
-            }
+            this.syncDynamicIsland(false);
+        },
+
+  endDiVoice() {
+            this.diVoice.active = false;
+            this.diVoice.sessionRunning = false;
+            this.diVoice.muted = false;
+            this.diVoice.state = 'listening';
+            this.voiceCopilot?.stop();
             if (this.diOverlayMode === 'menu' && this.diTab === 'voice') {
                 this.dismissDiOverlay();
             } else {
                 this.syncDynamicIsland(false);
             }
         },
-
         bindDiVoiceHooks() {
             try {
                 if (typeof this.startLiveVoiceSession === 'function' && !this.startLiveVoiceSession._diWrapped) {
