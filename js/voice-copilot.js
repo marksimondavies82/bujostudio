@@ -214,7 +214,7 @@
             return `Logged ${type}: ${cleaned}`;
         },
 
-        async askGemini(utterance) {
+ async askGemini(utterance) {
             const apiKey = this.getApiKey();
             if (!apiKey) {
                 return this.runLocalFallback(utterance);
@@ -240,7 +240,7 @@
                 }),
             });
 
-if (!res.ok) {
+            if (!res.ok) {
                 let detail = '';
                 try {
                     const errBody = await res.json();
@@ -254,33 +254,13 @@ if (!res.ok) {
             const parts = data?.candidates?.[0]?.content?.parts || [];
             const fnCall = parts.find(p => p.functionCall)?.functionCall;
 
-           if (fnCall) {
+            if (fnCall) {
                 this.history.push({ role: 'model', parts: [{ functionCall: fnCall }] });
                 const result = this.executeTool(fnCall.name, fnCall.args || {});
                 this.history.push({
                     role: 'user',
                     parts: [{ functionResponse: { name: fnCall.name, response: result } }],
                 });
-                return result.message || 'Done.';
-            }
-
-                const followUp = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        system_instruction: systemInstruction,
-                        contents: this.history,
-                        tools: TOOLS,
-                    }),
-                });
-                if (followUp.ok) {
-                    const followData = await followUp.json();
-                    const reply = followData?.candidates?.[0]?.content?.parts?.map(p => p.text).filter(Boolean).join(' ').trim();
-                    if (reply) {
-                        this.history.push({ role: 'model', parts: [{ text: reply }] });
-                        return reply;
-                    }
-                }
                 return result.message || 'Done.';
             }
 
