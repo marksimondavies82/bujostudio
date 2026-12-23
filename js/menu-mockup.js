@@ -444,7 +444,16 @@ handleDiMenuBtn() {
                         )).join('')}
                     </div>
                 `).join('');
-;
+return `
+                    <div class="space-y-3">
+                        <div class="px-1">
+                            <span class="block text-[10px] font-bold uppercase tracking-widest opacity-60">BuJo Studio</span>
+                            <span class="block text-sm font-extrabold">Index &amp; Spreads</span>
+                        </div>
+                        ${sections || '<p class="text-xs opacity-70 px-1">No spreads registered.</p>'}
+                    </div>
+                `;
+            }
 
             if (tab === 'focus') {
                 return `
