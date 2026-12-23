@@ -233,14 +233,14 @@ handleDiMenuBtn() {
             });
         },
 
-
-        openDiToolSheet(sheetName) {
+openDiToolSheet(sheetName) {
             this.diActiveToolSheet = sheetName || '';
-            const root = document.querySelector('#island-panel-body .di-tools-stack');
-            if (root) root.classList.toggle('is-sheet-open', Boolean(this.diActiveToolSheet));
-            // Let the Dynamic Island bar swap right-side nav icons for Glass/Frosted + Light/Dark toggles
-            document.getElementById('island-dock')?.classList.toggle('is-settings-mode', this.diActiveToolSheet === 'settings');
+            if (!this.diActiveToolSheet) {
+                this.diSettingsOpenGroup = '';
+            }
+            this.syncDynamicIsland(false);
         },
+
 
         toggleDiSettingsGroup(group) {
             const next = this.diSettingsOpenGroup === group ? '' : group;
@@ -830,7 +830,10 @@ if (tab === 'index') {
                 ? `<button type="button" onclick="app.diOverlayMode='timer-card'; app.syncDynamicIsland(true);" id="di-live-countdown" class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-extrabold font-mono tabular-nums shrink-0">${fmtMMSS(this.diTimer.sec)}</button>`
                 : '';
 
-            if (this.diOverlayMode === 'menu' && this.diTab === 'settings') {
+           const isSettingsSheetOpen = this.diOverlayMode === 'menu' &&
+                (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
+
+            if (isSettingsSheetOpen) {
                 const themes = ['light', 'dark', 'auto'].map((m) => `<button type="button" onclick="app.setDiTheme('${m}')" class="px-2 py-1 rounded-full ${this.diTheme === m ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'opacity-80'}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('');
                 return `
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
