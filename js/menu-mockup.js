@@ -912,7 +912,7 @@ if (tab === 'index') {
                 `;
             }
 
-            if (this.diTimer.active && this.diOverlayMode !== 'menu') {
+            
   if (this.diTimer.active && this.diOverlayMode !== 'menu') {
                 const pauseIcon = this.diTimer.paused ? ICONS.play : ICONS.pause;
                 return `
