@@ -595,4 +595,56 @@
             const mode = this.diOverlayMode;
             const isContext = mode === 'menu' && (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
             const hasLive = this.diTimer.active || this.diVoice.active;
-            const chassis = mode === 'menu' ? 'mode-menu' : (mode === 'timer-card' ? 'mode-timer-
+            const chassis = mode === 'menu' ? 'mode-menu' : (mode === 'timer-card' ? 'mode-timer-card' : (hasLive ? 'mode-live' : 'mode-rest'));
+            const voiceGlow = this.diVoice.active || (mode === 'menu' && this.diTab === 'voice');
+            const glow = this.diTimer.active ? (this.diTimer.done ? 'glow-red-pulse' : 'glow-red') : (voiceGlow ? 'glow-green' : '');
+            island.className = ['dynamic-island', chassis, isContext ? 'mode-context-bar' : '', glow, 'optical-glass-surface', this.diSurface === 'frosted' ? 'surface-frosted' : ''].filter(Boolean).join(' ');
+            document.documentElement.style.setProperty('--island-accent', TAB_ACCENTS[this.diTab] || TAB_ACCENTS.index);
+
+            island.querySelectorAll('.dock-tab-btn').forEach((btn) => {
+                btn.classList.toggle('is-active', mode === 'menu' && btn.dataset.tab === this.diTab);
+            });
+
+            if (mode === 'menu' || mode === 'timer-card') {
+                panel.innerHTML = this.renderDiPanelHtml();
+                if (animate) {
+                    panel.classList.remove('is-animating');
+                    void panel.offsetWidth;
+                    panel.classList.add('is-animating');
+                }
+                backdrop.classList.remove('is-hidden');
+                document.body.classList.add('overflow-hidden');
+            } else {
+                backdrop.classList.add('is-hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+
+            liveSlot.innerHTML = this.renderDiLiveSlotHtml();
+
+            if (hairline && hairlineFill) {
+                const show = this.diTimer.active && this.diTimer.isRoutine && mode !== 'timer-card';
+                hairline.classList.toggle('hidden', !show);
+                if (show) {
+                    const pct = Math.max(6, Math.min(100, (1 - this.diTimer.sec / this.diTimer.total) * 100));
+                    hairlineFill.style.width = `${pct.toFixed(1)}%`;
+                }
+            }
+        },
+    });
+
+    if (!window._diEscapeBound) {
+        window._diEscapeBound = true;
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && app.diOverlayMode !== 'none') app.dismissDiOverlay();
+        });
+    }
+
+    if (!window._diMounted) {
+        window._diMounted = true;
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => app.mountDynamicIsland(), { once: true });
+        } else {
+            app.mountDynamicIsland();
+        }
+    }
+})();
