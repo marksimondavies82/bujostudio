@@ -445,19 +445,7 @@ handleDiMenuBtn() {
                     </div>
                 `).join('');
 
-                return `
-                    <div class="space-y-3">
-                        <div class="px-1">
-                            <span class="block text-[10px] font-bold uppercase tracking-widest opacity-60">BuJo Studio</span>
-                            <span class="block text-sm font-extrabold">Index &amp; Spreads</span>
-                        </div>
-                        ${sections || '<p class="text-xs opacity-70 px-1">No spreads registered.</p>'}
-                        <div class="border-t border-white/20 pt-1.5">
-                            ${rowHtml(ICONS.settings, 'Settings', '›', false, "app.openDiTab('settings')")}
-                        </div>
-                    </div>
-                `;
-            }
+
 
             if (tab === 'focus') {
                 return `
@@ -500,6 +488,9 @@ handleDiMenuBtn() {
                         ${rowHtml(ICONS.moon, 'Evening Sweep', 'Triage', false, 'app.dismissDiOverlay(); app.openEveningSweepModal?.();')}
                         ${rowHtml(ICONS.future, 'Calendar Sync', '.ics', false, 'app.dismissDiOverlay(); app.openGoogleSyncModal?.();')}
                     </div>
+                    <div class="border-t border-white/20 pt-1.5 mt-1.5">
+                            ${rowHtml(ICONS.settings, 'Settings', '›', false, "app.openDiTab('settings')")}
+                        </div>
                 `;
             }
 
