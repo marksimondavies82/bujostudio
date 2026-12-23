@@ -444,8 +444,7 @@ handleDiMenuBtn() {
                         )).join('')}
                     </div>
                 `).join('');
-
-
+;
 
             if (tab === 'focus') {
                 return `
