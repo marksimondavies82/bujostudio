@@ -154,15 +154,14 @@
             }
         },
 
-        openDiTab(tab) {
-            if (this.diOverlayMode === 'menu' && this.diTab === tab) {
-                this.dismissDiOverlay();
-                return;
-            }
-            this.diTab = tab || 'index';
-            if (this.diTab === 'voice') this.diVoice.active = true;
-            this.toggleMenuMockup(true);
-        },
+openDiTab(tab) {
+    if (this.diOverlayMode === 'menu' && this.diTab === tab) {
+        this.dismissDiOverlay();
+        return;
+    }
+    this.diTab = tab || 'index';
+    this.toggleMenuMockup(true);
+},
 
         setDiSurface(mode) {
             this.diSurface = mode === 'frosted' ? 'frosted' : 'glass';
@@ -258,13 +257,33 @@
             this.syncDynamicIsland(false);
         },
 
-        startDiVoiceSession() {
+      startDiVoiceSession() {
             this.diVoice.active = true;
+            this.diVoice.sessionRunning = true;
             this.diVoice.muted = false;
             this.diVoice.state = 'listening';
             this.diVoice.userText = 'Listening…';
             this.diVoice.aiText = 'Starting live voice session…';
             this.syncDynamicIsland(true);
+
+            // Step 3 goes here
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (SR && !this._diRecognition) {
+                const rec = new SR();
+                rec.interimResults = true;
+                rec.lang = navigator.language || 'en-GB';
+                rec.onresult = (ev) => {
+                    const transcript = Array.from(ev.results).map(r => r[0].transcript).join('');
+                    this.syncDiVoiceFromSession({ active: true, sessionRunning: true, state: 'listening', userText: transcript });
+                };
+                rec.onerror = (ev) => {
+                    this.syncDiVoiceFromSession({ aiText: `Mic error: ${ev.error}` });
+                };
+                this._diRecognition = rec;
+            }
+            if (this._diRecognition && !this.diVoice.muted) {
+                try { this._diRecognition.start(); } catch (_) {}
+            }
 
             if (typeof this._rawStartLiveVoiceSession === 'function') {
                 return this._rawStartLiveVoiceSession();
@@ -272,7 +291,7 @@
             if (typeof this.startLiveVoiceSession === 'function' && !this.startLiveVoiceSession._diWrapped) {
                 return this.startLiveVoiceSession();
             }
-        },
+        },  
 
         toggleDiVoiceMute() {
             const nextMuted = !this.diVoice.muted;
@@ -446,7 +465,7 @@
 
             if (tab === 'voice') {
                 const v = this.diVoice;
-                const isLive = Boolean(this.liveSessionActive || v.active);
+                const isLive = Boolean(this.liveSessionActive || v.sessionRunning);
                 const stateLabel = v.muted
                     ? 'Muted'
                     : (v.state === 'thinking' ? 'Thinking…' : (v.state === 'speaking' ? 'Speaking' : (isLive ? 'Listening…' : 'Ready')));
