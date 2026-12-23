@@ -33,7 +33,7 @@
     const fmtMMSS = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 
     function pickSpreadIcon(item) {
-        const key = `${item.id \vert{}\vert{} ''}${item.label || ''}`.toLowerCase();
+        const key = `${item.id || ''} ${item.label || ''}`.toLowerCase();
         if (key.includes('daily')) return ICONS.daily;
         if (key.includes('inbox') || key.includes('triage')) return ICONS.triage;
         if (key.includes('project')) return ICONS.projects;
@@ -300,34 +300,36 @@
         },
 
         bindDiVoiceHooks() {
-            if (typeof this.startLiveVoiceSession === 'function' && !this.startLiveVoiceSession._diWrapped) {
-                const origStart = this.startLiveVoiceSession.bind(this);
-                this._rawStartLiveVoiceSession = origStart;
-                const wrappedStart = (...args) => {
-                    this.diVoice.active = true;
-                    this.diVoice.muted = false;
-                    this.diVoice.state = 'listening';
-                    this.diVoice.aiText = 'Live voice connected.';
-                    this.syncDynamicIsland(false);
-                    return origStart(...args);
-                };
-                wrappedStart._diWrapped = true;
-                this.startLiveVoiceSession = wrappedStart;
-            }
+            try {
+                if (typeof this.startLiveVoiceSession === 'function' && !this.startLiveVoiceSession._diWrapped) {
+                    const origStart = this.startLiveVoiceSession.bind(this);
+                    this._rawStartLiveVoiceSession = origStart;
+                    const wrappedStart = (...args) => {
+                        this.diVoice.active = true;
+                        this.diVoice.muted = false;
+                        this.diVoice.state = 'listening';
+                        this.diVoice.aiText = 'Live voice connected.';
+                        this.syncDynamicIsland(false);
+                        return origStart(...args);
+                    };
+                    wrappedStart._diWrapped = true;
+                    this.startLiveVoiceSession = wrappedStart;
+                }
 
-            if (typeof this.stopLiveVoiceSession === 'function' && !this.stopLiveVoiceSession._diWrapped) {
-                const origStop = this.stopLiveVoiceSession.bind(this);
-                const wrappedStop = (...args) => {
-                    const res = origStop(...args);
-                    this.diVoice.active = false;
-                    this.diVoice.muted = false;
-                    this.diVoice.state = 'listening';
-                    this.syncDynamicIsland(false);
-                    return res;
-                };
-                wrappedStop._diWrapped = true;
-                this.stopLiveVoiceSession = wrappedStop;
-            }
+                if (typeof this.stopLiveVoiceSession === 'function' && !this.stopLiveVoiceSession._diWrapped) {
+                    const origStop = this.stopLiveVoiceSession.bind(this);
+                    const wrappedStop = (...args) => {
+                        const res = origStop(...args);
+                        this.diVoice.active = false;
+                        this.diVoice.muted = false;
+                        this.diVoice.state = 'listening';
+                        this.syncDynamicIsland(false);
+                        return res;
+                    };
+                    wrappedStop._diWrapped = true;
+                    this.stopLiveVoiceSession = wrappedStop;
+                }
+            } catch (_) {}
         },
 
         renderDiPanelHtml() {
@@ -373,7 +375,8 @@
 
                 const sections = groups.map(({ g, items }, idx) => `
                     <div class="${idx > 0 ? 'border-t border-white/20 pt-2' : ''} space-y-1">
-                        <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider opacity-55">${app.escapeHtml(g)}</div>${items.map(item => rowHtml(
+                        <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider opacity-55">${app.escapeHtml(g)}</div>
+                        ${items.map(item => rowHtml(
                             pickSpreadIcon(item),
                             item.label,
                             typeof item.getBadge === 'function' ? item.getBadge(this) : '',
@@ -540,4 +543,74 @@
             if (this.diTimer.active && this.diOverlayMode !== 'menu') {
                 return `
                     <button type="button" onclick="app.diOverlayMode = app.diOverlayMode === 'timer-card' ? 'none' : 'timer-card'; app.syncDynamicIsland(true);" class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                        <span class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}
+                        <span class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}</span>
+                        <span class="text-xs font-bold truncate">${app.escapeHtml(this.diTimer.title)}</span>
+                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="app.toggleDiTimerPause()" class="px-2.5 py-1 rounded-full bg-rose-500/25 text-[11px] font-bold">${this.diTimer.paused ? '▶' : '⏸'}</button>
+                        <button type="button" onclick="app.stopDiTimer()" class="w-7 h-7 rounded-full bg-white/35 text-xs font-bold">✕</button>
+                    </div>
+                `;
+            }
+
+            return '';
+        },
+
+        syncDynamicIsland(animate = false) {
+            const island = document.getElementById('dynamic-island');
+            const panel = document.getElementById('island-panel-body');
+            const liveSlot = document.getElementById('island-live-slot');
+            const backdrop = document.getElementById('menu-backdrop');
+            const hairline = document.getElementById('routine-hairline');
+            const hairlineFill = document.getElementById('routine-hairline-fill');
+            if (!island || !panel || !liveSlot || !backdrop) return;
+
+            const mode = this.diOverlayMode;
+            const isContext = mode === 'menu' && (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
+            const hasLive = this.diTimer.active || this.diVoice.active;
+            const chassis = mode === 'menu' ? 'mode-menu' : (mode === 'timer-card' ? 'mode-timer-card' : (hasLive ? 'mode-live' : 'mode-rest'));
+            const voiceGlow = this.diVoice.active || (mode === 'menu' && this.diTab === 'voice');
+            const glow = this.diTimer.active ? (this.diTimer.done ? 'glow-red-pulse' : 'glow-red') : (voiceGlow ? 'glow-green' : '');
+            island.className = ['dynamic-island', chassis, isContext ? 'mode-context-bar' : '', glow, 'optical-glass-surface', this.diSurface === 'frosted' ? 'surface-frosted' : ''].filter(Boolean).join(' ');
+            document.documentElement.style.setProperty('--island-accent', TAB_ACCENTS[this.diTab] || TAB_ACCENTS.index);
+
+            island.querySelectorAll('.dock-tab-btn').forEach(btn => btn.classList.toggle('is-active', mode === 'menu' && btn.dataset.tab === this.diTab));
+
+            if (mode === 'menu' || mode === 'timer-card') {
+                panel.innerHTML = this.renderDiPanelHtml();
+                if (animate) {
+                    panel.classList.remove('is-animating');
+                    void panel.offsetWidth;
+                    panel.classList.add('is-animating');
+                }
+                backdrop.classList.remove('is-hidden');
+                document.body.classList.add('overflow-hidden');
+            } else {
+                backdrop.classList.add('is-hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+
+            liveSlot.innerHTML = this.renderDiLiveSlotHtml();
+
+            if (hairline && hairlineFill) {
+                const show = this.diTimer.active && this.diTimer.isRoutine && mode !== 'timer-card';
+                hairline.classList.toggle('hidden', !show);
+                if (show) {
+                    const pct = Math.max(6, Math.min(100, (1 - this.diTimer.sec / this.diTimer.total) * 100));
+                    hairlineFill.style.width = `${pct.toFixed(1)}%`;
+                }
+            }
+        },
+    });
+
+    if (!window._diEscapeBound) {
+        window._diEscapeBound = true;
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && app.diOverlayMode !== 'none') app.dismissDiOverlay(); });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => app.mountDynamicIsland());
+    } else {
+        app.mountDynamicIsland();
+    }
+})();
