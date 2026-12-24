@@ -548,6 +548,11 @@ Object.assign(app, {
             },
 
             setView(view, date = null) {
+                if (this.state.currentView === 'films' && view !== 'films') {
+                    this._filmSpreadUnmount?.();
+                    this._filmSpreadUnmount = null;
+                    this._filmSpreadMountedEl = null;
+                }
                 this.collapseAllBullets();
                 this.closeFloatingMenu();
                 this.closeAllDockPopups();
@@ -1924,8 +1929,7 @@ Return ONLY valid JSON matching:
                 this.activeFocusTaskId = null;
                 this.openFocusTunnel(this.focusTimerInitial);
             },
-
-            render() {
+render() {
                 const niceDate = this.formatNiceDate(this.state.selectedDate || this.getTodayISO());
                 const popupSub = document.getElementById('popup-date-subtitle');
                 if (popupSub) popupSub.textContent = niceDate;
@@ -1937,8 +1941,15 @@ Return ONLY valid JSON matching:
                 if (!main) return;
 
                 if (this.state.searchQuery) {
+                    this._filmSpreadUnmount?.();
+                    this._filmSpreadUnmount = null;
                     main.innerHTML = this.renderSearchResults();
                     this.syncExpandedBulletOverlay();
+                    return;
+                }
+
+                if (this.state.currentView === 'films') {
+                    this.mountFilmDiarySpread(main);
                     return;
                 }
 
@@ -1947,6 +1958,45 @@ Return ONLY valid JSON matching:
                 this.syncExpandedBulletOverlay();
             },
 
+            mountFilmDiarySpread(main) {
+                if (this._filmSpreadMountedEl === main) return;
+
+                this._filmSpreadUnmount?.();
+                this._filmSpreadUnmount = null;
+                this._filmSpreadMountedEl = main;
+
+                const currentFilms = Array.isArray(this.state.films) ? this.state.films : [];
+                if (currentFilms.length && !localStorage.getItem('bujo_films_v1')) {
+                    try { localStorage.setItem('bujo_films_v1', JSON.stringify(currentFilms)); } catch (e) {}
+                }
+
+                import('../spreads/film-diary-spread.js')
+                    .then(({ mount }) => {
+                        if (this.state.currentView !== 'films' || this._filmSpreadMountedEl !== main) return;
+                        this._filmSpreadUnmount = mount(main, {
+                            app: this,
+                            filmDiaryOptions: {
+                                storageKey: 'bujo_films_v1',
+                                tmdbApiKey: this.getSavedTmdbKey
+                                    ? this.getSavedTmdbKey()
+                                    : (localStorage.getItem('bujo_tmdb_api_key') || ''),
+                                tmdbEnabled: true,
+                                tmdbRegion: 'GB',
+                                onSave: (updatedFilms) => {
+                                    this.state.films = updatedFilms;
+                                    this.saveState();
+                                },
+                            },
+                        });
+                    })
+                    .catch((err) => {
+                        console.error('[BuJoStudio] Failed to mount Film Diary spread:', err);
+                        if (this._filmSpreadMountedEl === main) {
+                            this._filmSpreadMountedEl = null;
+                        }
+                    });
+            },
+            
             renderDailyView() {
                 const date = this.state.selectedDate || this.getTodayISO();
                 const todayISO = this.getTodayISO();
