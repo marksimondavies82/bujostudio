@@ -1,0 +1,89 @@
+/* =====================================================================
+   SHARED SPREAD HEADER — STICKY, SOFT-MASKED & SCROLL-FADING
+   Scoped away from #dynamic-island.
+   ===================================================================== */
+
+.spread-shell {
+    position: relative;
+    /* Reserve space for the floating Dynamic Island dock */
+    padding-bottom: 104px;
+}
+
+.spread-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 18px 20px 26px;
+    margin-bottom: -10px;
+
+    /* Soft editorial backdrop that blends into the active theme tokens */
+    background: linear-gradient(
+        to bottom,
+        var(--bg-canvas, #F6F5F2) 0%,
+        color-mix(in srgb, var(--bg-canvas, #F6F5F2) 86%, transparent) 68%,
+        transparent 100%
+    );
+
+    /* Soft bottom feather so scrolling rows dissolve instead of clipping */
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
+
+    /* Default fallback state (JS updates --header-fade when not using CSS scroll timeline) */
+    opacity: calc(1 - var(--header-fade, 0) * 0.92);
+    transform: translateY(calc(var(--header-fade, 0) * -10px));
+    transition: opacity 140ms ease-out, transform 160ms ease-out;
+    will-change: opacity, transform;
+}
+
+/* Editorial Liquid Glass / frosted surface option when scrolled over dense content */
+.spread-header.is-glass {
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.spread-header__date,
+.spread-header__title {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: var(--text-primary);
+}
+
+.spread-header__date {
+    font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+}
+
+.spread-header__title {
+    font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+}
+
+/* Progressive enhancement: pure CSS scroll-driven fade on supporting browsers */
+@supports (animation-timeline: scroll()) {
+    .spread-header.is-scroll-fade {
+        animation: spread-header-fade linear both;
+        animation-timeline: scroll(root);
+        animation-range: 24px 160px;
+    }
+}
+
+@keyframes spread-header-fade {
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spread-header,
+    .spread-header.is-scroll-fade {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
