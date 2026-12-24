@@ -235,7 +235,11 @@ export function mount(el, ctx = {}) {
                 <div class="dl-composer" id="dlComposer">
                     <div class="dl-composer-head">
                         <input id="dlQuickInput" class="dl-quick-input" type="text" placeholder="Add task, event, or note..." autocomplete="off" />
-                        <button id="dlAddOrb" class="dl-add-orb" type="button" aria-label="Add entry">${BUJO_ICONS.plus || '+'}</button>
+                        <button id="dlAddOrb" class="dl-add-orb" type="button" aria-label="Add entry">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+    <path d="M12 5v14M5 12h14"/>
+  </svg>
+</button>
                     </div>
                     <div class="dl-composer-body">
                         <div class="dl-chip-row" id="dlTypeRow">
@@ -336,20 +340,20 @@ export function mount(el, ctx = {}) {
     }
 
     function renderTaskRow(t) {
-        const sig = t.type === 'event' ? '○' : t.type === 'note' ? '–' : '•';
-        const meta = [formatDuration(t.durationMin), t.carriedDays ? `↳${t.carriedDays}d` : '']
-            .filter(Boolean)
-            .join(' · ');
-        return `
-            <div class="bujo-checklist-row task-row dl-row ${t.status === 'done' ? 'is-done' : ''}">
-                <button type="button" class="dl-handle" data-drag-kind="task" data-drag-id="${t.id}" aria-label="Drag task">⋮⋮</button>
-                <input type="checkbox" class="task-check" data-toggle-id="${t.id}" ${t.status === 'done' ? 'checked' : ''} />
-                <span class="bujo-sig">${sig}</span>
-                <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
-                <span class="bujo-checklist-meta">${t.scheduledStart != null ? minToTime(t.scheduledStart) : meta}</span>
-            </div>
-        `;
-    }
+  const sig = t.type === 'event' ? '○' : t.type === 'note' ? '–' : '•';
+  const meta = [formatDuration(t.durationMin), t.carriedDays ? `↳${t.carriedDays}d` : '']
+    .filter(Boolean)
+    .join(' · ');
+  return `
+    <div class="bujo-checklist-row task-row dl-row ${t.status === 'done' ? 'is-done' : ''}">
+      <button type="button" class="dl-handle" data-drag-kind="task" data-drag-id="${t.id}" aria-label="Drag task">⋮⋮</button>
+      <button type="button" class="dl-check-btn" data-toggle-id="${t.id}" aria-label="Toggle done">${t.status === 'done' ? '✓' : ''}</button>
+      <span class="bujo-sig">${sig}</span>
+      <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
+      <span class="bujo-checklist-meta">${t.scheduledStart != null ? minToTime(t.scheduledStart) : meta}</span>
+    </div>
+  `;
+}
 
     function render() {
         const unscheduled = state.tasks.filter((t) => t.scheduledStart == null);
@@ -629,13 +633,15 @@ export function mount(el, ctx = {}) {
     render();
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
 
-    return () => {
+   return () => {
         clearTimeout(undoTimer);
         clearInterval(reminderInterval);
         if (drag) {
             clearTimeout(drag.edgeTimer);
             drag.ghost.remove();
         }
+        body.removeEventListener('click', onBodyClick);
+        body.removeEventListener('pointerdown', onBodyPointerDown);
         window.removeEventListener('pointermove', onDragMove);
         window.removeEventListener('pointerup', onDragEnd);
         window.removeEventListener('pointercancel', onDragEnd);
