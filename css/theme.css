@@ -150,3 +150,307 @@ html, body {
 .stack-drawer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease; opacity: 0; }
 .stack-drawer.is-open { grid-template-rows: 1fr; opacity: 1; }
 .stack-drawer-inner { overflow: hidden; }
+
+
+/* =====================================================================
+   EDITORIAL BUTTONS & ICON POLISH (SPREADS & MODALS ONLY)
+   Keeps #dynamic-island and its menus locked in.
+   ===================================================================== */
+
+main button:not(#dynamic-island button):not(.di-btn),
+.modal button:not(#dynamic-island button):not(.di-btn),
+.sheet button:not(#dynamic-island button):not(.di-btn) {
+    font-family: inherit;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+    border-radius: 12px;
+    transition:
+        transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease,
+        color 160ms ease;
+}
+
+main button:not(#dynamic-island button):not(.di-btn):active,
+.modal button:not(#dynamic-island button):not(.di-btn):active,
+.sheet button:not(#dynamic-island button):not(.di-btn):active {
+    transform: scale(0.97);
+}
+
+/* Primary action buttons */
+.btn-primary,
+button.is-primary,
+main .liquid-accent:not(#dynamic-island *) {
+    background: var(--accent-gradient);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: var(--accent-shadow);
+}
+
+/* Quiet secondary / toolbar buttons */
+.btn-secondary,
+.btn-ghost,
+main .liquid-pill:not(#dynamic-island *) {
+    background: var(--surface-pill);
+    color: var(--text-primary);
+    border: 1px solid var(--surface-pill-border);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.btn-secondary:hover,
+.btn-ghost:hover,
+main .liquid-pill:not(#dynamic-island *):hover {
+    background: var(--surface-pill-hover);
+    border-color: rgba(15, 23, 42, 0.16);
+}
+
+html.dark-theme .btn-secondary:hover,
+html.dark-theme .btn-ghost:hover,
+html.dark-theme main .liquid-pill:not(#dynamic-island *):hover {
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Destructive / subtle danger actions */
+.btn-danger,
+.btn-subtle-danger {
+    background: rgba(225, 29, 72, 0.08);
+    color: #BE123C;
+    border: 1px solid rgba(225, 29, 72, 0.20);
+}
+
+html.dark-theme .btn-danger,
+html.dark-theme .btn-subtle-danger {
+    background: rgba(244, 63, 94, 0.14);
+    color: #FDA4AF;
+    border-color: rgba(244, 63, 94, 0.28);
+}
+
+/* Icon-only action buttons (edit, pop-out, overflow, collapse) */
+.icon-btn,
+button[data-icon-btn] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+}
+
+.icon-btn:hover,
+button[data-icon-btn]:hover {
+    background: var(--surface-panel);
+    border-color: var(--surface-panel-border);
+    color: var(--text-primary);
+}
+
+/* Normalize inline SVG icons inside spreads */
+main svg:not(#dynamic-island svg),
+.modal svg:not(#dynamic-island svg),
+.sheet svg:not(#dynamic-island svg) {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    stroke-width: 1.75;
+    vector-effect: non-scaling-stroke;
+}
+
+/* Compact icons inside dense rows / pills */
+.pill svg,
+.badge svg,
+.btn-ghost svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.85;
+}
+
+/* =====================================================================
+   EDITORIAL TASK CHECKBOXES & HABIT COMPLETION DOTS
+   Matches Editorial Liquid Glass spreads in Light & Dark modes.
+   ===================================================================== */
+
+/* 1. Task Checkbox (circular, hairline at rest, crisp checkmark on done) */
+.task-check {
+    position: relative;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--surface-input);
+    border: 1.5px solid rgba(15, 23, 42, 0.22);
+    cursor: pointer;
+    display: inline-grid;
+    place-content: center;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease,
+        transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Generous invisible touch target on mobile without bloating the visual ring */
+.task-check::before {
+    content: "";
+    position: absolute;
+    inset: -9px;
+    border-radius: 999px;
+}
+
+.task-check:hover {
+    border-color: rgba(225, 29, 72, 0.55);
+    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.10);
+}
+
+.task-check:active {
+    transform: scale(0.90);
+}
+
+/* Checkmark glyph drawn cleanly via CSS border */
+.task-check::after {
+    content: "";
+    width: 6px;
+    height: 10px;
+    border-right: 2px solid #FFFFFF;
+    border-bottom: 2px solid #FFFFFF;
+    transform: translateY(-1px) rotate(45deg) scale(0);
+    opacity: 0;
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease;
+}
+
+.task-check:checked,
+.task-check.is-done {
+    background: var(--accent-gradient);
+    border-color: transparent;
+    box-shadow: 0 3px 10px -3px rgba(225, 29, 72, 0.45);
+}
+
+.task-check:checked::after,
+.task-check.is-done::after {
+    transform: translateY(-1px) rotate(45deg) scale(1);
+    opacity: 1;
+}
+
+.task-check:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.22);
+}
+
+/* Optional subtle dim + strikethrough on the paired task title */
+.task-row.is-done .task-title,
+.task-check:checked ~ .task-title {
+    color: var(--text-muted);
+    text-decoration: line-through;
+    text-decoration-color: rgba(113, 113, 122, 0.45);
+    transition: color 180ms ease;
+}
+
+html.dark-theme .task-check {
+    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(15, 23, 42, 0.65);
+}
+
+html.dark-theme .task-check:hover {
+    border-color: rgba(244, 63, 94, 0.65);
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.16);
+}
+
+
+/* 2. Habit Completion Dots (soft, anti-guilt rolling momentum style) */
+.habit-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.habit-dot {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    border-radius: 999px;
+    background: transparent;
+    border: 1.5px solid rgba(15, 23, 42, 0.18);
+    cursor: pointer;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 160ms ease;
+}
+
+/* Invisible touch target for tapping today's dot on a phone */
+.habit-dot::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 999px;
+}
+
+.habit-dot:hover {
+    border-color: rgba(225, 29, 72, 0.50);
+    transform: scale(1.12);
+}
+
+.habit-dot:active {
+    transform: scale(0.88);
+}
+
+/* Completed day — calm solid dot */
+.habit-dot.is-done,
+.habit-dot[aria-pressed="true"] {
+    background: #18181B;
+    border-color: #18181B;
+}
+
+/* Today's ring gets a subtle accent outline when not yet completed */
+.habit-dot.is-today:not(.is-done) {
+    border-color: #E11D48;
+    box-shadow: 0 0 0 2.5px rgba(225, 29, 72, 0.14);
+}
+
+/* Today completed — subtle crimson highlight */
+.habit-dot.is-today.is-done {
+    background: var(--accent-gradient);
+    border-color: transparent;
+    box-shadow: 0 2px 8px -2px rgba(225, 29, 72, 0.50);
+}
+
+/* Skipped / low-energy / freeze day — neutral dot instead of punitive red */
+.habit-dot.is-skipped,
+.habit-dot.is-freeze {
+    background: rgba(113, 113, 122, 0.22);
+    border-color: transparent;
+}
+
+html.dark-theme .habit-dot {
+    border-color: rgba(255, 255, 255, 0.20);
+}
+
+html.dark-theme .habit-dot.is-done,
+html.dark-theme .habit-dot[aria-pressed="true"] {
+    background: #F4F4F5;
+    border-color: #F4F4F5;
+}
+
+html.dark-theme .habit-dot.is-today:not(.is-done) {
+    border-color: #FB7185;
+    box-shadow: 0 0 0 2.5px rgba(244, 63, 94, 0.20);
+}
+
+html.dark-theme .habit-dot.is-today.is-done {
+    background: var(--accent-gradient);
+    border-color: transparent;
+}
+
+html.dark-theme .habit-dot.is-skipped,
+html.dark-theme .habit-dot.is-freeze {
+    background: rgba(161, 161, 170, 0.24);
+    border-color: transparent;
+}
