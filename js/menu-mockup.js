@@ -178,12 +178,49 @@ dismissDiOverlay() {
         },
         
 handleDiMenuBtn() {
-    if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
-        clearTimeout(this._diReopenTimer);
-        this._diReopeningFromLive = false;
-        this.dismissDiOverlay();
-        return;
-    }
+            if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
+                clearTimeout(this._diReopenTimer);
+                this._diReopeningFromLive = false;
+                this.dismissDiOverlay();
+                return;
+            }
+
+            const isContextMenu = this.diOverlayMode === 'menu' &&
+                (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
+            const fromLive = isContextMenu ||
+                (this.diOverlayMode !== 'menu' && (this.diTimer.active || this.diVoice.active));
+
+            clearTimeout(this._diReopenTimer);
+            this._diReopeningFromLive = false;
+
+            const armReopenSlide = () => {
+                if (!fromLive) return;
+                const island = document.getElementById('dynamic-island');
+                if (island) {
+                    island.classList.add('is-reopening-from-live-prep');
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            if (this.diOverlayMode !== 'menu' || this.diTab !== 'index') return;
+                            this._diReopeningFromLive = true;
+                            island.classList.remove('is-reopening-from-live-prep');
+                            this.syncDynamicIsland(false);
+                        });
+                    });
+                }
+                this._diReopenTimer = setTimeout(() => {
+                    this._diReopeningFromLive = false;
+                    this.syncDynamicIsland(false);
+                }, 300);
+            };
+
+            if (this.diOverlayMode === 'menu') {
+                this.switchDiMenuTab('index', armReopenSlide);
+            } else {
+                this.diTab = 'index';
+                this.toggleMenuMockup(true);
+                armReopenSlide();
+            }
+        },
 
     const isContextMenu = this.diOverlayMode === 'menu' &&
         (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
@@ -233,8 +270,11 @@ openDiTab(tab) {
             this.toggleMenuMockup(true);
         },
 
-        switchDiMenuTab(nextTab) {
-            if (this.diTab === nextTab && this.diOverlayMode === 'menu') return;
+ switchDiMenuTab(nextTab, onSwapped) {
+            if (this.diTab === nextTab && this.diOverlayMode === 'menu') {
+                onSwapped?.();
+                return;
+            }
 
             const drawer = document.querySelector('#dynamic-island .island-expand-drawer');
             const panel = document.getElementById('island-panel-body');
@@ -246,6 +286,7 @@ openDiTab(tab) {
                     this.diSettingsOpenGroup = '';
                 }
                 this.syncDynamicIsland(false);
+                onSwapped?.();
             };
 
             if (!drawer || !panel || this.diOverlayMode !== 'menu') {
@@ -254,15 +295,16 @@ openDiTab(tab) {
             }
 
             if (this._diTabSwapTimer) clearTimeout(this._diTabSwapTimer);
+            if (this._diHeightSettleTimer) clearTimeout(this._diHeightSettleTimer);
 
-            // Phase 1: lock current height, contract & fade out
+            // Phase 1: lock start height, contract slightly & fade out
             const startHeight = drawer.getBoundingClientRect().height;
             drawer.style.height = `${startHeight}px`;
             drawer.classList.add('is-switching');
             panel.classList.add('is-exiting');
 
             this._diTabSwapTimer = setTimeout(() => {
-                // Phase 2: swap tab content & measure target height
+                // Phase 2: swap content & measure target height
                 panel.classList.remove('is-exiting');
                 panel.classList.add('is-entering');
                 applySwitch();
@@ -271,7 +313,7 @@ openDiTab(tab) {
                 const targetHeight = drawer.getBoundingClientRect().height;
                 drawer.style.height = `${startHeight}px`;
 
-                // Phase 3: animate height, rebound scale, and fade new content in
+                // Phase 3: animate height with bounce curve + fade in new content
                 requestAnimationFrame(() => {
                     drawer.style.height = `${targetHeight}px`;
                     drawer.classList.remove('is-switching');
@@ -280,14 +322,15 @@ openDiTab(tab) {
                     });
                 });
 
-                // Release explicit height so accordions can expand freely again
-                this._diTabSwapTimer = setTimeout(() => {
+                // Release explicit height after the bounce settles
+                this._diHeightSettleTimer = setTimeout(() => {
                     drawer.style.height = '';
-                    this._diTabSwapTimer = null;
-                }, 280);
+                    this._diHeightSettleTimer = null;
+                }, 460);
+
+                this._diTabSwapTimer = null;
             }, 115);
         },
-
         toggleDiIndexGroup(groupName) {
             const next = this.diIndexOpenGroup === groupName ? '' : groupName;
             this.diIndexOpenGroup = next;
