@@ -216,9 +216,13 @@ handleDiMenuBtn() {
     }, 300);
 },
 
-   openDiTab(tab) {
+openDiTab(tab) {
             if (this.diOverlayMode === 'menu' && this.diTab === tab) {
                 this.dismissDiOverlay();
+                return;
+            }
+            if (this.diOverlayMode === 'menu') {
+                this.switchDiMenuTab(tab || 'index');
                 return;
             }
             this.diTab = tab || 'index';
