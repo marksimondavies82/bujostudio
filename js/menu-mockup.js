@@ -229,6 +229,61 @@ handleDiMenuBtn() {
             this.toggleMenuMockup(true);
         },
 
+        switchDiMenuTab(nextTab) {
+            if (this.diTab === nextTab && this.diOverlayMode === 'menu') return;
+
+            const drawer = document.querySelector('#dynamic-island .island-expand-drawer');
+            const panel = document.getElementById('island-panel-body');
+
+            const applySwitch = () => {
+                this.diTab = nextTab || 'index';
+                if (this.diTab === 'tools') {
+                    this.diActiveToolSheet = '';
+                    this.diSettingsOpenGroup = '';
+                }
+                this.syncDynamicIsland(false);
+            };
+
+            if (!drawer || !panel || this.diOverlayMode !== 'menu') {
+                applySwitch();
+                return;
+            }
+
+            if (this._diTabSwapTimer) clearTimeout(this._diTabSwapTimer);
+
+            // Phase 1: lock current height, contract & fade out
+            const startHeight = drawer.getBoundingClientRect().height;
+            drawer.style.height = `${startHeight}px`;
+            drawer.classList.add('is-switching');
+            panel.classList.add('is-exiting');
+
+            this._diTabSwapTimer = setTimeout(() => {
+                // Phase 2: swap tab content & measure target height
+                panel.classList.remove('is-exiting');
+                panel.classList.add('is-entering');
+                applySwitch();
+
+                drawer.style.height = 'auto';
+                const targetHeight = drawer.getBoundingClientRect().height;
+                drawer.style.height = `${startHeight}px`;
+
+                // Phase 3: animate height, rebound scale, and fade new content in
+                requestAnimationFrame(() => {
+                    drawer.style.height = `${targetHeight}px`;
+                    drawer.classList.remove('is-switching');
+                    requestAnimationFrame(() => {
+                        panel.classList.remove('is-entering');
+                    });
+                });
+
+                // Release explicit height so accordions can expand freely again
+                this._diTabSwapTimer = setTimeout(() => {
+                    drawer.style.height = '';
+                    this._diTabSwapTimer = null;
+                }, 280);
+            }, 115);
+        },
+
         toggleDiIndexGroup(groupName) {
             const next = this.diIndexOpenGroup === groupName ? '' : groupName;
             this.diIndexOpenGroup = next;
