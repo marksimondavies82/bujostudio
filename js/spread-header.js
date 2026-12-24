@@ -1,44 +1,34 @@
-export function createSpreadHeader({ mode = 'title', value = '', useGlass = false } = {}) {
-    const header = document.createElement('header');
-    header.className = `spread-header${useGlass ? ' is-glass' : ''}`;
+// js/spread-header.js
+export function createSpreadHeader(opts = {}) {
+    const mode = opts.mode || 'title';
+    const value = opts.value || '';
 
-    if (mode === 'date-only') {
-        header.innerHTML = `<time class="spread-header__date">${value}</time>`;
-    } else {
-        header.innerHTML = `<h1 class="spread-header__title">${value}</h1>`;
-    }
+    const el = document.createElement('header');
+    el.className = 'spread-header';
+    if (opts.useGlass !== false) el.classList.add('is-glass');
+    el.dataset.mode = mode;
 
-    // Use CSS scroll-driven animation when available; otherwise fall back to rAF scroll progress
-    const supportsScrollTimeline =
-        typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: scroll()');
+    el.innerHTML = mode === 'date-only'
+        ? `<div class="spread-header__date">${value}</div>`
+        : `<h1 class="spread-header__title">${value}</h1>`;
 
-    let onScroll = null;
-    let rafId = 0;
+    const onScroll = () => {
+        const y = window.scrollY || document.documentElement.scrollTop || 0;
+        const fade = Math.max(0, Math.min(1, 1 - y / 150));
+        el.style.setProperty('--header-fade', fade.toFixed(3));
+    };
 
-    if (supportsScrollTimeline) {
-        header.classList.add('is-scroll-fade');
-    } else {
-        const updateFade = () => {
-            rafId = 0;
-            const y = window.scrollY || document.documentElement.scrollTop || 0;
-            // Start fading after 24px, fully faded by 150px
-            const progress = Math.max(0, Math.min(1, (y - 24) / 126));
-            header.style.setProperty('--header-fade', progress.toFixed(3));
-        };
-
-        onScroll = () => {
-            if (!rafId) rafId = requestAnimationFrame(updateFade);
-        };
-
-        window.addEventListener('scroll', onScroll, { passive: true });
-        updateFade();
-    }
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     return {
-        el: header,
+        el,
         destroy() {
-            if (onScroll) window.removeEventListener('scroll', onScroll);
-            if (rafId) cancelAnimationFrame(rafId);
+            window.removeEventListener('scroll', onScroll);
+            el.remove();
         },
     };
 }
+
+// Optional fallback for classic scripts
+window.BuJoUI = Object.assign({}, window.BuJoUI, { createSpreadHeader });
