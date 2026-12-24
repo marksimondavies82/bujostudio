@@ -547,11 +547,16 @@ Object.assign(app, {
                 this.openLiveVoiceModal();
             },
 
-            setView(view, date = null) {
+setView(view, date = null) {
                 if (this.state.currentView === 'films' && view !== 'films') {
                     this._filmSpreadUnmount?.();
                     this._filmSpreadUnmount = null;
                     this._filmSpreadMountedEl = null;
+                }
+                if (this.state.currentView === 'daily' && view !== 'daily') {
+                    this._dailySpreadUnmount?.();
+                    this._dailySpreadUnmount = null;
+                    this._dailySpreadMountedEl = null;
                 }
                 this.collapseAllBullets();
                 this.closeFloatingMenu();
@@ -1943,19 +1948,38 @@ render() {
                 if (this.state.searchQuery) {
                     this._filmSpreadUnmount?.();
                     this._filmSpreadUnmount = null;
+                    this._dailySpreadUnmount?.();
+                    this._dailySpreadUnmount = null;
                     main.innerHTML = this.renderSearchResults();
                     this.syncExpandedBulletOverlay();
                     return;
                 }
 
                 if (this.state.currentView === 'films') {
+                    this._dailySpreadUnmount?.();
+                    this._dailySpreadUnmount = null;
+                    this._dailySpreadMountedEl = null;
                     this.mountFilmDiarySpread(main);
                     return;
                 }
-if (this._filmSpreadUnmount || this._filmSpreadMountedEl) {
+
+                if (this.state.currentView === 'daily') {
                     this._filmSpreadUnmount?.();
                     this._filmSpreadUnmount = null;
                     this._filmSpreadMountedEl = null;
+                    this.mountDailyLogSpread(main);
+                    return;
+                }
+
+                if (this._filmSpreadUnmount || this._filmSpreadMountedEl) {
+                    this._filmSpreadUnmount?.();
+                    this._filmSpreadUnmount = null;
+                    this._filmSpreadMountedEl = null;
+                }
+                if (this._dailySpreadUnmount || this._dailySpreadMountedEl) {
+                    this._dailySpreadUnmount?.();
+                    this._dailySpreadUnmount = null;
+                    this._dailySpreadMountedEl = null;
                 }
                 const spreadEntry = SPREAD_REGISTRY[this.state.currentView] || SPREAD_REGISTRY.daily;
                 main.innerHTML = spreadEntry.render(this);
@@ -2000,6 +2024,33 @@ import(spreadUrl)
                         }
                     });
             },
+
+mountDailyLogSpread(main) {
+                if (this._dailySpreadMountedEl === main && main?.querySelector?.('.spread-shell')) return;
+
+                this._dailySpreadUnmount?.();
+                this._dailySpreadUnmount = null;
+                this._dailySpreadMountedEl = main;
+
+                const spreadUrl = new URL('spreads/daily-log-spread.js', document.baseURI).href;
+                import(spreadUrl)
+                    .then(({ mount }) => {
+                        if (this.state.currentView !== 'daily' || this._dailySpreadMountedEl !== main) return;
+                        this._dailySpreadUnmount = mount(main, {
+                            app: this,
+                            onStateChange: () => {
+                                this.saveState?.();
+                            },
+                        });
+                    })
+                    .catch((err) => {
+                        console.error('[BuJoStudio] Failed to mount Daily Log spread:', err);
+                        if (this._dailySpreadMountedEl === main) {
+                            this._dailySpreadMountedEl = null;
+                        }
+                    });
+            },
+            
             
             renderDailyView() {
                 const date = this.state.selectedDate || this.getTodayISO();
