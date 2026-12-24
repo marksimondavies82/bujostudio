@@ -14,7 +14,7 @@ export function createSpreadHeader(opts = {}) {
 
     let scrollParent = null;
 
-    const onScroll = () => {
+const onScroll = () => {
         if (!scrollParent && el.parentElement) {
             scrollParent = el.parentElement.closest('[data-scroll-root], main, .app-scroll');
             scrollParent?.addEventListener('scroll', onScroll, { passive: true });
@@ -23,8 +23,9 @@ export function createSpreadHeader(opts = {}) {
             window.scrollY || document.documentElement.scrollTop || 0,
             scrollParent ? scrollParent.scrollTop : 0
         );
-        const fade = Math.max(0, Math.min(1, y / 150));
+        const fade = Math.max(0, Math.min(1, y / 120));
         el.style.setProperty('--header-fade', fade.toFixed(3));
+        el.style.setProperty('--header-visibility', fade >= 0.999 ? 'hidden' : 'visible');
     };
 
     onScroll();
