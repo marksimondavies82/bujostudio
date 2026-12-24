@@ -82,6 +82,7 @@ export function mount(el, ctx = {}) {
     let undoTimer = null;
     let reminderInterval = null;
     let drag = null;
+    let activeGhost = null;
     let swipeStartX = null;
 
     const saveState = () => {
@@ -90,6 +91,71 @@ export function mount(el, ctx = {}) {
         } catch {}
         ctx.onStateChange?.(state);
     };
+
+    function clearGhost() {
+        if (drag?.ghost) {
+            try { drag.ghost.remove(); } catch {}
+            drag.ghost = null;
+        }
+        if (activeGhost) {
+            try { activeGhost.remove(); } catch {}
+            activeGhost = null;
+        }
+        document.querySelectorAll('.dl-ghost').forEach((node) => node.remove());
+    }
+
+    function snapMin(val) {
+        return Math.ceil(val / SNAP_MIN) * SNAP_MIN;
+    }
+
+    function applyPlacementWithBump(placedKind, placedId, startMin, durationMin) {
+        const maxEnd = END_HOUR * 60;
+        const clampedStart = Math.max(START_HOUR * 60, Math.min(maxEnd - durationMin, startMin));
+
+        const entries = [
+            ...state.tasks
+                .filter((t) => t.scheduledStart != null && !(placedKind === 'task' && t.id === placedId))
+                .map((t) => ({ kind: 'task', ref: t, start: t.scheduledStart, dur: t.durationMin || 30 })),
+            ...state.routineBlocks
+                .filter((b) => !(placedKind === 'routine-block' && b.id === placedId))
+                .map((b) => ({ kind: 'routine-block', ref: b, start: b.start, dur: b.durationMin || 30 })),
+        ].sort((a, b) => a.start - b.start);
+
+        if (placedKind === 'task') {
+            const t = state.tasks.find((x) => x.id === placedId);
+            if (t) {
+                t.scheduledStart = clampedStart;
+                state.acknowledgedIds = state.acknowledgedIds.filter((id) => id !== t.id);
+            }
+        } else if (placedKind === 'routine-block') {
+            const b = state.routineBlocks.find((x) => x.id === placedId);
+            if (b) b.start = clampedStart;
+        }
+
+        let cursorEnd = clampedStart + durationMin;
+        let bumpedCount = 0;
+
+        for (const entry of entries) {
+            const entryEnd = entry.start + entry.dur;
+            const overlaps = entry.start < cursorEnd && entryEnd > clampedStart;
+            if (overlaps) {
+                const nextStart = Math.min(maxEnd - entry.dur, snapMin(cursorEnd));
+                if (nextStart !== entry.start) {
+                    bumpedCount++;
+                    if (entry.kind === 'task') {
+                        entry.ref.scheduledStart = nextStart;
+                    } else {
+                        entry.ref.start = nextStart;
+                    }
+                }
+                cursorEnd = Math.max(cursorEnd, nextStart + entry.dur);
+            } else if (entry.start >= clampedStart) {
+                cursorEnd = Math.max(cursorEnd, entryEnd);
+            }
+        }
+
+        return { startMin: clampedStart, bumpedCount };
+    }
 
     // Automatic forward rollover at 03:00 (open tasks only; clears stale time slots)
     const todayKey = logicalDateKey();
@@ -114,7 +180,6 @@ export function mount(el, ctx = {}) {
     }
 
     function notifyDock(kind, label, onUndo, onAck) {
-        // Delegate to shared Dynamic Dock (menu-mockup.js) if exposed via ctx
         if (kind === 'undo' && typeof ctx.dock?.showUndo === 'function') {
             ctx.dock.showUndo(label, onUndo, 5000);
             return;
@@ -128,7 +193,6 @@ export function mount(el, ctx = {}) {
             return;
         }
 
-        // Scoped fallback pill (used until ctx.dock hooks are connected)
         const dock = body.querySelector('#dlLocalDock');
         const fill = body.querySelector('#dlLocalDockFill');
         const text = body.querySelector('#dlLocalDockText');
@@ -226,21 +290,21 @@ export function mount(el, ctx = {}) {
     body.innerHTML = `
         <div class="dl-spread">
             <div class="dl-spread-top">
-               <div class="dl-col-pills" role="tablist" aria-label="Daily Log columns">
-    <span class="dl-col-thumb" aria-hidden="true"></span>
-    <button type="button" class="dl-col-pill is-active" data-col="0">Tasks</button>
-    <button type="button" class="dl-col-pill" data-col="1">Time Blocks</button>
-    <button type="button" class="dl-col-pill" data-col="2">Routines</button>
-</div>
+                <div class="dl-col-pills" role="tablist" aria-label="Daily Log columns">
+                    <span class="dl-col-thumb" aria-hidden="true"></span>
+                    <button type="button" class="dl-col-pill is-active" data-col="0">Tasks</button>
+                    <button type="button" class="dl-col-pill" data-col="1">Time Blocks</button>
+                    <button type="button" class="dl-col-pill" data-col="2">Routines</button>
+                </div>
 
                 <div class="dl-composer" id="dlComposer">
                     <div class="dl-composer-head">
                         <input id="dlQuickInput" class="dl-quick-input" type="text" placeholder="Add task, event, or note..." autocomplete="off" />
                         <button id="dlAddOrb" class="dl-add-orb" type="button" aria-label="Add entry">
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-    <path d="M12 5v14M5 12h14"/>
-  </svg>
-</button>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                                <path d="M12 5v14M5 12h14"/>
+                            </svg>
+                        </button>
                     </div>
                     <div class="dl-composer-body">
                         <div class="dl-chip-row" id="dlTypeRow">
@@ -331,32 +395,32 @@ export function mount(el, ctx = {}) {
     const q = (sel) => body.querySelector(sel);
 
     function setCol(idx) {
-    state.activeCol = Math.max(0, Math.min(2, idx));
-    const track = q('#dlTrack');
-    const pills = q('.dl-col-pills');
-    track.style.transform = window.innerWidth <= 820 ? `translateX(-${state.activeCol * 100}%)` : 'none';
-    if (pills) pills.style.setProperty('--dl-col-idx', String(state.activeCol));
-    body.querySelectorAll('.dl-col-pill').forEach((b) => {
-        b.classList.toggle('is-active', Number(b.dataset.col) === state.activeCol);
-    });
-    saveState();
-}
+        state.activeCol = Math.max(0, Math.min(2, idx));
+        const track = q('#dlTrack');
+        const pills = q('.dl-col-pills');
+        track.style.transform = window.innerWidth <= 820 ? `translateX(-${state.activeCol * 100}%)` : 'none';
+        if (pills) pills.style.setProperty('--dl-col-idx', String(state.activeCol));
+        body.querySelectorAll('.dl-col-pill').forEach((b) => {
+            b.classList.toggle('is-active', Number(b.dataset.col) === state.activeCol);
+        });
+        saveState();
+    }
 
     function renderTaskRow(t) {
-  const sig = t.type === 'event' ? '○' : t.type === 'note' ? '–' : '•';
-  const meta = [formatDuration(t.durationMin), t.carriedDays ? `↳${t.carriedDays}d` : '']
-    .filter(Boolean)
-    .join(' · ');
-  return `
-    <div class="bujo-checklist-row task-row dl-row ${t.status === 'done' ? 'is-done' : ''}">
-      <button type="button" class="dl-handle" data-drag-kind="task" data-drag-id="${t.id}" aria-label="Drag task">⋮⋮</button>
-      <button type="button" class="dl-check-btn" data-toggle-id="${t.id}" aria-label="Toggle done">${t.status === 'done' ? '✓' : ''}</button>
-      <span class="bujo-sig">${sig}</span>
-      <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
-      <span class="bujo-checklist-meta">${t.scheduledStart != null ? minToTime(t.scheduledStart) : meta}</span>
-    </div>
-  `;
-}
+        const sig = t.type === 'event' ? '○' : t.type === 'note' ? '–' : '•';
+        const meta = [formatDuration(t.durationMin), t.carriedDays ? `↳${t.carriedDays}d` : '']
+            .filter(Boolean)
+            .join(' · ');
+        return `
+            <div class="bujo-checklist-row task-row dl-row ${t.status === 'done' ? 'is-done' : ''}">
+                <button type="button" class="dl-handle" data-drag-kind="task" data-drag-id="${t.id}" aria-label="Drag task">⋮⋮</button>
+                <button type="button" class="dl-check-btn" data-toggle-id="${t.id}" aria-label="Toggle done">${t.status === 'done' ? '✓' : ''}</button>
+                <span class="bujo-sig">${sig}</span>
+                <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
+                <span class="bujo-checklist-meta">${t.scheduledStart != null ? minToTime(t.scheduledStart) : meta}</span>
+            </div>
+        `;
+    }
 
     function render() {
         const unscheduled = state.tasks.filter((t) => t.scheduledStart == null);
@@ -393,9 +457,19 @@ export function mount(el, ctx = {}) {
         ];
         const blocksHtml = blocks.map((b) => {
             const top = ((b.start - START_HOUR * 60) / 60) * HOUR_PX;
-            const height = Math.max(30, (b.dur / 60) * HOUR_PX);
+            const rawHeight = (b.dur / 60) * HOUR_PX;
+            const isCompact = b.dur <= 30;
+            const height = isCompact ? Math.max(28, rawHeight - 2) : Math.max(36, rawHeight - 2);
+            const blockKind = b.kind === 'task' ? 'task' : 'routine-block';
+            const isDraggingThis = drag && drag.kind === blockKind && drag.id === b.id;
+
             return `
-                <div class="dl-block ${b.kind === 'routine' ? 'is-routine' : ''}" style="top:${top}px;height:${height}px;">
+                <div
+                    class="dl-block ${b.kind === 'routine' ? 'is-routine' : ''} ${isCompact ? 'is-compact' : ''} ${isDraggingThis ? 'is-dragging' : ''}"
+                    data-drag-kind="${blockKind}"
+                    data-drag-id="${b.id}"
+                    style="top:${top}px;height:${height}px;"
+                >
                     <div class="dl-block-head">
                         <span class="dl-block-title">${escapeHtml(b.title)}</span>
                         <button type="button" class="dl-block-remove" data-unblock-kind="${b.kind}" data-unblock-id="${b.id}" aria-label="Remove">×</button>
@@ -419,54 +493,26 @@ export function mount(el, ctx = {}) {
         }).join('');
 
         setCol(state.activeCol);
-        wireDynamicRows();
-    }
-
-    function wireDynamicRows() {
-        body.querySelectorAll('[data-toggle-id]').forEach((input) => {
-            input.onchange = () => {
-                const t = state.tasks.find((x) => x.id === input.dataset.toggleId);
-                if (!t) return;
-                pushUndo(input.checked ? 'Completed task' : 'Reopened task');
-                t.status = input.checked ? 'done' : 'open';
-                saveState();
-                render();
-                if (input.checked) checkDayClear();
-            };
-        });
-
-        body.querySelectorAll('[data-unblock-id]').forEach((btn) => {
-            btn.onclick = () => {
-                pushUndo('Removed from timeline');
-                if (btn.dataset.unblockKind === 'task') {
-                    const t = state.tasks.find((x) => x.id === btn.dataset.unblockId);
-                    if (t) t.scheduledStart = null;
-                } else {
-                    state.routineBlocks = state.routineBlocks.filter((b) => b.id !== btn.dataset.unblockId);
-                }
-                saveState();
-                render();
-            };
-        });
-
-        body.querySelectorAll('[data-drag-id]').forEach((handle) => {
-            handle.onpointerdown = (e) => beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
-        });
     }
 
     function beginDrag(e, kind, id) {
-        const item = kind === 'task'
-            ? state.tasks.find((t) => t.id === id)
-            : state.routines.find((r) => r.id === id);
+        let item = null;
+        if (kind === 'task') item = state.tasks.find((t) => t.id === id);
+        else if (kind === 'routine') item = state.routines.find((r) => r.id === id);
+        else if (kind === 'routine-block') item = state.routineBlocks.find((b) => b.id === id);
         if (!item) return;
-        e.preventDefault();
 
+        e.preventDefault();
+        clearGhost();
+
+        const durationMin = item.durationMin || 30;
         const ghost = document.createElement('div');
         ghost.className = 'dl-ghost';
-        ghost.innerHTML = `<span>${escapeHtml(item.title)}</span><span>${formatDuration(item.durationMin)}</span>`;
+        ghost.innerHTML = `<span>${escapeHtml(item.title)}</span><span>${formatDuration(durationMin)}</span>`;
         document.body.appendChild(ghost);
+        activeGhost = ghost;
 
-        drag = { kind, item, ghost, edgeTimer: null, edgeDir: 0, armed: true, dropStartMin: null };
+        drag = { kind, id, item, durationMin, ghost, edgeTimer: null, edgeDir: 0, armed: true, dropStartMin: null };
         onDragMove(e);
         window.addEventListener('pointermove', onDragMove);
         window.addEventListener('pointerup', onDragEnd);
@@ -481,7 +527,7 @@ export function mount(el, ctx = {}) {
         const overTimeline = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
 
         if (overTimeline) {
-            const hPx = Math.max(36, (drag.item.durationMin / 60) * HOUR_PX);
+            const hPx = Math.max(36, (drag.durationMin / 60) * HOUR_PX);
             drag.ghost.style.height = `${hPx}px`;
             const relY = e.clientY - r.top + tlWrap.scrollTop;
             const raw = START_HOUR * 60 + (relY / HOUR_PX) * 60;
@@ -490,7 +536,7 @@ export function mount(el, ctx = {}) {
             dropInd.hidden = false;
             dropInd.style.top = `${((snapped - START_HOUR * 60) / 60) * HOUR_PX}px`;
             dropInd.style.height = `${hPx}px`;
-            dropInd.textContent = `${minToTime(snapped)} – ${minToTime(snapped + drag.item.durationMin)}`;
+            dropInd.textContent = `${minToTime(snapped)} – ${minToTime(snapped + drag.durationMin)}`;
         } else {
             drag.ghost.style.height = '42px';
             drag.dropStartMin = null;
@@ -524,36 +570,54 @@ export function mount(el, ctx = {}) {
     }
 
     function onDragEnd() {
-        if (!drag) return;
-        clearTimeout(drag.edgeTimer);
-        q('#dlEdgeLeft').classList.remove('is-active');
-        q('#dlEdgeRight').classList.remove('is-active');
-        q('#dlDropInd').hidden = true;
+        try {
+            if (!drag) return;
+            clearTimeout(drag.edgeTimer);
+            q('#dlEdgeLeft')?.classList.remove('is-active');
+            q('#dlEdgeRight')?.classList.remove('is-active');
+            const dropInd = q('#dlDropInd');
+            if (dropInd) dropInd.hidden = true;
 
-        if (drag.dropStartMin != null) {
-            pushUndo(`Scheduled "${drag.item.title}" → ${minToTime(drag.dropStartMin)}`);
-            if (drag.kind === 'task') {
-                drag.item.scheduledStart = drag.dropStartMin;
-                state.acknowledgedIds = state.acknowledgedIds.filter((id) => id !== drag.item.id);
-            } else {
-                state.routineBlocks.push({
-                    id: `rb_${Date.now()}`,
-                    routineId: drag.item.id,
-                    title: drag.item.title,
-                    start: drag.dropStartMin,
-                    durationMin: drag.item.durationMin,
-                });
+            if (drag.dropStartMin != null) {
+                const title = drag.item.title;
+                if (drag.kind === 'task') {
+                    pushUndo(`Scheduled "${title}" → ${minToTime(drag.dropStartMin)}`);
+                    const { bumpedCount } = applyPlacementWithBump('task', drag.id, drag.dropStartMin, drag.durationMin);
+                    if (bumpedCount > 0) {
+                        notifyDock('celebrate', `Moved "${title}" · bumped ${bumpedCount} block${bumpedCount === 1 ? '' : 's'}`);
+                    }
+                } else if (drag.kind === 'routine-block') {
+                    pushUndo(`Moved "${title}" → ${minToTime(drag.dropStartMin)}`);
+                    const { bumpedCount } = applyPlacementWithBump('routine-block', drag.id, drag.dropStartMin, drag.durationMin);
+                    if (bumpedCount > 0) {
+                        notifyDock('celebrate', `Moved "${title}" · bumped ${bumpedCount} block${bumpedCount === 1 ? '' : 's'}`);
+                    }
+                } else {
+                    pushUndo(`Scheduled "${title}" → ${minToTime(drag.dropStartMin)}`);
+                    const newId = `rb_${Date.now()}`;
+                    state.routineBlocks.push({
+                        id: newId,
+                        routineId: drag.item.id,
+                        title,
+                        start: drag.dropStartMin,
+                        durationMin: drag.durationMin,
+                    });
+                    const { bumpedCount } = applyPlacementWithBump('routine-block', newId, drag.dropStartMin, drag.durationMin);
+                    if (bumpedCount > 0) {
+                        notifyDock('celebrate', `Anchored "${title}" · bumped ${bumpedCount} block${bumpedCount === 1 ? '' : 's'}`);
+                    }
+                }
+                saveState();
+                render();
+                if (drag.kind === 'task') checkDayClear();
             }
-            saveState();
-            render();
-            if (drag.kind === 'task') checkDayClear();
+        } finally {
+            clearGhost();
+            drag = null;
+            window.removeEventListener('pointermove', onDragMove);
+            window.removeEventListener('pointerup', onDragEnd);
+            window.removeEventListener('pointercancel', onDragEnd);
         }
-
-        drag.ghost.remove();
-        drag = null;
-        window.removeEventListener('pointermove', onDragMove);
-        window.removeEventListener('pointerup', onDragEnd);
-        window.removeEventListener('pointercancel', onDragEnd);
     }
 
     // Composer & Controls
@@ -632,52 +696,55 @@ export function mount(el, ctx = {}) {
     viewport.addEventListener('touchstart', onTouchStart, { passive: true });
     viewport.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('resize', onResize);
-const onBodyClick = (e) => {
-    const toggleBtn = e.target.closest('[data-toggle-id]');
-    if (toggleBtn) {
-        const t = state.tasks.find((x) => x.id === toggleBtn.dataset.toggleId);
-        if (!t) return;
-        const nextDone = t.status !== 'done';
-        pushUndo(nextDone ? 'Completed task' : 'Reopened task');
-        t.status = nextDone ? 'done' : 'open';
-        saveState();
-        render();
-        if (nextDone) checkDayClear();
-        return;
-    }
 
-    const unblockBtn = e.target.closest('[data-unblock-id]');
-    if (unblockBtn) {
-        pushUndo('Removed from timeline');
-        if (unblockBtn.dataset.unblockKind === 'task') {
-            const t = state.tasks.find((x) => x.id === unblockBtn.dataset.unblockId);
-            if (t) t.scheduledStart = null;
-        } else {
-            state.routineBlocks = state.routineBlocks.filter((b) => b.id !== unblockBtn.dataset.unblockId);
+    const onBodyClick = (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-id]');
+        if (toggleBtn) {
+            const t = state.tasks.find((x) => x.id === toggleBtn.dataset.toggleId);
+            if (!t) return;
+            const nextDone = t.status !== 'done';
+            pushUndo(nextDone ? 'Completed task' : 'Reopened task');
+            t.status = nextDone ? 'done' : 'open';
+            saveState();
+            render();
+            if (nextDone) checkDayClear();
+            return;
         }
-        saveState();
-        render();
-    }
-};
 
-const onBodyPointerDown = (e) => {
-    const handle = e.target.closest('[data-drag-kind]');
-    if (!handle) return;
-    beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
-};
+        const unblockBtn = e.target.closest('[data-unblock-id]');
+        if (unblockBtn) {
+            pushUndo('Removed from timeline');
+            if (unblockBtn.dataset.unblockKind === 'task') {
+                const t = state.tasks.find((x) => x.id === unblockBtn.dataset.unblockId);
+                if (t) t.scheduledStart = null;
+            } else {
+                state.routineBlocks = state.routineBlocks.filter((b) => b.id !== unblockBtn.dataset.unblockId);
+            }
+            saveState();
+            render();
+        }
+    };
 
-body.addEventListener('click', onBodyClick);
-body.addEventListener('pointerdown', onBodyPointerDown);
+    const onBodyPointerDown = (e) => {
+        if (e.target.closest('[data-unblock-id], [data-toggle-id]')) return;
+        const handle = e.target.closest('[data-drag-kind]');
+        if (!handle) return;
+        beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
+    };
+
+    body.addEventListener('click', onBodyClick);
+    body.addEventListener('pointerdown', onBodyPointerDown);
+
     render();
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
 
-   return () => {
+    return () => {
         clearTimeout(undoTimer);
         clearInterval(reminderInterval);
         if (drag) {
             clearTimeout(drag.edgeTimer);
-            drag.ghost.remove();
         }
+        clearGhost();
         body.removeEventListener('click', onBodyClick);
         body.removeEventListener('pointerdown', onBodyPointerDown);
         window.removeEventListener('pointermove', onDragMove);
