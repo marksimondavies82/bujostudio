@@ -12,9 +12,18 @@ export function createSpreadHeader(opts = {}) {
         ? `<div class="spread-header__date">${value}</div>`
         : `<h1 class="spread-header__title">${value}</h1>`;
 
+    let scrollParent = null;
+
     const onScroll = () => {
-        const y = window.scrollY || document.documentElement.scrollTop || 0;
-        const fade = Math.max(0, Math.min(1, 1 - y / 150));
+        if (!scrollParent && el.parentElement) {
+            scrollParent = el.parentElement.closest('[data-scroll-root], main, .app-scroll');
+            scrollParent?.addEventListener('scroll', onScroll, { passive: true });
+        }
+        const y = Math.max(
+            window.scrollY || document.documentElement.scrollTop || 0,
+            scrollParent ? scrollParent.scrollTop : 0
+        );
+        const fade = Math.max(0, Math.min(1, y / 150));
         el.style.setProperty('--header-fade', fade.toFixed(3));
     };
 
@@ -25,6 +34,7 @@ export function createSpreadHeader(opts = {}) {
         el,
         destroy() {
             window.removeEventListener('scroll', onScroll);
+            scrollParent?.removeEventListener('scroll', onScroll);
             el.remove();
         },
     };
