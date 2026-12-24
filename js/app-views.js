@@ -1952,14 +1952,18 @@ render() {
                     this.mountFilmDiarySpread(main);
                     return;
                 }
-
+if (this._filmSpreadUnmount || this._filmSpreadMountedEl) {
+                    this._filmSpreadUnmount?.();
+                    this._filmSpreadUnmount = null;
+                    this._filmSpreadMountedEl = null;
+                }
                 const spreadEntry = SPREAD_REGISTRY[this.state.currentView] || SPREAD_REGISTRY.daily;
                 main.innerHTML = spreadEntry.render(this);
                 this.syncExpandedBulletOverlay();
             },
 
-            mountFilmDiarySpread(main) {
-                if (this._filmSpreadMountedEl === main) return;
+mountFilmDiarySpread(main) {
+                if (this._filmSpreadMountedEl === main && main?.querySelector?.('.spread-shell')) return;
 
                 this._filmSpreadUnmount?.();
                 this._filmSpreadUnmount = null;
@@ -1969,7 +1973,6 @@ render() {
                 if (currentFilms.length && !localStorage.getItem('bujo_films_v1')) {
                     try { localStorage.setItem('bujo_films_v1', JSON.stringify(currentFilms)); } catch (e) {}
                 }
-
                 const spreadUrl = new URL('spreads/film-diary-spread.js', document.baseURI).href;
 import(spreadUrl)
                     .then(({ mount }) => {
