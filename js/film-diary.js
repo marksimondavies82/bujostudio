@@ -144,7 +144,19 @@ function formatMonthLabel(ym) {
               state.dismissedIds = [];
             }
           }
+function formatShortScheduledDate(rawDate) {
+  if (!rawDate) return '';
+  const match = String(rawDate).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return String(rawDate);
 
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(year, monthIndex, day);
+
+  if (Number.isNaN(date.getTime())) return String(rawDate);
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
         function ensureCurrentMonthExpanded() {
   const nowYm = todayIso().slice(0, 7);
   const nowYr = nowYm.slice(0, 4);
@@ -1525,9 +1537,11 @@ const watchlistCardsHtml = watchlist.map((f, idx) => `
 
 ${f.scheduledDate ? `
       <button type="button"
+        title="Scheduled for ${escapeHtml(f.scheduledDate)}"
         onclick="event.stopPropagation(); BuJoFilmDiary.openFutureLogEntry('${escapeHtml(f.futureLogEntryId || '')}');"
-        style="padding:4px 9px;border-radius:999px;border:1px solid rgba(2,132,199,0.35);background:rgba(224,242,254,0.95);color:#0369a1;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;white-space:nowrap;">
-        🗓️ ${escapeHtml(f.scheduledDate)}
+        class="fd-sched-pill">
+        ${FD_ICONS.calendar}
+        <span>${escapeHtml(formatShortScheduledDate(f.scheduledDate))}</span>
       </button>
     ` : ''}
 
