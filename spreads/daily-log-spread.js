@@ -226,11 +226,12 @@ export function mount(el, ctx = {}) {
     body.innerHTML = `
         <div class="dl-spread">
             <div class="dl-spread-top">
-                <div class="dl-col-pills" role="tablist" aria-label="Daily Log columns">
-                    <button type="button" class="bujo-btn dl-col-pill is-active" data-col="0">Tasks</button>
-                    <button type="button" class="bujo-btn dl-col-pill" data-col="1">Time Blocks</button>
-                    <button type="button" class="bujo-btn dl-col-pill" data-col="2">Routines</button>
-                </div>
+               <div class="dl-col-pills" role="tablist" aria-label="Daily Log columns">
+    <span class="dl-col-thumb" aria-hidden="true"></span>
+    <button type="button" class="dl-col-pill is-active" data-col="0">Tasks</button>
+    <button type="button" class="dl-col-pill" data-col="1">Time Blocks</button>
+    <button type="button" class="dl-col-pill" data-col="2">Routines</button>
+</div>
 
                 <div class="dl-composer" id="dlComposer">
                     <div class="dl-composer-head">
@@ -330,14 +331,16 @@ export function mount(el, ctx = {}) {
     const q = (sel) => body.querySelector(sel);
 
     function setCol(idx) {
-        state.activeCol = Math.max(0, Math.min(2, idx));
-        const track = q('#dlTrack');
-        track.style.transform = window.innerWidth <= 820 ? `translateX(-${state.activeCol * 100}%)` : 'none';
-        body.querySelectorAll('.dl-col-pill').forEach((b) => {
-            b.classList.toggle('is-active', Number(b.dataset.col) === state.activeCol);
-        });
-        saveState();
-    }
+    state.activeCol = Math.max(0, Math.min(2, idx));
+    const track = q('#dlTrack');
+    const pills = q('.dl-col-pills');
+    track.style.transform = window.innerWidth <= 820 ? `translateX(-${state.activeCol * 100}%)` : 'none';
+    if (pills) pills.style.setProperty('--dl-col-idx', String(state.activeCol));
+    body.querySelectorAll('.dl-col-pill').forEach((b) => {
+        b.classList.toggle('is-active', Number(b.dataset.col) === state.activeCol);
+    });
+    saveState();
+}
 
     function renderTaskRow(t) {
   const sig = t.type === 'event' ? '○' : t.type === 'note' ? '–' : '•';
