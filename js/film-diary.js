@@ -15,6 +15,14 @@
 
           const CONTEXT_PILLS = ['Solo', 'With Partner', 'With Kids', 'Cinema', 'Cozy Night', 'Rewatch'];
 
+                const FD_ICONS = {
+            shuffle: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>',
+            plus: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+            collapse: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5-5 5 5"/></svg>',
+            expand: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9 5 5 5-5"/></svg>',
+            spark: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>',
+          };
+                
           const state = {
             films: [],
             tab: 'watched',
@@ -1785,12 +1793,7 @@ let futureLogModalHtml = '';
                     </div>
                     <div id="bujo-add-tmdb-dropdown" style="display:none;margin-bottom:10px;border-radius:14px;border:1px solid rgba(255,255,255,0.72);background:rgba(255,255,255,0.42);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);overflow:hidden;"></div>
 
-                    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px;">
-                      <div style="min-width:0;">
-                        <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:3px;">Director</label>
-                        <div style="width:100%;min-width:0;overflow:hidden;border-radius:14px;background:rgba(255,255,255,0.38);border:1px solid rgba(255,255,255,0.74);box-shadow:inset 0 1px 2px rgba(15,23,42,0.06);">
-                          <input type="text" value="${escapeHtml(ad.director)}" oninput="BuJoFilmDiary.setAddField('director', this.value, false)" style="display:block;width:100%;min-width:0;max-width:100%;padding:8px 10px;border:none;background:transparent;color:#0f172a;font-size:12px;box-sizing:border-box;" />
-                        </div>
+                   
                       </div>
                       <div style="min-width:0;">
                         <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:rgba(15,23,42,0.72);margin-bottom:3px;">Year</label>
@@ -1949,11 +1952,17 @@ const gridHtml = watchlist.length
   </div>
   <div class="bujo-card-subtitle">${state.tab === 'watchlist' ? 'Watchlist' : 'Watched'}</div>
 </div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
-  <button type="button" onclick="BuJoFilmDiary.setTab('watched')"
-    style="border:none;border-radius:999px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:${state.tab === 'watched' ? '#0f172a' : 'rgba(255,255,255,0.72)'};color:${state.tab === 'watched' ? '#fff' : '#0f172a'};backdrop-filter:blur(16px);">Watched (${watchedAll.length})</button>
-  <button type="button" onclick="BuJoFilmDiary.setTab('watchlist')"
-    style="border:none;border-radius:999px;padding:8px;font-size:12px;font-weight:800;cursor:pointer;background:${state.tab === 'watchlist' ? '#0f172a' : 'rgba(255,255,255,0.72)'};color:${state.tab === 'watchlist' ? '#fff' : '#0f172a'};backdrop-filter:blur(16px);">Watchlist (${watchlist.length})</button>
+<div class="fd-tabs" role="tablist" style="margin-bottom:12px;">
+  <button type="button" role="tab" aria-selected="${state.tab === 'watched'}"
+    onclick="BuJoFilmDiary.setTab('watched')"
+    class="fd-tab ${state.tab === 'watched' ? 'is-active' : ''}">
+    Watched (${watchedAll.length})
+  </button>
+  <button type="button" role="tab" aria-selected="${state.tab === 'watchlist'}"
+    onclick="BuJoFilmDiary.setTab('watchlist')"
+    class="fd-tab ${state.tab === 'watchlist' ? 'is-active' : ''}">
+    Watchlist (${watchlist.length})
+  </button>
 </div>
 
 <div id="bujo-film-deck-swipe" style="touch-action:pan-y;">
@@ -1961,12 +1970,16 @@ const gridHtml = watchlist.length
     <div id="bujo-carousel-track" class="bujo-carousel-track" style="transform:translate3d(${carouselOffsetPct}%,0,0);">
       <section class="bujo-carousel-panel" data-tab="watched">
         <div class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-3.5">
-          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-            <button type="button" onclick="BuJoFilmDiary.openAddModal()"
-              style="border:none;border-radius:999px;padding:7px 14px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Movie</button>
-            <button type="button" onclick="BuJoFilmDiary.toggleExpandAll()"
-              style="border:1px solid rgba(255,255,255,0.95);border-radius:999px;padding:7px 13px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:inherit;">${allExpanded ? 'Collapse All' : 'Expand All'}</button>
-          </div>
+         <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+            <button type="button" onclick="BuJoFilmDiary.openAddModal()" class="fd-btn-glass fd-btn-primary">
+              ${FD_ICONS.plus}
+              <span>Add Movie</span>
+            </button>
+            <button type="button" onclick="BuJoFilmDiary.toggleExpandAll()" class="fd-btn-glass">
+              ${allExpanded ? FD_ICONS.collapse : FD_ICONS.expand}
+              <span>${allExpanded ? 'Collapse All' : 'Expand All'}</span>
+            </button>
+          </div> 
           <div style="display:flex;gap:8px;margin-bottom:14px;">
             <input id="bujo-film-search-input" type="text" value="${escapeHtml(state.searchQuery)}"
               placeholder="Search title, director, or cast..."
@@ -1983,15 +1996,21 @@ const gridHtml = watchlist.length
 
       <section class="bujo-carousel-panel" data-tab="watchlist">
         <div class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-3.5">
-          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-            <button type="button" onclick="BuJoFilmDiary.openAddModal()"
-              style="border:none;border-radius:999px;padding:7px 14px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Movie</button>
-          </div>
+         <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+            <button type="button" onclick="BuJoFilmDiary.openAddModal()" class="fd-btn-glass fd-btn-primary">
+              ${FD_ICONS.plus}
+              <span>Add Movie</span>
+            </button>
+          </div> 
           <div style="display:flex;gap:8px;margin-bottom:14px;">
-            <button type="button" onclick="BuJoFilmDiary.shuffleWatchlist()"
-              style="flex:1;border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:#0f172a;">🎲 Shuffle</button>
-            <button type="button" onclick="BuJoFilmDiary.openSmartSuggest()"
-              style="flex:1;border:1px solid rgba(255,255,255,0.92);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,0.82);font-size:12px;font-weight:700;cursor:pointer;color:#0f172a;">✦ Suggest Something</button>
+            <button type="button" onclick="BuJoFilmDiary.shuffleWatchlist()" class="fd-btn-glass" style="flex:1;justify-content:center;">
+              ${FD_ICONS.shuffle}
+              <span>Shuffle</span>
+            </button>
+            <button type="button" onclick="BuJoFilmDiary.openSmartSuggest()" class="fd-btn-glass" style="flex:1;justify-content:center;">
+              ${FD_ICONS.spark}
+              <span>Suggest Something</span>
+            </button>
           </div>
           ${watchlistBodyHtml}
         </div>
