@@ -632,7 +632,42 @@ export function mount(el, ctx = {}) {
     viewport.addEventListener('touchstart', onTouchStart, { passive: true });
     viewport.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('resize', onResize);
+const onBodyClick = (e) => {
+    const toggleBtn = e.target.closest('[data-toggle-id]');
+    if (toggleBtn) {
+        const t = state.tasks.find((x) => x.id === toggleBtn.dataset.toggleId);
+        if (!t) return;
+        const nextDone = t.status !== 'done';
+        pushUndo(nextDone ? 'Completed task' : 'Reopened task');
+        t.status = nextDone ? 'done' : 'open';
+        saveState();
+        render();
+        if (nextDone) checkDayClear();
+        return;
+    }
 
+    const unblockBtn = e.target.closest('[data-unblock-id]');
+    if (unblockBtn) {
+        pushUndo('Removed from timeline');
+        if (unblockBtn.dataset.unblockKind === 'task') {
+            const t = state.tasks.find((x) => x.id === unblockBtn.dataset.unblockId);
+            if (t) t.scheduledStart = null;
+        } else {
+            state.routineBlocks = state.routineBlocks.filter((b) => b.id !== unblockBtn.dataset.unblockId);
+        }
+        saveState();
+        render();
+    }
+};
+
+const onBodyPointerDown = (e) => {
+    const handle = e.target.closest('[data-drag-kind]');
+    if (!handle) return;
+    beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
+};
+
+body.addEventListener('click', onBodyClick);
+body.addEventListener('pointerdown', onBodyPointerDown);
     render();
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
 
