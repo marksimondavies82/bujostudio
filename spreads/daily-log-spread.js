@@ -1,0 +1,647 @@
+import { createSpreadContainer, BUJO_ICONS } from '../js/spread-shell.js';
+
+const STORAGE_KEY = 'bujo_daily_log_v1';
+const START_HOUR = 6;
+const END_HOUR = 23;
+const HOUR_PX = 48;
+const SNAP_MIN = 30;
+const ROLLOVER_HOUR = 3;
+const EDGE_PX = 48;
+const EDGE_DWELL_MS = 240;
+
+function logicalDateKey(dateObj = new Date()) {
+    const d = new Date(dateObj.getTime());
+    if (d.getHours() < ROLLOVER_HOUR) d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+}
+
+function formatDuration(min) {
+    if (min < 60) return `${min}m`;
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+function minToTime(totalMin) {
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    }[ch]));
+}
+
+function defaultState() {
+    return {
+        activeDate: logicalDateKey(),
+        filter: 'open',
+        sort: 'manual',
+        scheduledOpen: false,
+        activeCol: 0,
+        reminderLeadMin: 5,
+        composerType: 'task',
+        composerDuration: 30,
+        acknowledgedIds: [],
+        tasks: [
+            { id: 't1', title: 'Prep morning handover notes', type: 'task', durationMin: 30, status: 'open', scheduledStart: null, carriedDays: 0 },
+            { id: 't2', title: 'Stockroom reset & rotation', type: 'task', durationMin: 240, status: 'open', scheduledStart: null, carriedDays: 1 },
+            { id: 't3', title: 'Quick email sweep', type: 'task', durationMin: 30, status: 'open', scheduledStart: 600, carriedDays: 0 },
+        ],
+        routines: [
+            { id: 'r1', title: 'Morning Launch', durationMin: 30 },
+            { id: 'r2', title: 'Evening Wind-Down', durationMin: 60 },
+        ],
+        routineBlocks: [],
+    };
+}
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+    } catch {
+        return defaultState();
+    }
+}
+
+export function mount(el, ctx = {}) {
+    const { body, destroy } = createSpreadContainer(el, {
+        mode: 'date-only',
+        value: logicalDateKey(),
+    });
+
+    let state = loadState();
+    let undoTimer = null;
+    let reminderInterval = null;
+    let drag = null;
+    let swipeStartX = null;
+
+    const saveState = () => {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+        ctx.onStateChange?.(state);
+    };
+
+    // Automatic forward rollover at 03:00 (open tasks only; clears stale time slots)
+    const todayKey = logicalDateKey();
+    if (state.activeDate !== todayKey) {
+        const carried = state.tasks
+            .filter((t) => t.status === 'open')
+            .map((t) => ({
+                ...t,
+                scheduledStart: null,
+                carriedDays: (t.carriedDays || 0) + 1,
+            }));
+        state.tasks = carried;
+        state.routineBlocks = [];
+        state.acknowledgedIds = [];
+        state.activeDate = todayKey;
+        saveState();
+        if (carried.length > 0) {
+            setTimeout(() => {
+                notifyDock('celebrate', `${carried.length} task${carried.length === 1 ? '' : 's'} carried forward`);
+            }, 250);
+        }
+    }
+
+    function notifyDock(kind, label, onUndo, onAck) {
+        // Delegate to shared Dynamic Dock (menu-mockup.js) if exposed via ctx
+        if (kind === 'undo' && typeof ctx.dock?.showUndo === 'function') {
+            ctx.dock.showUndo(label, onUndo, 5000);
+            return;
+        }
+        if (kind === 'celebrate' && typeof ctx.dock?.showCelebrate === 'function') {
+            ctx.dock.showCelebrate(label);
+            return;
+        }
+        if (kind === 'reminder' && typeof ctx.dock?.showReminder === 'function') {
+            ctx.dock.showReminder(label, onAck);
+            return;
+        }
+
+        // Scoped fallback pill (used until ctx.dock hooks are connected)
+        const dock = body.querySelector('#dlLocalDock');
+        const fill = body.querySelector('#dlLocalDockFill');
+        const text = body.querySelector('#dlLocalDockText');
+        const actionBtn = body.querySelector('#dlLocalDockAction');
+        if (!dock || !fill || !text || !actionBtn) return;
+
+        clearTimeout(undoTimer);
+        dock.hidden = false;
+        dock.classList.toggle('is-celebrate', kind === 'celebrate');
+        dock.classList.toggle('is-reminder', kind === 'reminder');
+        text.textContent = label;
+
+        if (kind === 'undo' && typeof onUndo === 'function') {
+            actionBtn.hidden = false;
+            actionBtn.textContent = 'Undo';
+            actionBtn.onclick = () => {
+                clearTimeout(undoTimer);
+                dock.hidden = true;
+                onUndo();
+            };
+            fill.style.transition = 'none';
+            fill.style.width = '100%';
+            requestAnimationFrame(() => {
+                fill.style.transition = 'width 5000ms linear';
+                fill.style.width = '0%';
+            });
+            undoTimer = setTimeout(() => { dock.hidden = true; }, 5000);
+        } else if (kind === 'reminder' && typeof onAck === 'function') {
+            actionBtn.hidden = false;
+            actionBtn.textContent = 'Got it';
+            actionBtn.onclick = () => {
+                dock.hidden = true;
+                onAck();
+            };
+            fill.style.transition = 'none';
+            fill.style.width = '0%';
+        } else {
+            actionBtn.hidden = true;
+            fill.style.transition = 'none';
+            fill.style.width = '0%';
+            undoTimer = setTimeout(() => { dock.hidden = true; }, 3500);
+        }
+    }
+
+    function pushUndo(label) {
+        const snap = JSON.stringify({
+            tasks: state.tasks,
+            routineBlocks: state.routineBlocks,
+            acknowledgedIds: state.acknowledgedIds,
+        });
+        notifyDock('undo', label, () => {
+            const restored = JSON.parse(snap);
+            state.tasks = restored.tasks;
+            state.routineBlocks = restored.routineBlocks;
+            state.acknowledgedIds = restored.acknowledgedIds;
+            saveState();
+            render();
+        });
+    }
+
+    function checkDayClear() {
+        const remaining = state.tasks.filter((t) => t.status === 'open' && t.scheduledStart == null);
+        if (state.tasks.length > 0 && remaining.length === 0) {
+            notifyDock('celebrate', 'Day cleared · all tasks handled');
+        }
+    }
+
+    function checkUpcomingReminders() {
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const lead = Number(state.reminderLeadMin ?? 5);
+        if (lead <= 0) return;
+
+        const nextTask = state.tasks.find(
+            (t) =>
+                t.status === 'open' &&
+                t.scheduledStart != null &&
+                !state.acknowledgedIds.includes(t.id) &&
+                t.scheduledStart - nowMin <= lead &&
+                t.scheduledStart - nowMin >= -5
+        );
+        if (!nextTask) return;
+
+        const minsAway = Math.max(0, nextTask.scheduledStart - nowMin);
+        const label = minsAway === 0
+            ? `Starting now · ${nextTask.title}`
+            : `Starts in ${minsAway}m · ${nextTask.title}`;
+
+        notifyDock('reminder', label, null, () => {
+            state.acknowledgedIds.push(nextTask.id);
+            saveState();
+        });
+    }
+
+    body.innerHTML = `
+        <div class="dl-spread">
+            <div class="dl-spread-top">
+                <div class="dl-col-pills" role="tablist" aria-label="Daily Log columns">
+                    <button type="button" class="bujo-btn dl-col-pill is-active" data-col="0">Tasks</button>
+                    <button type="button" class="bujo-btn dl-col-pill" data-col="1">Time Blocks</button>
+                    <button type="button" class="bujo-btn dl-col-pill" data-col="2">Routines</button>
+                </div>
+
+                <div class="dl-composer" id="dlComposer">
+                    <div class="dl-composer-head">
+                        <input id="dlQuickInput" class="dl-quick-input" type="text" placeholder="Add task, event, or note..." autocomplete="off" />
+                        <button id="dlAddOrb" class="dl-add-orb" type="button" aria-label="Add entry">${BUJO_ICONS.plus || '+'}</button>
+                    </div>
+                    <div class="dl-composer-body">
+                        <div class="dl-chip-row" id="dlTypeRow">
+                            <button type="button" class="dl-chip is-active" data-type="task"><span class="bujo-sig">•</span> Task</button>
+                            <button type="button" class="dl-chip" data-type="event"><span class="bujo-sig">○</span> Event</button>
+                            <button type="button" class="dl-chip" data-type="note"><span class="bujo-sig">–</span> Note</button>
+                        </div>
+                        <div class="dl-chip-row" id="dlDurRow">
+                            <button type="button" class="dl-chip" data-dur="15">15m</button>
+                            <button type="button" class="dl-chip is-active" data-dur="30">30m</button>
+                            <button type="button" class="dl-chip" data-dur="60">1h</button>
+                            <button type="button" class="dl-chip" data-dur="120">2h</button>
+                            <button type="button" class="dl-chip" data-dur="240">4h</button>
+                        </div>
+                        <div class="dl-composer-foot">
+                            <button type="button" id="dlCancelBtn" class="bujo-btn">Cancel</button>
+                            <button type="button" id="dlCommitBtn" class="bujo-btn dl-btn-primary">Add</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dl-edge-glow dl-edge-left" id="dlEdgeLeft" aria-hidden="true"></div>
+            <div class="dl-edge-glow dl-edge-right" id="dlEdgeRight" aria-hidden="true"></div>
+
+            <div class="dl-board-viewport" id="dlViewport">
+                <div class="dl-board-track" id="dlTrack">
+                    <!-- Column 0: Tasks Queue + Collapsed Scheduled Drawer -->
+                    <section class="bujo-card dl-col" data-col="0">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="bujo-section-label">Tasks</span>
+                            <span class="bujo-checklist-meta" id="dlOpenCount">0</span>
+                        </div>
+                        <div class="dl-controls">
+                            <div class="dl-filter-row" id="dlFilterRow">
+                                <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
+                                <button type="button" class="dl-chip" data-filter="all">All</button>
+                                <button type="button" class="dl-chip" data-filter="done">Done</button>
+                            </div>
+                            <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
+                                <option value="manual">Manual</option>
+                                <option value="duration">Duration</option>
+                                <option value="newest">Newest</option>
+                            </select>
+                        </div>
+                        <div id="dlTaskList" class="dl-list"></div>
+                        <div class="dl-drawer">
+                            <button type="button" id="dlSchedToggle" class="dl-drawer-toggle" aria-expanded="false">
+                                <span id="dlSchedLabel">Scheduled (0)</span>
+                                <span class="dl-drawer-chevron">▾</span>
+                            </button>
+                            <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
+                        </div>
+                    </section>
+
+                    <!-- Column 1: Time Blocks -->
+                    <section class="bujo-card dl-col" data-col="1">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="bujo-section-label">Time Blocks</span>
+                            <span class="bujo-checklist-meta">06:00 – 23:00</span>
+                        </div>
+                        <div id="dlTimelineWrap" class="dl-timeline-wrap">
+                            <div id="dlTimeline" class="dl-timeline"></div>
+                            <div id="dlDropInd" class="dl-drop-indicator" hidden></div>
+                        </div>
+                    </section>
+
+                    <!-- Column 2: Routines (Non-destructive template library) -->
+                    <section class="bujo-card dl-col" data-col="2">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="bujo-section-label">Routines</span>
+                            <span class="bujo-checklist-meta">Drag to plan</span>
+                        </div>
+                        <div id="dlRoutineList" class="dl-list"></div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Fallback local dock toast (used only if ctx.dock is not passed in) -->
+            <div id="dlLocalDock" class="dl-local-dock" hidden>
+                <div id="dlLocalDockFill" class="dl-local-dock-fill"></div>
+                <span id="dlLocalDockText"></span>
+                <button type="button" id="dlLocalDockAction" class="bujo-btn">Undo</button>
+            </div>
+        </div>
+    `;
+
+    const q = (sel) => body.querySelector(sel);
+
+    function setCol(idx) {
+        state.activeCol = Math.max(0, Math.min(2, idx));
+        const track = q('#dlTrack');
+        track.style.transform = window.innerWidth <= 820 ? `translateX(-${state.activeCol * 100}%)` : 'none';
+        body.querySelectorAll('.dl-col-pill').forEach((b) => {
+            b.classList.toggle('is-active', Number(b.dataset.col) === state.activeCol);
+        });
+        saveState();
+    }
+
+    function renderTaskRow(t) {
+        const sig = t.type === 'event' ? '○' : t.type === 'note' ? '–' : '•';
+        const meta = [formatDuration(t.durationMin), t.carriedDays ? `↳${t.carriedDays}d` : '']
+            .filter(Boolean)
+            .join(' · ');
+        return `
+            <div class="bujo-checklist-row task-row dl-row ${t.status === 'done' ? 'is-done' : ''}">
+                <button type="button" class="dl-handle" data-drag-kind="task" data-drag-id="${t.id}" aria-label="Drag task">⋮⋮</button>
+                <input type="checkbox" class="task-check" data-toggle-id="${t.id}" ${t.status === 'done' ? 'checked' : ''} />
+                <span class="bujo-sig">${sig}</span>
+                <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
+                <span class="bujo-checklist-meta">${t.scheduledStart != null ? minToTime(t.scheduledStart) : meta}</span>
+            </div>
+        `;
+    }
+
+    function render() {
+        const unscheduled = state.tasks.filter((t) => t.scheduledStart == null);
+        const scheduled = state.tasks
+            .filter((t) => t.scheduledStart != null)
+            .sort((a, b) => a.scheduledStart - b.scheduledStart);
+
+        let queue = unscheduled.filter((t) => (state.filter === 'all' ? true : t.status === state.filter));
+        if (state.sort === 'duration') queue = [...queue].sort((a, b) => b.durationMin - a.durationMin);
+        if (state.sort === 'newest') queue = [...queue].reverse();
+
+        q('#dlOpenCount').textContent = String(unscheduled.filter((t) => t.status === 'open').length);
+        q('#dlTaskList').innerHTML = queue.length
+            ? queue.map(renderTaskRow).join('')
+            : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No tasks here.</div>';
+
+        q('#dlSchedLabel').textContent = `Scheduled (${scheduled.length})`;
+        const schedToggle = q('#dlSchedToggle');
+        const schedBody = q('#dlSchedBody');
+        schedToggle.setAttribute('aria-expanded', String(state.scheduledOpen));
+        schedBody.hidden = !state.scheduledOpen;
+        schedBody.innerHTML = scheduled.map(renderTaskRow).join('');
+
+        // Timeline
+        const labels = [];
+        for (let h = START_HOUR; h <= END_HOUR; h++) {
+            labels.push(
+                `<div class="dl-hour-label" style="top:${(h - START_HOUR) * HOUR_PX}px">${String(h).padStart(2, '0')}:00</div>`
+            );
+        }
+        const blocks = [
+            ...scheduled.map((t) => ({ id: t.id, kind: 'task', title: t.title, start: t.scheduledStart, dur: t.durationMin })),
+            ...state.routineBlocks.map((b) => ({ id: b.id, kind: 'routine', title: b.title, start: b.start, dur: b.durationMin })),
+        ];
+        const blocksHtml = blocks.map((b) => {
+            const top = ((b.start - START_HOUR * 60) / 60) * HOUR_PX;
+            const height = Math.max(30, (b.dur / 60) * HOUR_PX);
+            return `
+                <div class="dl-block ${b.kind === 'routine' ? 'is-routine' : ''}" style="top:${top}px;height:${height}px;">
+                    <div class="dl-block-head">
+                        <span class="dl-block-title">${escapeHtml(b.title)}</span>
+                        <button type="button" class="dl-block-remove" data-unblock-kind="${b.kind}" data-unblock-id="${b.id}" aria-label="Remove">×</button>
+                    </div>
+                    <div class="dl-block-meta">${minToTime(b.start)} – ${minToTime(b.start + b.dur)}</div>
+                </div>
+            `;
+        }).join('');
+        q('#dlTimeline').innerHTML = labels.join('') + blocksHtml;
+
+        // Routines (non-destructive template library)
+        q('#dlRoutineList').innerHTML = state.routines.map((r) => {
+            const placed = state.routineBlocks.find((b) => b.routineId === r.id);
+            return `
+                <div class="bujo-checklist-row dl-row">
+                    <button type="button" class="dl-handle" data-drag-kind="routine" data-drag-id="${r.id}" aria-label="Drag routine">⋮⋮</button>
+                    <span class="task-title text-sm font-medium">${escapeHtml(r.title)}</span>
+                    <span class="bujo-checklist-meta">${placed ? minToTime(placed.start) : formatDuration(r.durationMin)}</span>
+                </div>
+            `;
+        }).join('');
+
+        setCol(state.activeCol);
+        wireDynamicRows();
+    }
+
+    function wireDynamicRows() {
+        body.querySelectorAll('[data-toggle-id]').forEach((input) => {
+            input.onchange = () => {
+                const t = state.tasks.find((x) => x.id === input.dataset.toggleId);
+                if (!t) return;
+                pushUndo(input.checked ? 'Completed task' : 'Reopened task');
+                t.status = input.checked ? 'done' : 'open';
+                saveState();
+                render();
+                if (input.checked) checkDayClear();
+            };
+        });
+
+        body.querySelectorAll('[data-unblock-id]').forEach((btn) => {
+            btn.onclick = () => {
+                pushUndo('Removed from timeline');
+                if (btn.dataset.unblockKind === 'task') {
+                    const t = state.tasks.find((x) => x.id === btn.dataset.unblockId);
+                    if (t) t.scheduledStart = null;
+                } else {
+                    state.routineBlocks = state.routineBlocks.filter((b) => b.id !== btn.dataset.unblockId);
+                }
+                saveState();
+                render();
+            };
+        });
+
+        body.querySelectorAll('[data-drag-id]').forEach((handle) => {
+            handle.onpointerdown = (e) => beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
+        });
+    }
+
+    function beginDrag(e, kind, id) {
+        const item = kind === 'task'
+            ? state.tasks.find((t) => t.id === id)
+            : state.routines.find((r) => r.id === id);
+        if (!item) return;
+        e.preventDefault();
+
+        const ghost = document.createElement('div');
+        ghost.className = 'dl-ghost';
+        ghost.innerHTML = `<span>${escapeHtml(item.title)}</span><span>${formatDuration(item.durationMin)}</span>`;
+        document.body.appendChild(ghost);
+
+        drag = { kind, item, ghost, edgeTimer: null, edgeDir: 0, armed: true, dropStartMin: null };
+        onDragMove(e);
+        window.addEventListener('pointermove', onDragMove);
+        window.addEventListener('pointerup', onDragEnd);
+        window.addEventListener('pointercancel', onDragEnd);
+    }
+
+    function onDragMove(e) {
+        if (!drag) return;
+        const tlWrap = q('#dlTimelineWrap');
+        const dropInd = q('#dlDropInd');
+        const r = tlWrap.getBoundingClientRect();
+        const overTimeline = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+
+        if (overTimeline) {
+            const hPx = Math.max(36, (drag.item.durationMin / 60) * HOUR_PX);
+            drag.ghost.style.height = `${hPx}px`;
+            const relY = e.clientY - r.top + tlWrap.scrollTop;
+            const raw = START_HOUR * 60 + (relY / HOUR_PX) * 60;
+            const snapped = Math.max(START_HOUR * 60, Math.min(END_HOUR * 60, Math.round(raw / SNAP_MIN) * SNAP_MIN));
+            drag.dropStartMin = snapped;
+            dropInd.hidden = false;
+            dropInd.style.top = `${((snapped - START_HOUR * 60) / 60) * HOUR_PX}px`;
+            dropInd.style.height = `${hPx}px`;
+            dropInd.textContent = `${minToTime(snapped)} – ${minToTime(snapped + drag.item.durationMin)}`;
+        } else {
+            drag.ghost.style.height = '42px';
+            drag.dropStartMin = null;
+            dropInd.hidden = true;
+        }
+
+        drag.ghost.style.transform = `translate3d(${e.clientX - 24}px,${e.clientY - 20}px,0)`;
+
+        if (window.innerWidth <= 820) {
+            const w = window.innerWidth;
+            const inLeft = e.clientX < EDGE_PX && state.activeCol > 0;
+            const inRight = e.clientX > w - EDGE_PX && state.activeCol < 2;
+            const dir = inLeft ? -1 : inRight ? 1 : 0;
+            q('#dlEdgeLeft').classList.toggle('is-active', inLeft);
+            q('#dlEdgeRight').classList.toggle('is-active', inRight);
+
+            if (dir === 0) {
+                drag.armed = true;
+                clearTimeout(drag.edgeTimer);
+                drag.edgeTimer = null;
+                drag.edgeDir = 0;
+            } else if (drag.armed && drag.edgeDir !== dir) {
+                drag.edgeDir = dir;
+                clearTimeout(drag.edgeTimer);
+                drag.edgeTimer = setTimeout(() => {
+                    setCol(state.activeCol + dir);
+                    drag.armed = false; // re-arm only after pulling back toward center
+                }, EDGE_DWELL_MS);
+            }
+        }
+    }
+
+    function onDragEnd() {
+        if (!drag) return;
+        clearTimeout(drag.edgeTimer);
+        q('#dlEdgeLeft').classList.remove('is-active');
+        q('#dlEdgeRight').classList.remove('is-active');
+        q('#dlDropInd').hidden = true;
+
+        if (drag.dropStartMin != null) {
+            pushUndo(`Scheduled "${drag.item.title}" → ${minToTime(drag.dropStartMin)}`);
+            if (drag.kind === 'task') {
+                drag.item.scheduledStart = drag.dropStartMin;
+                state.acknowledgedIds = state.acknowledgedIds.filter((id) => id !== drag.item.id);
+            } else {
+                state.routineBlocks.push({
+                    id: `rb_${Date.now()}`,
+                    routineId: drag.item.id,
+                    title: drag.item.title,
+                    start: drag.dropStartMin,
+                    durationMin: drag.item.durationMin,
+                });
+            }
+            saveState();
+            render();
+            if (drag.kind === 'task') checkDayClear();
+        }
+
+        drag.ghost.remove();
+        drag = null;
+        window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('pointercancel', onDragEnd);
+    }
+
+    // Composer & Controls
+    const composer = q('#dlComposer');
+    q('#dlAddOrb').onclick = () => {
+        const open = composer.classList.toggle('is-open');
+        if (open) setTimeout(() => q('#dlQuickInput').focus(), 80);
+    };
+    q('#dlCancelBtn').onclick = () => composer.classList.remove('is-open');
+    q('#dlTypeRow').querySelectorAll('[data-type]').forEach((b) => {
+        b.onclick = () => {
+            state.composerType = b.dataset.type;
+            q('#dlTypeRow').querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
+        };
+    });
+    q('#dlDurRow').querySelectorAll('[data-dur]').forEach((b) => {
+        b.onclick = () => {
+            state.composerDuration = Number(b.dataset.dur);
+            q('#dlDurRow').querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
+        };
+    });
+    q('#dlCommitBtn').onclick = () => {
+        const title = q('#dlQuickInput').value.trim();
+        if (!title) return;
+        pushUndo(`Added "${title}"`);
+        state.tasks.unshift({
+            id: `t_${Date.now()}`,
+            title,
+            type: state.composerType,
+            durationMin: state.composerDuration,
+            status: 'open',
+            scheduledStart: null,
+            carriedDays: 0,
+        });
+        q('#dlQuickInput').value = '';
+        composer.classList.remove('is-open');
+        saveState();
+        render();
+    };
+
+    q('#dlFilterRow').querySelectorAll('[data-filter]').forEach((b) => {
+        b.onclick = () => {
+            state.filter = b.dataset.filter;
+            q('#dlFilterRow').querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
+            saveState();
+            render();
+        };
+    });
+    q('#dlSortSelect').onchange = (e) => {
+        state.sort = e.target.value;
+        saveState();
+        render();
+    };
+    q('#dlSchedToggle').onclick = () => {
+        state.scheduledOpen = !state.scheduledOpen;
+        saveState();
+        render();
+    };
+    body.querySelectorAll('.dl-col-pill').forEach((b) => {
+        b.onclick = () => setCol(Number(b.dataset.col));
+    });
+
+    const viewport = q('#dlViewport');
+    const onTouchStart = (e) => {
+        if (drag || window.innerWidth > 820) return;
+        swipeStartX = e.touches[0].clientX;
+    };
+    const onTouchEnd = (e) => {
+        if (drag || swipeStartX == null || window.innerWidth > 820) return;
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        swipeStartX = null;
+        if (Math.abs(dx) > 55) setCol(state.activeCol + (dx < 0 ? 1 : -1));
+    };
+    const onResize = () => setCol(state.activeCol);
+
+    viewport.addEventListener('touchstart', onTouchStart, { passive: true });
+    viewport.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('resize', onResize);
+
+    render();
+    reminderInterval = setInterval(checkUpcomingReminders, 30000);
+
+    return () => {
+        clearTimeout(undoTimer);
+        clearInterval(reminderInterval);
+        if (drag) {
+            clearTimeout(drag.edgeTimer);
+            drag.ghost.remove();
+        }
+        window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('pointercancel', onDragEnd);
+        viewport.removeEventListener('touchstart', onTouchStart);
+        viewport.removeEventListener('touchend', onTouchEnd);
+        window.removeEventListener('resize', onResize);
+        destroy();
+    };
+}
