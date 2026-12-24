@@ -1970,7 +1970,8 @@ render() {
                     try { localStorage.setItem('bujo_films_v1', JSON.stringify(currentFilms)); } catch (e) {}
                 }
 
-                import('../spreads/film-diary-spread.js')
+                const spreadUrl = new URL('spreads/film-diary-spread.js', document.baseURI).href;
+import(spreadUrl)
                     .then(({ mount }) => {
                         if (this.state.currentView !== 'films' || this._filmSpreadMountedEl !== main) return;
                         this._filmSpreadUnmount = mount(main, {
