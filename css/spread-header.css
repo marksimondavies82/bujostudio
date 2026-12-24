@@ -55,7 +55,7 @@
 }
 
 .spread-header__title {
-    font-size: clamp(5rem, 13vw, 8rem);
+    font-size: clamp(3rem, 10vw, 5rem);
     line-height: 1.1;
     font-weight: 1000;
 }
