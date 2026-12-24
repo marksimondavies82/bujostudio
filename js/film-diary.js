@@ -15,12 +15,15 @@
 
           const CONTEXT_PILLS = ['Solo', 'With Partner', 'With Kids', 'Cinema', 'Cozy Night', 'Rewatch'];
 
-                const FD_ICONS = {
+          const FD_ICONS = {
             shuffle: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>',
             plus: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
             collapse: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5-5 5 5"/></svg>',
             expand: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9 5 5 5-5"/></svg>',
             spark: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>',
+            check: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+            calendar: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+            trash: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
           };
                 
           const state = {
@@ -1238,18 +1241,21 @@ function renderArtworkItemRow(item, actionLabel, actionOnClick) {
 
   el.innerHTML = `
     <div onclick="BuJoFilmDiary.closeWatchlistMenu()" style="position:fixed;inset:0;z-index:2147482900;"></div>
-    <div style="position:fixed;top:${top}px;right:${right}px;z-index:2147482901;min-width:190px;padding:6px;border-radius:18px;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(15,23,42,0.12);box-shadow:0 16px 36px rgba(15,23,42,0.22);display:flex;flex-direction:column;gap:2px;">
-      <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.openLogNowModal('${safeId}');"
-        style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">
-        ✓ Mark as Watched
+    <div class="fd-menu-glass" style="position:fixed;top:${top}px;right:${right}px;z-index:2147482901;">
+      <button type="button" class="fd-menu-item"
+        onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.openLogNowModal('${safeId}');">
+        ${FD_ICONS.check}
+        <span>Mark as Watched</span>
       </button>
-      <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.scheduleWatchlistFilmToFutureLog('${safeId}');"
-        style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">
-        🗓️ Schedule to Future Log
+      <button type="button" class="fd-menu-item"
+        onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.scheduleWatchlistFilmToFutureLog('${safeId}');">
+        ${FD_ICONS.calendar}
+        <span>Schedule to Future Log</span>
       </button>
-      <button type="button" onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.removeWatchlistFilm('${safeId}');"
-        style="width:100%;text-align:left;padding:9px 12px;border:none;border-radius:12px;background:transparent;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;">
-        🗑 Remove from Watchlist
+      <button type="button" class="fd-menu-item is-danger"
+        onclick="BuJoFilmDiary.closeWatchlistMenu(); BuJoFilmDiary.removeWatchlistFilm('${safeId}');">
+        ${FD_ICONS.trash}
+        <span>Remove from Watchlist</span>
       </button>
     </div>`;
 }
