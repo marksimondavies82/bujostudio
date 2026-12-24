@@ -1,3 +1,4 @@
+// spreads/film-diary-spread.js
 import { createSpreadContainer } from '../js/spread-shell.js';
 
 export function mount(el, ctx = {}) {
@@ -7,15 +8,42 @@ export function mount(el, ctx = {}) {
         useGlass: true,
     });
 
-    // Optional class hook so collection-page tweaks stay scoped
     body.classList.add('bujo-film-collection');
 
-    if (typeof ctx.renderFilmDiary === 'function') {
-        ctx.renderFilmDiary(body, ctx);
+    // Dedicated host inside the spread body so BuJoFilmDiary.mount() never wipes the header
+    const host = document.createElement('div');
+    host.id = 'bujo-film-diary-host';
+    body.appendChild(host);
+
+    // Hide Film Diary's old internal header while keeping its TMDb/deck/modals intact
+    const style = document.createElement('style');
+    style.textContent = `
+        .bujo-film-collection #bujo-film-diary-host > .bujo-card-header {
+            display: none;
+        }
+        /* Keep the existing dark poster detail modal isolated from light/dark page tokens */
+        #bujo-film-modal-portal {
+            color-scheme: dark;
+        }
+    `;
+    body.appendChild(style);
+
+    const options = {
+        ...(ctx.filmDiaryOptions || {}),
+        onSave: (films) => {
+            ctx.filmDiaryOptions?.onSave?.(films);
+            ctx.onSave?.(films);
+        },
+    };
+
+    if (window.BuJoFilmDiary && typeof window.BuJoFilmDiary.mount === 'function') {
+        window.BuJoFilmDiary.mount(host, options);
     }
 
     return () => {
-        ctx.unmountFilmDiary?.(body);
+        window.BuJoFilmDiary?.closeFilmModal?.();
+        window.BuJoFilmDiary?.closeWatchlistMenu?.();
+        host.innerHTML = '';
         destroy();
     };
 }
