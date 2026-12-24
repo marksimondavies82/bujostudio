@@ -38,6 +38,11 @@ function escapeHtml(str) {
     }[ch]));
 }
 
+function normalizeEntryType(type) {
+    if (type === 'event' || type === 'note' || type === 'routine') return type;
+    return 'task';
+}
+
 function defaultState() {
     return {
         activeDate: logicalDateKey(),
@@ -52,7 +57,7 @@ function defaultState() {
         tasks: [
             { id: 't1', title: 'Prep morning handover notes', type: 'task', durationMin: 30, status: 'open', scheduledStart: null, carriedDays: 0 },
             { id: 't2', title: 'Stockroom reset & rotation', type: 'task', durationMin: 240, status: 'open', scheduledStart: null, carriedDays: 1 },
-            { id: 't3', title: 'Quick email sweep', type: 'task', durationMin: 30, status: 'open', scheduledStart: 600, carriedDays: 0 },
+            { id: 't3', title: 'Quick email sweep', type: 'note', durationMin: 30, status: 'open', scheduledStart: 600, carriedDays: 0 },
         ],
         routines: [
             { id: 'r1', title: 'Morning Launch', durationMin: 30 },
@@ -83,6 +88,8 @@ export function mount(el, ctx = {}) {
     let reminderInterval = null;
     let drag = null;
     let activeGhost = null;
+    let scrollRaf = null;
+    let lastPointer = null;
     let swipeStartX = null;
 
     const saveState = () => {
@@ -102,36 +109,34 @@ export function mount(el, ctx = {}) {
             activeGhost = null;
         }
         document.querySelectorAll('.dl-ghost').forEach((node) => node.remove());
+        body.querySelectorAll('.is-source-lifted').forEach((node) => node.classList.remove('is-source-lifted'));
+    }
+
+    function stopAutoScroll() {
+        if (scrollRaf) {
+            cancelAnimationFrame(scrollRaf);
+            scrollRaf = null;
+        }
     }
 
     function snapMin(val) {
         return Math.ceil(val / SNAP_MIN) * SNAP_MIN;
     }
 
-    function applyPlacementWithBump(placedKind, placedId, startMin, durationMin) {
+    function computePlacementPlan(placedKind, placedId, startMin, durationMin) {
         const maxEnd = END_HOUR * 60;
         const clampedStart = Math.max(START_HOUR * 60, Math.min(maxEnd - durationMin, startMin));
 
         const entries = [
             ...state.tasks
                 .filter((t) => t.scheduledStart != null && !(placedKind === 'task' && t.id === placedId))
-                .map((t) => ({ kind: 'task', ref: t, start: t.scheduledStart, dur: t.durationMin || 30 })),
+                .map((t) => ({ key: `task:${t.id}`, kind: 'task', id: t.id, start: t.scheduledStart, dur: t.durationMin || 30 })),
             ...state.routineBlocks
                 .filter((b) => !(placedKind === 'routine-block' && b.id === placedId))
-                .map((b) => ({ kind: 'routine-block', ref: b, start: b.start, dur: b.durationMin || 30 })),
+                .map((b) => ({ key: `routine-block:${b.id}`, kind: 'routine-block', id: b.id, start: b.start, dur: b.durationMin || 30 })),
         ].sort((a, b) => a.start - b.start);
 
-        if (placedKind === 'task') {
-            const t = state.tasks.find((x) => x.id === placedId);
-            if (t) {
-                t.scheduledStart = clampedStart;
-                state.acknowledgedIds = state.acknowledgedIds.filter((id) => id !== t.id);
-            }
-        } else if (placedKind === 'routine-block') {
-            const b = state.routineBlocks.find((x) => x.id === placedId);
-            if (b) b.start = clampedStart;
-        }
-
+        const shifts = new Map();
         let cursorEnd = clampedStart + durationMin;
         let bumpedCount = 0;
 
@@ -142,11 +147,7 @@ export function mount(el, ctx = {}) {
                 const nextStart = Math.min(maxEnd - entry.dur, snapMin(cursorEnd));
                 if (nextStart !== entry.start) {
                     bumpedCount++;
-                    if (entry.kind === 'task') {
-                        entry.ref.scheduledStart = nextStart;
-                    } else {
-                        entry.ref.start = nextStart;
-                    }
+                    shifts.set(entry.key, nextStart);
                 }
                 cursorEnd = Math.max(cursorEnd, nextStart + entry.dur);
             } else if (entry.start >= clampedStart) {
@@ -154,7 +155,35 @@ export function mount(el, ctx = {}) {
             }
         }
 
-        return { startMin: clampedStart, bumpedCount };
+        return { startMin: clampedStart, shifts, bumpedCount };
+    }
+
+    function applyPlacementWithBump(placedKind, placedId, startMin, durationMin) {
+        const plan = computePlacementPlan(placedKind, placedId, startMin, durationMin);
+
+        if (placedKind === 'task') {
+            const t = state.tasks.find((x) => x.id === placedId);
+            if (t) {
+                t.scheduledStart = plan.startMin;
+                state.acknowledgedIds = state.acknowledgedIds.filter((id) => id !== t.id);
+            }
+        } else if (placedKind === 'routine-block') {
+            const b = state.routineBlocks.find((x) => x.id === placedId);
+            if (b) b.start = plan.startMin;
+        }
+
+        for (const [key, nextStart] of plan.shifts.entries()) {
+            const [kind, id] = key.split(':');
+            if (kind === 'task') {
+                const t = state.tasks.find((x) => x.id === id);
+                if (t) t.scheduledStart = nextStart;
+            } else if (kind === 'routine-block') {
+                const b = state.routineBlocks.find((x) => x.id === id);
+                if (b) b.start = nextStart;
+            }
+        }
+
+        return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
     }
 
     // Automatic forward rollover at 03:00 (open tasks only; clears stale time slots)
@@ -407,12 +436,13 @@ export function mount(el, ctx = {}) {
     }
 
     function renderTaskRow(t) {
-        const sig = t.type === 'event' ? '○' : t.type === 'note' ? '–' : '•';
+        const entryType = normalizeEntryType(t.type);
+        const sig = entryType === 'event' ? '○' : entryType === 'note' ? '–' : '•';
         const meta = [formatDuration(t.durationMin), t.carriedDays ? `↳${t.carriedDays}d` : '']
             .filter(Boolean)
             .join(' · ');
         return `
-            <div class="bujo-checklist-row task-row dl-row ${t.status === 'done' ? 'is-done' : ''}">
+            <div class="bujo-checklist-row task-row dl-row dl-type-${entryType} ${t.status === 'done' ? 'is-done' : ''}" data-type="${entryType}">
                 <button type="button" class="dl-handle" data-drag-kind="task" data-drag-id="${t.id}" aria-label="Drag task">⋮⋮</button>
                 <button type="button" class="dl-check-btn" data-toggle-id="${t.id}" aria-label="Toggle done">${t.status === 'done' ? '✓' : ''}</button>
                 <span class="bujo-sig">${sig}</span>
@@ -452,8 +482,22 @@ export function mount(el, ctx = {}) {
             );
         }
         const blocks = [
-            ...scheduled.map((t) => ({ id: t.id, kind: 'task', title: t.title, start: t.scheduledStart, dur: t.durationMin })),
-            ...state.routineBlocks.map((b) => ({ id: b.id, kind: 'routine', title: b.title, start: b.start, dur: b.durationMin })),
+            ...scheduled.map((t) => ({
+                id: t.id,
+                kind: 'task',
+                entryType: normalizeEntryType(t.type),
+                title: t.title,
+                start: t.scheduledStart,
+                dur: t.durationMin,
+            })),
+            ...state.routineBlocks.map((b) => ({
+                id: b.id,
+                kind: 'routine',
+                entryType: 'routine',
+                title: b.title,
+                start: b.start,
+                dur: b.durationMin,
+            })),
         ];
         const blocksHtml = blocks.map((b) => {
             const top = ((b.start - START_HOUR * 60) / 60) * HOUR_PX;
@@ -461,16 +505,16 @@ export function mount(el, ctx = {}) {
             const isCompact = b.dur <= 30;
             const height = isCompact ? Math.max(28, rawHeight - 2) : Math.max(36, rawHeight - 2);
             const blockKind = b.kind === 'task' ? 'task' : 'routine-block';
-            const isDraggingThis = drag && drag.kind === blockKind && drag.id === b.id;
 
             return `
                 <div
-                    class="dl-block ${b.kind === 'routine' ? 'is-routine' : ''} ${isCompact ? 'is-compact' : ''} ${isDraggingThis ? 'is-dragging' : ''}"
-                    data-drag-kind="${blockKind}"
-                    data-drag-id="${b.id}"
+                    class="dl-block is-${b.entryType} dl-type-${b.entryType} ${isCompact ? 'is-compact' : ''}"
+                    data-block-key="${blockKind}:${b.id}"
+                    data-base-top="${top}"
                     style="top:${top}px;height:${height}px;"
                 >
                     <div class="dl-block-head">
+                        <button type="button" class="dl-block-handle" data-drag-kind="${blockKind}" data-drag-id="${b.id}" aria-label="Move block">⋮⋮</button>
                         <span class="dl-block-title">${escapeHtml(b.title)}</span>
                         <button type="button" class="dl-block-remove" data-unblock-kind="${b.kind}" data-unblock-id="${b.id}" aria-label="Remove">×</button>
                     </div>
@@ -484,7 +528,7 @@ export function mount(el, ctx = {}) {
         q('#dlRoutineList').innerHTML = state.routines.map((r) => {
             const placed = state.routineBlocks.find((b) => b.routineId === r.id);
             return `
-                <div class="bujo-checklist-row dl-row">
+                <div class="bujo-checklist-row dl-row dl-type-routine is-routine-row" data-type="routine">
                     <button type="button" class="dl-handle" data-drag-kind="routine" data-drag-id="${r.id}" aria-label="Drag routine">⋮⋮</button>
                     <span class="task-title text-sm font-medium">${escapeHtml(r.title)}</span>
                     <span class="bujo-checklist-meta">${placed ? minToTime(placed.start) : formatDuration(r.durationMin)}</span>
@@ -493,6 +537,69 @@ export function mount(el, ctx = {}) {
         }).join('');
 
         setCol(state.activeCol);
+    }
+
+    function clearLivePreview() {
+        body.querySelectorAll('.dl-block').forEach((node) => {
+            node.classList.remove('is-live-moving', 'is-preview-bumped');
+            node.style.transform = '';
+            const baseTop = Number(node.dataset.baseTop);
+            if (!Number.isNaN(baseTop)) node.style.top = `${baseTop}px`;
+        });
+    }
+
+    function applyLivePreview(plan, clientY) {
+        clearLivePreview();
+        if (!drag || !plan) return;
+
+        const isExistingBlock = drag.kind === 'routine-block' || (drag.kind === 'task' && drag.item.scheduledStart != null);
+        if (isExistingBlock) {
+            const movingKey = `${drag.kind}:${drag.id}`;
+            const movingEl = body.querySelector(`[data-block-key="${movingKey}"]`);
+            if (movingEl) {
+                const baseTop = Number(movingEl.dataset.baseTop) || 0;
+                const gridRect = q('#dlTimeline').getBoundingClientRect();
+                const desiredTop = clientY != null
+                    ? Math.max(0, Math.min((END_HOUR - START_HOUR) * HOUR_PX - 28, clientY - gridRect.top - 14))
+                    : ((plan.startMin - START_HOUR * 60) / 60) * HOUR_PX;
+                movingEl.classList.add('is-live-moving');
+                movingEl.style.transform = `translate3d(0, ${desiredTop - baseTop}px, 0)`;
+            }
+        }
+
+        for (const [key, nextStart] of plan.shifts.entries()) {
+            const node = body.querySelector(`[data-block-key="${key}"]`);
+            if (!node) continue;
+            const bumpedTop = ((nextStart - START_HOUR * 60) / 60) * HOUR_PX;
+            node.classList.add('is-preview-bumped');
+            node.style.top = `${bumpedTop}px`;
+        }
+    }
+
+    function tickAutoScroll() {
+        if (!drag || !lastPointer) {
+            scrollRaf = null;
+            return;
+        }
+        const tlWrap = q('#dlTimelineWrap');
+        if (tlWrap) {
+            const rect = tlWrap.getBoundingClientRect();
+            const zone = 44;
+            let delta = 0;
+            if (lastPointer.clientY < rect.top + zone && lastPointer.clientY > rect.top - 24) {
+                delta = -8;
+            } else if (lastPointer.clientY > rect.bottom - zone && lastPointer.clientY < rect.bottom + 24) {
+                delta = 8;
+            }
+            if (delta !== 0) {
+                const prev = tlWrap.scrollTop;
+                tlWrap.scrollTop = prev + delta;
+                if (tlWrap.scrollTop !== prev) {
+                    onDragMove(lastPointer);
+                }
+            }
+        }
+        scrollRaf = requestAnimationFrame(tickAutoScroll);
     }
 
     function beginDrag(e, kind, id) {
@@ -504,16 +611,65 @@ export function mount(el, ctx = {}) {
 
         e.preventDefault();
         clearGhost();
+        stopAutoScroll();
 
         const durationMin = item.durationMin || 30;
-        const ghost = document.createElement('div');
-        ghost.className = 'dl-ghost';
-        ghost.innerHTML = `<span>${escapeHtml(item.title)}</span><span>${formatDuration(durationMin)}</span>`;
-        document.body.appendChild(ghost);
-        activeGhost = ghost;
+        const entryType = kind === 'routine' || kind === 'routine-block' ? 'routine' : normalizeEntryType(item.type);
+        const isExistingBlock = kind === 'routine-block' || (kind === 'task' && item.scheduledStart != null);
 
-        drag = { kind, id, item, durationMin, ghost, edgeTimer: null, edgeDir: 0, armed: true, dropStartMin: null };
+        let ghost = null;
+        let offsetX = 24;
+        let offsetY = 20;
+        let sourceRect = null;
+        let sourceRow = null;
+
+        if (!isExistingBlock) {
+            const handle = e.target.closest('[data-drag-kind]');
+            sourceRow = handle?.closest('.dl-row') || null;
+            ghost = document.createElement('div');
+            ghost.className = `dl-ghost dl-type-${entryType}`;
+
+            if (sourceRow) {
+                sourceRect = sourceRow.getBoundingClientRect();
+                sourceRow.classList.add('is-source-lifted');
+                const clone = sourceRow.cloneNode(true);
+                clone.classList.remove('is-source-lifted');
+                clone.style.margin = '0';
+                clone.style.width = '100%';
+                ghost.appendChild(clone);
+                ghost.style.width = `${sourceRect.width}px`;
+                ghost.style.height = `${sourceRect.height}px`;
+                offsetX = e.clientX - sourceRect.left;
+                offsetY = e.clientY - sourceRect.top;
+            } else {
+                ghost.innerHTML = `<span>${escapeHtml(item.title)}</span><span>${formatDuration(durationMin)}</span>`;
+            }
+
+            document.body.appendChild(ghost);
+            activeGhost = ghost;
+        }
+
+        drag = {
+            kind,
+            id,
+            item,
+            entryType,
+            durationMin,
+            isExistingBlock,
+            ghost,
+            sourceRect,
+            offsetX,
+            offsetY,
+            edgeTimer: null,
+            edgeDir: 0,
+            armed: true,
+            dropStartMin: null,
+            previewPlan: null,
+        };
+
+        lastPointer = { clientX: e.clientX, clientY: e.clientY };
         onDragMove(e);
+        scrollRaf = requestAnimationFrame(tickAutoScroll);
         window.addEventListener('pointermove', onDragMove);
         window.addEventListener('pointerup', onDragEnd);
         window.addEventListener('pointercancel', onDragEnd);
@@ -521,6 +677,8 @@ export function mount(el, ctx = {}) {
 
     function onDragMove(e) {
         if (!drag) return;
+        lastPointer = { clientX: e.clientX, clientY: e.clientY };
+
         const tlWrap = q('#dlTimelineWrap');
         const dropInd = q('#dlDropInd');
         const r = tlWrap.getBoundingClientRect();
@@ -528,22 +686,41 @@ export function mount(el, ctx = {}) {
 
         if (overTimeline) {
             const hPx = Math.max(36, (drag.durationMin / 60) * HOUR_PX);
-            drag.ghost.style.height = `${hPx}px`;
             const relY = e.clientY - r.top + tlWrap.scrollTop;
             const raw = START_HOUR * 60 + (relY / HOUR_PX) * 60;
-            const snapped = Math.max(START_HOUR * 60, Math.min(END_HOUR * 60, Math.round(raw / SNAP_MIN) * SNAP_MIN));
+            const snapped = Math.max(START_HOUR * 60, Math.min(END_HOUR * 60 - drag.durationMin, Math.round(raw / SNAP_MIN) * SNAP_MIN));
             drag.dropStartMin = snapped;
+            drag.previewPlan = computePlacementPlan(drag.kind, drag.id, snapped, drag.durationMin);
+
             dropInd.hidden = false;
             dropInd.style.top = `${((snapped - START_HOUR * 60) / 60) * HOUR_PX}px`;
             dropInd.style.height = `${hPx}px`;
             dropInd.textContent = `${minToTime(snapped)} – ${minToTime(snapped + drag.durationMin)}`;
+
+            if (drag.ghost) {
+                drag.ghost.classList.add('is-morphed-block');
+                drag.ghost.style.width = `${Math.max(180, r.width - 52)}px`;
+                drag.ghost.style.height = `${hPx}px`;
+            }
+            applyLivePreview(drag.previewPlan, e.clientY);
         } else {
-            drag.ghost.style.height = '42px';
             drag.dropStartMin = null;
+            drag.previewPlan = null;
             dropInd.hidden = true;
+            clearLivePreview();
+
+            if (drag.ghost) {
+                drag.ghost.classList.remove('is-morphed-block');
+                drag.ghost.style.width = drag.sourceRect ? `${drag.sourceRect.width}px` : '210px';
+                drag.ghost.style.height = drag.sourceRect ? `${drag.sourceRect.height}px` : '42px';
+            }
         }
 
-        drag.ghost.style.transform = `translate3d(${e.clientX - 24}px,${e.clientY - 20}px,0)`;
+        if (drag.ghost) {
+            const x = overTimeline ? r.left + 42 : e.clientX - drag.offsetX;
+            const y = e.clientY - drag.offsetY;
+            drag.ghost.style.transform = `translate3d(${x}px,${y}px,0)`;
+        }
 
         if (window.innerWidth <= 820) {
             const w = window.innerWidth;
@@ -572,16 +749,21 @@ export function mount(el, ctx = {}) {
     function onDragEnd() {
         try {
             if (!drag) return;
+            stopAutoScroll();
             clearTimeout(drag.edgeTimer);
             q('#dlEdgeLeft')?.classList.remove('is-active');
             q('#dlEdgeRight')?.classList.remove('is-active');
             const dropInd = q('#dlDropInd');
             if (dropInd) dropInd.hidden = true;
+            clearLivePreview();
 
             if (drag.dropStartMin != null) {
                 const title = drag.item.title;
                 if (drag.kind === 'task') {
-                    pushUndo(`Scheduled "${title}" → ${minToTime(drag.dropStartMin)}`);
+                    const wasScheduled = drag.item.scheduledStart != null;
+                    pushUndo(wasScheduled
+                        ? `Moved "${title}" → ${minToTime(drag.dropStartMin)}`
+                        : `Scheduled "${title}" → ${minToTime(drag.dropStartMin)}`);
                     const { bumpedCount } = applyPlacementWithBump('task', drag.id, drag.dropStartMin, drag.durationMin);
                     if (bumpedCount > 0) {
                         notifyDock('celebrate', `Moved "${title}" · bumped ${bumpedCount} block${bumpedCount === 1 ? '' : 's'}`);
@@ -614,6 +796,7 @@ export function mount(el, ctx = {}) {
         } finally {
             clearGhost();
             drag = null;
+            lastPointer = null;
             window.removeEventListener('pointermove', onDragMove);
             window.removeEventListener('pointerup', onDragEnd);
             window.removeEventListener('pointercancel', onDragEnd);
@@ -683,6 +866,7 @@ export function mount(el, ctx = {}) {
     const viewport = q('#dlViewport');
     const onTouchStart = (e) => {
         if (drag || window.innerWidth > 820) return;
+        if (e.target.closest('.dl-handle, .dl-block-handle')) return;
         swipeStartX = e.touches[0].clientX;
     };
     const onTouchEnd = (e) => {
@@ -739,12 +923,15 @@ export function mount(el, ctx = {}) {
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
 
     return () => {
+        stopAutoScroll();
         clearTimeout(undoTimer);
         clearInterval(reminderInterval);
         if (drag) {
             clearTimeout(drag.edgeTimer);
         }
         clearGhost();
+        drag = null;
+        lastPointer = null;
         body.removeEventListener('click', onBodyClick);
         body.removeEventListener('pointerdown', onBodyPointerDown);
         window.removeEventListener('pointermove', onDragMove);
