@@ -1,4 +1,27 @@
+
+/* =====================================================================
+   EDITORIAL LIQUID GLASS — 5 PRESETS (LIGHT & DARK)
+   Usage: <html data-theme-preset="alabaster"> (add .dark-theme for dark)
+   Presets: alabaster | sky-frost | sand-linen | sage | high-contrast
+   ===================================================================== */
+
+/* Shared blur & accent tokens */
 :root {
+    --accent-gradient: linear-gradient(180deg, #E11D48 0%, #BE123C 100%);
+    --accent-shadow: 0 6px 16px -6px rgba(225, 29, 72, 0.45);
+    --blur-card: blur(18px) saturate(135%);
+    --blur-panel: blur(12px) saturate(120%);
+    --blur-modal: blur(28px) saturate(150%);
+}
+
+html.dark-theme {
+    --accent-gradient: linear-gradient(180deg, #F43F5E 0%, #E11D48 100%);
+    --accent-shadow: 0 6px 18px -6px rgba(244, 63, 94, 0.45);
+}
+
+/* 1. ALABASTER (Default) */
+:root,
+html[data-theme-preset="alabaster"] {
     --bg-base: #F6F5F2;
     --bg-mesh:
         radial-gradient(at 0% 0%, rgba(225, 29, 72, 0.04) 0px, transparent 50%),
@@ -21,34 +44,10 @@
     --surface-sheet-border: rgba(15, 23, 42, 0.09);
     --surface-input: #FFFFFF;
     --surface-input-focus: #FFFFFF;
-    --accent-gradient: linear-gradient(180deg, #E11D48 0%, #BE123C 100%);
-    --accent-shadow: 0 6px 16px -6px rgba(225, 29, 72, 0.45);
-    --blur-card: blur(18px) saturate(135%);
-    --blur-panel: blur(12px) saturate(120%);
-    --blur-modal: blur(28px) saturate(150%);
 }
 
-/* Muted editorial wallpaper tints */
-body.wallpaper-sand {
-    --bg-base: #F3EFE8;
-    --bg-mesh:
-        radial-gradient(at 10% 10%, rgba(217, 179, 130, 0.14) 0px, transparent 52%),
-        radial-gradient(at 90% 90%, rgba(168, 162, 158, 0.14) 0px, transparent 54%);
-}
-body.wallpaper-lavender {
-    --bg-base: #F2EFF6;
-    --bg-mesh:
-        radial-gradient(at 10% 10%, rgba(167, 139, 250, 0.12) 0px, transparent 52%),
-        radial-gradient(at 90% 90%, rgba(148, 163, 184, 0.12) 0px, transparent 54%);
-}
-body.wallpaper-slate {
-    --bg-base: #EEF2F6;
-    --bg-mesh:
-        radial-gradient(at 15% 15%, rgba(148, 163, 184, 0.16) 0px, transparent 54%),
-        radial-gradient(at 85% 85%, rgba(100, 116, 139, 0.10) 0px, transparent 54%);
-}
-
-html.dark-theme {
+html.dark-theme,
+html.dark-theme[data-theme-preset="alabaster"] {
     --bg-base: #0D1117;
     --bg-mesh:
         radial-gradient(at 0% 0%, rgba(244, 63, 94, 0.06) 0px, transparent 50%),
@@ -71,10 +70,199 @@ html.dark-theme {
     --surface-sheet-border: rgba(255, 255, 255, 0.09);
     --surface-input: #0D1117;
     --surface-input-focus: #161B22;
-    --accent-gradient: linear-gradient(180deg, #F43F5E 0%, #E11D48 100%);
-    --accent-shadow: 0 6px 18px -6px rgba(244, 63, 94, 0.45);
 }
 
+/* 2. SKY FROST */
+html[data-theme-preset="sky-frost"] {
+    --bg-base: #F0F5FA;
+    --bg-mesh:
+        radial-gradient(at 12% 8%, rgba(186, 230, 253, 0.45) 0px, transparent 50%),
+        radial-gradient(at 86% 22%, rgba(224, 242, 254, 0.50) 0px, transparent 52%);
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+    --surface-glass: rgba(255, 255, 255, 0.74);
+    --surface-glass-border: rgba(14, 116, 144, 0.10);
+    --surface-glass-shadow: 0 1px 2px rgba(14, 116, 144, 0.04), 0 12px 30px -14px rgba(14, 116, 144, 0.12);
+    --surface-panel: rgba(248, 252, 255, 0.60);
+    --surface-panel-border: rgba(14, 116, 144, 0.09);
+    --surface-pill: rgba(255, 255, 255, 0.80);
+    --surface-pill-hover: #FFFFFF;
+    --surface-pill-border: rgba(15, 23, 42, 0.10);
+    --surface-modal: rgba(248, 252, 255, 0.94);
+    --surface-modal-border: rgba(14, 116, 144, 0.12);
+    --surface-sheet: rgba(248, 252, 255, 0.88);
+    --surface-sheet-border: rgba(14, 116, 144, 0.10);
+    --surface-input: #FFFFFF;
+    --surface-input-focus: #FFFFFF;
+}
+
+html.dark-theme[data-theme-preset="sky-frost"] {
+    --bg-base: #0B1220;
+    --bg-mesh:
+        radial-gradient(at 15% 12%, rgba(56, 189, 248, 0.14) 0px, transparent 48%),
+        radial-gradient(at 85% 18%, rgba(14, 165, 233, 0.08) 0px, transparent 50%);
+    --text-primary: #F1F5F9;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+    --surface-glass: rgba(17, 26, 44, 0.76);
+    --surface-glass-border: rgba(125, 211, 252, 0.12);
+    --surface-glass-shadow: 0 1px 0 rgba(125, 211, 252, 0.05) inset, 0 14px 34px -14px rgba(2, 6, 23, 0.60);
+    --surface-panel: rgba(24, 35, 58, 0.58);
+    --surface-panel-border: rgba(125, 211, 252, 0.10);
+    --surface-pill: rgba(30, 41, 59, 0.80);
+    --surface-pill-hover: rgba(42, 56, 79, 0.94);
+    --surface-pill-border: rgba(125, 211, 252, 0.14);
+    --surface-modal: rgba(17, 26, 44, 0.94);
+    --surface-modal-border: rgba(125, 211, 252, 0.14);
+    --surface-sheet: rgba(17, 26, 44, 0.90);
+    --surface-sheet-border: rgba(125, 211, 252, 0.12);
+    --surface-input: #0B1220;
+    --surface-input-focus: #111A2C;
+}
+
+/* 3. SAND LINEN */
+html[data-theme-preset="sand-linen"] {
+    --bg-base: #F5EFE6;
+    --bg-mesh:
+        radial-gradient(at 14% 12%, rgba(253, 230, 138, 0.28) 0px, transparent 48%),
+        radial-gradient(at 88% 20%, rgba(214, 198, 174, 0.34) 0px, transparent 52%);
+    --text-primary: #1C1917;
+    --text-secondary: #57534E;
+    --text-muted: #78716C;
+    --surface-glass: rgba(255, 252, 247, 0.80);
+    --surface-glass-border: rgba(120, 53, 15, 0.10);
+    --surface-glass-shadow: 0 1px 2px rgba(68, 64, 60, 0.04), 0 12px 30px -14px rgba(68, 64, 60, 0.11);
+    --surface-panel: rgba(250, 245, 236, 0.64);
+    --surface-panel-border: rgba(120, 53, 15, 0.09);
+    --surface-pill: rgba(255, 252, 247, 0.86);
+    --surface-pill-hover: #FFFDF9;
+    --surface-pill-border: rgba(68, 64, 60, 0.12);
+    --surface-modal: rgba(255, 252, 247, 0.95);
+    --surface-modal-border: rgba(120, 53, 15, 0.12);
+    --surface-sheet: rgba(255, 252, 247, 0.90);
+    --surface-sheet-border: rgba(120, 53, 15, 0.10);
+    --surface-input: #FFFDF9;
+    --surface-input-focus: #FFFFFF;
+}
+
+html.dark-theme[data-theme-preset="sand-linen"] {
+    --bg-base: #141210;
+    --bg-mesh:
+        radial-gradient(at 16% 10%, rgba(217, 119, 6, 0.09) 0px, transparent 48%),
+        radial-gradient(at 84% 20%, rgba(168, 162, 158, 0.07) 0px, transparent 50%);
+    --text-primary: #F5F5F4;
+    --text-secondary: #A8A29E;
+    --text-muted: #78716C;
+    --surface-glass: rgba(31, 27, 24, 0.80);
+    --surface-glass-border: rgba(245, 245, 244, 0.09);
+    --surface-glass-shadow: 0 1px 0 rgba(245, 245, 244, 0.04) inset, 0 14px 34px -14px rgba(0, 0, 0, 0.56);
+    --surface-panel: rgba(41, 36, 32, 0.62);
+    --surface-panel-border: rgba(245, 245, 244, 0.08);
+    --surface-pill: rgba(48, 42, 37, 0.82);
+    --surface-pill-hover: rgba(64, 56, 49, 0.94);
+    --surface-pill-border: rgba(245, 245, 244, 0.11);
+    --surface-modal: rgba(31, 27, 24, 0.95);
+    --surface-modal-border: rgba(245, 245, 244, 0.11);
+    --surface-sheet: rgba(31, 27, 24, 0.90);
+    --surface-sheet-border: rgba(245, 245, 244, 0.10);
+    --surface-input: #141210;
+    --surface-input-focus: #1F1B18;
+}
+
+/* 4. SAGE */
+html[data-theme-preset="sage"] {
+    --bg-base: #EEF3EE;
+    --bg-mesh:
+        radial-gradient(at 15% 10%, rgba(187, 247, 208, 0.34) 0px, transparent 48%),
+        radial-gradient(at 85% 22%, rgba(209, 250, 229, 0.38) 0px, transparent 52%);
+    --text-primary: #142118;
+    --text-secondary: #3F5A46;
+    --text-muted: #647E6B;
+    --surface-glass: rgba(252, 255, 252, 0.78);
+    --surface-glass-border: rgba(20, 83, 45, 0.10);
+    --surface-glass-shadow: 0 1px 2px rgba(20, 83, 45, 0.04), 0 12px 30px -14px rgba(20, 83, 45, 0.10);
+    --surface-panel: rgba(244, 249, 244, 0.62);
+    --surface-panel-border: rgba(20, 83, 45, 0.09);
+    --surface-pill: rgba(252, 255, 252, 0.84);
+    --surface-pill-hover: #FFFFFF;
+    --surface-pill-border: rgba(20, 83, 45, 0.12);
+    --surface-modal: rgba(252, 255, 252, 0.94);
+    --surface-modal-border: rgba(20, 83, 45, 0.12);
+    --surface-sheet: rgba(252, 255, 252, 0.88);
+    --surface-sheet-border: rgba(20, 83, 45, 0.10);
+    --surface-input: #FFFFFF;
+    --surface-input-focus: #FFFFFF;
+}
+
+html.dark-theme[data-theme-preset="sage"] {
+    --bg-base: #0E1512;
+    --bg-mesh:
+        radial-gradient(at 16% 12%, rgba(52, 211, 153, 0.09) 0px, transparent 48%),
+        radial-gradient(at 86% 20%, rgba(16, 185, 129, 0.06) 0px, transparent 50%);
+    --text-primary: #ECFDF5;
+    --text-secondary: #9BB5A6;
+    --text-muted: #647E6B;
+    --surface-glass: rgba(21, 31, 26, 0.80);
+    --surface-glass-border: rgba(167, 243, 208, 0.10);
+    --surface-glass-shadow: 0 1px 0 rgba(167, 243, 208, 0.04) inset, 0 14px 34px -14px rgba(0, 0, 0, 0.56);
+    --surface-panel: rgba(28, 41, 34, 0.62);
+    --surface-panel-border: rgba(167, 243, 208, 0.09);
+    --surface-pill: rgba(34, 49, 41, 0.82);
+    --surface-pill-hover: rgba(45, 65, 54, 0.94);
+    --surface-pill-border: rgba(167, 243, 208, 0.13);
+    --surface-modal: rgba(21, 31, 26, 0.94);
+    --surface-modal-border: rgba(167, 243, 208, 0.13);
+    --surface-sheet: rgba(21, 31, 26, 0.90);
+    --surface-sheet-border: rgba(167, 243, 208, 0.11);
+    --surface-input: #0E1512;
+    --surface-input-focus: #151F1A;
+}
+
+/* 5. HIGH-CONTRAST CRISP */
+html[data-theme-preset="high-contrast"] {
+    --bg-base: #FFFFFF;
+    --bg-mesh: none;
+    --text-primary: #09090B;
+    --text-secondary: #27272A;
+    --text-muted: #52525B;
+    --surface-glass: #FFFFFF;
+    --surface-glass-border: rgba(15, 23, 42, 0.22);
+    --surface-glass-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    --surface-panel: #F8FAFC;
+    --surface-panel-border: rgba(15, 23, 42, 0.20);
+    --surface-pill: #FFFFFF;
+    --surface-pill-hover: #F1F5F9;
+    --surface-pill-border: rgba(15, 23, 42, 0.28);
+    --surface-modal: #FFFFFF;
+    --surface-modal-border: rgba(15, 23, 42, 0.24);
+    --surface-sheet: #FFFFFF;
+    --surface-sheet-border: rgba(15, 23, 42, 0.22);
+    --surface-input: #FFFFFF;
+    --surface-input-focus: #FFFFFF;
+}
+
+html.dark-theme[data-theme-preset="high-contrast"] {
+    --bg-base: #000000;
+    --bg-mesh: none;
+    --text-primary: #FFFFFF;
+    --text-secondary: #E4E4E7;
+    --text-muted: #A1A1AA;
+    --surface-glass: #09090B;
+    --surface-glass-border: rgba(255, 255, 255, 0.26);
+    --surface-glass-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+    --surface-panel: #111113;
+    --surface-panel-border: rgba(255, 255, 255, 0.22);
+    --surface-pill: #18181B;
+    --surface-pill-hover: #27272A;
+    --surface-pill-border: rgba(255, 255, 255, 0.32);
+    --surface-modal: #09090B;
+    --surface-modal-border: rgba(255, 255, 255, 0.28);
+    --surface-sheet: #09090B;
+    --surface-sheet-border: rgba(255, 255, 255, 0.24);
+    --surface-input: #09090B;
+    --surface-input-focus: #111113;
+}
 html, body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
     color: var(--text-primary);
