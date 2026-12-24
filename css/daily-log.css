@@ -187,8 +187,42 @@
 .dl-timeline-wrap { position: relative; max-height: 480px; overflow-y: auto; }
 .dl-timeline { position: relative; height: calc(18 * 48px); background: repeating-linear-gradient(to bottom, rgba(15,23,42,0.06) 0, rgba(15,23,42,0.06) 1px, transparent 1px, transparent 48px); }
 .dl-hour-label { position: absolute; left: 2px; font-size: 10px; font-weight: 700; opacity: 0.6; }
-.dl-block { position: absolute; left: 42px; right: 4px; border-radius: 12px; padding: 5px 8px; background: rgba(255,255,255,0.92); border: 1px solid rgba(15,23,42,0.14); overflow: hidden; }
-.dl-block.is-routine { background: rgba(224,242,254,0.9); border-color: rgba(2,132,199,0.3); }
+.dl-block {
+  box-sizing: border-box;
+  position: absolute;
+  left: 42px;
+  right: 4px;
+  border-radius: 12px;
+  padding: 5px 8px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.dl-block:active { cursor: grabbing; }
+.dl-block.is-routine {
+  background: rgba(224, 242, 254, 0.92);
+  border-color: rgba(2, 132, 199, 0.32);
+}
+.dl-block.is-compact {
+  padding: 2px 7px;
+  display: flex;
+  align-items: center;
+}
+.dl-block.is-compact .dl-block-head {
+  width: 100%;
+  align-items: center;
+  font-size: 11px;
+}
+.dl-block.is-compact .dl-block-meta {
+  display: none;
+}
+.dl-block.is-dragging {
+  opacity: 0.35;
+}
+
 .dl-block-head { display: flex; justify-content: space-between; gap: 4px; font-size: 12px; font-weight: 800; }
 .dl-block-meta { font-size: 10px; opacity: 0.68; }
 .dl-block-remove { border: none; background: transparent; cursor: pointer; font-weight: 800; }
