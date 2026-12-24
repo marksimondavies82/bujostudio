@@ -222,36 +222,6 @@ handleDiMenuBtn() {
             }
         },
 
-    const isContextMenu = this.diOverlayMode === 'menu' &&
-        (this.diTab === 'settings' || this.diTab === 'capture' || this.diTab === 'voice');
-    const fromLive = isContextMenu ||
-        (this.diOverlayMode !== 'menu' && (this.diTimer.active || this.diVoice.active));
-
-    this.diTab = 'index';
-    this._diReopeningFromLive = false;
-    this.toggleMenuMockup(true);
-
-    clearTimeout(this._diReopenTimer);
-    if (!fromLive) return;
-
-    const island = document.getElementById('dynamic-island');
-    if (island) {
-        island.classList.add('is-reopening-from-live-prep');
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                if (this.diOverlayMode !== 'menu' || this.diTab !== 'index') return;
-                this._diReopeningFromLive = true;
-                island.classList.remove('is-reopening-from-live-prep');
-                this.syncDynamicIsland(false);
-            });
-        });
-    }
-
-    this._diReopenTimer = setTimeout(() => {
-        this._diReopeningFromLive = false;
-        this.syncDynamicIsland(false);
-    }, 300);
-},
 
 openDiTab(tab) {
             if (this.diOverlayMode === 'menu' && this.diTab === tab) {
