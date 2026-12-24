@@ -779,3 +779,79 @@ export function mount(el, ctx = {}) {
         destroy();
     };
 }
+
+/* Scope strictly to the film diary host — leaves #bujo-film-modal-portal untouched */
+#bujo-film-diary-host .fd-tabs,
+#bujo-film-diary-host [role="tablist"] {
+    display: inline-flex;
+    width: auto;
+    max-width: 100%;
+    padding: 4px;
+    gap: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+#bujo-film-diary-host .fd-tab,
+#bujo-film-diary-host [role="tab"] {
+    flex: 0 0 auto;
+    padding: 6px 18px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+    background: transparent;
+    border: none;
+    transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+#bujo-film-diary-host .fd-tab.is-active,
+#bujo-film-diary-host [role="tab"][aria-selected="true"] {
+    background: rgba(255, 255, 255, 0.92);
+    color: #0f172a;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+/* Soft glass pills for Add Movie, Collapse All, Shuffle */
+#bujo-film-diary-host .fd-btn-glass {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #1e293b;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    transition: background 160ms ease, transform 140ms ease;
+}
+
+#bujo-film-diary-host .fd-btn-glass:hover {
+    background: rgba(255, 255, 255, 0.95);
+    transform: translateY(-0.5px);
+}
+
+#bujo-film-diary-host .fd-btn-primary {
+    color: #0369a1;
+    background: rgba(224, 242, 254, 0.85);
+    border-color: rgba(186, 230, 253, 0.9);
+}
+
+#bujo-film-diary-host .fd-btn-primary:hover {
+    background: rgba(186, 230, 253, 0.95);
+}
+
+#bujo-film-diary-host .fd-icon {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+    flex-shrink: 0;
+}
