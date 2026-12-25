@@ -78,6 +78,7 @@
         diSettingsOpenGroup: '',    // 'appearance' | 'preferences' | 'api' | 'sync' | 'backup'
         diSurface: 'glass',
         diTheme: 'auto',
+        diThemePreset: localStorage.getItem('bujo_theme_preset_v1') || 'alabaster',
         diCaptureMode: 'rapid',
         diRapidType: 'task',
         diDraft: '',
@@ -149,6 +150,8 @@
             if (legacyDock) legacyDock.style.display = 'none';
             const legacyTrigger = document.getElementById('menu-mockup-trigger');
             if (legacyTrigger) legacyTrigger.remove();
+
+            document.documentElement.dataset.themePreset = this.diThemePreset || 'alabaster';
 
             this.bindDiVoiceHooks();
             this.syncDynamicIsland(false);
@@ -367,6 +370,15 @@ toggleDiApiRow(rowId) {
             this.diTheme = mode;
             const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
             document.documentElement.classList.toggle('dark-theme', mode === 'dark' || (mode === 'auto' && prefersDark));
+            this.syncDynamicIsland(false);
+        },
+
+        setDiThemePreset(preset) {
+            const valid = ['alabaster', 'sky-frost', 'sand-linen', 'sage', 'high-contrast'];
+            const next = valid.includes(preset) ? preset : 'alabaster';
+            this.diThemePreset = next;
+            document.documentElement.dataset.themePreset = next;
+            try { localStorage.setItem('bujo_theme_preset_v1', next); } catch {}
             this.syncDynamicIsland(false);
         },
 
@@ -774,21 +786,32 @@ if (tab === 'index') {
                             </div>
 
                             <div class="di-index-scroll no-scrollbar space-y-1.5">
-                                ${subItem('appearance', 'Appearance', `
-                                    <div class="flex items-center justify-between">
-                                        <span class="opacity-80">Auto System Light / Dark</span>
-                                        <input type="checkbox" onchange="app.toggleAutoSystemTheme?.(this.checked)" class="accent-white" />
-                                    </div>
-                                    <div class="pt-1">
-                                        <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1.5">Background Styles</span>
-                                        <div class="grid grid-cols-2 gap-1.5">
-                                            <button type="button" onclick="app.setAppBackground?.('sky-frost')" class="px-2.5 py-1.5 rounded-lg bg-white/20 font-semibold text-left">Sky Frost</button>
-                                            <button type="button" onclick="app.setAppBackground?.('warm-sand')" class="px-2.5 py-1.5 rounded-lg bg-white/15 font-semibold text-left">Warm Sand</button>
-                                            <button type="button" onclick="app.setAppBackground?.('lavender-dusk')" class="px-2.5 py-1.5 rounded-lg bg-white/15 font-semibold text-left">Lavender Dusk</button>
-                                            <button type="button" onclick="app.setAppBackground?.('minimal-slate')" class="px-2.5 py-1.5 rounded-lg bg-white/15 font-semibold text-left">Minimal Slate</button>
-                                        </div>
-                                    </div>
-                                `, 0)}
+                               ${subItem('appearance', 'Appearance', `
+    <div class="flex items-center justify-between">
+        <span class="opacity-80">Auto System Light / Dark</span>
+        <input type="checkbox" ${this.diTheme === 'auto' ? 'checked' : ''} onchange="app.setDiTheme(this.checked ? 'auto' : (document.documentElement.classList.contains('dark-theme') ? 'dark' : 'light'))" class="accent-white" />
+    </div>
+    <div class="pt-1">
+        <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1.5">Theme Preset</span>
+        <div class="grid grid-cols-2 gap-1.5">
+            ${[
+                { id: 'alabaster', label: 'Alabaster', dot: '#E11D48' },
+                { id: 'sky-frost', label: 'Sky Frost', dot: '#0284C7' },
+                { id: 'sand-linen', label: 'Sand Linen', dot: '#D97706' },
+                { id: 'sage', label: 'Sage', dot: '#059669' },
+                { id: 'high-contrast', label: 'High Contrast', dot: '#09090B' },
+            ].map((p) => {
+                const active = (this.diThemePreset || 'alabaster') === p.id;
+                return `
+                    <button type="button" onclick="app.setDiThemePreset('${p.id}')" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg ${active ? 'bg-white/35 ring-1 ring-white/50 font-bold' : 'bg-white/15 font-semibold'} text-left">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.dot};"></span>
+                        <span class="truncate">${p.label}</span>
+                    </button>
+                `;
+            }).join('')}
+        </div>
+    </div>
+`, 0)}
 
                                 ${subItem('preferences', 'Preferences', `
                                     <div class="grid grid-cols-2 gap-1.5">
