@@ -436,7 +436,6 @@ function setCol(idx) {
         requestAnimationFrame(syncColThumb);
         saveState();
     }
-    }
     function syncColThumb() {
         const pills = q('.dl-col-pills');
         const thumb = pills?.querySelector('.dl-col-thumb');
