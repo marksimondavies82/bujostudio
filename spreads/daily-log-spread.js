@@ -1040,6 +1040,4 @@ if (!handle) return;
         destroy();
     };
 }
-        destroy();
-    };
-}
+
