@@ -91,6 +91,9 @@ export function mount(el, ctx = {}) {
 
     let state = loadState();
     let undoTimer = null;
+    let undoExpiresAt = 0;
+    let dayClearTimer = null;
+    
     let reminderInterval = null;
     let drag = null;
     let activeGhost = null;
@@ -312,11 +315,27 @@ function notifyDock(kind, label, onUndo, onAck) {
         });
     }
 
-    function checkDayClear() {
+    function isDayCleared() {
         const remaining = state.tasks.filter((t) => t.status === 'open' && t.scheduledStart == null);
-        if (state.tasks.length > 0 && remaining.length === 0) {
-            notifyDock('celebrate', 'Day cleared · all tasks handled');
+        return state.tasks.length > 0 && remaining.length === 0;
+    }
+
+    function checkDayClear() {
+        clearTimeout(dayClearTimer);
+        if (!isDayCleared()) return;
+
+        const waitMs = Math.max(0, undoExpiresAt - Date.now());
+        if (waitMs > 0) {
+            dayClearTimer = setTimeout(() => {
+                dayClearTimer = null;
+                if (isDayCleared() && Date.now() >= undoExpiresAt - 20) {
+                    notifyDock('celebrate', 'Day cleared · all tasks handled');
+                }
+            }, waitMs + 120);
+            return;
         }
+
+        notifyDock('celebrate', 'Day cleared · all tasks handled');
     }
 
     function checkUpcomingReminders() {
@@ -1002,6 +1021,8 @@ function notifyDock(kind, label, onUndo, onAck) {
     return () => {
         stopAutoScroll();
         clearTimeout(undoTimer);
+        clearTimeout(dayClearTimer);
+        clearInterval(reminderInterval);
         clearInterval(reminderInterval);
         if (drag) {
             clearTimeout(drag.edgeTimer);
