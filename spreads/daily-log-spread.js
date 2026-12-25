@@ -1,5 +1,4 @@
-import { createSpreadContainer, BUJO_ICONS } from '../js/spread-shell.js';
-
+import { createSpreadContainer, acquireSpreadScrollLock, BUJO_ICONS } from '../js/spread-shell.js';
 const STORAGE_KEY = 'bujo_daily_log_v1';
 const START_HOUR = 6;
 const END_HOUR = 23;
@@ -88,6 +87,7 @@ export function mount(el, ctx = {}) {
         mode: 'date-only',
         value: logicalDateKey(),
     });
+    const releaseScrollLock = acquireSpreadScrollLock(190);
 
     let state = loadState();
     let undoTimer = null;
@@ -1032,6 +1032,14 @@ if (!handle) return;
         viewport.removeEventListener('touchstart', onTouchStart);
         viewport.removeEventListener('touchend', onTouchEnd);
         window.removeEventListener('resize', onResize);
+        viewport.removeEventListener('touchstart', onTouchStart);
+        viewport.removeEventListener('touchmove', onTouchMove);
+        viewport.removeEventListener('touchend', onTouchEnd);
+        window.removeEventListener('resize', onResize);
+        releaseScrollLock();
+        destroy();
+    };
+}
         destroy();
     };
 }
