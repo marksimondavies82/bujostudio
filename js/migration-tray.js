@@ -39,13 +39,22 @@ export function createMigrationTray({
     }
   }
 
-  function dismissGhost(ghostEl) {
-    const targets = new Set([ghostEl, activeSourceEl, ...document.querySelectorAll('.dl-ghost, .dl-drag-hint')]);
+  function removeNodeSafely(node) {
+    if (!node || !node.remove) return;
+    try { node.remove(); } catch {}
+  }
+
+  function dismissGhost(ghostEl, { keepAnimatedNode = null } = {}) {
+    const targets = new Set([
+      ghostEl,
+      activeSourceEl,
+      ...document.querySelectorAll('.dl-ghost, .dl-drag-hint'),
+    ]);
     targets.forEach((node) => {
-      if (!node || !node.remove) return;
-      try { node.remove(); } catch {}
+      if (!node || node === keepAnimatedNode) return;
+      removeNodeSafely(node);
     });
-    activeSourceEl = null;
+    if (!keepAnimatedNode) activeSourceEl = null;
   }
 
   function ensureOverlay() {
@@ -112,24 +121,6 @@ export function createMigrationTray({
     };
   }
 
-function removeNodeSafely(node) {
-    if (!node || !node.remove) return;
-    try { node.remove(); } catch {}
-  }
-
-  function dismissGhost(ghostEl, { keepAnimatedNode = null } = {}) {
-    const targets = new Set([
-      ghostEl,
-      activeSourceEl,
-      ...document.querySelectorAll('.dl-ghost, .dl-drag-hint'),
-    ]);
-    targets.forEach((node) => {
-      if (!node || node === keepAnimatedNode) return;
-      removeNodeSafely(node);
-    });
-    if (!keepAnimatedNode) activeSourceEl = null;
-  }
-
   function animateSink(targetEl, ghostEl) {
     if (targetEl) {
       targetEl.classList.remove('is-sinking');
@@ -143,7 +134,6 @@ function removeNodeSafely(node) {
       return;
     }
 
-    // Remove stray hints/other ghosts, but let the dragged card sink into targetEl
     dismissGhost(ghostEl, { keepAnimatedNode: g });
     activeSourceEl = null;
 
@@ -164,7 +154,28 @@ function removeNodeSafely(node) {
     window.setTimeout(() => removeNodeSafely(g), 260);
   }
 
-function openQuickCard(action, sourceTile) {
+  function applyFlip(card, sourceEl) {
+    if (!card || !sourceEl?.getBoundingClientRect) return;
+    const sourceRect = sourceEl.getBoundingClientRect();
+    if (!sourceRect.width || !sourceRect.height) return;
+
+    const cardRect = card.getBoundingClientRect();
+    const dx = sourceRect.left + sourceRect.width / 2 - (cardRect.left + cardRect.width / 2);
+    const dy = sourceRect.top + sourceRect.height / 2 - (cardRect.top + cardRect.height / 2);
+    const sx = sourceRect.width / Math.max(cardRect.width, 1);
+    const sy = sourceRect.height / Math.max(cardRect.height, 1);
+
+    card.style.transformOrigin = 'center center';
+    card.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
+    card.style.opacity = '0.6';
+    void card.offsetWidth;
+    card.style.transition =
+      'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
+    card.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    card.style.opacity = '1';
+  }
+
+  function openQuickCard(action, sourceTile) {
     const el = ensureOverlay();
     const host = el.querySelector('.dl-migrate-card-host');
 
@@ -292,109 +303,6 @@ function openQuickCard(action, sourceTile) {
     });
   }
 
-  function commitAction(action, payload, targetEl, ghostEl) {
-    const task = activeTask;
-    if (!task) return;
-    const currentSession = sessionId;
-
-    animateSink(targetEl, ghostEl);
-
-    const result = action.onApply ? action.onApply(task, payload) : null;
-    if (typeof onCommit === 'function') {
-      onCommit({ action, task, payload, result });
-    }
-    if (typeof onUndoToast === 'function' && result?.undoLabel) {
-      onUndoToast({
-        label: result.undoLabel,
-        actionId: action.id,
-        task,
-        payload,
-      });
-    }
-
-    clearCloseTimer();
-    closeTimer = window.setTimeout(() => {
-      if (sessionId === currentSession) close();
-    }, 180);
-  }
-
-    const card = host.firstElementChild;
-    applyFlip(card, sourceTile);
-
-    let selectedPayload = isReschedule
-      ? { mode: 'tomorrow', label: 'Tomorrow' }
-      : { days: 3, label: '3 days' };
-
-    card.querySelectorAll('[data-preset]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        card.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        selectedPayload = { mode: btn.dataset.preset, label: btn.textContent.trim() };
-      });
-    });
-
-    card.querySelectorAll('[data-days]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        card.querySelectorAll('[data-days]').forEach((b) => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        const days = Number(btn.dataset.days);
-        selectedPayload = { days, label: `${days} days` };
-      });
-    });
-
-    const dateInput = card.querySelector('.dl-migrate-date-input');
-    if (dateInput) {
-      dateInput.addEventListener('change', () => {
-        if (!dateInput.value) return;
-        card.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('is-active'));
-        selectedPayload = { mode: 'date', date: dateInput.value, label: dateInput.value };
-      });
-    }
-
-    card.querySelector('[data-qc-close]')?.addEventListener('click', closeQuickCard);
-    card.querySelector('[data-qc-confirm]')?.addEventListener('click', () => {
-      commitAction(action, selectedPayload, card, null);
-    });
-  }
-
-  function openOverflowSheet(overflowActions, sourceBtn) {
-    const el = ensureOverlay();
-    const host = el.querySelector('.dl-migrate-card-host');
-    quickCardOpen = true;
-    el.classList.add('has-card-open');
-    host.hidden = false;
-
-    host.innerHTML = `
-      <div class="dl-migrate-quickcard" role="dialog" aria-label="More migration actions">
-        <div class="dl-migrate-quickcard-head">
-          <strong>More Actions</strong>
-          <button type="button" data-qc-close aria-label="Back">✕</button>
-        </div>
-        <div class="dl-list">
-          ${overflowActions
-            .map(
-              (a) => `
-                <button type="button" class="dl-chip" data-overflow-id="${a.id}">
-                  ${a.label}
-                </button>
-              `
-            )
-            .join('')}
-        </div>
-      </div>
-    `;
-
-    applyFlip(host.firstElementChild, sourceBtn);
-
-    host.querySelector('[data-qc-close]')?.addEventListener('click', closeQuickCard);
-    host.querySelectorAll('[data-overflow-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const action = overflowActions.find((a) => a.id === btn.dataset.overflowId);
-        if (action) triggerAction(action, btn, null);
-      });
-    });
-  }
-
   function closeQuickCard() {
     if (!overlay) return;
     const host = overlay.querySelector('.dl-migrate-card-host');
@@ -429,7 +337,7 @@ function openQuickCard(action, sourceTile) {
     clearCloseTimer();
     closeTimer = window.setTimeout(() => {
       if (sessionId === currentSession) close();
-    }, 220);
+    }, 180);
   }
 
   function triggerAction(action, targetEl, ghostEl) {
