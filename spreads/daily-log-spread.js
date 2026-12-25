@@ -87,7 +87,7 @@ export function mount(el, ctx = {}) {
         mode: 'date-only',
         value: logicalDateKey(),
     });
-    const releaseScrollLock = acquireSpreadScrollLock(190);
+    const releaseScrollLock = acquireSpreadScrollLock(91);
 
     let state = loadState();
     let undoTimer = null;
