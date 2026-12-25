@@ -630,7 +630,7 @@ export function mount(el, ctx = {}) {
         let sourceRect = null;
         let sourceRow = null;
 
-if (!isExistingBlock) {
+        if (!isExistingBlock) {
             const handle = e.target.closest('[data-drag-kind]');
             sourceRow = handle?.closest('.dl-row') || null;
             if (sourceRow) {
@@ -667,26 +667,11 @@ if (!isExistingBlock) {
             document.body.appendChild(ghost);
             activeGhost = ghost;
 
-            offsetX = 24;
-            offsetY = 20;
+            if (sourceRect && sourceRect.width >= 20 && sourceRect.height >= 20) {
+                offsetX = Math.max(12, Math.min(sourceRect.width - 12, e.clientX - sourceRect.left));
+                offsetY = Math.max(12, Math.min(sourceRect.height - 12, e.clientY - sourceRect.top));
+            }
 
-            hintEl = document.createElement('div');
-            hintEl.className = 'dl-drag-hint';
-            hintEl.textContent = window.innerWidth <= 820
-                ? 'Drag to edge to open Time Blocks'
-                : 'Drag onto Time Blocks to schedule';
-            document.body.appendChild(hintEl);
-        }
-
-                ghost.style.opacity = '1';
-                ghost.style.visibility = 'visible';
-            } else {
-                ghost.innerHTML = `<span class="dl-ghost-fallback">${escapeHtml(item.title)} · ${formatDuration(durationMin)}</span>`;
-                ghost.style.width = '240px';
-                ghost.style.height = '44px';
-                offsetX = 24;
-                offsetY = 20;
-            
             hintEl = document.createElement('div');
             hintEl.className = 'dl-drag-hint';
             hintEl.textContent = window.innerWidth <= 820
@@ -764,8 +749,8 @@ if (!isExistingBlock) {
 
             if (drag.ghost) {
                 drag.ghost.classList.remove('is-morphed-block');
-                drag.ghost.style.width = drag.sourceRect ? `${drag.sourceRect.width}px` : '210px';
-                drag.ghost.style.height = drag.sourceRect ? `${drag.sourceRect.height}px` : '42px';
+                drag.ghost.style.width = `${drag.sourceRect && drag.sourceRect.width >= 120 ? drag.sourceRect.width : 220}px`;
+                drag.ghost.style.height = `${drag.sourceRect && drag.sourceRect.height >= 36 ? drag.sourceRect.height : 42}px`;
             }
 
             if (hintEl) {
@@ -781,7 +766,7 @@ if (!isExistingBlock) {
             if (tagEl) {
                 tagEl.textContent = overTimeline && drag.dropStartMin != null
                     ? `Slot ${minToTime(drag.dropStartMin)}`
-                    : '→ Time Blocks';
+                    : `${formatDuration(drag.durationMin)} · → Time Blocks`;
             }
             const x = overTimeline ? r.left + 42 : e.clientX - drag.offsetX;
             const y = e.clientY - drag.offsetY;
@@ -789,13 +774,6 @@ if (!isExistingBlock) {
                 ? 'scale(1)'
                 : 'scale(1.03) rotate(-0.75deg)';
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
-
-            if (!drag._logged) {
-                drag._logged = true;
-                const rect = drag.ghost.getBoundingClientRect();
-                const topEl = document.elementsFromPoint(rect.left + 16, rect.top + 12)[0];
-                console.log('[DL ghost move]', { overTimeline, rect, topEl: topEl?.className || topEl?.tagName });
-            }
         }
 
         if (window.innerWidth <= 820) {
