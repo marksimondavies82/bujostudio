@@ -255,68 +255,6 @@ function notifyDock(kind, label, onUndo, onAck) {
         }
     }
 
-        // Route directly into Dynamic Island when ctx.dock isn't wired
-        if (kind === 'undo' && typeof window.app?.setDiUndo === 'function') {
-            window.app.setDiUndo({ label, onUndo, durationMs: 5000 });
-            return;
-        }
-  if (kind === 'undo') {
-    undoExpiresAt = Date.now() + 5000;
-    if (typeof ctx.dock?.showUndo === 'function') {
-        ctx.dock.showUndo(label, onUndo, 5000);
-        return;
-    }
-        
-        if (typeof window.app?.setDiFlash === 'function') {
-            window.app.setDiFlash(label);
-            window.app.syncDynamicIsland?.(false);
-            return;
-        }
-
-        // Temporary fallback only while retiring #dlLocalDock
-        const dock = body.querySelector('#dlLocalDock');
-        const fill = body.querySelector('#dlLocalDockFill');
-        const text = body.querySelector('#dlLocalDockText');
-        const actionBtn = body.querySelector('#dlLocalDockAction');
-        if (!dock || !fill || !text || !actionBtn) return;
-
-        clearTimeout(undoTimer);
-        dock.hidden = false;
-        dock.classList.toggle('is-celebrate', kind === 'celebrate');
-        dock.classList.toggle('is-reminder', kind === 'reminder');
-        text.textContent = label;
-
-        if (kind === 'undo' && typeof onUndo === 'function') {
-            actionBtn.hidden = false;
-            actionBtn.textContent = 'Undo';
-            actionBtn.onclick = () => {
-                clearTimeout(undoTimer);
-                dock.hidden = true;
-                onUndo();
-            };
-            fill.style.transition = 'none';
-            fill.style.width = '100%';
-            requestAnimationFrame(() => {
-                fill.style.transition = 'width 5000ms linear';
-                fill.style.width = '0%';
-            });
-            undoTimer = setTimeout(() => { dock.hidden = true; }, 5000);
-        } else if (kind === 'reminder' && typeof onAck === 'function') {
-            actionBtn.hidden = false;
-            actionBtn.textContent = 'Got it';
-            actionBtn.onclick = () => {
-                dock.hidden = true;
-                onAck();
-            };
-            fill.style.transition = 'none';
-            fill.style.width = '0%';
-        } else {
-            actionBtn.hidden = true;
-            fill.style.transition = 'none';
-            fill.style.width = '0%';
-            undoTimer = setTimeout(() => { dock.hidden = true; }, 3500);
-        }
-    }
 
     function pushUndo(label) {
         const snap = JSON.stringify({
