@@ -304,8 +304,11 @@ export function mount(el, ctx = {}) {
             }
         },
         renderIcon: (name) => BUJO_ICONS?.[name] || '',
-        onAfterClose: () => {
+onAfterClose: () => {
             clearGhost();
+            if (window.innerWidth <= 820 && state.activeCol !== 0) {
+                setCol(0);
+            }
         },
         onCommit: ({ action, task, payload }) => {
             if (!task) return;
@@ -317,13 +320,16 @@ export function mount(el, ctx = {}) {
             } else if (action.id === 'someday' && target) {
                 target.status = 'someday';
                 target.scheduledStart = null;
-            } else if (action.id === 'pause' && target && payload?.days) {
-                target.pausedUntil = Date.now() + payload.days * 86400000;
+            } else if (action.id === 'pause' && target) {
+                const days = Number(payload?.days) || 3;
+                target.status = 'paused';
+                target.pausedUntil = Date.now() + days * 86400000;
                 target.scheduledStart = null;
             } else if (action.id === 'reschedule' && target) {
+                target.status = 'rescheduled';
                 target.scheduledStart = null;
                 target.carriedDays = (target.carriedDays || 0) + 1;
-                target.rescheduleTarget = payload || null;
+                target.rescheduleTarget = payload || { mode: 'tomorrow', label: 'Tomorrow' };
             } else if (action.id === 'note' && target) {
                 target.type = 'note';
                 target.scheduledStart = null;
@@ -541,10 +547,11 @@ export function mount(el, ctx = {}) {
         `;
     }
 
-    function render() {
-        const unscheduled = state.tasks.filter((t) => t.scheduledStart == null && t.status !== 'someday');
+function render() {
+        const hiddenStatuses = new Set(['someday', 'paused', 'rescheduled']);
+        const unscheduled = state.tasks.filter((t) => t.scheduledStart == null && !hiddenStatuses.has(t.status));
         const scheduled = state.tasks
-            .filter((t) => t.scheduledStart != null && t.status !== 'someday')
+            .filter((t) => t.scheduledStart != null && !hiddenStatuses.has(t.status))
             .sort((a, b) => a.scheduledStart - b.scheduledStart);
 
         let queue = unscheduled.filter((t) => (state.filter === 'all' ? true : t.status === state.filter));
@@ -833,10 +840,8 @@ export function mount(el, ctx = {}) {
         drag.dropColTarget = colTarget;
 
         const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
-        const timeTitle = body.querySelector('.dl-col[data-col="1"] .bujo-section-label');
         tlWrap?.classList.toggle('is-drop-armed', Boolean(drag));
         timePill?.classList.toggle('is-drop-target', Boolean(drag && !overTimeline && colTarget == null));
-        timeTitle?.classList.toggle('is-drop-ring', Boolean(drag && drag.kind === 'task' && !overTimeline));
         body.querySelector('.dl-col-pill[data-col="0"]')?.classList.toggle('is-drop-target', colTarget === 0);
         body.querySelector('.dl-col-pill[data-col="2"]')?.classList.toggle('is-drop-target', colTarget === 2);
 
@@ -922,10 +927,11 @@ export function mount(el, ctx = {}) {
             return;
         }
 
-        // Migrate menu is ONLY reachable from the left edge of the Tasks column
+// Migrate menu is ONLY reachable from the left edge of the Tasks column for unscheduled tasks
         const canMigrateLeft =
             inLeft &&
             drag.kind === 'task' &&
+            !drag.isExistingBlock &&
             drag.sourceCol === 0 &&
             (w > 820 || state.activeCol === 0);
 
