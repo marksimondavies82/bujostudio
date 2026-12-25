@@ -1,5 +1,6 @@
 import { createSpreadContainer, acquireSpreadScrollLock, BUJO_ICONS } from '../js/spread-shell.js';
 import { createMigrationTray } from '../js/migration-tray.js';
+
 const STORAGE_KEY = 'bujo_daily_log_v1';
 const START_HOUR = 6;
 const END_HOUR = 23;
@@ -78,6 +79,7 @@ function loadState() {
         return defaultState();
     }
 }
+
 function showUndoBanner(label, onUndo, durationMs = 5000) {
     if (window.app && typeof window.app.setDiUndo === 'function') {
         window.app.setDiUndo({ label, onUndo, durationMs });
@@ -85,6 +87,7 @@ function showUndoBanner(label, onUndo, durationMs = 5000) {
     }
     window.dispatchEvent(new CustomEvent('bujo:undo', { detail: { label, onUndo, durationMs } }));
 }
+
 export function mount(el, ctx = {}) {
     const { body, destroy } = createSpreadContainer(el, {
         mode: 'date-only',
@@ -93,10 +96,8 @@ export function mount(el, ctx = {}) {
     const releaseScrollLock = acquireSpreadScrollLock(91);
 
     let state = loadState();
-    let undoTimer = null;
     let undoExpiresAt = 0;
     let dayClearTimer = null;
-    
     let reminderInterval = null;
     let drag = null;
     let activeGhost = null;
@@ -105,13 +106,22 @@ export function mount(el, ctx = {}) {
     let lastPointer = null;
     let swipeStartX = null;
     let swipeStartY = null;
-let swipeAxis = null; // 'x' | 'y' | null;
+    let swipeAxis = null;
+    let pendingMigrationSnap = null;
+
     const saveState = () => {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch {}
         ctx.onStateChange?.(state);
     };
+
+    function clearLeftDwell() {
+        if (leftDwellTimer) {
+            clearTimeout(leftDwellTimer);
+            leftDwellTimer = null;
+        }
+    }
 
     function clearGhost() {
         if (drag?.ghost) {
@@ -129,7 +139,7 @@ let swipeAxis = null; // 'x' | 'y' | null;
         document.querySelectorAll('.dl-ghost, .dl-drag-hint').forEach((node) => node.remove());
         body.querySelectorAll('.is-source-lifted').forEach((node) => node.classList.remove('is-source-lifted'));
         body.querySelector('#dlTimelineWrap')?.classList.remove('is-drop-armed');
-        body.querySelector('.dl-col-pill[data-col="1"]')?.classList.remove('is-drop-target');
+        body.querySelectorAll('.dl-col-pill.is-drop-target').forEach((n) => n.classList.remove('is-drop-target'));
     }
 
     function stopAutoScroll() {
@@ -228,7 +238,7 @@ let swipeAxis = null; // 'x' | 'y' | null;
         }
     }
 
-function notifyDock(kind, label, onUndo, onAck) {
+    function notifyDock(kind, label, onUndo, onAck) {
         if (kind === 'undo') {
             undoExpiresAt = Date.now() + 3000;
             if (typeof ctx.dock?.showUndo === 'function') {
@@ -262,6 +272,7 @@ function notifyDock(kind, label, onUndo, onAck) {
     function snapshotState() {
         return JSON.stringify({
             tasks: state.tasks,
+            routines: state.routines,
             routineBlocks: state.routineBlocks,
             acknowledgedIds: state.acknowledgedIds,
         });
@@ -270,18 +281,17 @@ function notifyDock(kind, label, onUndo, onAck) {
     function restoreSnapshot(snap) {
         const restored = JSON.parse(snap);
         state.tasks = restored.tasks;
+        state.routines = restored.routines || state.routines;
         state.routineBlocks = restored.routineBlocks;
         state.acknowledgedIds = restored.acknowledgedIds;
         saveState();
         render();
     }
 
-function pushUndo(label) {
+    function pushUndo(label) {
         const snap = snapshotState();
         notifyDock('undo', label, () => restoreSnapshot(snap));
     }
-
-let pendingMigrationSnap = null;
 
     const migrationTray = createMigrationTray({
         getPinnedIds: () => {
@@ -293,6 +303,9 @@ let pendingMigrationSnap = null;
             }
         },
         renderIcon: (name) => BUJO_ICONS?.[name] || '',
+        onAfterClose: () => {
+            clearGhost();
+        },
         onCommit: ({ action, task, payload }) => {
             if (!task) return;
             pendingMigrationSnap = snapshotState();
@@ -310,6 +323,18 @@ let pendingMigrationSnap = null;
                 target.scheduledStart = null;
                 target.carriedDays = (target.carriedDays || 0) + 1;
                 target.rescheduleTarget = payload || null;
+            } else if (action.id === 'note' && target) {
+                target.type = 'note';
+                target.scheduledStart = null;
+            } else if (action.id === 'duplicate' && target) {
+                state.tasks.unshift({
+                    ...target,
+                    id: `t_${Date.now()}`,
+                    scheduledStart: null,
+                });
+            } else if (action.id === 'waiting' && target) {
+                target.status = 'waiting';
+                target.scheduledStart = null;
             }
 
             saveState();
@@ -323,6 +348,7 @@ let pendingMigrationSnap = null;
             notifyDock('undo', label, () => restoreSnapshot(snap));
         },
     });
+
     function isDayCleared() {
         const remaining = state.tasks.filter((t) => t.status === 'open' && t.scheduledStart == null);
         return state.tasks.length > 0 && remaining.length === 0;
@@ -468,14 +494,12 @@ let pendingMigrationSnap = null;
                     </section>
                 </div>
             </div>
-
-       
         </div>
     `;
 
     const q = (sel) => body.querySelector(sel);
 
-function setCol(idx) {
+    function setCol(idx) {
         state.activeCol = Math.max(0, Math.min(2, idx));
         const track = q('#dlTrack');
         const pills = q('.dl-col-pills');
@@ -487,13 +511,12 @@ function setCol(idx) {
         requestAnimationFrame(syncColThumb);
         saveState();
     }
+
     function syncColThumb() {
         const pills = q('.dl-col-pills');
         const thumb = pills?.querySelector('.dl-col-thumb');
         const active = pills?.querySelector('.dl-col-pill.is-active');
         if (!pills || !thumb || !active) return;
-
-        // .dl-col-pills is display: none above 820px, so skip until visible
         if (active.offsetWidth === 0) return;
 
         thumb.style.width = `${active.offsetWidth}px`;
@@ -518,9 +541,9 @@ function setCol(idx) {
     }
 
     function render() {
-        const unscheduled = state.tasks.filter((t) => t.scheduledStart == null);
+        const unscheduled = state.tasks.filter((t) => t.scheduledStart == null && t.status !== 'someday');
         const scheduled = state.tasks
-            .filter((t) => t.scheduledStart != null)
+            .filter((t) => t.scheduledStart != null && t.status !== 'someday')
             .sort((a, b) => a.scheduledStart - b.scheduledStart);
 
         let queue = unscheduled.filter((t) => (state.filter === 'all' ? true : t.status === state.filter));
@@ -539,7 +562,6 @@ function setCol(idx) {
         schedBody.hidden = !state.scheduledOpen;
         schedBody.innerHTML = scheduled.map(renderTaskRow).join('');
 
-        // Timeline
         const labels = [];
         for (let h = START_HOUR; h <= END_HOUR; h++) {
             labels.push(
@@ -589,7 +611,6 @@ function setCol(idx) {
         }).join('');
         q('#dlTimeline').innerHTML = labels.join('') + blocksHtml;
 
-        // Routines (non-destructive template library)
         q('#dlRoutineList').innerHTML = state.routines.map((r) => {
             const placed = state.routineBlocks.find((b) => b.routineId === r.id);
             return `
@@ -676,67 +697,68 @@ function setCol(idx) {
 
         e.preventDefault();
         clearGhost();
+        clearLeftDwell();
         stopAutoScroll();
 
         const durationMin = item.durationMin || 30;
         const entryType = kind === 'routine' || kind === 'routine-block' ? 'routine' : normalizeEntryType(item.type);
         const isExistingBlock = kind === 'routine-block' || (kind === 'task' && item.scheduledStart != null);
 
-        let ghost = null;
+        const handle = e.target.closest('[data-drag-kind]');
+        const sourceRow = handle?.closest('.dl-row, .dl-block') || null;
+        const sourceRect = sourceRow ? sourceRow.getBoundingClientRect() : null;
+        if (sourceRow && !isExistingBlock) {
+            sourceRow.classList.add('is-source-lifted');
+        }
+
+        const ghost = document.createElement('div');
+        ghost.className = `dl-ghost dl-type-${entryType}`;
+        ghost.style.position = 'fixed';
+        ghost.style.left = '0';
+        ghost.style.top = '0';
+        ghost.style.pointerEvents = 'none';
+        ghost.style.zIndex = '2147483646';
+        ghost.style.display = 'flex';
+        ghost.style.alignItems = 'center';
+        ghost.style.justifyContent = 'space-between';
+        ghost.style.gap = '8px';
+        ghost.style.padding = '0 12px';
+        ghost.style.width = `${sourceRect && sourceRect.width >= 120 ? sourceRect.width : 220}px`;
+        ghost.style.height = `${sourceRect && sourceRect.height >= 36 ? sourceRect.height : 42}px`;
+        ghost.style.background = 'var(--surface-modal, #ffffff)';
+        ghost.style.color = 'var(--text-primary, #0f172a)';
+        ghost.style.borderRadius = '10px';
+        ghost.style.boxShadow = '0 10px 25px rgba(15, 23, 42, 0.18)';
+        ghost.style.opacity = '1';
+        ghost.style.visibility = 'visible';
+
+        const defaultTag = isExistingBlock
+            ? '→ Tasks / Routines / Migrate'
+            : `${formatDuration(durationMin)} · → Time Blocks`;
+
+        ghost.innerHTML = `
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;">${escapeHtml(item.title)}</span>
+            <span class="dl-ghost-tag" style="flex-shrink:0;font-size:11px;font-weight:700;opacity:0.75;">${defaultTag}</span>
+        `;
+
+        document.body.appendChild(ghost);
+        activeGhost = ghost;
+
         let offsetX = 24;
         let offsetY = 20;
-        let sourceRect = null;
-        let sourceRow = null;
-
-        if (!isExistingBlock) {
-            const handle = e.target.closest('[data-drag-kind]');
-            sourceRow = handle?.closest('.dl-row') || null;
-            if (sourceRow) {
-                sourceRect = sourceRow.getBoundingClientRect();
-                sourceRow.classList.add('is-source-lifted');
-            }
-
-       ghost = document.createElement('div');
-            ghost.className = `dl-ghost dl-type-${entryType}`;
-            ghost.style.position = 'fixed';
-            ghost.style.left = '0';
-            ghost.style.top = '0';
-            ghost.style.pointerEvents = 'none';
-            ghost.style.zIndex = '99999';
-            ghost.style.display = 'flex';
-            ghost.style.alignItems = 'center';
-            ghost.style.justifyContent = 'space-between';
-            ghost.style.gap = '8px';
-            ghost.style.padding = '0 12px';
-            ghost.style.width = `${sourceRect && sourceRect.width >= 120 ? sourceRect.width : 220}px`;
-            ghost.style.height = `${sourceRect && sourceRect.height >= 36 ? sourceRect.height : 42}px`;
-            ghost.style.background = 'var(--surface-modal, #ffffff)';
-            ghost.style.color = 'var(--text-primary, #0f172a)';
-            ghost.style.borderRadius = '10px';
-            ghost.style.boxShadow = '0 10px 25px rgba(15, 23, 42, 0.18)';
-            ghost.style.opacity = '1';
-            ghost.style.visibility = 'visible';
-
-            ghost.innerHTML = `
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;">${escapeHtml(item.title)}</span>
-                <span class="dl-ghost-tag" style="flex-shrink:0;font-size:11px;font-weight:700;opacity:0.75;">${formatDuration(durationMin)} · → Time Blocks</span>
-            `;
-
-            document.body.appendChild(ghost);
-            activeGhost = ghost;
-
-            if (sourceRect && sourceRect.width >= 20 && sourceRect.height >= 20) {
-                offsetX = Math.max(12, Math.min(sourceRect.width - 12, e.clientX - sourceRect.left));
-                offsetY = Math.max(12, Math.min(sourceRect.height - 12, e.clientY - sourceRect.top));
-            }
-
-            hintEl = document.createElement('div');
-            hintEl.className = 'dl-drag-hint';
-            hintEl.textContent = window.innerWidth <= 820
-                ? 'Drag to edge to open Time Blocks'
-                : 'Drag onto Time Blocks to schedule';
-            document.body.appendChild(hintEl);
+        if (sourceRect && sourceRect.width >= 20 && sourceRect.height >= 20) {
+            offsetX = Math.max(12, Math.min(sourceRect.width - 12, e.clientX - sourceRect.left));
+            offsetY = Math.max(12, Math.min(sourceRect.height - 12, e.clientY - sourceRect.top));
         }
+
+        hintEl = document.createElement('div');
+        hintEl.className = 'dl-drag-hint';
+        hintEl.textContent = isExistingBlock
+            ? 'Drag to Tasks or Routines to unschedule · Left edge to migrate'
+            : window.innerWidth <= 820
+                ? 'Drag to edge to switch · Left edge to migrate'
+                : 'Drag onto Time Blocks to schedule · Left edge to migrate';
+        document.body.appendChild(hintEl);
 
         drag = {
             kind,
@@ -753,6 +775,7 @@ function setCol(idx) {
             edgeDir: 0,
             armed: true,
             dropStartMin: null,
+            dropColTarget: null,
             previewPlan: null,
         };
 
@@ -764,22 +787,52 @@ function setCol(idx) {
         window.addEventListener('pointercancel', onDragEnd);
     }
 
+    function detectColumnDropTarget(clientX, clientY) {
+        if (!drag?.isExistingBlock) return null;
+
+        const pills = body.querySelectorAll('.dl-col-pill[data-col="0"], .dl-col-pill[data-col="2"]');
+        for (const pill of pills) {
+            const r = pill.getBoundingClientRect();
+            if (clientX >= r.left - 8 && clientX <= r.right + 8 && clientY >= r.top - 10 && clientY <= r.bottom + 10) {
+                return Number(pill.dataset.col);
+            }
+        }
+
+        if (window.innerWidth > 820) {
+            const col0 = body.querySelector('.dl-col[data-col="0"]')?.getBoundingClientRect();
+            const col2 = body.querySelector('.dl-col[data-col="2"]')?.getBoundingClientRect();
+            if (col0 && clientX >= col0.left && clientX <= col0.right && clientY >= col0.top && clientY <= col0.bottom) {
+                return 0;
+            }
+            if (col2 && clientX >= col2.left && clientX <= col2.right && clientY >= col2.top && clientY <= col2.bottom) {
+                return 2;
+            }
+        }
+
+        return null;
+    }
+
     function onDragMove(e) {
         if (!drag) return;
         lastPointer = { clientX: e.clientX, clientY: e.clientY };
 
         const tlWrap = q('#dlTimelineWrap');
         const dropInd = q('#dlDropInd');
-        if (!tlWrap || !dropInd) return;
+        const r = tlWrap?.getBoundingClientRect();
+        const overTimeline = Boolean(
+            r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+        );
 
-        const r = tlWrap.getBoundingClientRect();
-        const overTimeline = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        const colTarget = overTimeline ? null : detectColumnDropTarget(e.clientX, e.clientY);
+        drag.dropColTarget = colTarget;
 
         const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
-        tlWrap.classList.toggle('is-drop-armed', Boolean(drag));
-        timePill?.classList.toggle('is-drop-target', Boolean(drag && !overTimeline));
+        tlWrap?.classList.toggle('is-drop-armed', Boolean(drag));
+        timePill?.classList.toggle('is-drop-target', Boolean(drag && !overTimeline && colTarget == null));
+        body.querySelector('.dl-col-pill[data-col="0"]')?.classList.toggle('is-drop-target', colTarget === 0);
+        body.querySelector('.dl-col-pill[data-col="2"]')?.classList.toggle('is-drop-target', colTarget === 2);
 
-        if (overTimeline) {
+        if (overTimeline && tlWrap && dropInd) {
             const hPx = Math.max(36, (drag.durationMin / 60) * HOUR_PX);
             const relY = e.clientY - r.top + tlWrap.scrollTop;
             const raw = START_HOUR * 60 + (relY / HOUR_PX) * 60;
@@ -802,7 +855,7 @@ function setCol(idx) {
         } else {
             drag.dropStartMin = null;
             drag.previewPlan = null;
-            dropInd.hidden = true;
+            if (dropInd) dropInd.hidden = true;
             clearLivePreview();
 
             if (drag.ghost) {
@@ -813,20 +866,32 @@ function setCol(idx) {
 
             if (hintEl) {
                 hintEl.hidden = false;
-                hintEl.textContent = window.innerWidth <= 820
-                    ? 'Hold near left/right edge to switch · Release to cancel'
-                    : 'Drag onto Time Blocks to schedule · Release to cancel';
+                if (colTarget === 0) {
+                    hintEl.textContent = 'Release to return to Tasks';
+                } else if (colTarget === 2) {
+                    hintEl.textContent = drag.kind === 'task' ? 'Release to save as Routine' : 'Release to remove block';
+                } else {
+                    hintEl.textContent = window.innerWidth <= 820
+                        ? 'Hold near left/right edge to switch · Release to cancel'
+                        : 'Drag onto Time Blocks to schedule · Left edge to migrate';
+                }
             }
         }
 
         if (drag.ghost) {
             const tagEl = drag.ghost.querySelector('.dl-ghost-tag');
             if (tagEl) {
-                tagEl.textContent = overTimeline && drag.dropStartMin != null
-                    ? `Slot ${minToTime(drag.dropStartMin)}`
-                    : `${formatDuration(drag.durationMin)} · → Time Blocks`;
+                if (overTimeline && drag.dropStartMin != null) {
+                    tagEl.textContent = `Slot ${minToTime(drag.dropStartMin)}`;
+                } else if (colTarget === 0) {
+                    tagEl.textContent = '→ Tasks';
+                } else if (colTarget === 2) {
+                    tagEl.textContent = drag.kind === 'task' ? '→ Routines' : 'Remove';
+                } else {
+                    tagEl.textContent = `${formatDuration(drag.durationMin)} · → Time Blocks`;
+                }
             }
-            const x = overTimeline ? r.left + 42 : e.clientX - drag.offsetX;
+            const x = overTimeline && r ? r.left + 42 : e.clientX - drag.offsetX;
             const y = e.clientY - drag.offsetY;
             const liftTransform = overTimeline
                 ? 'scale(1)'
@@ -834,45 +899,67 @@ function setCol(idx) {
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
 
-if (window.innerWidth <= 820) {
-            const w = window.innerWidth;
-            const inLeft = e.clientX < EDGE_PX && state.activeCol > 0;
-            const inRight = e.clientX > w - EDGE_PX && state.activeCol < 2;
-            const dir = inLeft ? -1 : inRight ? 1 : 0;
-            q('#dlEdgeLeft').classList.toggle('is-active', inLeft);
-            q('#dlEdgeRight').classList.toggle('is-active', inRight);
+        const w = window.innerWidth;
+        const inLeft = e.clientX < EDGE_PX;
+        const inRight = e.clientX > w - EDGE_PX && w <= 820 && state.activeCol < 2;
+        q('#dlEdgeLeft')?.classList.toggle('is-active', inLeft);
+        q('#dlEdgeRight')?.classList.toggle('is-active', inRight);
 
-            if (migrationTray.isOpen()) {
-                clearTimeout(drag.edgeTimer);
-                drag.edgeTimer = null;
-                drag.edgeDir = 0;
-                migrationTray.updateHover(e.clientX, e.clientY);
-            } else if (dir === 0) {
+        if (migrationTray.isOpen()) {
+            clearTimeout(drag.edgeTimer);
+            clearLeftDwell();
+            drag.edgeTimer = null;
+            drag.edgeDir = 0;
+            migrationTray.updateHover(e.clientX, e.clientY);
+            return;
+        }
+
+        if (w <= 820) {
+            const canSwitchLeft = inLeft && state.activeCol > 0;
+            const dir = canSwitchLeft ? -1 : inRight ? 1 : 0;
+
+            if (dir === 0) {
                 drag.armed = true;
                 clearTimeout(drag.edgeTimer);
+                clearLeftDwell();
                 drag.edgeTimer = null;
                 drag.edgeDir = 0;
             } else if (drag.armed && drag.edgeDir !== dir) {
                 drag.edgeDir = dir;
                 clearTimeout(drag.edgeTimer);
+                clearLeftDwell();
                 drag.edgeTimer = setTimeout(() => {
-                    if (dir === -1 && drag.kind === 'task') {
+                    if (dir === -1 && drag?.kind === 'task') {
                         migrationTray.open(drag.item, drag.ghost);
+                    } else if (dir === -1) {
+                        setCol(state.activeCol - 1);
                     } else {
-                        setCol(state.activeCol + dir);
+                        setCol(state.activeCol + 1);
                     }
-                    drag.armed = false; // re-arm only after pulling back toward center
+                    drag.armed = false;
                 }, EDGE_DWELL_MS);
             }
+        } else if (inLeft && drag.kind === 'task') {
+            if (!leftDwellTimer) {
+                leftDwellTimer = setTimeout(() => {
+                    leftDwellTimer = null;
+                    if (drag?.kind === 'task' && !migrationTray.isOpen()) {
+                        migrationTray.open(drag.item, drag.ghost);
+                    }
+                }, EDGE_DWELL_MS);
+            }
+        } else {
+            clearLeftDwell();
         }
     }
 
- function onDragEnd(e) {
+    function onDragEnd(e) {
         let keepTraySession = false;
         try {
             if (!drag) return;
             stopAutoScroll();
             clearTimeout(drag.edgeTimer);
+            clearLeftDwell();
             q('#dlEdgeLeft')?.classList.remove('is-active');
             q('#dlEdgeRight')?.classList.remove('is-active');
             const dropInd = q('#dlDropInd');
@@ -887,6 +974,38 @@ if (window.innerWidth <= 820) {
                     keepTraySession = migrationTray.isQuickCardOpen();
                     return;
                 }
+            }
+
+            if (drag.dropColTarget != null && drag.isExistingBlock) {
+                const title = drag.item.title;
+                if (drag.dropColTarget === 0) {
+                    if (drag.kind === 'task') {
+                        pushUndo(`Returned "${title}" to Tasks`);
+                        const t = state.tasks.find((x) => x.id === drag.id);
+                        if (t) t.scheduledStart = null;
+                    } else if (drag.kind === 'routine-block') {
+                        pushUndo(`Removed "${title}" from timeline`);
+                        state.routineBlocks = state.routineBlocks.filter((b) => b.id !== drag.id);
+                    }
+                } else if (drag.dropColTarget === 2) {
+                    if (drag.kind === 'task') {
+                        pushUndo(`Saved "${title}" to Routines`);
+                        const t = state.tasks.find((x) => x.id === drag.id);
+                        if (t) t.scheduledStart = null;
+                        state.routines.push({
+                            id: `r_${Date.now()}`,
+                            title,
+                            durationMin: drag.durationMin,
+                        });
+                    } else if (drag.kind === 'routine-block') {
+                        pushUndo(`Removed "${title}" from timeline`);
+                        state.routineBlocks = state.routineBlocks.filter((b) => b.id !== drag.id);
+                    }
+                }
+                saveState();
+                render();
+                checkDayClear();
+                return;
             }
 
             if (drag.dropStartMin != null) {
@@ -936,6 +1055,7 @@ if (window.innerWidth <= 820) {
             window.removeEventListener('pointercancel', onDragEnd);
         }
     }
+
     // Composer & Controls
     const composer = q('#dlComposer');
     q('#dlAddOrb').onclick = () => {
@@ -997,44 +1117,44 @@ if (window.innerWidth <= 820) {
     });
 
     const viewport = q('#dlViewport');
-const onTouchStart = (e) => {
-    if (drag || window.innerWidth > 820) return;
-    if (e.target.closest('.dl-handle, .dl-block-handle')) return;
-    const t = e.touches[0];
-    swipeStartX = t.clientX;
-    swipeStartY = t.clientY;
-    swipeAxis = null;
-};
+    const onTouchStart = (e) => {
+        if (drag || window.innerWidth > 820) return;
+        if (e.target.closest('.dl-handle, .dl-block-handle')) return;
+        const t = e.touches[0];
+        swipeStartX = t.clientX;
+        swipeStartY = t.clientY;
+        swipeAxis = null;
+    };
 
-const onTouchMove = (e) => {
-    if (drag || swipeStartX == null || window.innerWidth > 820) return;
-    const t = e.touches[0];
-    const dx = t.clientX - swipeStartX;
-    const dy = t.clientY - swipeStartY;
+    const onTouchMove = (e) => {
+        if (drag || swipeStartX == null || window.innerWidth > 820) return;
+        const t = e.touches[0];
+        const dx = t.clientX - swipeStartX;
+        const dy = t.clientY - swipeStartY;
 
-    if (!swipeAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-        swipeAxis = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'x' : 'y';
-    }
-    if (swipeAxis === 'x' && e.cancelable) {
-        e.preventDefault();
-    }
-};
+        if (!swipeAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+            swipeAxis = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'x' : 'y';
+        }
+        if (swipeAxis === 'x' && e.cancelable) {
+            e.preventDefault();
+        }
+    };
 
-const onTouchEnd = (e) => {
-    if (drag || swipeStartX == null || window.innerWidth > 820) return;
-    const dx = e.changedTouches[0].clientX - swipeStartX;
-    const shouldSwitch = swipeAxis === 'x' && Math.abs(dx) > 55;
-    swipeStartX = null;
-    swipeStartY = null;
-    swipeAxis = null;
-    if (shouldSwitch) setCol(state.activeCol + (dx < 0 ? 1 : -1));
-};
+    const onTouchEnd = (e) => {
+        if (drag || swipeStartX == null || window.innerWidth > 820) return;
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const shouldSwitch = swipeAxis === 'x' && Math.abs(dx) > 55;
+        swipeStartX = null;
+        swipeStartY = null;
+        swipeAxis = null;
+        if (shouldSwitch) setCol(state.activeCol + (dx < 0 ? 1 : -1));
+    };
+
     const onResize = () => setCol(state.activeCol);
 
-viewport.addEventListener('touchstart', onTouchStart, { passive: true });
-viewport.addEventListener('touchmove', onTouchMove, { passive: false });
-viewport.addEventListener('touchend', onTouchEnd, { passive: true });
-
+    viewport.addEventListener('touchstart', onTouchStart, { passive: true });
+    viewport.addEventListener('touchmove', onTouchMove, { passive: false });
+    viewport.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('resize', onResize);
 
     const onBodyClick = (e) => {
@@ -1068,7 +1188,7 @@ viewport.addEventListener('touchend', onTouchEnd, { passive: true });
     const onBodyPointerDown = (e) => {
         if (e.target.closest('[data-unblock-id], [data-toggle-id]')) return;
         const handle = e.target.closest('[data-drag-kind]');
-if (!handle) return;
+        if (!handle) return;
         beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
     };
 
@@ -1085,9 +1205,9 @@ if (!handle) return;
     });
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
 
- return () => {
+    return () => {
         stopAutoScroll();
-        clearTimeout(undoTimer);
+        clearLeftDwell();
         clearTimeout(dayClearTimer);
         clearInterval(reminderInterval);
 
@@ -1095,8 +1215,6 @@ if (!handle) return;
             clearTimeout(drag.edgeTimer);
         }
         migrationTray.close();
-        clearTimeout(leftDwellTimer);
-        leftDwellTimer = null;
         clearGhost();
         drag = null;
         lastPointer = null;
@@ -1113,5 +1231,3 @@ if (!handle) return;
         destroy();
     };
 }
-       
-
