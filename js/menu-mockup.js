@@ -1021,7 +1021,7 @@
                 ? `<button type="button" onclick="app.diOverlayMode='timer-card'; app.syncDynamicIsland(true);" id="di-live-countdown" class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-extrabold font-mono tabular-nums shrink-0">${fmtMMSS(this.diTimer.sec)}</button>`
                 : '';
 
-            if (this.diUndo?.active) {
+if (this.diUndo?.active) {
                 const remaining = Math.max(0, this.diUndo.expiresAt - Date.now());
                 const ratio = Math.max(0, Math.min(1, remaining / Math.max(1, this.diUndo.durationMs)));
                 return `
@@ -1031,11 +1031,10 @@
                             <span class="di-undo-label">${escapeText(this.diUndo.label)}</span>
                         </div>
                         <button type="button" onclick="app.triggerDiUndo()" class="di-undo-btn shrink-0">Undo</button>
+                        ${rightTimer}
                     </div>
-                    ${rightTimer}
                 `;
             }
-
             if (this.diFlash) {
                 return `
                     <div class="di-live-row is-celebrate" role="status" aria-live="polite">
