@@ -145,6 +145,39 @@ html.dark-theme .dynamic-island.surface-frosted {
     transition: opacity 0.16s ease;
 }
 
+.island-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.35);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.dynamic-island.mode-menu .island-divider,
+.dynamic-island.mode-timer-card .island-divider {
+    opacity: 1;
+}
+
+.island-bar-stage {
+    position: relative;
+    height: 60px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.island-rest-btn {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: inherit;
+    background: transparent;
+    border: none;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.16s ease;
 .island-five-icons {
     display: flex;
     align-items: center;
