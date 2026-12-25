@@ -104,33 +104,34 @@
             handle: null,
         },
 
-        setDiUndo({ label = 'Action completed', durationMs = 5000, onUndo = null } = {}) {
+setDiUndo({ label = 'Action completed', durationMs = 5000, onUndo = null } = {}) {
             clearInterval(this.diUndo.handle);
+            const dur = Math.max(1000, Number(durationMs) || 5000);
             const now = Date.now();
             this.diUndo = {
                 active: true,
                 label,
-                durationMs: Math.max(1000, durationMs),
-                expiresAt: now + Math.max(1000, durationMs),
+                durationMs: dur,
+                expiresAt: now + dur,
                 callback: typeof onUndo === 'function' ? onUndo : null,
                 handle: null,
             };
 
             const tick = () => {
                 const remaining = this.diUndo.expiresAt - Date.now();
+                const ratio = Math.max(0, Math.min(1, remaining / this.diUndo.durationMs));
                 const fill = document.getElementById('di-undo-fill');
                 if (fill) {
-                    const pct = Math.max(0, Math.min(100, (remaining / this.diUndo.durationMs) * 100));
-                    fill.style.width = `${pct.toFixed(1)}%`;
+                    fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
                 }
                 if (remaining <= 0) {
                     this.clearDiUndo();
                 }
             };
 
-            this.diUndo.handle = setInterval(tick, 100);
+            this.diUndo.handle = setInterval(tick, 50);
             this.syncDynamicIsland(false);
-            tick();
+            requestAnimationFrame(tick);
         },
 
         triggerDiUndo() {
@@ -1009,18 +1010,19 @@ renderDiLiveSlotHtml() {
                 ? `<button type="button" onclick="app.diOverlayMode='timer-card'; app.syncDynamicIsland(true);" id="di-live-countdown" class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-extrabold font-mono tabular-nums shrink-0">${fmtMMSS(this.diTimer.sec)}</button>`
                 : '';
 
-            if (this.diUndo.active) {
+   if (this.diUndo?.active) {
                 const remaining = Math.max(0, this.diUndo.expiresAt - Date.now());
-                const pct = Math.max(0, Math.min(100, (remaining / this.diUndo.durationMs) * 100));
+                const ratio = Math.max(0, Math.min(1, remaining / Math.max(1, this.diUndo.durationMs)));
                 return `
                     <div class="di-undo-slot" role="status" aria-live="polite">
-                        <span id="di-undo-fill" class="di-undo-fill" style="width:${pct.toFixed(1)}%;"></span>
+                        <span id="di-undo-fill" class="di-undo-fill" style="transform:scaleX(${ratio.toFixed(4)});"></span>
                         <span class="di-undo-label">${escapeText(this.diUndo.label)}</span>
                         <button type="button" onclick="app.triggerDiUndo()" class="di-undo-btn">Undo</button>
                     </div>
                     ${rightTimer}
                 `;
             }
+    
            const isSettingsSheetOpen = this.diOverlayMode === 'menu' &&
                 (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
 
