@@ -697,6 +697,7 @@ export function mount(el, ctx = {}) {
         if (!item) return;
 
         e.preventDefault();
+        e.stopPropagation?.();
         clearGhost();
         clearLeftDwell();
         stopAutoScroll();
@@ -736,7 +737,7 @@ export function mount(el, ctx = {}) {
         ghost.style.visibility = 'visible';
 
         const defaultTag = isExistingBlock
-            ? '→ Tasks / Routines / Migrate'
+            ? '→ Tasks / Routines'
             : `${formatDuration(durationMin)} · → Time Blocks`;
 
         ghost.innerHTML = `
@@ -757,10 +758,10 @@ export function mount(el, ctx = {}) {
         hintEl = document.createElement('div');
         hintEl.className = 'dl-drag-hint';
         hintEl.textContent = isExistingBlock
-            ? 'Drag to Tasks or Routines to unschedule · Left edge to migrate'
-            : window.innerWidth <= 820
-                ? 'Drag to edge to switch · Left edge to migrate'
-                : 'Drag onto Time Blocks to schedule · Left edge to migrate';
+            ? 'Drag to Tasks or Routines to unschedule'
+            : sourceCol === 0 && window.innerWidth <= 820
+                ? 'Drag right for Time Blocks · Left edge to migrate'
+                : 'Drag onto Time Blocks to schedule';
         document.body.appendChild(hintEl);
 
         drag = {
@@ -792,23 +793,24 @@ export function mount(el, ctx = {}) {
     }
 
     function detectColumnDropTarget(clientX, clientY) {
-        if (!drag?.isExistingBlock) return null;
+        if (!drag) return null;
 
         const pills = body.querySelectorAll('.dl-col-pill[data-col="0"], .dl-col-pill[data-col="2"]');
         for (const pill of pills) {
             const r = pill.getBoundingClientRect();
             if (clientX >= r.left - 8 && clientX <= r.right + 8 && clientY >= r.top - 10 && clientY <= r.bottom + 10) {
-                return Number(pill.dataset.col);
+                const col = Number(pill.dataset.col);
+                if (col !== drag.sourceCol) return col;
             }
         }
 
         if (window.innerWidth > 820) {
             const col0 = body.querySelector('.dl-col[data-col="0"]')?.getBoundingClientRect();
             const col2 = body.querySelector('.dl-col[data-col="2"]')?.getBoundingClientRect();
-            if (col0 && clientX >= col0.left && clientX <= col0.right && clientY >= col0.top && clientY <= col0.bottom) {
+            if (col0 && drag.sourceCol !== 0 && clientX >= col0.left && clientX <= col0.right && clientY >= col0.top && clientY <= col0.bottom) {
                 return 0;
             }
-            if (col2 && clientX >= col2.left && clientX <= col2.right && clientY >= col2.top && clientY <= col2.bottom) {
+            if (col2 && drag.sourceCol !== 2 && clientX >= col2.left && clientX <= col2.right && clientY >= col2.top && clientY <= col2.bottom) {
                 return 2;
             }
         }
@@ -831,8 +833,10 @@ export function mount(el, ctx = {}) {
         drag.dropColTarget = colTarget;
 
         const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
+        const timeTitle = body.querySelector('.dl-col[data-col="1"] .bujo-section-label');
         tlWrap?.classList.toggle('is-drop-armed', Boolean(drag));
         timePill?.classList.toggle('is-drop-target', Boolean(drag && !overTimeline && colTarget == null));
+        timeTitle?.classList.toggle('is-drop-ring', Boolean(drag && drag.kind === 'task' && !overTimeline));
         body.querySelector('.dl-col-pill[data-col="0"]')?.classList.toggle('is-drop-target', colTarget === 0);
         body.querySelector('.dl-col-pill[data-col="2"]')?.classList.toggle('is-drop-target', colTarget === 2);
 
@@ -877,7 +881,7 @@ export function mount(el, ctx = {}) {
                 } else {
                     hintEl.textContent = window.innerWidth <= 820
                         ? 'Hold near left/right edge to switch · Release to cancel'
-                        : 'Drag onto Time Blocks to schedule · Left edge to migrate';
+                        : 'Drag onto Time Blocks to schedule · Release to cancel';
                 }
             }
         }
@@ -903,10 +907,10 @@ export function mount(el, ctx = {}) {
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
 
- const w = window.innerWidth;
+        const w = window.innerWidth;
         const inLeft = e.clientX < EDGE_PX;
         const inRight = e.clientX > w - EDGE_PX && w <= 820 && state.activeCol < 2;
-        q('#dlEdgeLeft')?.classList.toggle('is-active', inLeft);
+        q('#dlEdgeLeft')?.classList.toggle('is-active', inLeft && drag.sourceCol === 0 && drag.kind === 'task');
         q('#dlEdgeRight')?.classList.toggle('is-active', inRight);
 
         if (migrationTray.isOpen()) {
@@ -966,34 +970,6 @@ export function mount(el, ctx = {}) {
             drag.edgeTimer = null;
             drag.edgeDir = 0;
         }
-
-        // Leaving left edge: reset left dwell and allow re-arming
-        clearLeftDwell();
-
-        if (w <= 820) {
-            const canSwitchLeft = inLeft && state.activeCol > 0;
-            const dir = canSwitchLeft ? -1 : inRight ? 1 : 0;
-
-            if (dir === 0) {
-                drag.armed = true;
-                clearTimeout(drag.edgeTimer);
-                drag.edgeTimer = null;
-                drag.edgeDir = 0;
-            } else if (drag.armed && drag.edgeDir !== dir) {
-                drag.edgeDir = dir;
-                clearTimeout(drag.edgeTimer);
-                drag.edgeTimer = setTimeout(() => {
-                    if (!drag || migrationTray.isOpen()) return;
-                    setCol(state.activeCol + dir);
-                    drag.armed = false;
-                }, EDGE_DWELL_MS);
-            }
-        } else {
-            drag.armed = true;
-            clearTimeout(drag.edgeTimer);
-            drag.edgeTimer = null;
-            drag.edgeDir = 0;
-        }
     }
 
     function onDragEnd(e) {
@@ -1020,7 +996,7 @@ export function mount(el, ctx = {}) {
                 }
             }
 
-            if (drag.dropColTarget != null && drag.isExistingBlock) {
+            if (drag.dropColTarget != null) {
                 const title = drag.item.title;
                 if (drag.dropColTarget === 0) {
                     if (drag.kind === 'task') {
