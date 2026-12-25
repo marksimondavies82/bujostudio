@@ -76,7 +76,13 @@ function loadState() {
         return defaultState();
     }
 }
-
+function showUndoBanner(label, onUndo, durationMs = 5000) {
+    if (window.app && typeof window.app.setDiUndo === 'function') {
+        window.app.setDiUndo({ label, onUndo, durationMs });
+        return;
+    }
+    window.dispatchEvent(new CustomEvent('bujo:undo', { detail: { label, onUndo, durationMs } }));
+}
 export function mount(el, ctx = {}) {
     const { body, destroy } = createSpreadContainer(el, {
         mode: 'date-only',
@@ -215,7 +221,7 @@ export function mount(el, ctx = {}) {
         }
     }
 
-    function notifyDock(kind, label, onUndo, onAck) {
+function notifyDock(kind, label, onUndo, onAck) {
         if (kind === 'undo' && typeof ctx.dock?.showUndo === 'function') {
             ctx.dock.showUndo(label, onUndo, 5000);
             return;
@@ -229,6 +235,23 @@ export function mount(el, ctx = {}) {
             return;
         }
 
+        // Route directly into Dynamic Island when ctx.dock isn't wired
+        if (kind === 'undo' && typeof window.app?.setDiUndo === 'function') {
+            window.app.setDiUndo({ label, onUndo, durationMs: 5000 });
+            return;
+        }
+       if (kind === 'undo') {
+            showUndoBanner(label, onUndo, 5000);
+            return;
+        }
+        
+        if (typeof window.app?.setDiFlash === 'function') {
+            window.app.setDiFlash(label);
+            window.app.syncDynamicIsland?.(false);
+            return;
+        }
+
+        // Temporary fallback only while retiring #dlLocalDock
         const dock = body.querySelector('#dlLocalDock');
         const fill = body.querySelector('#dlLocalDockFill');
         const text = body.querySelector('#dlLocalDockText');
@@ -638,7 +661,7 @@ export function mount(el, ctx = {}) {
                 sourceRow.classList.add('is-source-lifted');
             }
 
-            ghost = document.createElement('div');
+       ghost = document.createElement('div');
             ghost.className = `dl-ghost dl-type-${entryType}`;
             ghost.style.position = 'fixed';
             ghost.style.left = '0';
@@ -652,8 +675,8 @@ export function mount(el, ctx = {}) {
             ghost.style.padding = '0 12px';
             ghost.style.width = `${sourceRect && sourceRect.width >= 120 ? sourceRect.width : 220}px`;
             ghost.style.height = `${sourceRect && sourceRect.height >= 36 ? sourceRect.height : 42}px`;
-            ghost.style.background = '#ffffff';
-            ghost.style.color = '#0f172a';
+            ghost.style.background = 'var(--surface-modal, #ffffff)';
+            ghost.style.color = 'var(--text-primary, #0f172a)';
             ghost.style.borderRadius = '10px';
             ghost.style.boxShadow = '0 10px 25px rgba(15, 23, 42, 0.18)';
             ghost.style.opacity = '1';
