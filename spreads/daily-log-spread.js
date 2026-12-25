@@ -232,10 +232,10 @@ function notifyDock(kind, label, onUndo, onAck) {
                 return;
             }
             if (typeof window.app?.setDiUndo === 'function') {
-                window.app.setDiUndo({ label, onUndo, durationMs: 5000 });
+                window.app.setDiUndo({ label, onUndo, durationMs: 3000 });
                 return;
             }
-            showUndoBanner(label, onUndo, 5000);
+            showUndoBanner(label, onUndo, 3000);
             return;
         }
 
