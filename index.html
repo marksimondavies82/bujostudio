@@ -57,5 +57,33 @@
     <script src="js/dock-helpers.js"></script>
     <script src="js/voice-copilot.js"></script>
     <script src="js/menu-mockup.js"></script>
+    <script>
+(() => {
+    const syncSlider = (slider) => {
+        if (!slider) return;
+        const thumb = slider.querySelector('.di-dock-slider-thumb');
+        const active = slider.querySelector('button.is-active, button[aria-selected="true"]');
+        if (!thumb || !active) return;
+        thumb.style.width = `${active.offsetWidth}px`;
+        thumb.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
+    };
+
+    const syncAll = () => document.querySelectorAll('.di-dock-slider').forEach(syncSlider);
+
+    document.addEventListener('click', (e) => {
+        const slider = e.target.closest?.('.di-dock-slider');
+        if (slider) requestAnimationFrame(() => syncSlider(slider));
+    });
+
+    new MutationObserver(syncAll).observe(document.body, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'aria-selected'],
+    });
+
+    window.addEventListener('resize', syncAll);
+    requestAnimationFrame(syncAll);
+})();
+</script>
 </body>
 </html>
