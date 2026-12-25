@@ -74,7 +74,7 @@
         diOverlayMode: 'none', // 'none' | 'menu' | 'timer-card'
         diTab: 'index',
         diIndexOpenGroup: 'Core Planning',
-       diActiveToolSheet: '',      // '' | 'settings' (and later 'briefing', 'sweep', etc.)
+        diActiveToolSheet: '',      // '' | 'settings' (and later 'briefing', 'sweep', etc.)
         diSettingsOpenGroup: '',    // 'appearance' | 'preferences' | 'api' | 'sync' | 'backup'
         diSurface: 'glass',
         diTheme: 'auto',
@@ -83,6 +83,7 @@
         diRapidType: 'task',
         diDraft: '',
         diFlash: '',
+        _diFlashTimer: null,
         diTimer: {
             active: false,
             paused: false,
@@ -104,7 +105,7 @@
             handle: null,
         },
 
-setDiUndo({ label = 'Action completed', durationMs = 5000, onUndo = null } = {}) {
+        setDiUndo({ label = 'Action completed', durationMs = 5000, onUndo = null } = {}) {
             clearInterval(this.diUndo.handle);
             const dur = Math.max(1000, Number(durationMs) || 5000);
             const now = Date.now();
@@ -152,6 +153,19 @@ setDiUndo({ label = 'Action completed', durationMs = 5000, onUndo = null } = {})
             };
             this.syncDynamicIsland(false);
         },
+
+        setDiFlash(label, durationMs = 3000) {
+            clearTimeout(this._diFlashTimer);
+            this.diFlash = label || '';
+            this.syncDynamicIsland(false);
+            if (this.diFlash) {
+                this._diFlashTimer = setTimeout(() => {
+                    this.diFlash = '';
+                    this.syncDynamicIsland(false);
+                }, durationMs);
+            }
+        },
+
         diVoice: {
             active: false,
             sessionRunning: false,
@@ -227,17 +241,18 @@ setDiUndo({ label = 'Action completed', durationMs = 5000, onUndo = null } = {})
             }
             this.syncDynamicIsland(true);
         },
-dismissDiOverlay() {
+
+        dismissDiOverlay() {
             clearTimeout(this._diReopenTimer);
             this._diReopeningFromLive = false;
-            this.diActiveToolSheet = '';      // <-- added
-            this.diSettingsOpenGroup = '';    // <-- added
+            this.diActiveToolSheet = '';
+            this.diSettingsOpenGroup = '';
             this.diOverlayMode = 'none';
             this.menuMockupOpen = false;
             this.syncDynamicIsland(false);
         },
-        
-handleDiMenuBtn() {
+
+        handleDiMenuBtn() {
             if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
                 clearTimeout(this._diReopenTimer);
                 this._diReopeningFromLive = false;
@@ -282,8 +297,7 @@ handleDiMenuBtn() {
             }
         },
 
-
-openDiTab(tab) {
+        openDiTab(tab) {
             if (this.diOverlayMode === 'menu' && this.diTab === tab) {
                 this.dismissDiOverlay();
                 return;
@@ -300,7 +314,7 @@ openDiTab(tab) {
             this.toggleMenuMockup(true);
         },
 
- switchDiMenuTab(nextTab, onSwapped) {
+        switchDiMenuTab(nextTab, onSwapped) {
             if (this.diTab === nextTab && this.diOverlayMode === 'menu') {
                 onSwapped?.();
                 return;
@@ -327,14 +341,12 @@ openDiTab(tab) {
             if (this._diTabSwapTimer) clearTimeout(this._diTabSwapTimer);
             if (this._diHeightSettleTimer) clearTimeout(this._diHeightSettleTimer);
 
-            // Phase 1: lock start height, contract slightly & fade out
             const startHeight = drawer.getBoundingClientRect().height;
             drawer.style.height = `${startHeight}px`;
             drawer.classList.add('is-switching');
             panel.classList.add('is-exiting');
 
             this._diTabSwapTimer = setTimeout(() => {
-                // Phase 2: swap content & measure target height
                 panel.classList.remove('is-exiting');
                 panel.classList.add('is-entering');
                 applySwitch();
@@ -343,7 +355,6 @@ openDiTab(tab) {
                 const targetHeight = drawer.getBoundingClientRect().height;
                 drawer.style.height = `${startHeight}px`;
 
-                // Phase 3: animate height with bounce curve + fade in new content
                 requestAnimationFrame(() => {
                     drawer.style.height = `${targetHeight}px`;
                     drawer.classList.remove('is-switching');
@@ -352,7 +363,6 @@ openDiTab(tab) {
                     });
                 });
 
-                // Release explicit height after the bounce settles
                 this._diHeightSettleTimer = setTimeout(() => {
                     drawer.style.height = '';
                     this._diHeightSettleTimer = null;
@@ -361,6 +371,7 @@ openDiTab(tab) {
                 this._diTabSwapTimer = null;
             }, 115);
         },
+
         toggleDiIndexGroup(groupName) {
             const next = this.diIndexOpenGroup === groupName ? '' : groupName;
             this.diIndexOpenGroup = next;
@@ -369,14 +380,13 @@ openDiTab(tab) {
             });
         },
 
-openDiToolSheet(sheetName) {
+        openDiToolSheet(sheetName) {
             this.diActiveToolSheet = sheetName || '';
             if (!this.diActiveToolSheet) {
                 this.diSettingsOpenGroup = '';
             }
             this.syncDynamicIsland(false);
         },
-
 
         toggleDiSettingsGroup(group) {
             const next = this.diSettingsOpenGroup === group ? '' : group;
@@ -386,7 +396,7 @@ openDiToolSheet(sheetName) {
             });
         },
 
-toggleDiApiRow(rowId) {
+        toggleDiApiRow(rowId) {
             const row = document.getElementById(`di-api-row-${rowId}`);
             if (!row) return;
             const willOpen = !row.classList.contains('is-open');
@@ -459,7 +469,7 @@ toggleDiApiRow(rowId) {
             this.syncDynamicIsland(true);
         },
 
-updateDiTimerDom() {
+        updateDiTimerDom() {
             const t = this.diTimer;
             const formatted = fmtMMSS(t.sec);
 
@@ -626,7 +636,7 @@ updateDiTimerDom() {
                 const r = 64;
                 const c = 2 * Math.PI * r;
                 const offset = c * (1 - Math.max(0, Math.min(1, t.sec / t.total)));
-return `
+                return `
                     <div class="space-y-3.5 text-center">
                         <div class="flex items-center justify-between gap-2 text-left">
                             <div class="min-w-0">
@@ -657,7 +667,7 @@ return `
             }
 
             const tab = this.diTab || 'index';
-if (tab === 'index') {
+            if (tab === 'index') {
                 const list = typeof SPREAD_REGISTRY === 'object' && SPREAD_REGISTRY ? Object.values(SPREAD_REGISTRY) : [];
                 const isDaily = (item) => `${item.id || ''} ${item.label || ''}`.toLowerCase().includes('daily');
                 const dailyItem = list.find(isDaily) || null;
@@ -764,7 +774,7 @@ if (tab === 'index') {
                 `;
             }
 
- if (tab === 'tools') {
+            if (tab === 'tools') {
                 const activeSheet = this.diActiveToolSheet || '';
                 const openGroup = this.diSettingsOpenGroup || '';
 
@@ -814,7 +824,6 @@ if (tab === 'index') {
 
                 return `
                     <div class="di-tools-stack ${activeSheet ? 'is-sheet-open' : ''}">
-                        <!-- Base layer: Quick Tools Hub -->
                         <div class="di-tools-base di-index-layout">
                             <div class="px-1 pb-2 shrink-0">
                                 <span class="block text-[10px] font-bold uppercase tracking-widest opacity-60">BuJo Studio</span>
@@ -830,7 +839,6 @@ if (tab === 'index') {
                             </div>
                         </div>
 
-                        <!-- Soft-merging overlay sheet: Settings -->
                         <div class="di-tool-sheet di-settings-sheet di-index-layout">
                             <div class="px-1 pb-2 shrink-0 flex items-center justify-between">
                                 <div>
@@ -843,32 +851,32 @@ if (tab === 'index') {
                             </div>
 
                             <div class="di-index-scroll no-scrollbar space-y-1.5">
-                               ${subItem('appearance', 'Appearance', `
-    <div class="flex items-center justify-between">
-        <span class="opacity-80">Auto System Light / Dark</span>
-        <input type="checkbox" ${this.diTheme === 'auto' ? 'checked' : ''} onchange="app.setDiTheme(this.checked ? 'auto' : (document.documentElement.classList.contains('dark-theme') ? 'dark' : 'light'))" class="accent-white" />
-    </div>
-    <div class="pt-1">
-        <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1.5">Theme Preset</span>
-        <div class="grid grid-cols-2 gap-1.5">
-            ${[
-                { id: 'alabaster', label: 'Alabaster', dot: '#E11D48' },
-                { id: 'sky-frost', label: 'Sky Frost', dot: '#0284C7' },
-                { id: 'sand-linen', label: 'Sand Linen', dot: '#D97706' },
-                { id: 'sage', label: 'Sage', dot: '#059669' },
-                { id: 'high-contrast', label: 'High Contrast', dot: '#09090B' },
-            ].map((p) => {
-                const active = (this.diThemePreset || 'alabaster') === p.id;
-                return `
-                    <button type="button" onclick="app.setDiThemePreset('${p.id}')" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg ${active ? 'bg-white/35 ring-1 ring-white/50 font-bold' : 'bg-white/15 font-semibold'} text-left">
-                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.dot};"></span>
-                        <span class="truncate">${p.label}</span>
-                    </button>
-                `;
-            }).join('')}
-        </div>
-    </div>
-`, 0)}
+                                ${subItem('appearance', 'Appearance', `
+                                    <div class="flex items-center justify-between">
+                                        <span class="opacity-80">Auto System Light / Dark</span>
+                                        <input type="checkbox" ${this.diTheme === 'auto' ? 'checked' : ''} onchange="app.setDiTheme(this.checked ? 'auto' : (document.documentElement.classList.contains('dark-theme') ? 'dark' : 'light'))" class="accent-white" />
+                                    </div>
+                                    <div class="pt-1">
+                                        <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1.5">Theme Preset</span>
+                                        <div class="grid grid-cols-2 gap-1.5">
+                                            ${[
+                                                { id: 'alabaster', label: 'Alabaster', dot: '#E11D48' },
+                                                { id: 'sky-frost', label: 'Sky Frost', dot: '#0284C7' },
+                                                { id: 'sand-linen', label: 'Sand Linen', dot: '#D97706' },
+                                                { id: 'sage', label: 'Sage', dot: '#059669' },
+                                                { id: 'high-contrast', label: 'High Contrast', dot: '#09090B' },
+                                            ].map((p) => {
+                                                const active = (this.diThemePreset || 'alabaster') === p.id;
+                                                return `
+                                                    <button type="button" onclick="app.setDiThemePreset('${p.id}')" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg ${active ? 'bg-white/35 ring-1 ring-white/50 font-bold' : 'bg-white/15 font-semibold'} text-left">
+                                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.dot};"></span>
+                                                        <span class="truncate">${p.label}</span>
+                                                    </button>
+                                                `;
+                                            }).join('')}
+                                        </div>
+                                    </div>
+                                `, 0)}
 
                                 ${subItem('preferences', 'Preferences', `
                                     <div class="grid grid-cols-2 gap-1.5">
@@ -1005,12 +1013,12 @@ if (tab === 'index') {
             `;
         },
 
-renderDiLiveSlotHtml() {
+        renderDiLiveSlotHtml() {
             const rightTimer = this.diTimer.active
                 ? `<button type="button" onclick="app.diOverlayMode='timer-card'; app.syncDynamicIsland(true);" id="di-live-countdown" class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-extrabold font-mono tabular-nums shrink-0">${fmtMMSS(this.diTimer.sec)}</button>`
                 : '';
 
-   if (this.diUndo?.active) {
+            if (this.diUndo?.active) {
                 const remaining = Math.max(0, this.diUndo.expiresAt - Date.now());
                 const ratio = Math.max(0, Math.min(1, remaining / Math.max(1, this.diUndo.durationMs)));
                 return `
@@ -1022,11 +1030,20 @@ renderDiLiveSlotHtml() {
                     ${rightTimer}
                 `;
             }
-    
-           const isSettingsSheetOpen = this.diOverlayMode === 'menu' &&
+
+            if (this.diFlash) {
+                return `
+                    <div class="di-undo-slot is-celebrate" role="status" aria-live="polite">
+                        <span class="di-undo-label">${escapeText(this.diFlash)}</span>
+                    </div>
+                    ${rightTimer}
+                `;
+            }
+
+            const isSettingsSheetOpen = this.diOverlayMode === 'menu' &&
                 (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
 
-   if (isSettingsSheetOpen) {
+            if (isSettingsSheetOpen) {
                 const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
                 const isDark = this.diTheme === 'dark' || (this.diTheme === 'auto' && prefersDark);
                 const isFrosted = this.diSurface === 'frosted';
@@ -1077,8 +1094,7 @@ renderDiLiveSlotHtml() {
                 `;
             }
 
-            
-  if (this.diTimer.active && this.diOverlayMode !== 'menu') {
+            if (this.diTimer.active && this.diOverlayMode !== 'menu') {
                 const pauseIcon = this.diTimer.paused ? ICONS.play : ICONS.pause;
                 return `
                     <button type="button" onclick="app.diOverlayMode = app.diOverlayMode === 'timer-card' ? 'none' : 'timer-card'; app.syncDynamicIsland(true);" class="flex items-center gap-2 min-w-0 flex-1 text-left">
@@ -1107,12 +1123,16 @@ renderDiLiveSlotHtml() {
             const hairline = document.getElementById('routine-hairline');
             const hairlineFill = document.getElementById('routine-hairline-fill');
             if (!island || !panel || !liveSlot || !backdrop) return;
-            
+
             const mode = this.diOverlayMode;
-           const isSettingsSheetOpen = mode === 'menu' &&
+            const isSettingsSheetOpen = mode === 'menu' &&
                 (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
             const isContext = mode === 'menu' && (isSettingsSheetOpen || this.diTab === 'capture' || this.diTab === 'voice');
-            const hasLive = this.diTimer.active || this.diVoice.active || Boolean(this.diUndo?.active);
+            const hasLive =
+                this.diTimer.active ||
+                this.diVoice.active ||
+                Boolean(this.diUndo?.active) ||
+                Boolean(this.diFlash);
             const isReopeningFromLive = mode === 'menu' && !isContext && hasLive && this._diReopeningFromLive;
 
             const chassis = mode === 'menu'
@@ -1141,7 +1161,7 @@ renderDiLiveSlotHtml() {
             island.querySelectorAll('.dock-tab-btn').forEach((btn) => {
                 btn.classList.toggle('is-active', mode === 'menu' && btn.dataset.tab === this.diTab);
             });
-       
+
             if (mode === 'menu' || mode === 'timer-card') {
                 panel.innerHTML = this.renderDiPanelHtml();
                 if (animate) {
