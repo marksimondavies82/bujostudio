@@ -78,7 +78,7 @@
   flex-direction: column;
   align-items: center;
   margin-top: 22px;
-  gap: 20px; /* extra breathing room between More and Cancel */
+  gap: 20px;
   transition: opacity 180ms ease;
 }
 .dl-migrate-overlay.has-card-open .dl-migrate-footer {
@@ -112,4 +112,53 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* Quick-card & overflow host */
+.dl-migrate-card-host {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483645;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.dl-migrate-card-host[hidden] {
+  display: none;
+}
+
+.dl-migrate-quickcard {
+  width: min(340px, 100%);
+  border-radius: 24px;
+  border: 1.5px solid var(--glass-border, rgba(255, 255, 255, 0.95));
+  background: var(--surface-modal, rgba(255, 255, 255, 0.96));
+  color: var(--text-primary, #0f172a);
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.24);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dl-migrate-quickcard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.dl-migrate-date-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.15);
+  background: rgba(255, 255, 255, 0.9);
+  color: inherit;
+  font-size: 13px;
+}
+
+.dl-col-pill.is-drop-target {
+  outline: 2px solid rgba(2, 132, 199, 0.85);
+  outline-offset: 2px;
 }
