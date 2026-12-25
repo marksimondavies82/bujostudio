@@ -9,6 +9,34 @@ export const BUJO_ICONS = {
     schedule: '<svg class="bujo-icon bujo-icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>',
 };
 
+let spreadScrollLockCount = 0;
+
+/**
+ * Locks document-level scrolling while a spread is mounted.
+ * Safe to call repeatedly across spreads; returns an idempotent unlock function.
+ */
+export function acquireSpreadScrollLock(topOffsetPx) {
+    const root = document.documentElement;
+    spreadScrollLockCount += 1;
+    root.dataset.spreadScrollLock = 'true';
+
+    if (typeof topOffsetPx === 'number' && Number.isFinite(topOffsetPx)) {
+        root.style.setProperty('--spread-top-offset', `${topOffsetPx}px`);
+    }
+
+    let released = false;
+    return () => {
+        if (released) return;
+        released = true;
+
+        spreadScrollLockCount = Math.max(0, spreadScrollLockCount - 1);
+        if (spreadScrollLockCount === 0) {
+            delete root.dataset.spreadScrollLock;
+            root.style.removeProperty('--spread-top-offset');
+        }
+    };
+}
+
 export function createSpreadContainer(el, headerOpts = {}) {
     if (!el) {
         return {
@@ -34,10 +62,15 @@ export function createSpreadContainer(el, headerOpts = {}) {
     shell.appendChild(body);
     el.appendChild(shell);
 
+    const releaseLock = headerOpts.lockScroll
+        ? acquireSpreadScrollLock(headerOpts.scrollLockOffsetPx)
+        : null;
+
     return {
         shell,
         body,
         destroy() {
+            releaseLock?.();
             header?.destroy?.();
             shell.remove();
         },
@@ -47,5 +80,6 @@ export function createSpreadContainer(el, headerOpts = {}) {
 // Optional fallback for any legacy non-module callers
 window.BuJoUI = Object.assign({}, window.BuJoUI, {
     createSpreadContainer,
+    acquireSpreadScrollLock,
     BUJO_ICONS,
 });
