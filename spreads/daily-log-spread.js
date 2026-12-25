@@ -1,4 +1,5 @@
 import { createSpreadContainer, acquireSpreadScrollLock, BUJO_ICONS } from '../js/spread-shell.js';
+import { createMigrationTray } from '../js/migration-tray.js';
 const STORAGE_KEY = 'bujo_daily_log_v1';
 const START_HOUR = 6;
 const END_HOUR = 23;
@@ -7,6 +8,8 @@ const SNAP_MIN = 30;
 const ROLLOVER_HOUR = 3;
 const EDGE_PX = 48;
 const EDGE_DWELL_MS = 240;
+
+let leftDwellTimer = null;
 
 function logicalDateKey(dateObj = new Date()) {
     const d = new Date(dateObj.getTime());
@@ -256,23 +259,51 @@ function notifyDock(kind, label, onUndo, onAck) {
         }
     }
 
-
-    function pushUndo(label) {
-        const snap = JSON.stringify({
+    function snapshotState() {
+        return JSON.stringify({
             tasks: state.tasks,
             routineBlocks: state.routineBlocks,
             acknowledgedIds: state.acknowledgedIds,
         });
-        notifyDock('undo', label, () => {
-            const restored = JSON.parse(snap);
-            state.tasks = restored.tasks;
-            state.routineBlocks = restored.routineBlocks;
-            state.acknowledgedIds = restored.acknowledgedIds;
-            saveState();
-            render();
-        });
     }
 
+    function restoreSnapshot(snap) {
+        const restored = JSON.parse(snap);
+        state.tasks = restored.tasks;
+        state.routineBlocks = restored.routineBlocks;
+        state.acknowledgedIds = restored.acknowledgedIds;
+        saveState();
+        render();
+    }
+
+function pushUndo(label) {
+        const snap = snapshotState();
+        notifyDock('undo', label, () => restoreSnapshot(snap));
+    }
+
+    let pendingMigrationSnap = null;
+
+    const migrationTray = createMigrationTray({
+        getPinnedIds: () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem('bujo_migration_pinned_ids') || 'null');
+                return Array.isArray(saved) ? saved : undefined;
+            } catch {
+                return undefined;
+            }
+        },
+        renderIcon: (name) => BUJO_ICONS?.[name] || '',
+        onCommit: ({ action, task, payload }) => {
+            if (!task) return;
+            pendingMigrationSnap = snapshotState();
+
+            const target = state.tasks.find((t) => t.id === task.id);
+            if (action.id === 'delete' && target) {
+                state.tasks = state.tasks.filter((t) => t.id !== task.id);
+            } else if (action.id === 'someday' && target) {
+                target.status = 'someday';
+                target.scheduledStart = null;
+    
     function isDayCleared() {
         const remaining = state.tasks.filter((t) => t.status === 'open' && t.scheduledStart == null);
         return state.tasks.length > 0 && remaining.length === 0;
