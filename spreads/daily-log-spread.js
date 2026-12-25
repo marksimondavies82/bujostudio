@@ -87,7 +87,8 @@ export function mount(el, ctx = {}) {
     let undoTimer = null;
     let reminderInterval = null;
     let drag = null;
-    let activeGhost = null;
+   let activeGhost = null;
+let hintEl = null;
     let scrollRaf = null;
     let lastPointer = null;
     let swipeStartX = null;
@@ -99,7 +100,7 @@ export function mount(el, ctx = {}) {
         ctx.onStateChange?.(state);
     };
 
-    function clearGhost() {
+  function clearGhost() {
         if (drag?.ghost) {
             try { drag.ghost.remove(); } catch {}
             drag.ghost = null;
@@ -108,10 +109,13 @@ export function mount(el, ctx = {}) {
             try { activeGhost.remove(); } catch {}
             activeGhost = null;
         }
-        document.querySelectorAll('.dl-ghost').forEach((node) => node.remove());
+        if (hintEl) {
+            try { hintEl.remove(); } catch {}
+            hintEl = null;
+        }
+        document.querySelectorAll('.dl-ghost, .dl-drag-hint').forEach((node) => node.remove());
         body.querySelectorAll('.is-source-lifted').forEach((node) => node.classList.remove('is-source-lifted'));
     }
-
     function stopAutoScroll() {
         if (scrollRaf) {
             cancelAnimationFrame(scrollRaf);
@@ -602,7 +606,7 @@ export function mount(el, ctx = {}) {
         scrollRaf = requestAnimationFrame(tickAutoScroll);
     }
 
-    function beginDrag(e, kind, id) {
+function beginDrag(e, kind, id) {
         let item = null;
         if (kind === 'task') item = state.tasks.find((t) => t.id === id);
         else if (kind === 'routine') item = state.routines.find((r) => r.id === id);
@@ -647,6 +651,13 @@ export function mount(el, ctx = {}) {
 
             document.body.appendChild(ghost);
             activeGhost = ghost;
+
+            hintEl = document.createElement('div');
+            hintEl.className = 'dl-drag-hint';
+            hintEl.textContent = window.innerWidth <= 820
+                ? 'Drag to edge to open Time Blocks'
+                : 'Drag onto Time Blocks to schedule';
+            document.body.appendChild(hintEl);
         }
 
         drag = {
@@ -675,7 +686,7 @@ export function mount(el, ctx = {}) {
         window.addEventListener('pointercancel', onDragEnd);
     }
 
-    function onDragMove(e) {
+function onDragMove(e) {
         if (!drag) return;
         lastPointer = { clientX: e.clientX, clientY: e.clientY };
 
@@ -702,6 +713,7 @@ export function mount(el, ctx = {}) {
                 drag.ghost.style.width = `${Math.max(180, r.width - 52)}px`;
                 drag.ghost.style.height = `${hPx}px`;
             }
+            if (hintEl) hintEl.hidden = true;
             applyLivePreview(drag.previewPlan, e.clientY);
         } else {
             drag.dropStartMin = null;
@@ -714,12 +726,21 @@ export function mount(el, ctx = {}) {
                 drag.ghost.style.width = drag.sourceRect ? `${drag.sourceRect.width}px` : '210px';
                 drag.ghost.style.height = drag.sourceRect ? `${drag.sourceRect.height}px` : '42px';
             }
+            if (hintEl) {
+                hintEl.hidden = false;
+                hintEl.textContent = window.innerWidth <= 820
+                    ? 'Hold near left/right edge to switch · Release to cancel'
+                    : 'Drag onto Time Blocks to schedule · Release to cancel';
+            }
         }
 
         if (drag.ghost) {
             const x = overTimeline ? r.left + 42 : e.clientX - drag.offsetX;
             const y = e.clientY - drag.offsetY;
-            drag.ghost.style.transform = `translate3d(${x}px,${y}px,0)`;
+            const liftTransform = overTimeline
+                ? 'scale(1)'
+                : 'scale(1.03) rotate(-0.75deg)';
+            drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
 
         if (window.innerWidth <= 820) {
