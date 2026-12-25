@@ -101,7 +101,8 @@ export function mount(el, ctx = {}) {
     let scrollRaf = null;
     let lastPointer = null;
     let swipeStartX = null;
-
+    let swipeStartY = null;
+let swipeAxis = null; // 'x' | 'y' | null;
     const saveState = () => {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -925,22 +926,43 @@ function setCol(idx) {
     });
 
     const viewport = q('#dlViewport');
-    const onTouchStart = (e) => {
-        if (drag || window.innerWidth > 820) return;
-        if (e.target.closest('.dl-handle, .dl-block-handle')) return;
-        swipeStartX = e.touches[0].clientX;
-    };
-    const onTouchEnd = (e) => {
-        if (drag || swipeStartX == null || window.innerWidth > 820) return;
-        const dx = e.changedTouches[0].clientX - swipeStartX;
-        swipeStartX = null;
-        if (Math.abs(dx) > 55) setCol(state.activeCol + (dx < 0 ? 1 : -1));
-    };
+const onTouchStart = (e) => {
+    if (drag || window.innerWidth > 820) return;
+    if (e.target.closest('.dl-handle, .dl-block-handle')) return;
+    const t = e.touches[0];
+    swipeStartX = t.clientX;
+    swipeStartY = t.clientY;
+    swipeAxis = null;
+};
+
+const onTouchMove = (e) => {
+    if (drag || swipeStartX == null || window.innerWidth > 820) return;
+    const t = e.touches[0];
+    const dx = t.clientX - swipeStartX;
+    const dy = t.clientY - swipeStartY;
+
+    if (!swipeAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+        swipeAxis = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'x' : 'y';
+    }
+    if (swipeAxis === 'x' && e.cancelable) {
+        e.preventDefault();
+    }
+};
+
+const onTouchEnd = (e) => {
+    if (drag || swipeStartX == null || window.innerWidth > 820) return;
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    const shouldSwitch = swipeAxis === 'x' && Math.abs(dx) > 55;
+    swipeStartX = null;
+    swipeStartY = null;
+    swipeAxis = null;
+    if (shouldSwitch) setCol(state.activeCol + (dx < 0 ? 1 : -1));
+};
     const onResize = () => setCol(state.activeCol);
 
-    viewport.addEventListener('touchstart', onTouchStart, { passive: true });
-    viewport.addEventListener('touchend', onTouchEnd, { passive: true });
-    window.addEventListener('resize', onResize);
+viewport.addEventListener('touchstart', onTouchStart, { passive: true });
+viewport.addEventListener('touchmove', onTouchMove, { passive: false });
+viewport.addEventListener('touchend', onTouchEnd, { passive: true });
 
     const onBodyClick = (e) => {
         const toggleBtn = e.target.closest('[data-toggle-id]');
