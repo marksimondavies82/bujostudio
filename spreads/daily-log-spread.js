@@ -229,8 +229,15 @@ function notifyDock(kind, label, onUndo, onAck) {
             ctx.dock.showUndo(label, onUndo, 5000);
             return;
         }
-        if (kind === 'celebrate' && typeof ctx.dock?.showCelebrate === 'function') {
-            ctx.dock.showCelebrate(label);
+  if (kind === 'celebrate') {
+            if (window.app && typeof window.app.setDiFlash === 'function') {
+                window.app.setDiFlash(label);
+                return;
+            }
+            if (typeof ctx.dock?.showCelebrate === 'function') {
+                ctx.dock.showCelebrate(label);
+                return;
+            }
             return;
         }
         if (kind === 'reminder' && typeof ctx.dock?.showReminder === 'function') {
@@ -461,12 +468,7 @@ function notifyDock(kind, label, onUndo, onAck) {
                 </div>
             </div>
 
-            <!-- Fallback local dock toast (used only if ctx.dock is not passed in) -->
-            <div id="dlLocalDock" class="dl-local-dock" hidden>
-                <div id="dlLocalDockFill" class="dl-local-dock-fill"></div>
-                <span id="dlLocalDockText"></span>
-                <button type="button" id="dlLocalDockAction" class="bujo-btn">Undo</button>
-            </div>
+       
         </div>
     `;
 
