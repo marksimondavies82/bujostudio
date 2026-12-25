@@ -1110,7 +1110,7 @@ renderDiLiveSlotHtml() {
            const isSettingsSheetOpen = mode === 'menu' &&
                 (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
             const isContext = mode === 'menu' && (isSettingsSheetOpen || this.diTab === 'capture' || this.diTab === 'voice');
-            const hasLive = this.diTimer.active || this.diVoice.active;
+            const hasLive = this.diTimer.active || this.diVoice.active || Boolean(this.diUndo?.active);
             const isReopeningFromLive = mode === 'menu' && !isContext && hasLive && this._diReopeningFromLive;
 
             const chassis = mode === 'menu'
