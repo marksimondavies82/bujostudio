@@ -281,7 +281,7 @@ function pushUndo(label) {
         notifyDock('undo', label, () => restoreSnapshot(snap));
     }
 
-    let pendingMigrationSnap = null;
+let pendingMigrationSnap = null;
 
     const migrationTray = createMigrationTray({
         getPinnedIds: () => {
@@ -303,7 +303,26 @@ function pushUndo(label) {
             } else if (action.id === 'someday' && target) {
                 target.status = 'someday';
                 target.scheduledStart = null;
-    
+            } else if (action.id === 'pause' && target && payload?.days) {
+                target.pausedUntil = Date.now() + payload.days * 86400000;
+                target.scheduledStart = null;
+            } else if (action.id === 'reschedule' && target) {
+                target.scheduledStart = null;
+                target.carriedDays = (target.carriedDays || 0) + 1;
+                target.rescheduleTarget = payload || null;
+            }
+
+            saveState();
+            render();
+            checkDayClear();
+        },
+        onUndoToast: ({ label }) => {
+            if (!label || !pendingMigrationSnap) return;
+            const snap = pendingMigrationSnap;
+            pendingMigrationSnap = null;
+            notifyDock('undo', label, () => restoreSnapshot(snap));
+        },
+    });
     function isDayCleared() {
         const remaining = state.tasks.filter((t) => t.status === 'open' && t.scheduledStart == null);
         return state.tasks.length > 0 && remaining.length === 0;
@@ -846,6 +865,7 @@ if (window.innerWidth <= 820) {
                 }, EDGE_DWELL_MS);
             }
         }
+    }
 
  function onDragEnd(e) {
         let keepTraySession = false;
@@ -1063,7 +1083,7 @@ if (!handle) return;
     });
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
 
-    return () => {
+ return () => {
         stopAutoScroll();
         clearTimeout(undoTimer);
         clearTimeout(dayClearTimer);
@@ -1072,6 +1092,25 @@ if (!handle) return;
         if (drag) {
             clearTimeout(drag.edgeTimer);
         }
+        migrationTray.close();
+        clearTimeout(leftDwellTimer);
+        leftDwellTimer = null;
+        clearGhost();
+        drag = null;
+        lastPointer = null;
+        body.removeEventListener('click', onBodyClick);
+        body.removeEventListener('pointerdown', onBodyPointerDown);
+        window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('pointercancel', onDragEnd);
+        viewport.removeEventListener('touchstart', onTouchStart);
+        viewport.removeEventListener('touchmove', onTouchMove);
+        viewport.removeEventListener('touchend', onTouchEnd);
+        window.removeEventListener('resize', onResize);
+        releaseScrollLock();
+        destroy();
+    };
+}
         clearGhost();
         drag = null;
         lastPointer = null;
