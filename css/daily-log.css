@@ -378,3 +378,20 @@
   background: rgba(224, 242, 254, 0.95);
   color: #0c4a6e;
 }
+.dl-ghost,
+.dl-ghost > * {
+  opacity: 1 !important;
+  visibility: visible !important;
+  content-visibility: visible !important;
+  contain: none !important;
+}
+.dl-ghost-fallback {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
