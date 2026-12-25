@@ -274,7 +274,31 @@ html, body {
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
 }
+/* Shared static backdrop so gradients never shift when <html> is locked */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--bg-base);
+    background-image: var(--bg-mesh);
+}
 
+/* Active only while a spread calls acquireSpreadScrollLock() */
+html[data-spread-scroll-lock="true"],
+html[data-spread-scroll-lock="true"] body {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+}
+
+html[data-spread-scroll-lock="true"] body {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+}
 .liquid-glass {
     background: var(--surface-glass);
     backdrop-filter: var(--blur-card);
