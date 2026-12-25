@@ -630,42 +630,53 @@ export function mount(el, ctx = {}) {
         let sourceRect = null;
         let sourceRow = null;
 
-        if (!isExistingBlock) {
+if (!isExistingBlock) {
             const handle = e.target.closest('[data-drag-kind]');
             sourceRow = handle?.closest('.dl-row') || null;
-            ghost = document.createElement('div');
-            ghost.className = `dl-ghost dl-type-${entryType}`;
-
             if (sourceRow) {
                 sourceRect = sourceRow.getBoundingClientRect();
-                const hasValidRect = sourceRect.width >= 20 && sourceRect.height >= 20;
-
                 sourceRow.classList.add('is-source-lifted');
+            }
 
-                if (hasValidRect) {
-                    const clone = sourceRow.cloneNode(true);
-                    clone.classList.remove('is-source-lifted', 'is-dragging');
-                    clone.style.margin = '0';
-                    clone.style.width = '100%';
-                    clone.style.height = '100%';
-                    clone.style.opacity = '1';
-                    clone.style.visibility = 'visible';
-                    clone.style.transform = 'none';
-                    clone.style.contentVisibility = 'visible';
-                    clone.style.contain = 'none';
+            ghost = document.createElement('div');
+            ghost.className = `dl-ghost dl-type-${entryType}`;
+            ghost.style.position = 'fixed';
+            ghost.style.left = '0';
+            ghost.style.top = '0';
+            ghost.style.pointerEvents = 'none';
+            ghost.style.zIndex = '99999';
+            ghost.style.display = 'flex';
+            ghost.style.alignItems = 'center';
+            ghost.style.justifyContent = 'space-between';
+            ghost.style.gap = '8px';
+            ghost.style.padding = '0 12px';
+            ghost.style.width = `${sourceRect && sourceRect.width >= 120 ? sourceRect.width : 220}px`;
+            ghost.style.height = `${sourceRect && sourceRect.height >= 36 ? sourceRect.height : 42}px`;
+            ghost.style.background = '#ffffff';
+            ghost.style.color = '#0f172a';
+            ghost.style.borderRadius = '10px';
+            ghost.style.boxShadow = '0 10px 25px rgba(15, 23, 42, 0.18)';
+            ghost.style.opacity = '1';
+            ghost.style.visibility = 'visible';
 
-                    ghost.appendChild(clone);
-                    ghost.style.width = `${sourceRect.width}px`;
-                    ghost.style.height = `${sourceRect.height}px`;
-                    offsetX = Math.max(12, Math.min(sourceRect.width - 12, e.clientX - sourceRect.left));
-                    offsetY = Math.max(12, Math.min(sourceRect.height - 12, e.clientY - sourceRect.top));
-                } else {
-                    ghost.innerHTML = `<span class="dl-ghost-fallback">${escapeHtml(item.title)} · ${formatDuration(durationMin)}</span>`;
-                    ghost.style.width = '240px';
-                    ghost.style.height = '44px';
-                    offsetX = 24;
-                    offsetY = 20;
-                }
+            ghost.innerHTML = `
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;">${escapeHtml(item.title)}</span>
+                <span class="dl-ghost-tag" style="flex-shrink:0;font-size:11px;font-weight:700;opacity:0.75;">${formatDuration(durationMin)} · → Time Blocks</span>
+            `;
+
+            document.body.appendChild(ghost);
+            activeGhost = ghost;
+
+            offsetX = 24;
+            offsetY = 20;
+
+            hintEl = document.createElement('div');
+            hintEl.className = 'dl-drag-hint';
+            hintEl.textContent = window.innerWidth <= 820
+                ? 'Drag to edge to open Time Blocks'
+                : 'Drag onto Time Blocks to schedule';
+            document.body.appendChild(hintEl);
+        }
 
                 ghost.style.opacity = '1';
                 ghost.style.visibility = 'visible';
