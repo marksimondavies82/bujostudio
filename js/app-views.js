@@ -2033,6 +2033,7 @@ mountDailyLogSpread(main) {
                 this._dailySpreadMountedEl = main;
 
                 const spreadUrl = new URL('spreads/daily-log-spread.js', document.baseURI).href;
+    window.app=this
                 import(spreadUrl)
                     .then(({ mount }) => {
                         if (this.state.currentView !== 'daily' || this._dailySpreadMountedEl !== main) return;
