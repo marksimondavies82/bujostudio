@@ -1,6 +1,16 @@
 // js/migration-tray.js
 import { DEFAULT_PINNED_IDS, splitMigrationActions } from './migration-actions.js';
 
+const FALLBACK_ICONS = {
+  'calendar-arrow': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14h6m-3-3 3 3-3 3"/></svg>',
+  'pause-circle': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
+  'inbox-archive': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>',
+  'note-dash': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15h6"/></svg>',
+  'copy-plus': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M14.5 12v5M12 14.5h5"/></svg>',
+  'clock-user': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  'trash': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+};
+
 export function createMigrationTray({
   getPinnedIds,
   onCommit,
@@ -17,6 +27,11 @@ export function createMigrationTray({
   let closeTimer = null;
   let sessionId = 0;
 
+  function resolveIcon(name) {
+    const custom = typeof renderIcon === 'function' ? renderIcon(name) : '';
+    return custom || FALLBACK_ICONS[name] || '';
+  }
+
   function clearCloseTimer() {
     if (closeTimer) {
       window.clearTimeout(closeTimer);
@@ -24,12 +39,13 @@ export function createMigrationTray({
     }
   }
 
-  function hideGhost(ghostEl) {
-    const g = ghostEl || activeSourceEl;
-    if (g && g.style) {
-      g.style.opacity = '0';
-      g.style.pointerEvents = 'none';
-    }
+  function dismissGhost(ghostEl) {
+    const targets = new Set([ghostEl, activeSourceEl, ...document.querySelectorAll('.dl-ghost, .dl-drag-hint')]);
+    targets.forEach((node) => {
+      if (!node || !node.remove) return;
+      try { node.remove(); } catch {}
+    });
+    activeSourceEl = null;
   }
 
   function ensureOverlay() {
@@ -73,7 +89,7 @@ export function createMigrationTray({
             data-kind="${action.kind}"
             data-tone="${action.tone || 'default'}"
           >
-            <span class="dl-migrate-icon">${renderIcon ? renderIcon(action.icon) : ''}</span>
+            <span class="dl-migrate-icon">${resolveIcon(action.icon)}</span>
             <span class="dl-migrate-label">${action.label}</span>
           </button>
         `
@@ -91,28 +107,18 @@ export function createMigrationTray({
     });
 
     moreBtn.onclick = () => {
-      hideGhost(activeSourceEl);
+      dismissGhost(activeSourceEl);
       openOverflowSheet(overflow, moreBtn);
     };
   }
 
   function animateSink(targetEl, ghostEl) {
-    if (!targetEl) return;
-    targetEl.classList.remove('is-sinking');
-    void targetEl.offsetWidth;
-    targetEl.classList.add('is-sinking');
-
-    const g = ghostEl || activeSourceEl;
-    if (g && g.style) {
-      const rect = targetEl.getBoundingClientRect();
-      g.style.visibility = 'visible';
-      g.style.transition =
-        'transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease';
-      g.style.transform = `translate3d(${rect.left + rect.width / 2}px, ${
-        rect.top + rect.height / 2
-      }px, 0) scale(0.35)`;
-      g.style.opacity = '0';
+    if (targetEl) {
+      targetEl.classList.remove('is-sinking');
+      void targetEl.offsetWidth;
+      targetEl.classList.add('is-sinking');
     }
+    dismissGhost(ghostEl);
   }
 
   function applyFlip(card, sourceEl) {
@@ -215,7 +221,7 @@ export function createMigrationTray({
 
     card.querySelector('[data-qc-close]')?.addEventListener('click', closeQuickCard);
     card.querySelector('[data-qc-confirm]')?.addEventListener('click', () => {
-      commitAction(action, selectedPayload, card, activeSourceEl);
+      commitAction(action, selectedPayload, card, null);
     });
   }
 
@@ -252,7 +258,7 @@ export function createMigrationTray({
     host.querySelectorAll('[data-overflow-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = overflowActions.find((a) => a.id === btn.dataset.overflowId);
-        if (action) triggerAction(action, btn, activeSourceEl);
+        if (action) triggerAction(action, btn, null);
       });
     });
   }
@@ -291,13 +297,13 @@ export function createMigrationTray({
     clearCloseTimer();
     closeTimer = window.setTimeout(() => {
       if (sessionId === currentSession) close();
-    }, 240);
+    }, 220);
   }
 
   function triggerAction(action, targetEl, ghostEl) {
     if (!activeTask) return;
     if (action.kind === 'quick-card') {
-      hideGhost(ghostEl);
+      dismissGhost(ghostEl);
       openQuickCard(action, targetEl);
       return;
     }
@@ -337,7 +343,10 @@ export function createMigrationTray({
   function handleDrop(clientX, clientY, ghostEl) {
     if (!isOpen) return false;
     if (ghostEl) activeSourceEl = ghostEl;
-    if (quickCardOpen) return true;
+    if (quickCardOpen) {
+      dismissGhost(ghostEl);
+      return true;
+    }
 
     const target = updateHover(clientX, clientY);
     if (!target) {
@@ -348,7 +357,7 @@ export function createMigrationTray({
     if (target.dataset.role === 'more') {
       const pinnedIds = typeof getPinnedIds === 'function' ? getPinnedIds() : DEFAULT_PINNED_IDS;
       const { overflow } = splitMigrationActions(pinnedIds);
-      hideGhost(ghostEl);
+      dismissGhost(ghostEl);
       openOverflowSheet(overflow, target);
       return true;
     }
@@ -367,12 +376,12 @@ export function createMigrationTray({
 
   function close() {
     clearCloseTimer();
+    dismissGhost(activeSourceEl);
     if (!overlay) return;
     isOpen = false;
     quickCardOpen = false;
     hoveredTarget = null;
     activeTask = null;
-    activeSourceEl = null;
     overlay.classList.remove('is-open', 'has-card-open');
     overlay.setAttribute('aria-hidden', 'true');
     const host = overlay.querySelector('.dl-migrate-card-host');
