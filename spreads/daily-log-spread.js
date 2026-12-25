@@ -898,8 +898,7 @@ export function mount(el, ctx = {}) {
                 : 'scale(1.03) rotate(-0.75deg)';
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
-
-        const w = window.innerWidth;
+const w = window.innerWidth;
         const inLeft = e.clientX < EDGE_PX;
         const inRight = e.clientX > w - EDGE_PX && w <= 820 && state.activeCol < 2;
         q('#dlEdgeLeft')?.classList.toggle('is-active', inLeft);
@@ -914,32 +913,11 @@ export function mount(el, ctx = {}) {
             return;
         }
 
-        if (w <= 820) {
-            const canSwitchLeft = inLeft && state.activeCol > 0;
-            const dir = canSwitchLeft ? -1 : inRight ? 1 : 0;
-
-            if (dir === 0) {
-                drag.armed = true;
-                clearTimeout(drag.edgeTimer);
-                clearLeftDwell();
-                drag.edgeTimer = null;
-                drag.edgeDir = 0;
-            } else if (drag.armed && drag.edgeDir !== dir) {
-                drag.edgeDir = dir;
-                clearTimeout(drag.edgeTimer);
-                clearLeftDwell();
-                drag.edgeTimer = setTimeout(() => {
-                    if (dir === -1 && drag?.kind === 'task') {
-                        migrationTray.open(drag.item, drag.ghost);
-                    } else if (dir === -1) {
-                        setCol(state.activeCol - 1);
-                    } else {
-                        setCol(state.activeCol + 1);
-                    }
-                    drag.armed = false;
-                }, EDGE_DWELL_MS);
-            }
-        } else if (inLeft && drag.kind === 'task') {
+        // Left-edge migration for tasks from ANY column (including Tasks col 0)
+        if (inLeft && drag.kind === 'task') {
+            clearTimeout(drag.edgeTimer);
+            drag.edgeTimer = null;
+            drag.edgeDir = -1;
             if (!leftDwellTimer) {
                 leftDwellTimer = setTimeout(() => {
                     leftDwellTimer = null;
@@ -948,11 +926,32 @@ export function mount(el, ctx = {}) {
                     }
                 }, EDGE_DWELL_MS);
             }
-        } else {
-            clearLeftDwell();
+            return;
+        }
+
+        // Outside task left-edge dwell: clear any pending left dwell
+        clearLeftDwell();
+
+        if (w <= 820) {
+            const canSwitchLeft = inLeft && state.activeCol > 0;
+            const dir = canSwitchLeft ? -1 : inRight ? 1 : 0;
+
+            if (dir === 0) {
+                drag.armed = true;
+                clearTimeout(drag.edgeTimer);
+                drag.edgeTimer = null;
+                drag.edgeDir = 0;
+            } else if (drag.armed && drag.edgeDir !== dir) {
+                drag.edgeDir = dir;
+                clearTimeout(drag.edgeTimer);
+                drag.edgeTimer = setTimeout(() => {
+                    if (!drag || migrationTray.isOpen()) return;
+                    setCol(state.activeCol + dir);
+                    drag.armed = false;
+                }, EDGE_DWELL_MS);
+            }
         }
     }
-
     function onDragEnd(e) {
         let keepTraySession = false;
         try {
