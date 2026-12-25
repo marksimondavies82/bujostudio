@@ -694,6 +694,8 @@ if (sourceRow) {
             document.body.appendChild(hintEl);
         }
 
+    console.log('[DL drag start]', { kind, id, isExistingBlock, hasGhost: !!ghost, rect: ghost?.getBoundingClientRect() });
+
         drag = {
             kind,
             id,
@@ -787,6 +789,12 @@ function onDragMove(e) {
                 : 'scale(1.03) rotate(-0.75deg)';
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
+    if (!drag._logged) {
+  drag._logged = true;
+  const r = drag.ghost.getBoundingClientRect();
+  const topEl = document.elementsFromPoint(r.left + 16, r.top + 12)[0];
+  console.log('[DL ghost move]', { overTimeline, r, topEl: topEl?.className || topEl?.tagName });
+}
 
         if (window.innerWidth <= 820) {
             const w = window.innerWidth;
