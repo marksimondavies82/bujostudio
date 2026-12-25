@@ -815,7 +815,7 @@ function setCol(idx) {
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
 
-        if (window.innerWidth <= 820) {
+if (window.innerWidth <= 820) {
             const w = window.innerWidth;
             const inLeft = e.clientX < EDGE_PX && state.activeCol > 0;
             const inRight = e.clientX > w - EDGE_PX && state.activeCol < 2;
@@ -823,7 +823,12 @@ function setCol(idx) {
             q('#dlEdgeLeft').classList.toggle('is-active', inLeft);
             q('#dlEdgeRight').classList.toggle('is-active', inRight);
 
-            if (dir === 0) {
+            if (migrationTray.isOpen()) {
+                clearTimeout(drag.edgeTimer);
+                drag.edgeTimer = null;
+                drag.edgeDir = 0;
+                migrationTray.updateHover(e.clientX, e.clientY);
+            } else if (dir === 0) {
                 drag.armed = true;
                 clearTimeout(drag.edgeTimer);
                 drag.edgeTimer = null;
@@ -832,14 +837,18 @@ function setCol(idx) {
                 drag.edgeDir = dir;
                 clearTimeout(drag.edgeTimer);
                 drag.edgeTimer = setTimeout(() => {
-                    setCol(state.activeCol + dir);
+                    if (dir === -1 && drag.kind === 'task') {
+                        migrationTray.open(drag.item, drag.ghost);
+                    } else {
+                        setCol(state.activeCol + dir);
+                    }
                     drag.armed = false; // re-arm only after pulling back toward center
                 }, EDGE_DWELL_MS);
             }
         }
-    }
 
-    function onDragEnd() {
+ function onDragEnd(e) {
+        let keepTraySession = false;
         try {
             if (!drag) return;
             stopAutoScroll();
@@ -849,6 +858,16 @@ function setCol(idx) {
             const dropInd = q('#dlDropInd');
             if (dropInd) dropInd.hidden = true;
             clearLivePreview();
+
+            if (migrationTray.isOpen()) {
+                const clientX = e?.clientX ?? lastPointer?.clientX ?? 0;
+                const clientY = e?.clientY ?? lastPointer?.clientY ?? 0;
+                const handled = migrationTray.handleDrop(clientX, clientY, drag.ghost);
+                if (handled) {
+                    keepTraySession = migrationTray.isQuickCardOpen();
+                    return;
+                }
+            }
 
             if (drag.dropStartMin != null) {
                 const title = drag.item.title;
@@ -887,7 +906,9 @@ function setCol(idx) {
                 if (drag.kind === 'task') checkDayClear();
             }
         } finally {
-            clearGhost();
+            if (!keepTraySession) {
+                clearGhost();
+            }
             drag = null;
             lastPointer = null;
             window.removeEventListener('pointermove', onDragMove);
@@ -895,7 +916,6 @@ function setCol(idx) {
             window.removeEventListener('pointercancel', onDragEnd);
         }
     }
-
     // Composer & Controls
     const composer = q('#dlComposer');
     q('#dlAddOrb').onclick = () => {
