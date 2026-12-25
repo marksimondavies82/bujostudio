@@ -354,8 +354,8 @@
 
 @media (max-width: 820px) {
   .dl-spread {
-    --dl-bottom-edge: calc(12px + env(safe-area-inset-bottom, 0px));
-    --dl-scroll-lift: calc(104px + env(safe-area-inset-bottom, 0px));
+    --dl-bottom-edge: calc(0px + env(safe-area-inset-bottom, 0px));
+    --dl-scroll-lift: calc(120px + env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-direction: column;
     height: calc(100dvh - var(--dl-top-offset, var(--spread-top-offset, 76px)) - var(--dl-bottom-edge));
