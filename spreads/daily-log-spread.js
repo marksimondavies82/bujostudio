@@ -898,7 +898,8 @@ export function mount(el, ctx = {}) {
                 : 'scale(1.03) rotate(-0.75deg)';
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
-const w = window.innerWidth;
+
+        const w = window.innerWidth;
         const inLeft = e.clientX < EDGE_PX;
         const inRight = e.clientX > w - EDGE_PX && w <= 820 && state.activeCol < 2;
         q('#dlEdgeLeft')?.classList.toggle('is-active', inLeft);
@@ -929,7 +930,7 @@ const w = window.innerWidth;
             return;
         }
 
-        // Outside task left-edge dwell: clear any pending left dwell
+        // Leaving left edge: reset left dwell and allow re-arming
         clearLeftDwell();
 
         if (w <= 820) {
@@ -950,8 +951,14 @@ const w = window.innerWidth;
                     drag.armed = false;
                 }, EDGE_DWELL_MS);
             }
+        } else {
+            drag.armed = true;
+            clearTimeout(drag.edgeTimer);
+            drag.edgeTimer = null;
+            drag.edgeDir = 0;
         }
     }
+
     function onDragEnd(e) {
         let keepTraySession = false;
         try {
