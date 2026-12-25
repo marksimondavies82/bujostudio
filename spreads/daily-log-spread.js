@@ -703,7 +703,7 @@ function onDragMove(e) {
         const dropInd = q('#dlDropInd');
         const r = tlWrap.getBoundingClientRect();
         const overTimeline = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-const tlWrap = q('#dlTimelineWrap');
+
         const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
         tlWrap?.classList.toggle('is-drop-armed', Boolean(drag));
         timePill?.classList.toggle('is-drop-target', Boolean(drag && !overTimeline));
