@@ -250,10 +250,12 @@ function notifyDock(kind, label, onUndo, onAck) {
             window.app.setDiUndo({ label, onUndo, durationMs: 5000 });
             return;
         }
-       if (kind === 'undo') {
-            showUndoBanner(label, onUndo, 5000);
-            return;
-        }
+  if (kind === 'undo') {
+    undoExpiresAt = Date.now() + 5000;
+    if (typeof ctx.dock?.showUndo === 'function') {
+        ctx.dock.showUndo(label, onUndo, 5000);
+        return;
+    }
         
         if (typeof window.app?.setDiFlash === 'function') {
             window.app.setDiFlash(label);
@@ -1025,7 +1027,7 @@ function notifyDock(kind, label, onUndo, onAck) {
         clearTimeout(undoTimer);
         clearTimeout(dayClearTimer);
         clearInterval(reminderInterval);
-        clearInterval(reminderInterval);
+      
         if (drag) {
             clearTimeout(drag.edgeTimer);
         }
