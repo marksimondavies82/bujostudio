@@ -1,13 +1,36 @@
 // js/migration-tray.js
 import { DEFAULT_PINNED_IDS, splitMigrationActions } from './migration-actions.js';
 
-export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, renderIcon } = {}) {
+export function createMigrationTray({
+  getPinnedIds,
+  onCommit,
+  onUndoToast,
+  onAfterClose,
+  renderIcon,
+} = {}) {
   let overlay = null;
   let activeTask = null;
   let activeSourceEl = null;
   let hoveredTarget = null;
   let isOpen = false;
   let quickCardOpen = false;
+  let closeTimer = null;
+  let sessionId = 0;
+
+  function clearCloseTimer() {
+    if (closeTimer) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+  }
+
+  function hideGhost(ghostEl) {
+    const g = ghostEl || activeSourceEl;
+    if (g && g.style) {
+      g.style.opacity = '0';
+      g.style.pointerEvents = 'none';
+    }
+  }
 
   function ensureOverlay() {
     if (overlay) return overlay;
@@ -63,11 +86,14 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
     grid.querySelectorAll('.dl-migrate-tile').forEach((tile) => {
       tile.addEventListener('click', () => {
         const action = tiles.find((a) => a.id === tile.dataset.actionId);
-        if (action) triggerAction(action, tile);
+        if (action) triggerAction(action, tile, activeSourceEl);
       });
     });
 
-    moreBtn.onclick = () => openOverflowSheet(overflow, moreBtn);
+    moreBtn.onclick = () => {
+      hideGhost(activeSourceEl);
+      openOverflowSheet(overflow, moreBtn);
+    };
   }
 
   function animateSink(targetEl, ghostEl) {
@@ -76,21 +102,43 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
     void targetEl.offsetWidth;
     targetEl.classList.add('is-sinking');
 
-    if (ghostEl) {
+    const g = ghostEl || activeSourceEl;
+    if (g && g.style) {
       const rect = targetEl.getBoundingClientRect();
-      ghostEl.style.transition =
+      g.style.visibility = 'visible';
+      g.style.transition =
         'transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease';
-      ghostEl.style.transform = `translate3d(${rect.left + rect.width / 2}px, ${
+      g.style.transform = `translate3d(${rect.left + rect.width / 2}px, ${
         rect.top + rect.height / 2
       }px, 0) scale(0.35)`;
-      ghostEl.style.opacity = '0';
+      g.style.opacity = '0';
     }
+  }
+
+  function applyFlip(card, sourceEl) {
+    if (!card || !sourceEl?.getBoundingClientRect) return;
+    const sourceRect = sourceEl.getBoundingClientRect();
+    if (!sourceRect.width || !sourceRect.height) return;
+
+    const cardRect = card.getBoundingClientRect();
+    const dx = sourceRect.left + sourceRect.width / 2 - (cardRect.left + cardRect.width / 2);
+    const dy = sourceRect.top + sourceRect.height / 2 - (cardRect.top + cardRect.height / 2);
+    const sx = sourceRect.width / Math.max(cardRect.width, 1);
+    const sy = sourceRect.height / Math.max(cardRect.height, 1);
+
+    card.style.transformOrigin = 'center center';
+    card.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
+    card.style.opacity = '0.6';
+    void card.offsetWidth;
+    card.style.transition =
+      'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
+    card.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    card.style.opacity = '1';
   }
 
   function openQuickCard(action, sourceTile) {
     const el = ensureOverlay();
     const host = el.querySelector('.dl-migrate-card-host');
-    const sourceRect = sourceTile.getBoundingClientRect();
 
     quickCardOpen = true;
     el.classList.add('has-card-open');
@@ -105,7 +153,7 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
             <button type="button" data-qc-close aria-label="Back">✕</button>
           </div>
           <div class="dl-chip-row">
-            <button type="button" class="dl-chip" data-preset="tomorrow">Tomorrow</button>
+            <button type="button" class="dl-chip is-active" data-preset="tomorrow">Tomorrow</button>
             <button type="button" class="dl-chip" data-preset="next-week">Next Week</button>
             <button type="button" class="dl-chip" data-preset="monthly-log">Monthly Log</button>
           </div>
@@ -133,21 +181,7 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
       `;
 
     const card = host.firstElementChild;
-    // FLIP invert from the exact tile footprint
-    const cardRect = card.getBoundingClientRect();
-    const dx = sourceRect.left + sourceRect.width / 2 - (cardRect.left + cardRect.width / 2);
-    const dy = sourceRect.top + sourceRect.height / 2 - (cardRect.top + cardRect.height / 2);
-    const sx = sourceRect.width / Math.max(cardRect.width, 1);
-    const sy = sourceRect.height / Math.max(cardRect.height, 1);
-
-    card.style.transformOrigin = 'center center';
-    card.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
-    card.style.opacity = '0.6';
-    void card.offsetWidth;
-    card.style.transition =
-      'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
-    card.style.transform = 'translate3d(0, 0, 0) scale(1)';
-    card.style.opacity = '1';
+    applyFlip(card, sourceTile);
 
     let selectedPayload = isReschedule
       ? { mode: 'tomorrow', label: 'Tomorrow' }
@@ -181,7 +215,7 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
 
     card.querySelector('[data-qc-close]')?.addEventListener('click', closeQuickCard);
     card.querySelector('[data-qc-confirm]')?.addEventListener('click', () => {
-      commitAction(action, selectedPayload, card);
+      commitAction(action, selectedPayload, card, activeSourceEl);
     });
   }
 
@@ -212,11 +246,13 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
       </div>
     `;
 
+    applyFlip(host.firstElementChild, sourceBtn);
+
     host.querySelector('[data-qc-close]')?.addEventListener('click', closeQuickCard);
     host.querySelectorAll('[data-overflow-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = overflowActions.find((a) => a.id === btn.dataset.overflowId);
-        if (action) triggerAction(action, btn);
+        if (action) triggerAction(action, btn, activeSourceEl);
       });
     });
   }
@@ -226,12 +262,17 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
     const host = overlay.querySelector('.dl-migrate-card-host');
     quickCardOpen = false;
     overlay.classList.remove('has-card-open');
-    host.innerHTML = '';
-    host.hidden = true;
+    if (host) {
+      host.innerHTML = '';
+      host.hidden = true;
+    }
   }
 
   function commitAction(action, payload, targetEl, ghostEl) {
     const task = activeTask;
+    if (!task) return;
+    const currentSession = sessionId;
+
     animateSink(targetEl, ghostEl);
 
     const result = action.onApply ? action.onApply(task, payload) : null;
@@ -247,14 +288,16 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
       });
     }
 
-    window.setTimeout(() => close(), 240);
+    clearCloseTimer();
+    closeTimer = window.setTimeout(() => {
+      if (sessionId === currentSession) close();
+    }, 240);
   }
 
   function triggerAction(action, targetEl, ghostEl) {
     if (!activeTask) return;
     if (action.kind === 'quick-card') {
-      // Hide ghost so it never sits over the expanded quick card
-      if (ghostEl) ghostEl.style.opacity = '0';
+      hideGhost(ghostEl);
       openQuickCard(action, targetEl);
       return;
     }
@@ -262,6 +305,8 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
   }
 
   function open(task, sourceEl = null) {
+    clearCloseTimer();
+    sessionId += 1;
     activeTask = task;
     activeSourceEl = sourceEl;
     renderGrid();
@@ -291,7 +336,8 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
 
   function handleDrop(clientX, clientY, ghostEl) {
     if (!isOpen) return false;
-    if (quickCardOpen) return true; // Keep tray open while user interacts with quick card
+    if (ghostEl) activeSourceEl = ghostEl;
+    if (quickCardOpen) return true;
 
     const target = updateHover(clientX, clientY);
     if (!target) {
@@ -302,7 +348,7 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
     if (target.dataset.role === 'more') {
       const pinnedIds = typeof getPinnedIds === 'function' ? getPinnedIds() : DEFAULT_PINNED_IDS;
       const { overflow } = splitMigrationActions(pinnedIds);
-      if (ghostEl) ghostEl.style.opacity = '0';
+      hideGhost(ghostEl);
       openOverflowSheet(overflow, target);
       return true;
     }
@@ -320,6 +366,7 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
   }
 
   function close() {
+    clearCloseTimer();
     if (!overlay) return;
     isOpen = false;
     quickCardOpen = false;
@@ -334,6 +381,7 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
       host.hidden = true;
     }
     overlay.querySelectorAll('.is-drop-hover').forEach((n) => n.classList.remove('is-drop-hover'));
+    onAfterClose?.();
   }
 
   return {
@@ -344,5 +392,6 @@ export function createMigrationTray({ getPinnedIds, onCommit, onUndoToast, rende
     isOpen: () => isOpen,
     isQuickCardOpen: () => quickCardOpen,
     getSourceEl: () => activeSourceEl,
+    getHoveredTarget: () => hoveredTarget,
   };
 }
