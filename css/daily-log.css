@@ -355,3 +355,18 @@
   .dl-board-track { display: flex; gap: 0; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
   .dl-col { flex: 0 0 100%; min-width: 100%; }
 }
+
+/* Optional per-preset tinting (only if you want each preset's active pill to differ) */
+html[data-theme-preset="alabaster"] .dl-spread { --dl-pill-active: var(--surface-pill-hover); --dl-pill-ink: var(--text-primary); }
+html[data-theme-preset="sky-frost"] .dl-spread { --dl-pill-active: rgba(224, 242, 254, 0.96); --dl-pill-ink: #0c4a6e; }
+html[data-theme-preset="sand-linen"] .dl-spread { --dl-pill-active: rgba(254, 243, 199, 0.95); --dl-pill-ink: #78350f; }
+html[data-theme-preset="sage"] .dl-spread { --dl-pill-active: rgba(209, 250, 229, 0.95); --dl-pill-ink: #065f46; }
+html[data-theme-preset="high-contrast"] .dl-spread { --dl-pill-active: #09090b; --dl-pill-ink: #ffffff; }
+
+.dl-spread .dl-col-pills .dl-col-thumb {
+  background: var(--dl-pill-active, var(--surface-pill-hover));
+}
+.dl-spread .dl-col-pills .dl-col-pill.is-active {
+  background: transparent;
+  color: var(--dl-pill-ink, var(--text-primary));
+}
