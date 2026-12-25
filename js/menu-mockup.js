@@ -95,6 +95,62 @@
             stepsTotal: 3,
             handle: null,
         },
+        diUndo: {
+            active: false,
+            label: '',
+            expiresAt: 0,
+            durationMs: 5000,
+            callback: null,
+            handle: null,
+        },
+
+        setDiUndo({ label = 'Action completed', durationMs = 5000, onUndo = null } = {}) {
+            clearInterval(this.diUndo.handle);
+            const now = Date.now();
+            this.diUndo = {
+                active: true,
+                label,
+                durationMs: Math.max(1000, durationMs),
+                expiresAt: now + Math.max(1000, durationMs),
+                callback: typeof onUndo === 'function' ? onUndo : null,
+                handle: null,
+            };
+
+            const tick = () => {
+                const remaining = this.diUndo.expiresAt - Date.now();
+                const fill = document.getElementById('di-undo-fill');
+                if (fill) {
+                    const pct = Math.max(0, Math.min(100, (remaining / this.diUndo.durationMs) * 100));
+                    fill.style.width = `${pct.toFixed(1)}%`;
+                }
+                if (remaining <= 0) {
+                    this.clearDiUndo();
+                }
+            };
+
+            this.diUndo.handle = setInterval(tick, 100);
+            this.syncDynamicIsland(false);
+            tick();
+        },
+
+        triggerDiUndo() {
+            const cb = this.diUndo.callback;
+            this.clearDiUndo();
+            cb?.();
+        },
+
+        clearDiUndo() {
+            clearInterval(this.diUndo.handle);
+            this.diUndo = {
+                active: false,
+                label: '',
+                expiresAt: 0,
+                durationMs: 5000,
+                callback: null,
+                handle: null,
+            };
+            this.syncDynamicIsland(false);
+        },
         diVoice: {
             active: false,
             sessionRunning: false,
@@ -952,7 +1008,23 @@ if (tab === 'index') {
             const rightTimer = this.diTimer.active
                 ? `<button type="button" onclick="app.diOverlayMode='timer-card'; app.syncDynamicIsland(true);" id="di-live-countdown" class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-extrabold font-mono tabular-nums shrink-0">${fmtMMSS(this.diTimer.sec)}</button>`
                 : '';
+renderDiLiveSlotHtml() {
+            const rightTimer = this.diTimer.active
+                ? `<button type="button" onclick="app.diOverlayMode='timer-card'; app.syncDynamicIsland(true);" id="di-live-countdown" class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-extrabold font-mono tabular-nums shrink-0">${fmtMMSS(this.diTimer.sec)}</button>`
+                : '';
 
+            if (this.diUndo.active) {
+                const remaining = Math.max(0, this.diUndo.expiresAt - Date.now());
+                const pct = Math.max(0, Math.min(100, (remaining / this.diUndo.durationMs) * 100));
+                return `
+                    <div class="di-undo-slot" role="status" aria-live="polite">
+                        <span id="di-undo-fill" class="di-undo-fill" style="width:${pct.toFixed(1)}%;"></span>
+                        <span class="di-undo-label">${escapeText(this.diUndo.label)}</span>
+                        <button type="button" onclick="app.triggerDiUndo()" class="di-undo-btn">Undo</button>
+                    </div>
+                    ${rightTimer}
+                `;
+            }
            const isSettingsSheetOpen = this.diOverlayMode === 'menu' &&
                 (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
 
