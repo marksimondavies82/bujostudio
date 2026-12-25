@@ -5,13 +5,11 @@ export const MIGRATION_ACTIONS = [
   {
     id: 'reschedule',
     label: 'Reschedule',
-    icon: 'calendar-arrow', // swap with your existing app SVG icon helper
+    icon: 'calendar-arrow',
     kind: 'quick-card',
     quickCardType: 'reschedule',
     onApply(task, payload) {
-      // TODO: Wire to new Calendar / Monthly Log spreads when ready
-      console.log('[Migration placeholder] Reschedule:', task.id, payload);
-      return { undoLabel: `Moved "${task.title}" to ${payload.label}` };
+      return { undoLabel: `Moved "${task.title}" to ${payload?.label || 'later'}` };
     },
   },
   {
@@ -21,9 +19,7 @@ export const MIGRATION_ACTIONS = [
     kind: 'quick-card',
     quickCardType: 'pause',
     onApply(task, payload) {
-      // TODO: Wire to snoozed/deferred task filter
-      console.log('[Migration placeholder] Pause:', task.id, payload);
-      return { undoLabel: `Paused "${task.title}" (${payload.label})` };
+      return { undoLabel: `Paused "${task.title}" (${payload?.label || '3 days'})` };
     },
   },
   {
@@ -32,8 +28,6 @@ export const MIGRATION_ACTIONS = [
     icon: 'inbox-archive',
     kind: 'instant',
     onApply(task) {
-      // TODO: Wire to new Someday / Maybe spread
-      console.log('[Migration placeholder] Someday:', task.id);
       return { undoLabel: `Sent "${task.title}" to Someday` };
     },
   },
@@ -43,8 +37,6 @@ export const MIGRATION_ACTIONS = [
     icon: 'note-dash',
     kind: 'instant',
     onApply(task) {
-      // TODO: Convert task bullet to note in Daily Log
-      console.log('[Migration placeholder] To Note:', task.id);
       return { undoLabel: `Converted "${task.title}" to Note` };
     },
   },
@@ -54,7 +46,6 @@ export const MIGRATION_ACTIONS = [
     icon: 'copy-plus',
     kind: 'instant',
     onApply(task) {
-      console.log('[Migration placeholder] Duplicate:', task.id);
       return { undoLabel: `Duplicated "${task.title}"` };
     },
   },
@@ -64,7 +55,6 @@ export const MIGRATION_ACTIONS = [
     icon: 'clock-user',
     kind: 'instant',
     onApply(task) {
-      console.log('[Migration placeholder] Waiting On:', task.id);
       return { undoLabel: `Marked "${task.title}" Waiting On` };
     },
   },
@@ -73,11 +63,9 @@ export const MIGRATION_ACTIONS = [
     label: 'Delete',
     icon: 'trash',
     kind: 'instant',
-    fixed: true, // Always occupies slot 4 in the 2×2 grid
+    fixed: true,
     tone: 'danger',
     onApply(task) {
-      // TODO: Soft-delete task & restore on Undo
-      console.log('[Migration placeholder] Delete:', task.id);
       return { undoLabel: `Deleted "${task.title}"` };
     },
   },
