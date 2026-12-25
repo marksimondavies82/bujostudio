@@ -226,7 +226,7 @@ export function mount(el, ctx = {}) {
 
 function notifyDock(kind, label, onUndo, onAck) {
         if (kind === 'undo') {
-            undoExpiresAt = Date.now() + 3000;
+            undoExpiresAt = Date.now() + 2500;
             if (typeof ctx.dock?.showUndo === 'function') {
                 ctx.dock.showUndo(label, onUndo, 5000);
                 return;
