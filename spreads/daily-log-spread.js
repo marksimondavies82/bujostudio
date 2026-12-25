@@ -1035,6 +1035,8 @@ viewport.addEventListener('touchstart', onTouchStart, { passive: true });
 viewport.addEventListener('touchmove', onTouchMove, { passive: false });
 viewport.addEventListener('touchend', onTouchEnd, { passive: true });
 
+    window.addEventListener('resize', onResize);
+
     const onBodyClick = (e) => {
         const toggleBtn = e.target.closest('[data-toggle-id]');
         if (toggleBtn) {
@@ -1111,23 +1113,5 @@ if (!handle) return;
         destroy();
     };
 }
-        clearGhost();
-        drag = null;
-        lastPointer = null;
-        body.removeEventListener('click', onBodyClick);
-        body.removeEventListener('pointerdown', onBodyPointerDown);
-        window.removeEventListener('pointermove', onDragMove);
-        window.removeEventListener('pointerup', onDragEnd);
-        window.removeEventListener('pointercancel', onDragEnd);
-        viewport.removeEventListener('touchstart', onTouchStart);
-        viewport.removeEventListener('touchend', onTouchEnd);
-        window.removeEventListener('resize', onResize);
-        viewport.removeEventListener('touchstart', onTouchStart);
-        viewport.removeEventListener('touchmove', onTouchMove);
-        viewport.removeEventListener('touchend', onTouchEnd);
-        window.removeEventListener('resize', onResize);
-        releaseScrollLock();
-        destroy();
-    };
-}
+       
 
