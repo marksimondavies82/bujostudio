@@ -140,6 +140,7 @@ export function mount(el, ctx = {}) {
         body.querySelectorAll('.is-source-lifted').forEach((node) => node.classList.remove('is-source-lifted'));
         body.querySelector('#dlTimelineWrap')?.classList.remove('is-drop-armed');
         body.querySelectorAll('.dl-col-pill.is-drop-target').forEach((n) => n.classList.remove('is-drop-target'));
+        body.querySelectorAll('.is-drop-ring').forEach((n) => n.classList.remove('is-drop-ring'));
     }
 
     function stopAutoScroll() {
@@ -968,6 +969,7 @@ export function mount(el, ctx = {}) {
             clearLeftDwell();
             q('#dlEdgeLeft')?.classList.remove('is-active');
             q('#dlEdgeRight')?.classList.remove('is-active');
+            body.querySelectorAll('.is-drop-ring').forEach((n) => n.classList.remove('is-drop-ring'));
             const dropInd = q('#dlDropInd');
             if (dropInd) dropInd.hidden = true;
             clearLivePreview();
