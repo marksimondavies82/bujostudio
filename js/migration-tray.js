@@ -112,34 +112,56 @@ export function createMigrationTray({
     };
   }
 
+function removeNodeSafely(node) {
+    if (!node || !node.remove) return;
+    try { node.remove(); } catch {}
+  }
+
+  function dismissGhost(ghostEl, { keepAnimatedNode = null } = {}) {
+    const targets = new Set([
+      ghostEl,
+      activeSourceEl,
+      ...document.querySelectorAll('.dl-ghost, .dl-drag-hint'),
+    ]);
+    targets.forEach((node) => {
+      if (!node || node === keepAnimatedNode) return;
+      removeNodeSafely(node);
+    });
+    if (!keepAnimatedNode) activeSourceEl = null;
+  }
+
   function animateSink(targetEl, ghostEl) {
     if (targetEl) {
       targetEl.classList.remove('is-sinking');
       void targetEl.offsetWidth;
       targetEl.classList.add('is-sinking');
     }
-    dismissGhost(ghostEl);
-  }
 
-  function applyFlip(card, sourceEl) {
-    if (!card || !sourceEl?.getBoundingClientRect) return;
-    const sourceRect = sourceEl.getBoundingClientRect();
-    if (!sourceRect.width || !sourceRect.height) return;
+    const g = ghostEl || activeSourceEl;
+    if (!g || !targetEl) {
+      dismissGhost(ghostEl);
+      return;
+    }
 
-    const cardRect = card.getBoundingClientRect();
-    const dx = sourceRect.left + sourceRect.width / 2 - (cardRect.left + cardRect.width / 2);
-    const dy = sourceRect.top + sourceRect.height / 2 - (cardRect.top + cardRect.height / 2);
-    const sx = sourceRect.width / Math.max(cardRect.width, 1);
-    const sy = sourceRect.height / Math.max(cardRect.height, 1);
+    // Remove stray hints/other ghosts, but let the dragged card sink into targetEl
+    dismissGhost(ghostEl, { keepAnimatedNode: g });
+    activeSourceEl = null;
 
-    card.style.transformOrigin = 'center center';
-    card.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
-    card.style.opacity = '0.6';
-    void card.offsetWidth;
-    card.style.transition =
-      'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
-    card.style.transform = 'translate3d(0, 0, 0) scale(1)';
-    card.style.opacity = '1';
+    const targetRect = targetEl.getBoundingClientRect();
+    const gRect = g.getBoundingClientRect();
+    const destX = targetRect.left + targetRect.width / 2 - gRect.width / 2;
+    const destY = targetRect.top + targetRect.height / 2 - gRect.height / 2;
+
+    g.style.pointerEvents = 'none';
+    g.style.visibility = 'visible';
+    g.style.transformOrigin = 'center center';
+    void g.offsetWidth;
+    g.style.transition =
+      'transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 210ms ease-out';
+    g.style.transform = `translate3d(${destX}px, ${destY}px, 0) scale(0.32)`;
+    g.style.opacity = '0';
+
+    window.setTimeout(() => removeNodeSafely(g), 260);
   }
 
   function openQuickCard(action, sourceTile) {
