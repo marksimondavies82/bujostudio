@@ -633,21 +633,46 @@ function beginDrag(e, kind, id) {
             ghost = document.createElement('div');
             ghost.className = `dl-ghost dl-type-${entryType}`;
 
-            if (sourceRow) {
-                sourceRect = sourceRow.getBoundingClientRect();
-                sourceRow.classList.add('is-source-lifted');
+if (sourceRow) {
+            sourceRect = sourceRow.getBoundingClientRect();
+            const hasValidRect = sourceRect.width >= 20 && sourceRect.height >= 20;
+
+            sourceRow.classList.add('is-source-lifted');
+
+            if (hasValidRect) {
                 const clone = sourceRow.cloneNode(true);
-                clone.classList.remove('is-source-lifted');
+                clone.classList.remove('is-source-lifted', 'is-dragging');
                 clone.style.margin = '0';
                 clone.style.width = '100%';
+                clone.style.height = '100%';
+                clone.style.opacity = '1';
+                clone.style.visibility = 'visible';
+                clone.style.transform = 'none';
+                clone.style.contentVisibility = 'visible';
+                clone.style.contain = 'none';
+
                 ghost.appendChild(clone);
                 ghost.style.width = `${sourceRect.width}px`;
                 ghost.style.height = `${sourceRect.height}px`;
-                offsetX = e.clientX - sourceRect.left;
-                offsetY = e.clientY - sourceRect.top;
+                offsetX = Math.max(12, Math.min(sourceRect.width - 12, e.clientX - sourceRect.left));
+                offsetY = Math.max(12, Math.min(sourceRect.height - 12, e.clientY - sourceRect.top));
             } else {
-                ghost.innerHTML = `<span>${escapeHtml(item.title)}</span><span>${formatDuration(durationMin)}</span>`;
+                ghost.innerHTML = `<span class="dl-ghost-fallback">${escapeHtml(item.title)} · ${formatDuration(durationMin)}</span>`;
+                ghost.style.width = '240px';
+                ghost.style.height = '44px';
+                offsetX = 24;
+                offsetY = 20;
             }
+
+            ghost.style.opacity = '1';
+            ghost.style.visibility = 'visible';
+        } else {
+            ghost.innerHTML = `<span class="dl-ghost-fallback">${escapeHtml(item.title)} · ${formatDuration(durationMin)}</span>`;
+            ghost.style.width = '240px';
+            ghost.style.height = '44px';
+            offsetX = 24;
+            offsetY = 20;
+        }
 
             document.body.appendChild(ghost);
             activeGhost = ghost;
