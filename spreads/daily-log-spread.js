@@ -652,6 +652,15 @@ function beginDrag(e, kind, id) {
             document.body.appendChild(ghost);
             activeGhost = ghost;
 
+            const tag = document.createElement('span');
+            tag.className = 'dl-ghost-tag';
+            tag.textContent = '→ Time Blocks';
+            ghost.appendChild(tag);
+            
+
+            document.body.appendChild(ghost);
+            activeGhost = ghost;
+
             hintEl = document.createElement('div');
             hintEl.className = 'dl-drag-hint';
             hintEl.textContent = window.innerWidth <= 820
@@ -694,6 +703,10 @@ function onDragMove(e) {
         const dropInd = q('#dlDropInd');
         const r = tlWrap.getBoundingClientRect();
         const overTimeline = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+const tlWrap = q('#dlTimelineWrap');
+        const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
+        tlWrap?.classList.toggle('is-drop-armed', Boolean(drag));
+        timePill?.classList.toggle('is-drop-target', Boolean(drag && !overTimeline));
 
         if (overTimeline) {
             const hPx = Math.max(36, (drag.durationMin / 60) * HOUR_PX);
@@ -726,6 +739,7 @@ function onDragMove(e) {
                 drag.ghost.style.width = drag.sourceRect ? `${drag.sourceRect.width}px` : '210px';
                 drag.ghost.style.height = drag.sourceRect ? `${drag.sourceRect.height}px` : '42px';
             }
+
             if (hintEl) {
                 hintEl.hidden = false;
                 hintEl.textContent = window.innerWidth <= 820
@@ -735,6 +749,12 @@ function onDragMove(e) {
         }
 
         if (drag.ghost) {
+            const tagEl = drag.ghost.querySelector('.dl-ghost-tag');
+            if (tagEl) {
+                tagEl.textContent = overTimeline && drag.dropStartMin != null
+                    ? `Slot ${minToTime(drag.dropStartMin)}`
+                    : '→ Time Blocks';
+            }
             const x = overTimeline ? r.left + 42 : e.clientX - drag.offsetX;
             const y = e.clientY - drag.offsetY;
             const liftTransform = overTimeline
