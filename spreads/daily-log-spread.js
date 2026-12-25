@@ -87,8 +87,8 @@ export function mount(el, ctx = {}) {
     let undoTimer = null;
     let reminderInterval = null;
     let drag = null;
-   let activeGhost = null;
-let hintEl = null;
+    let activeGhost = null;
+    let hintEl = null;
     let scrollRaf = null;
     let lastPointer = null;
     let swipeStartX = null;
@@ -100,7 +100,7 @@ let hintEl = null;
         ctx.onStateChange?.(state);
     };
 
-  function clearGhost() {
+    function clearGhost() {
         if (drag?.ghost) {
             try { drag.ghost.remove(); } catch {}
             drag.ghost = null;
@@ -115,7 +115,10 @@ let hintEl = null;
         }
         document.querySelectorAll('.dl-ghost, .dl-drag-hint').forEach((node) => node.remove());
         body.querySelectorAll('.is-source-lifted').forEach((node) => node.classList.remove('is-source-lifted'));
+        body.querySelector('#dlTimelineWrap')?.classList.remove('is-drop-armed');
+        body.querySelector('.dl-col-pill[data-col="1"]')?.classList.remove('is-drop-target');
     }
+
     function stopAutoScroll() {
         if (scrollRaf) {
             cancelAnimationFrame(scrollRaf);
@@ -606,7 +609,7 @@ let hintEl = null;
         scrollRaf = requestAnimationFrame(tickAutoScroll);
     }
 
-function beginDrag(e, kind, id) {
+    function beginDrag(e, kind, id) {
         let item = null;
         if (kind === 'task') item = state.tasks.find((t) => t.id === id);
         else if (kind === 'routine') item = state.routines.find((r) => r.id === id);
@@ -633,29 +636,39 @@ function beginDrag(e, kind, id) {
             ghost = document.createElement('div');
             ghost.className = `dl-ghost dl-type-${entryType}`;
 
-if (sourceRow) {
-            sourceRect = sourceRow.getBoundingClientRect();
-            const hasValidRect = sourceRect.width >= 20 && sourceRect.height >= 20;
+            if (sourceRow) {
+                sourceRect = sourceRow.getBoundingClientRect();
+                const hasValidRect = sourceRect.width >= 20 && sourceRect.height >= 20;
 
-            sourceRow.classList.add('is-source-lifted');
+                sourceRow.classList.add('is-source-lifted');
 
-            if (hasValidRect) {
-                const clone = sourceRow.cloneNode(true);
-                clone.classList.remove('is-source-lifted', 'is-dragging');
-                clone.style.margin = '0';
-                clone.style.width = '100%';
-                clone.style.height = '100%';
-                clone.style.opacity = '1';
-                clone.style.visibility = 'visible';
-                clone.style.transform = 'none';
-                clone.style.contentVisibility = 'visible';
-                clone.style.contain = 'none';
+                if (hasValidRect) {
+                    const clone = sourceRow.cloneNode(true);
+                    clone.classList.remove('is-source-lifted', 'is-dragging');
+                    clone.style.margin = '0';
+                    clone.style.width = '100%';
+                    clone.style.height = '100%';
+                    clone.style.opacity = '1';
+                    clone.style.visibility = 'visible';
+                    clone.style.transform = 'none';
+                    clone.style.contentVisibility = 'visible';
+                    clone.style.contain = 'none';
 
-                ghost.appendChild(clone);
-                ghost.style.width = `${sourceRect.width}px`;
-                ghost.style.height = `${sourceRect.height}px`;
-                offsetX = Math.max(12, Math.min(sourceRect.width - 12, e.clientX - sourceRect.left));
-                offsetY = Math.max(12, Math.min(sourceRect.height - 12, e.clientY - sourceRect.top));
+                    ghost.appendChild(clone);
+                    ghost.style.width = `${sourceRect.width}px`;
+                    ghost.style.height = `${sourceRect.height}px`;
+                    offsetX = Math.max(12, Math.min(sourceRect.width - 12, e.clientX - sourceRect.left));
+                    offsetY = Math.max(12, Math.min(sourceRect.height - 12, e.clientY - sourceRect.top));
+                } else {
+                    ghost.innerHTML = `<span class="dl-ghost-fallback">${escapeHtml(item.title)} · ${formatDuration(durationMin)}</span>`;
+                    ghost.style.width = '240px';
+                    ghost.style.height = '44px';
+                    offsetX = 24;
+                    offsetY = 20;
+                }
+
+                ghost.style.opacity = '1';
+                ghost.style.visibility = 'visible';
             } else {
                 ghost.innerHTML = `<span class="dl-ghost-fallback">${escapeHtml(item.title)} · ${formatDuration(durationMin)}</span>`;
                 ghost.style.width = '240px';
@@ -664,16 +677,6 @@ if (sourceRow) {
                 offsetY = 20;
             }
 
-            ghost.style.opacity = '1';
-            ghost.style.visibility = 'visible';
-        } else {
-            ghost.innerHTML = `<span class="dl-ghost-fallback">${escapeHtml(item.title)} · ${formatDuration(durationMin)}</span>`;
-            ghost.style.width = '240px';
-            ghost.style.height = '44px';
-            offsetX = 24;
-            offsetY = 20;
-        }
-
             document.body.appendChild(ghost);
             activeGhost = ghost;
 
@@ -681,10 +684,6 @@ if (sourceRow) {
             tag.className = 'dl-ghost-tag';
             tag.textContent = '→ Time Blocks';
             ghost.appendChild(tag);
-            
-
-            document.body.appendChild(ghost);
-            activeGhost = ghost;
 
             hintEl = document.createElement('div');
             hintEl.className = 'dl-drag-hint';
@@ -693,8 +692,6 @@ if (sourceRow) {
                 : 'Drag onto Time Blocks to schedule';
             document.body.appendChild(hintEl);
         }
-
-    console.log('[DL drag start]', { kind, id, isExistingBlock, hasGhost: !!ghost, rect: ghost?.getBoundingClientRect() });
 
         drag = {
             kind,
@@ -722,17 +719,19 @@ if (sourceRow) {
         window.addEventListener('pointercancel', onDragEnd);
     }
 
-function onDragMove(e) {
+    function onDragMove(e) {
         if (!drag) return;
         lastPointer = { clientX: e.clientX, clientY: e.clientY };
 
         const tlWrap = q('#dlTimelineWrap');
         const dropInd = q('#dlDropInd');
+        if (!tlWrap || !dropInd) return;
+
         const r = tlWrap.getBoundingClientRect();
         const overTimeline = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
 
         const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
-        tlWrap?.classList.toggle('is-drop-armed', Boolean(drag));
+        tlWrap.classList.toggle('is-drop-armed', Boolean(drag));
         timePill?.classList.toggle('is-drop-target', Boolean(drag && !overTimeline));
 
         if (overTimeline) {
@@ -788,13 +787,14 @@ function onDragMove(e) {
                 ? 'scale(1)'
                 : 'scale(1.03) rotate(-0.75deg)';
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
+
+            if (!drag._logged) {
+                drag._logged = true;
+                const rect = drag.ghost.getBoundingClientRect();
+                const topEl = document.elementsFromPoint(rect.left + 16, rect.top + 12)[0];
+                console.log('[DL ghost move]', { overTimeline, rect, topEl: topEl?.className || topEl?.tagName });
+            }
         }
-    if (!drag._logged) {
-  drag._logged = true;
-  const r = drag.ghost.getBoundingClientRect();
-  const topEl = document.elementsFromPoint(r.left + 16, r.top + 12)[0];
-  console.log('[DL ghost move]', { overTimeline, r, topEl: topEl?.className || topEl?.tagName });
-}
 
         if (window.innerWidth <= 820) {
             const w = window.innerWidth;
