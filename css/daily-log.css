@@ -301,4 +301,40 @@
   border-radius: 12px;
   box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
 }
+.dl-ghost.is-morphed-block {
+  border-radius: 12px;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+}
 
+/* Lift feedback & floating destination hint while dragging */
+.dl-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  transform-origin: center center;
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.9);
+  transition: width 180ms ease, height 180ms ease, border-radius 180ms ease, box-shadow 180ms ease;
+}
+.dl-ghost:not(.is-morphed-block) {
+  box-shadow: 0 26px 56px rgba(15, 23, 42, 0.26), 0 0 0 1.5px rgba(2, 132, 199, 0.35);
+}
+.dl-drag-hint {
+  position: fixed;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  z-index: 9998;
+  pointer-events: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(2, 132, 199, 0.35);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
