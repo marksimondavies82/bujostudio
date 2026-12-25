@@ -686,29 +686,7 @@ if (!isExistingBlock) {
                 ghost.style.height = '44px';
                 offsetX = 24;
                 offsetY = 20;
-            }
-
-            document.body.appendChild(ghost);
-            activeGhost = ghost;
-            document.body.appendChild(ghost);
-            activeGhost = ghost;
-
-            ghost.style.position = 'fixed';
-            ghost.style.left = '0';
-            ghost.style.top = '0';
-            ghost.style.pointerEvents = 'none';
-            ghost.style.zIndex = '99999';
-
-            const tag = document.createElement('span');
-            tag.className = 'dl-ghost-tag';
-            tag.textContent = '→ Time Blocks';
-            ghost.appendChild(tag);
-
-            const tag = document.createElement('span');
-            tag.className = 'dl-ghost-tag';
-            tag.textContent = '→ Time Blocks';
-            ghost.appendChild(tag);
-
+            
             hintEl = document.createElement('div');
             hintEl.className = 'dl-drag-hint';
             hintEl.textContent = window.innerWidth <= 820
