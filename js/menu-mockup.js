@@ -1040,7 +1040,7 @@ if (this.diUndo?.active) {
                     <div class="di-live-row is-celebrate" role="status" aria-live="polite">
                         <span class="di-celebrate-badge" aria-hidden="true">${ICONS.sparkle}</span>
                         <span class="di-celebrate-label">${escapeText(this.diFlash)}</span>
-                        <span class="di-celebrate-pill">Done</span>
+                    
                     </div>
                     ${rightTimer}
                 `;
