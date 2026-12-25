@@ -707,6 +707,8 @@ export function mount(el, ctx = {}) {
 
         const handle = e.target.closest('[data-drag-kind]');
         const sourceRow = handle?.closest('.dl-row, .dl-block') || null;
+        const sourceColAttr = handle?.closest('.dl-col')?.dataset.col;
+        const sourceCol = sourceColAttr != null ? Number(sourceColAttr) : state.activeCol;
         const sourceRect = sourceRow ? sourceRow.getBoundingClientRect() : null;
         if (sourceRow && !isExistingBlock) {
             sourceRow.classList.add('is-source-lifted');
@@ -768,6 +770,7 @@ export function mount(el, ctx = {}) {
             entryType,
             durationMin,
             isExistingBlock,
+            sourceCol,
             ghost,
             sourceRect,
             offsetX,
@@ -900,7 +903,7 @@ export function mount(el, ctx = {}) {
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
 
-        const w = window.innerWidth;
+ const w = window.innerWidth;
         const inLeft = e.clientX < EDGE_PX;
         const inRight = e.clientX > w - EDGE_PX && w <= 820 && state.activeCol < 2;
         q('#dlEdgeLeft')?.classList.toggle('is-active', inLeft);
@@ -915,20 +918,53 @@ export function mount(el, ctx = {}) {
             return;
         }
 
-        // Left-edge migration for tasks from ANY column (including Tasks col 0)
-        if (inLeft && drag.kind === 'task') {
+        // Migrate menu is ONLY reachable from the left edge of the Tasks column
+        const canMigrateLeft =
+            inLeft &&
+            drag.kind === 'task' &&
+            drag.sourceCol === 0 &&
+            (w > 820 || state.activeCol === 0);
+
+        if (canMigrateLeft) {
             clearTimeout(drag.edgeTimer);
             drag.edgeTimer = null;
             drag.edgeDir = -1;
             if (!leftDwellTimer) {
                 leftDwellTimer = setTimeout(() => {
                     leftDwellTimer = null;
-                    if (drag?.kind === 'task' && !migrationTray.isOpen()) {
+                    if (drag?.kind === 'task' && drag.sourceCol === 0 && !migrationTray.isOpen()) {
                         migrationTray.open(drag.item, drag.ghost);
                     }
                 }, EDGE_DWELL_MS);
             }
             return;
+        }
+
+        clearLeftDwell();
+
+        if (w <= 820) {
+            const canSwitchLeft = inLeft && state.activeCol > 0;
+            const dir = canSwitchLeft ? -1 : inRight ? 1 : 0;
+
+            if (dir === 0) {
+                drag.armed = true;
+                clearTimeout(drag.edgeTimer);
+                drag.edgeTimer = null;
+                drag.edgeDir = 0;
+            } else if (drag.armed && drag.edgeDir !== dir) {
+                drag.edgeDir = dir;
+                clearTimeout(drag.edgeTimer);
+                drag.edgeTimer = setTimeout(() => {
+                    if (!drag || migrationTray.isOpen()) return;
+                    setCol(state.activeCol + dir);
+                    drag.armed = false;
+                }, EDGE_DWELL_MS);
+            }
+        } else {
+            drag.armed = true;
+            clearTimeout(drag.edgeTimer);
+            drag.edgeTimer = null;
+            drag.edgeDir = 0;
         }
 
         // Leaving left edge: reset left dwell and allow re-arming
