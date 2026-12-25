@@ -424,7 +424,7 @@ function notifyDock(kind, label, onUndo, onAck) {
 
     const q = (sel) => body.querySelector(sel);
 
-    function setCol(idx) {
+function setCol(idx) {
         state.activeCol = Math.max(0, Math.min(2, idx));
         const track = q('#dlTrack');
         const pills = q('.dl-col-pills');
@@ -433,7 +433,21 @@ function notifyDock(kind, label, onUndo, onAck) {
         body.querySelectorAll('.dl-col-pill').forEach((b) => {
             b.classList.toggle('is-active', Number(b.dataset.col) === state.activeCol);
         });
+        requestAnimationFrame(syncColThumb);
         saveState();
+    }
+    }
+    function syncColThumb() {
+        const pills = q('.dl-col-pills');
+        const thumb = pills?.querySelector('.dl-col-thumb');
+        const active = pills?.querySelector('.dl-col-pill.is-active');
+        if (!pills || !thumb || !active) return;
+
+        // .dl-col-pills is display: none above 820px, so skip until visible
+        if (active.offsetWidth === 0) return;
+
+        thumb.style.width = `${active.offsetWidth}px`;
+        thumb.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
     }
 
     function renderTaskRow(t) {
@@ -969,7 +983,20 @@ function notifyDock(kind, label, onUndo, onAck) {
 
     render();
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
+body.addEventListener('click', onBodyClick);
+    body.addEventListener('pointerdown', onBodyPointerDown);
 
+    render();
+    let fontSyncDone = false;
+    document.fonts?.ready?.then(() => {
+        if (!fontSyncDone) {
+            fontSyncDone = true;
+            syncColThumb();
+        }
+    });
+    reminderInterval = setInterval(checkUpcomingReminders, 30000);
+
+    return () => {
     return () => {
         stopAutoScroll();
         clearTimeout(undoTimer);
