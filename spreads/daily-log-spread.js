@@ -974,16 +974,11 @@ function setCol(idx) {
     const onBodyPointerDown = (e) => {
         if (e.target.closest('[data-unblock-id], [data-toggle-id]')) return;
         const handle = e.target.closest('[data-drag-kind]');
-        if (!handle) return;
+if (!handle) return;
         beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
     };
 
     body.addEventListener('click', onBodyClick);
-    body.addEventListener('pointerdown', onBodyPointerDown);
-
-    render();
-    reminderInterval = setInterval(checkUpcomingReminders, 30000);
-body.addEventListener('click', onBodyClick);
     body.addEventListener('pointerdown', onBodyPointerDown);
 
     render();
@@ -997,12 +992,11 @@ body.addEventListener('click', onBodyClick);
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
 
     return () => {
-    return () => {
         stopAutoScroll();
         clearTimeout(undoTimer);
         clearTimeout(dayClearTimer);
         clearInterval(reminderInterval);
-      
+
         if (drag) {
             clearTimeout(drag.edgeTimer);
         }
