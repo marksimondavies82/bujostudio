@@ -59,31 +59,65 @@
     <script src="js/menu-mockup.js"></script>
     <script>
 (() => {
+<script>
+(() => {
     const syncSlider = (slider) => {
         if (!slider) return;
         const thumb = slider.querySelector('.di-dock-slider-thumb');
         const active = slider.querySelector('button.is-active, button[aria-selected="true"]');
         if (!thumb || !active) return;
-        thumb.style.width = `${active.offsetWidth}px`;
+
+        const width = active.offsetWidth;
+        if (width === 0) return;
+
+        thumb.style.width = `${width}px`;
         thumb.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
     };
 
-    const syncAll = () => document.querySelectorAll('.di-dock-slider').forEach(syncSlider);
+    const syncAll = () => {
+        requestAnimationFrame(() => {
+            document.querySelectorAll('.di-dock-slider').forEach(syncSlider);
+        });
+    };
 
     document.addEventListener('click', (e) => {
         const slider = e.target.closest?.('.di-dock-slider');
         if (slider) requestAnimationFrame(() => syncSlider(slider));
     });
 
-    new MutationObserver(syncAll).observe(document.body, {
+    const observer = new MutationObserver(syncAll);
+    const island = document.getElementById('dynamic-island') || document.querySelector('.dynamic-island');
+
+    if (island) {
+        observer.observe(island, {
+            attributes: true,
+            attributeFilter: ['class'],
+        });
+        island.addEventListener('transitionend', (e) => {
+            if (e.propertyName === 'height' || e.propertyName === 'grid-template-rows' || e.propertyName === 'width') {
+                syncAll();
+            }
+        });
+    }
+
+    observer.observe(document.body, {
         subtree: true,
         attributes: true,
         attributeFilter: ['class', 'aria-selected'],
     });
 
+    if (typeof ResizeObserver !== 'undefined') {
+        const resizeObserver = new ResizeObserver(syncAll);
+        document.querySelectorAll('.di-dock-slider, .island-expand-drawer').forEach((el) => {
+            resizeObserver.observe(el);
+        });
+    }
+
     window.addEventListener('resize', syncAll);
-    requestAnimationFrame(syncAll);
+    document.fonts?.ready?.then(syncAll);
+    syncAll();
 })();
+</script>
 </script>
 </body>
 </html>
