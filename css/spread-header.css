@@ -1,97 +1,55 @@
 /* =====================================================================
-   SHARED SPREAD HEADER — STICKY, SOFT-MASKED & SCROLL-FADING
+   SHARED SPREAD HEADER — COMPACT STATIC FRAME
    Scoped away from #dynamic-island.
    ===================================================================== */
 
 .spread-shell {
     position: relative;
     /* Reserve space for the floating Dynamic Island dock */
-    padding-bottom: 104px;
+    padding-bottom: 93px;
 }
 
 .spread-header {
     position: sticky;
-    top: 0;
+    top: calc(env(safe-area-inset-top, 0px) - 6px);
     z-index: 20;
-    padding: 18px 20px 26px;
-    margin-bottom: -10px;
+    padding: 8px 20px 6px;
+    margin-top: -6px;
+    margin-bottom: 0;
 
-    background: linear-gradient(
-        to bottom,
-        var(--bg-canvas, #F6F5F2) 0%,
-        color-mix(in srgb, var(--bg-canvas, #F6F5F2) 86%, transparent) 68%,
-        transparent 100%
-    );
-
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
-
-    /* Full opacity at 0 -> completely gone (0) at 1; no transform bounce */
-    opacity: calc(1 - var(--header-fade, 0));
-    visibility: var(--header-visibility, visible);
-    will-change: opacity;
+    background: transparent;
+    -webkit-mask-image: none;
+    mask-image: none;
+    opacity: 1;
+    visibility: visible;
 }
 
 .spread-header.is-glass {
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 
 .spread-header.is-glass::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -14px;
-    height: 22px;
-    pointer-events: none;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    background: linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--bg-canvas, #F6F5F2) 45%, transparent),
-        transparent
-    );
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+    content: none;
 }
+
 .spread-header__date,
 .spread-header__title {
     margin: 0;
     font-weight: 700;
     letter-spacing: -0.025em;
-    line-height: 1.15;
+    line-height: 1.12;
     color: var(--text-primary);
 }
 
 .spread-header__date {
-    font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+    font-size: clamp(1.3rem, 2.4vw, 1.75rem);
 }
 
 .spread-header__title {
-    font-size: clamp(1.5rem, 3.5vw, 2rem);
-    line-height: 1.1;
+    font-size: clamp(1.35rem, 3.2vw, 1.85rem);
+    line-height: 1.08;
     font-weight: 700;
-}
-
-/* Progressive enhancement: pure CSS scroll-driven fade on supporting browsers */
-@supports (animation-timeline: scroll()) {
-    .spread-header.is-scroll-fade {
-        animation: spread-header-fade linear both;
-        animation-timeline: scroll(root);
-        animation-range: 24px 160px;
-    }
-}
-
-@keyframes spread-header-fade {
-    0% {
-        opacity: 1;
-        transform: translateY(0);
-    }
-    100% {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
