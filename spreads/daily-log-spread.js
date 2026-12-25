@@ -225,25 +225,35 @@ export function mount(el, ctx = {}) {
     }
 
 function notifyDock(kind, label, onUndo, onAck) {
-        if (kind === 'undo' && typeof ctx.dock?.showUndo === 'function') {
-            ctx.dock.showUndo(label, onUndo, 5000);
+        if (kind === 'undo') {
+            undoExpiresAt = Date.now() + 5000;
+            if (typeof ctx.dock?.showUndo === 'function') {
+                ctx.dock.showUndo(label, onUndo, 5000);
+                return;
+            }
+            if (typeof window.app?.setDiUndo === 'function') {
+                window.app.setDiUndo({ label, onUndo, durationMs: 5000 });
+                return;
+            }
+            showUndoBanner(label, onUndo, 5000);
             return;
         }
-  if (kind === 'celebrate') {
+
+        if (kind === 'celebrate') {
             if (window.app && typeof window.app.setDiFlash === 'function') {
                 window.app.setDiFlash(label);
                 return;
             }
             if (typeof ctx.dock?.showCelebrate === 'function') {
                 ctx.dock.showCelebrate(label);
-                return;
             }
             return;
         }
+
         if (kind === 'reminder' && typeof ctx.dock?.showReminder === 'function') {
             ctx.dock.showReminder(label, onAck);
-            return;
         }
+    }
 
         // Route directly into Dynamic Island when ctx.dock isn't wired
         if (kind === 'undo' && typeof window.app?.setDiUndo === 'function') {
