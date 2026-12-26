@@ -109,6 +109,7 @@ export function mount(el, ctx = {}) {
     let swipeStartY = null;
     let swipeAxis = null;
     let pendingMigrationSnap = null;
+    let pausedPopoverEl = null;
 
     const saveState = () => {
         try {
@@ -462,7 +463,6 @@ export function mount(el, ctx = {}) {
                                         <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
                                             <span id="dlPausedLabel">Paused · 0</span>
                                         </button>
-                                        <div id="dlPausedBody" class="dl-paused-popover" hidden></div>
                                     </div>
                                 </div>
                             </div>
@@ -515,6 +515,57 @@ export function mount(el, ctx = {}) {
     `;
 
     const q = (sel) => body.querySelector(sel);
+
+    function ensurePausedPopover() {
+        if (pausedPopoverEl) return pausedPopoverEl;
+        pausedPopoverEl = document.createElement('div');
+        pausedPopoverEl.id = 'dlPausedBody';
+        pausedPopoverEl.className = 'dl-paused-popover';
+        pausedPopoverEl.hidden = true;
+
+        pausedPopoverEl.addEventListener('touchstart', (ev) => ev.stopPropagation(), { passive: true });
+        pausedPopoverEl.addEventListener('touchmove', (ev) => ev.stopPropagation(), { passive: true });
+        pausedPopoverEl.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        pausedPopoverEl.addEventListener('click', (ev) => {
+            const unpauseBtn = ev.target.closest('[data-unpause-id]');
+            if (!unpauseBtn) return;
+            const t = state.tasks.find((x) => x.id === unpauseBtn.dataset.unpauseId);
+            if (!t) return;
+            pushUndo(`Unpaused "${t.title}"`);
+            t.status = 'open';
+            t.scheduledStart = null;
+            delete t.pausedAt;
+            delete t.pausedUntil;
+            saveState();
+            render();
+        });
+
+        document.body.appendChild(pausedPopoverEl);
+        return pausedPopoverEl;
+    }
+
+    function positionPausedPopover() {
+        const toggle = q('#dlPausedToggle');
+        const pop = ensurePausedPopover();
+        if (!toggle || pop.hidden) return;
+
+        const tr = toggle.getBoundingClientRect();
+        const pad = 12;
+        const width = Math.min(320, window.innerWidth - pad * 2);
+        const left = Math.max(pad, Math.min(window.innerWidth - width - pad, tr.right - width));
+        const top = Math.min(window.innerHeight * 0.45, tr.bottom + 8);
+
+        pop.style.width = `${width}px`;
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+    }
+
+    function destroyPausedPopover() {
+        if (pausedPopoverEl) {
+            try { pausedPopoverEl.remove(); } catch {}
+            pausedPopoverEl = null;
+        }
+    }
 
     function setCol(idx) {
         state.activeCol = Math.max(0, Math.min(2, idx));
@@ -590,7 +641,7 @@ export function mount(el, ctx = {}) {
 
         const pausedLabel = q('#dlPausedLabel');
         const pausedToggle = q('#dlPausedToggle');
-        const pausedBody = q('#dlPausedBody');
+        const pausedBody = ensurePausedPopover();
         const pausedWrap = q('#dlPausedWrap');
         if (pausedLabel) pausedLabel.textContent = `Paused · ${paused.length}`;
         if (pausedToggle && pausedBody) {
@@ -610,6 +661,7 @@ export function mount(el, ctx = {}) {
                     `;
                 }).join('')
                 : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No paused tasks.</div>';
+            if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
         }
 
         const labels = [];
@@ -1204,7 +1256,7 @@ export function mount(el, ctx = {}) {
     const viewport = q('#dlViewport');
     const onTouchStart = (e) => {
         if (drag || window.innerWidth > 820) return;
-        if (e.target.closest('.dl-handle, .dl-block-handle')) return;
+        if (e.target.closest('.dl-handle, .dl-block-handle, #dlPausedBody, #dlPausedWrap')) return;
         const t = e.touches[0];
         swipeStartX = t.clientX;
         swipeStartY = t.clientY;
@@ -1235,12 +1287,24 @@ export function mount(el, ctx = {}) {
         if (shouldSwitch) setCol(state.activeCol + (dx < 0 ? 1 : -1));
     };
 
-    const onResize = () => setCol(state.activeCol);
+    const onResize = () => {
+        setCol(state.activeCol);
+        if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
+    };
+
+    const onDocumentClick = (e) => {
+        if (!state.pausedOpen) return;
+        if (e.target.closest('#dlPausedWrap, #dlPausedBody')) return;
+        state.pausedOpen = false;
+        saveState();
+        render();
+    };
 
     viewport?.addEventListener('touchstart', onTouchStart, { passive: true });
     viewport?.addEventListener('touchmove', onTouchMove, { passive: false });
     viewport?.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('resize', onResize);
+    document.addEventListener('click', onDocumentClick);
 
     const onBodyClick = (e) => {
         const unpauseBtn = e.target.closest('[data-unpause-id]');
@@ -1257,7 +1321,7 @@ export function mount(el, ctx = {}) {
             return;
         }
 
-        if (state.pausedOpen && !e.target.closest('#dlPausedWrap')) {
+        if (state.pausedOpen && !e.target.closest('#dlPausedWrap, #dlPausedBody')) {
             state.pausedOpen = false;
             saveState();
             render();
@@ -1292,7 +1356,7 @@ export function mount(el, ctx = {}) {
     };
 
     const onBodyPointerDown = (e) => {
-        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], #dlPausedWrap')) return;
+        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], #dlPausedWrap, #dlPausedBody')) return;
         const handle = e.target.closest('[data-drag-kind]');
         if (!handle) return;
         beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
@@ -1321,11 +1385,13 @@ export function mount(el, ctx = {}) {
             clearTimeout(drag.edgeTimer);
         }
         migrationTray.close();
+        destroyPausedPopover();
         clearGhost();
         drag = null;
         lastPointer = null;
         body.removeEventListener('click', onBodyClick);
         body.removeEventListener('pointerdown', onBodyPointerDown);
+        document.removeEventListener('click', onDocumentClick);
         window.removeEventListener('pointermove', onDragMove);
         window.removeEventListener('pointerup', onDragEnd);
         window.removeEventListener('pointercancel', onDragEnd);
