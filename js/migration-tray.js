@@ -24,7 +24,8 @@ export function createMigrationTray({
   let hoveredTarget = null;
   let isOpen = false;
   let quickCardOpen = false;
-  let closeTimer = null;
+let closeTimer = null;
+  let quickCardTimer = null;
   let sessionId = 0;
   let pendingSinkGhost = null;
 
@@ -32,11 +33,14 @@ export function createMigrationTray({
     const custom = typeof renderIcon === 'function' ? renderIcon(name) : '';
     return custom || FALLBACK_ICONS[name] || '';
   }
-
-  function clearCloseTimer() {
+function clearCloseTimer() {
     if (closeTimer) {
       window.clearTimeout(closeTimer);
       closeTimer = null;
+    }
+    if (quickCardTimer) {
+      window.clearTimeout(quickCardTimer);
+      quickCardTimer = null;
     }
   }
 
@@ -320,9 +324,11 @@ function commitAction(action, payload, targetEl, ghostEl) {
     if (!task) return;
     const currentSession = sessionId;
     const sinkNode = ghostEl || pendingSinkGhost;
-    pendingSinkGhost = null;
 
-    animateSink(targetEl, sinkNode);
+    if (ghostEl) {
+      pendingSinkGhost = null;
+      animateSink(targetEl, sinkNode);
+    }
 
     const result = action.onApply ? action.onApply(task, payload) : null;
     if (typeof onCommit === 'function') {
@@ -343,19 +349,28 @@ function commitAction(action, payload, targetEl, ghostEl) {
     }, 280);
   }
 
- function triggerAction(action, targetEl, ghostEl) {
+function triggerAction(action, targetEl, ghostEl) {
     if (!activeTask) return;
+    const currentSession = sessionId;
     const sinkNode = ghostEl || activeSourceEl || pendingSinkGhost;
     if (sinkNode) pendingSinkGhost = sinkNode;
 
+    // Hide any stray hints while the ghost sinks into the target square
+    document.querySelectorAll('.dl-drag-hint').forEach((n) => removeNodeSafely(n));
+    animateSink(targetEl, sinkNode);
+    pendingSinkGhost = null;
+
     if (action.kind === 'quick-card') {
-      // Hide stray hints, keep the ghost node reference for sink on confirm
-      document.querySelectorAll('.dl-drag-hint').forEach((n) => removeNodeSafely(n));
-      if (ghostEl) ghostEl.style.opacity = '0';
-      openQuickCard(action, targetEl);
+      clearCloseTimer();
+      quickCardTimer = window.setTimeout(() => {
+        quickCardTimer = null;
+        if (sessionId !== currentSession || !activeTask || !isOpen) return;
+        openQuickCard(action, targetEl);
+      }, 250);
       return;
     }
-    commitAction(action, null, targetEl, sinkNode);
+
+    commitAction(action, null, targetEl, null);
   }
 
 
