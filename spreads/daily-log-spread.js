@@ -326,7 +326,6 @@ export function mount(el, ctx = {}) {
                 target.scheduledStart = null;
                 target.pausedAt = Date.now();
                 delete target.pausedUntil;
-                state.pausedOpen = true;
             } else if (action.id === 'reschedule' && target) {
                 target.status = 'rescheduled';
                 target.scheduledStart = null;
@@ -455,37 +454,32 @@ export function mount(el, ctx = {}) {
                 <div class="dl-board-track" id="dlTrack">
                     <!-- Column 0: Tasks Queue + Expandable Paused Pill + Scheduled Drawer -->
                     <section class="bujo-card dl-col" data-col="0">
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="bujo-section-label">Tasks</span>
-                            <div class="dl-tasks-head-actions">
-                                <div class="dl-paused-expandable" id="dlPausedWrap">
-                                    <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
-                                        <span id="dlPausedLabel">Paused · 0</span>
-                                    </button>
-                                    <div id="dlPausedBody" class="dl-paused-popover" hidden></div>
-                                </div>
-                                <span class="bujo-checklist-meta" id="dlOpenCount">0</span>
-                            </div>
-                        </div>
-                        <div class="dl-controls">
-                            <div class="dl-filter-row" id="dlFilterRow">
-                                <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
-                                <button type="button" class="dl-chip" data-filter="all">All</button>
-                                <button type="button" class="dl-chip" data-filter="done">Done</button>
-                            </div>
-                            <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
-                                <option value="manual">Manual</option>
-                                <option value="duration">Duration</option>
-                                <option value="newest">Newest</option>
-                            </select>
-                        </div>
-                        <div id="dlTaskList" class="dl-list"></div>
-                        <div class="dl-drawer">
-                            <button type="button" id="dlSchedToggle" class="dl-drawer-toggle" aria-expanded="false">
-                                <span id="dlSchedLabel">Scheduled (0)</span>
-                                <span class="dl-drawer-chevron">▾</span>
-                            </button>
-                            <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
+    <div class="dl-tasks-sticky-top">
+        <div class="flex items-center justify-between mb-3">
+            <span class="bujo-section-label">Tasks</span>
+            <div class="dl-tasks-head-actions">
+                <div class="dl-paused-expandable" id="dlPausedWrap">
+                    <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
+                        <span id="dlPausedLabel">Paused · 0</span>
+                    </button>
+                    <div id="dlPausedBody" class="dl-paused-popover" hidden></div>
+                </div>
+            </div>
+        </div>
+        <div class="dl-controls">
+            <div class="dl-filter-row" id="dlFilterRow">
+                <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
+                <button type="button" class="dl-chip" data-filter="all">All</button>
+                <button type="button" class="dl-chip" data-filter="done">Done</button>
+            </div>
+            <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
+                <option value="manual">Manual</option>
+                <option value="duration">Duration</option>
+                <option value="newest">Newest</option>
+            </select>
+        </div>
+    </div>
+    <div id="dlTaskList" class="dl-list"></div>
                         </div>
                     </section>
 
