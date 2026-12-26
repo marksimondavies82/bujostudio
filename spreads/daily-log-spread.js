@@ -52,6 +52,7 @@ function defaultState() {
         filter: 'open',
         sort: 'manual',
         scheduledOpen: false,
+        pausedOpen: false,
         activeCol: 0,
         reminderLeadMin: 5,
         composerType: 'task',
@@ -217,11 +218,11 @@ export function mount(el, ctx = {}) {
         return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
     }
 
-    // Automatic forward rollover at 03:00 (open tasks only; clears stale time slots)
+    // Automatic forward rollover at 03:00 (open & paused tasks; clears stale time slots)
     const todayKey = logicalDateKey();
     if (state.activeDate !== todayKey) {
         const carried = state.tasks
-            .filter((t) => t.status === 'open')
+            .filter((t) => t.status === 'open' || t.status === 'paused')
             .map((t) => ({
                 ...t,
                 scheduledStart: null,
@@ -304,7 +305,7 @@ export function mount(el, ctx = {}) {
             }
         },
         renderIcon: (name) => BUJO_ICONS?.[name] || '',
-onAfterClose: () => {
+        onAfterClose: () => {
             clearGhost();
             if (window.innerWidth <= 820 && state.activeCol !== 0) {
                 setCol(0);
@@ -321,10 +322,11 @@ onAfterClose: () => {
                 target.status = 'someday';
                 target.scheduledStart = null;
             } else if (action.id === 'pause' && target) {
-                const days = Number(payload?.days) || 3;
                 target.status = 'paused';
-                target.pausedUntil = Date.now() + days * 86400000;
                 target.scheduledStart = null;
+                target.pausedAt = Date.now();
+                delete target.pausedUntil;
+                state.pausedOpen = true;
             } else if (action.id === 'reschedule' && target) {
                 target.status = 'rescheduled';
                 target.scheduledStart = null;
@@ -451,7 +453,7 @@ onAfterClose: () => {
 
             <div class="dl-board-viewport" id="dlViewport">
                 <div class="dl-board-track" id="dlTrack">
-                    <!-- Column 0: Tasks Queue + Collapsed Scheduled Drawer -->
+                    <!-- Column 0: Tasks Queue + Collapsed Scheduled & Paused Drawers -->
                     <section class="bujo-card dl-col" data-col="0">
                         <div class="flex items-center justify-between mb-3">
                             <span class="bujo-section-label">Tasks</span>
@@ -476,6 +478,13 @@ onAfterClose: () => {
                                 <span class="dl-drawer-chevron">▾</span>
                             </button>
                             <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
+                        </div>
+                        <div class="dl-drawer dl-paused-drawer">
+                            <button type="button" id="dlPausedToggle" class="dl-drawer-toggle" aria-expanded="false">
+                                <span id="dlPausedLabel">Paused (0)</span>
+                                <span class="dl-drawer-chevron">▾</span>
+                            </button>
+                            <div id="dlPausedBody" class="dl-drawer-body" hidden></div>
                         </div>
                     </section>
 
@@ -547,12 +556,13 @@ onAfterClose: () => {
         `;
     }
 
-function render() {
+    function render() {
         const hiddenStatuses = new Set(['someday', 'paused', 'rescheduled']);
         const unscheduled = state.tasks.filter((t) => t.scheduledStart == null && !hiddenStatuses.has(t.status));
         const scheduled = state.tasks
             .filter((t) => t.scheduledStart != null && !hiddenStatuses.has(t.status))
             .sort((a, b) => a.scheduledStart - b.scheduledStart);
+        const paused = state.tasks.filter((t) => t.status === 'paused');
 
         let queue = unscheduled.filter((t) => (state.filter === 'all' ? true : t.status === state.filter));
         if (state.sort === 'duration') queue = [...queue].sort((a, b) => b.durationMin - a.durationMin);
@@ -569,6 +579,25 @@ function render() {
         schedToggle.setAttribute('aria-expanded', String(state.scheduledOpen));
         schedBody.hidden = !state.scheduledOpen;
         schedBody.innerHTML = scheduled.map(renderTaskRow).join('');
+
+        q('#dlPausedLabel').textContent = `Paused (${paused.length})`;
+        const pausedToggle = q('#dlPausedToggle');
+        const pausedBody = q('#dlPausedBody');
+        pausedToggle.setAttribute('aria-expanded', String(state.pausedOpen));
+        pausedBody.hidden = !state.pausedOpen;
+        pausedBody.innerHTML = paused.length
+            ? paused.map((t) => {
+                const entryType = normalizeEntryType(t.type);
+                const sig = entryType === 'event' ? '○' : entryType === 'note' ? '–' : '•';
+                return `
+                    <div class="bujo-checklist-row task-row dl-row dl-type-${entryType} is-paused" data-type="${entryType}">
+                        <span class="bujo-sig">${sig}</span>
+                        <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
+                        <button type="button" class="dl-unpause-btn" data-unpause-id="${t.id}">Unpause</button>
+                    </div>
+                `;
+            }).join('')
+            : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No paused tasks.</div>';
 
         const labels = [];
         for (let h = START_HOUR; h <= END_HOUR; h++) {
@@ -762,7 +791,6 @@ function render() {
             offsetY = Math.max(12, Math.min(sourceRect.height - 12, e.clientY - sourceRect.top));
         }
 
-
         drag = {
             kind,
             id,
@@ -832,7 +860,7 @@ function render() {
         const colTarget = overTimeline ? null : detectColumnDropTarget(e.clientX, e.clientY);
         drag.dropColTarget = colTarget;
 
-      const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
+        const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
         const overTimePill = (() => {
             if (!timePill) return false;
             const pr = timePill.getBoundingClientRect();
@@ -879,9 +907,8 @@ function render() {
                 drag.ghost.style.width = `${drag.sourceRect && drag.sourceRect.width >= 120 ? drag.sourceRect.width : 220}px`;
                 drag.ghost.style.height = `${drag.sourceRect && drag.sourceRect.height >= 36 ? drag.sourceRect.height : 42}px`;
             }
+        }
 
-                }
-        
         if (drag.ghost) {
             const tagEl = drag.ghost.querySelector('.dl-ghost-tag');
             if (tagEl) {
@@ -918,13 +945,10 @@ function render() {
             return;
         }
 
-  // Migrate menu: only from Tasks queue (never on return drags from Time Blocks),
-        // with a longer dwell if the drag originated near the left side.
+        // Allow both unscheduled and scheduled tasks to open the migration tray from the left edge.
         const canMigrateLeft =
             inLeft &&
             drag.kind === 'task' &&
-            !drag.isExistingBlock &&
-            !drag.startedFromBlock &&
             drag.sourceCol === 0 &&
             (w > 820 || state.activeCol === 0);
 
@@ -938,7 +962,6 @@ function render() {
                     leftDwellTimer = null;
                     if (
                         drag?.kind === 'task' &&
-                        !drag.isExistingBlock &&
                         drag.sourceCol === 0 &&
                         lastPointer &&
                         lastPointer.clientX < EDGE_PX &&
@@ -993,7 +1016,7 @@ function render() {
             if (dropInd) dropInd.hidden = true;
             clearLivePreview();
 
-     if (migrationTray.isOpen()) {
+            if (migrationTray.isOpen()) {
                 const clientX = e?.clientX ?? lastPointer?.clientX ?? 0;
                 const clientY = e?.clientY ?? lastPointer?.clientY ?? 0;
                 const handled = migrationTray.handleDrop(clientX, clientY, drag.ghost);
@@ -1139,6 +1162,11 @@ function render() {
         saveState();
         render();
     };
+    q('#dlPausedToggle').onclick = () => {
+        state.pausedOpen = !state.pausedOpen;
+        saveState();
+        render();
+    };
     body.querySelectorAll('.dl-col-pill').forEach((b) => {
         b.onclick = () => setCol(Number(b.dataset.col));
     });
@@ -1185,6 +1213,20 @@ function render() {
     window.addEventListener('resize', onResize);
 
     const onBodyClick = (e) => {
+        const unpauseBtn = e.target.closest('[data-unpause-id]');
+        if (unpauseBtn) {
+            const t = state.tasks.find((x) => x.id === unpauseBtn.dataset.unpauseId);
+            if (!t) return;
+            pushUndo(`Unpaused "${t.title}"`);
+            t.status = 'open';
+            t.scheduledStart = null;
+            delete t.pausedAt;
+            delete t.pausedUntil;
+            saveState();
+            render();
+            return;
+        }
+
         const toggleBtn = e.target.closest('[data-toggle-id]');
         if (toggleBtn) {
             const t = state.tasks.find((x) => x.id === toggleBtn.dataset.toggleId);
@@ -1213,7 +1255,7 @@ function render() {
     };
 
     const onBodyPointerDown = (e) => {
-        if (e.target.closest('[data-unblock-id], [data-toggle-id]')) return;
+        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id]')) return;
         const handle = e.target.closest('[data-drag-kind]');
         if (!handle) return;
         beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
