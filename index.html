@@ -35,6 +35,39 @@
         <main id="main-view" class="w-full min-w-0 space-y-5"></main>
     </div>
 
+    <div id="main-workspace-wrapper" class="w-full max-w-[1280px] mx-auto px-3 sm:px-6 pt-4 sm:pt-7 pb-32 space-y-4 overflow-x-clip">
+        <main id="main-view" class="w-full min-w-0 space-y-5"></main>
+    </div>
+
+    <!-- Paste Step 1 block here (fixed top-right, outside overflow-x-clip) -->
+    <div class="menu-add-anchor fixed top-4 right-3 sm:top-7 sm:right-6 z-[60]" id="menuAddAnchor" data-open="false">
+        <button
+            type="button"
+            class="menu-add-trigger"
+            id="menuAddTrigger"
+            aria-label="Open add menu"
+            aria-expanded="false"
+            aria-controls="menuAddSheet"
+        >
+            <svg class="menu-add-glyph" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+        </button>
+
+        <section
+            class="menu-add-sheet"
+            id="menuAddSheet"
+            role="dialog"
+            aria-label="Quick add"
+            aria-hidden="true"
+        >
+            <!-- …rest of the Step 1 markup… -->
+        </section>
+    </div>
+
+    <div id="expanded-bullet-backdrop" onclick="app.collapseAllBullets()" class="hidden fixed inset-0 z-[52] bg-slate-950/35 backdrop-blur-md transition-opacity"></div>
+
     <div id="expanded-bullet-backdrop" onclick="app.collapseAllBullets()" class="hidden fixed inset-0 z-[52] bg-slate-950/35 backdrop-blur-md transition-opacity"></div>
     <div id="expanded-bullet-overlay" onclick="if(event.target===this) app.collapseAllBullets()" class="hidden fixed inset-0 z-[56] flex items-center justify-center p-4 overflow-y-auto"></div>
     <div id="floating-popover-layer" class="fixed inset-0 z-[65] pointer-events-none"></div>
@@ -116,7 +149,6 @@
     document.fonts?.ready?.then(syncAll);
     syncAll();
 })();
-</script>
 </script>
 </body>
 </html>
