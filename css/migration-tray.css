@@ -168,3 +168,32 @@
   background: transparent;
   padding: 0;
 }
+function commitAction(action, payload, targetEl, ghostEl) {
+    const task = activeTask;
+    if (!task) return;
+    const currentSession = sessionId;
+    const sinkNode = ghostEl || pendingSinkGhost;
+
+    if (ghostEl) {
+      pendingSinkGhost = null;
+      animateSink(targetEl, sinkNode);
+    }
+
+    const result = action.onApply ? action.onApply(task, payload) : null;
+    if (typeof onCommit === 'function') {
+      onCommit({ action, task, payload, result });
+    }
+    if (typeof onUndoToast === 'function' && result?.undoLabel) {
+      onUndoToast({
+        label: result.undoLabel,
+        actionId: action.id,
+        task,
+        payload,
+      });
+    }
+
+    clearCloseTimer();
+    closeTimer = window.setTimeout(() => {
+      if (sessionId === currentSession) close();
+    }, 280);
+  }
