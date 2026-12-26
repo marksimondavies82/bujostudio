@@ -886,9 +886,7 @@ function render() {
                         ? 'Hold near left/right edge to switch · Release to cancel'
                         : 'Drag onto Time Blocks to schedule · Release to cancel';
                 }
-            }
-        }
-
+        
         if (drag.ghost) {
             const tagEl = drag.ghost.querySelector('.dl-ghost-tag');
             if (tagEl) {
