@@ -1,5 +1,16 @@
 /* css/migration-tray.css */
 .dl-migrate-overlay {
+  --tray-backdrop: var(--surface-scrim, rgba(15, 23, 42, 0.24));
+  --tray-surface: var(--glass-bg, var(--surface-modal, rgba(255, 255, 255, 0.86)));
+  --tray-surface-strong: var(--surface-modal, rgba(255, 255, 255, 0.96));
+  --tray-border: var(--glass-border, rgba(255, 255, 255, 0.92));
+  --tray-text: var(--text-primary, #0f172a);
+  --tray-muted: var(--text-muted, #475569);
+  --tray-accent: var(--accent-primary, #0284c7);
+  --tray-shadow-tile: 0 18px 38px -12px rgba(15, 23, 42, 0.26), 0 4px 12px -4px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --tray-shadow-pill: 0 12px 26px -10px rgba(15, 23, 42, 0.28), 0 3px 8px rgba(15, 23, 42, 0.12);
+  --tray-shadow-card: 0 26px 58px -16px rgba(15, 23, 42, 0.38), 0 8px 20px -8px rgba(15, 23, 42, 0.18);
+
   position: fixed;
   inset: 0;
   z-index: 2147483640; /* just below .dl-ghost */
@@ -8,16 +19,32 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(15, 23, 42, 0.2);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  background: var(--tray-backdrop);
+  color: var(--tray-text);
+  backdrop-filter: blur(3px) saturate(110%);
+  -webkit-backdrop-filter: blur(3px) saturate(110%);
   opacity: 0;
   pointer-events: none;
   transition: opacity 220ms ease;
 }
+
 .dl-migrate-overlay.is-open {
   opacity: 1;
   pointer-events: auto;
+}
+
+:root[data-theme="dark"] .dl-migrate-overlay,
+.theme-dark .dl-migrate-overlay,
+.dark .dl-migrate-overlay {
+  --tray-backdrop: var(--surface-scrim, rgba(2, 6, 23, 0.42));
+  --tray-surface: var(--glass-bg, var(--surface-modal, rgba(15, 23, 42, 0.86)));
+  --tray-surface-strong: var(--surface-modal, rgba(15, 23, 42, 0.96));
+  --tray-border: var(--glass-border, rgba(148, 163, 184, 0.24));
+  --tray-text: var(--text-primary, #f8fafc);
+  --tray-muted: var(--text-muted, #94a3b8);
+  --tray-shadow-tile: 0 20px 42px -12px rgba(0, 0, 0, 0.62), 0 6px 14px rgba(0, 0, 0, 0.36);
+  --tray-shadow-pill: 0 14px 28px -10px rgba(0, 0, 0, 0.65), 0 3px 8px rgba(0, 0, 0, 0.35);
+  --tray-shadow-card: 0 30px 64px -16px rgba(0, 0, 0, 0.76), 0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
 .dl-migrate-grid {
@@ -26,20 +53,23 @@
   gap: 14px;
   transition: filter 220ms ease, opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 .dl-migrate-overlay.has-card-open .dl-migrate-grid {
-  filter: blur(5px);
+  filter: blur(4px);
   opacity: 0.48;
   transform: scale(0.96);
   pointer-events: none;
 }
 
 .dl-migrate-tile {
+  position: relative;
+  overflow: hidden;
   aspect-ratio: 1 / 1;
   border-radius: 24px;
-  border: 1.5px solid var(--glass-border, rgba(255, 255, 255, 0.94));
-  background: var(--glass-bg, rgba(255, 255, 255, 0.86));
-  color: var(--text-primary, #0f172a);
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  border: 1.5px solid var(--tray-border);
+  background: var(--tray-surface);
+  color: var(--tray-text);
+  box-shadow: var(--tray-shadow-tile);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -49,13 +79,15 @@
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
-  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
 }
+
 .dl-migrate-tile.is-drop-hover {
   transform: scale(1.06);
-  border-color: rgba(2, 132, 199, 0.82);
-  background: rgba(224, 242, 254, 0.95);
+  border-color: color-mix(in srgb, var(--tray-accent) 82%, transparent);
+  background: color-mix(in srgb, var(--tray-accent) 14%, var(--tray-surface-strong));
 }
+
 .dl-migrate-tile[data-tone="danger"].is-drop-hover {
   border-color: rgba(225, 29, 72, 0.85);
   background: rgba(255, 228, 230, 0.96);
@@ -68,8 +100,117 @@
   45% { transform: scale(0.93); }
   100% { transform: scale(1); }
 }
+
 .dl-migrate-tile.is-sinking {
   animation: dlSinkPulse 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Ghost merge & inline 2x2 options */
+.dl-migrate-ghost-merge {
+  position: fixed;
+  z-index: 2147483647;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tray-surface-strong);
+  color: var(--tray-text);
+  border: 1.5px solid var(--tray-accent);
+  box-shadow: var(--tray-shadow-tile);
+  transition:
+    left 220ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    top 220ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    width 220ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    height 220ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    border-radius 220ms ease,
+    opacity 200ms ease 60ms;
+}
+
+.dl-migrate-tile.is-merging > :not(.dl-migrate-inline-grid):not(.dl-migrate-inline-cal),
+.dl-migrate-tile.is-inline-open > :not(.dl-migrate-inline-grid):not(.dl-migrate-inline-cal) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dl-migrate-inline-grid {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+  transition: opacity 180ms ease 110ms, transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1) 110ms;
+}
+
+.dl-migrate-tile.is-inline-open .dl-migrate-inline-grid {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.dl-migrate-inline-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--tray-border);
+  background: var(--tray-surface-strong);
+  color: var(--tray-text);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 4px;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.25);
+}
+
+.dl-migrate-inline-opt:hover {
+  border-color: var(--tray-accent);
+}
+
+.dl-migrate-inline-cal {
+  position: absolute;
+  inset: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--tray-surface-strong);
+  border: 1px solid var(--tray-border);
+  box-shadow: var(--tray-shadow-card);
+}
+
+.dl-migrate-inline-cal input[type="date"] {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--tray-border);
+  background: transparent;
+  color: var(--tray-text);
+  padding: 5px 6px;
+  font-size: 12px;
+}
+
+.dl-migrate-inline-cal-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.dl-migrate-inline-cal-actions button {
+  flex: 1;
+  border-radius: 8px;
+  border: 0;
+  padding: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--tray-accent);
+  color: #ffffff;
 }
 
 /* Footer: larger More pill, Cancel spaced further underneath */
@@ -81,6 +222,7 @@
   gap: 20px;
   transition: opacity 180ms ease;
 }
+
 .dl-migrate-overlay.has-card-open .dl-migrate-footer {
   opacity: 0;
   pointer-events: none;
@@ -90,25 +232,27 @@
   min-width: 176px;
   padding: 12px 24px;
   border-radius: 999px;
-  border: 1.5px solid var(--glass-border, rgba(255, 255, 255, 0.92));
-  background: var(--glass-bg, rgba(255, 255, 255, 0.82));
-  color: var(--text-primary, #0f172a);
+  border: 1.5px solid var(--tray-border);
+  background: var(--tray-surface);
+  color: var(--tray-text);
   font-size: 13.5px;
   font-weight: 800;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  box-shadow: var(--tray-shadow-pill);
   cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
+
 .dl-migrate-more-pill.is-drop-hover {
   transform: scale(1.05);
-  border-color: rgba(2, 132, 199, 0.82);
+  border-color: color-mix(in srgb, var(--tray-accent) 82%, transparent);
 }
 
 .dl-migrate-cancel-btn {
   padding: 7px 16px;
   border-radius: 999px;
   border: none;
-  background: rgba(15, 23, 42, 0.1);
-  color: var(--text-primary, #0f172a);
+  background: color-mix(in srgb, var(--tray-text) 10%, transparent);
+  color: var(--tray-text);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -124,6 +268,7 @@
   justify-content: center;
   padding: 20px;
 }
+
 .dl-migrate-card-host[hidden] {
   display: none;
 }
@@ -131,10 +276,12 @@
 .dl-migrate-quickcard {
   width: min(340px, 100%);
   border-radius: 24px;
-  border: 1.5px solid var(--glass-border, rgba(255, 255, 255, 0.95));
-  background: var(--surface-modal, rgba(255, 255, 255, 0.96));
-  color: var(--text-primary, #0f172a);
-  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.24);
+  border: 1.5px solid var(--tray-border);
+  background: var(--tray-surface-strong);
+  color: var(--tray-text);
+  box-shadow: var(--tray-shadow-card);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -152,8 +299,8 @@
   width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.15);
-  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--tray-border);
+  background: var(--tray-surface);
   color: inherit;
   font-size: 13px;
 }
@@ -162,38 +309,10 @@
   outline: 2px solid rgba(2, 132, 199, 0.85);
   outline-offset: 2px;
 }
+
 /* Keep drop highlight strictly on the top segment pills, not the section heading */
 .dl-col[data-col="1"] .bujo-section-label.is-drop-ring {
   box-shadow: none;
   background: transparent;
   padding: 0;
 }
-function commitAction(action, payload, targetEl, ghostEl) {
-    const task = activeTask;
-    if (!task) return;
-    const currentSession = sessionId;
-    const sinkNode = ghostEl || pendingSinkGhost;
-
-    if (ghostEl) {
-      pendingSinkGhost = null;
-      animateSink(targetEl, sinkNode);
-    }
-
-    const result = action.onApply ? action.onApply(task, payload) : null;
-    if (typeof onCommit === 'function') {
-      onCommit({ action, task, payload, result });
-    }
-    if (typeof onUndoToast === 'function' && result?.undoLabel) {
-      onUndoToast({
-        label: result.undoLabel,
-        actionId: action.id,
-        task,
-        payload,
-      });
-    }
-
-    clearCloseTimer();
-    closeTimer = window.setTimeout(() => {
-      if (sessionId === currentSession) close();
-    }, 280);
-  }
