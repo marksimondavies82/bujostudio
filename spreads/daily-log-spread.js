@@ -762,14 +762,6 @@ function render() {
             offsetY = Math.max(12, Math.min(sourceRect.height - 12, e.clientY - sourceRect.top));
         }
 
-        hintEl = document.createElement('div');
-        hintEl.className = 'dl-drag-hint';
-        hintEl.textContent = isExistingBlock
-            ? 'Drag to Tasks or Routines to unschedule'
-            : sourceCol === 0 && window.innerWidth <= 820
-                ? 'Drag right for Time Blocks · Left edge to migrate'
-                : 'Drag onto Time Blocks to schedule';
-        document.body.appendChild(hintEl);
 
         drag = {
             kind,
