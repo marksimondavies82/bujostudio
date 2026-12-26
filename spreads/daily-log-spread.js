@@ -454,32 +454,38 @@ export function mount(el, ctx = {}) {
                 <div class="dl-board-track" id="dlTrack">
                     <!-- Column 0: Tasks Queue + Expandable Paused Pill + Scheduled Drawer -->
                     <section class="bujo-card dl-col" data-col="0">
-    <div class="dl-tasks-sticky-top">
-        <div class="flex items-center justify-between mb-3">
-            <span class="bujo-section-label">Tasks</span>
-            <div class="dl-tasks-head-actions">
-                <div class="dl-paused-expandable" id="dlPausedWrap">
-                    <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
-                        <span id="dlPausedLabel">Paused · 0</span>
-                    </button>
-                    <div id="dlPausedBody" class="dl-paused-popover" hidden></div>
-                </div>
-            </div>
-        </div>
-        <div class="dl-controls">
-            <div class="dl-filter-row" id="dlFilterRow">
-                <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
-                <button type="button" class="dl-chip" data-filter="all">All</button>
-                <button type="button" class="dl-chip" data-filter="done">Done</button>
-            </div>
-            <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
-                <option value="manual">Manual</option>
-                <option value="duration">Duration</option>
-                <option value="newest">Newest</option>
-            </select>
-        </div>
-    </div>
-    <div id="dlTaskList" class="dl-list"></div>
+                        <div class="dl-tasks-sticky-top">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="bujo-section-label">Tasks</span>
+                                <div class="dl-tasks-head-actions">
+                                    <div class="dl-paused-expandable" id="dlPausedWrap">
+                                        <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
+                                            <span id="dlPausedLabel">Paused · 0</span>
+                                        </button>
+                                        <div id="dlPausedBody" class="dl-paused-popover" hidden></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="dl-controls">
+                                <div class="dl-filter-row" id="dlFilterRow">
+                                    <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
+                                    <button type="button" class="dl-chip" data-filter="all">All</button>
+                                    <button type="button" class="dl-chip" data-filter="done">Done</button>
+                                </div>
+                                <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
+                                    <option value="manual">Manual</option>
+                                    <option value="duration">Duration</option>
+                                    <option value="newest">Newest</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="dlTaskList" class="dl-list"></div>
+                        <div class="dl-drawer">
+                            <button type="button" id="dlSchedToggle" class="dl-drawer-toggle" aria-expanded="false">
+                                <span id="dlSchedLabel">Scheduled (0)</span>
+                                <span class="dl-drawer-chevron">▾</span>
+                            </button>
+                            <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
                         </div>
                     </section>
 
@@ -563,38 +569,48 @@ export function mount(el, ctx = {}) {
         if (state.sort === 'duration') queue = [...queue].sort((a, b) => b.durationMin - a.durationMin);
         if (state.sort === 'newest') queue = [...queue].reverse();
 
-        q('#dlOpenCount').textContent = String(unscheduled.filter((t) => t.status === 'open').length);
+        const openCountEl = q('#dlOpenCount');
+        if (openCountEl) {
+            openCountEl.textContent = String(unscheduled.filter((t) => t.status === 'open').length);
+        }
+
         q('#dlTaskList').innerHTML = queue.length
             ? queue.map(renderTaskRow).join('')
             : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No tasks here.</div>';
 
-        q('#dlSchedLabel').textContent = `Scheduled (${scheduled.length})`;
+        const schedLabel = q('#dlSchedLabel');
         const schedToggle = q('#dlSchedToggle');
         const schedBody = q('#dlSchedBody');
-        schedToggle.setAttribute('aria-expanded', String(state.scheduledOpen));
-        schedBody.hidden = !state.scheduledOpen;
-        schedBody.innerHTML = scheduled.map(renderTaskRow).join('');
+        if (schedLabel) schedLabel.textContent = `Scheduled (${scheduled.length})`;
+        if (schedToggle && schedBody) {
+            schedToggle.setAttribute('aria-expanded', String(state.scheduledOpen));
+            schedBody.hidden = !state.scheduledOpen;
+            schedBody.innerHTML = scheduled.map(renderTaskRow).join('');
+        }
 
-        q('#dlPausedLabel').textContent = `Paused · ${paused.length}`;
+        const pausedLabel = q('#dlPausedLabel');
         const pausedToggle = q('#dlPausedToggle');
         const pausedBody = q('#dlPausedBody');
         const pausedWrap = q('#dlPausedWrap');
-        pausedToggle.setAttribute('aria-expanded', String(state.pausedOpen));
-        pausedWrap?.classList.toggle('is-open', Boolean(state.pausedOpen));
-        pausedBody.hidden = !state.pausedOpen;
-        pausedBody.innerHTML = paused.length
-            ? paused.map((t) => {
-                const entryType = normalizeEntryType(t.type);
-                const sig = entryType === 'event' ? '○' : entryType === 'note' ? '–' : '•';
-                return `
-                    <div class="bujo-checklist-row task-row dl-row dl-type-${entryType} is-paused" data-type="${entryType}">
-                        <span class="bujo-sig">${sig}</span>
-                        <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
-                        <button type="button" class="dl-unpause-btn" data-unpause-id="${t.id}">Unpause</button>
-                    </div>
-                `;
-            }).join('')
-            : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No paused tasks.</div>';
+        if (pausedLabel) pausedLabel.textContent = `Paused · ${paused.length}`;
+        if (pausedToggle && pausedBody) {
+            pausedToggle.setAttribute('aria-expanded', String(state.pausedOpen));
+            pausedWrap?.classList.toggle('is-open', Boolean(state.pausedOpen));
+            pausedBody.hidden = !state.pausedOpen;
+            pausedBody.innerHTML = paused.length
+                ? paused.map((t) => {
+                    const entryType = normalizeEntryType(t.type);
+                    const sig = entryType === 'event' ? '○' : entryType === 'note' ? '–' : '•';
+                    return `
+                        <div class="bujo-checklist-row task-row dl-row dl-type-${entryType} is-paused" data-type="${entryType}">
+                            <span class="bujo-sig">${sig}</span>
+                            <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
+                            <button type="button" class="dl-unpause-btn" data-unpause-id="${t.id}">Unpause</button>
+                        </div>
+                    `;
+                }).join('')
+                : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No paused tasks.</div>';
+        }
 
         const labels = [];
         for (let h = START_HOUR; h <= END_HOUR; h++) {
@@ -1105,65 +1121,82 @@ export function mount(el, ctx = {}) {
 
     // Composer & Controls
     const composer = q('#dlComposer');
-    q('#dlAddOrb').onclick = () => {
-        const open = composer.classList.toggle('is-open');
-        if (open) setTimeout(() => q('#dlQuickInput').focus(), 80);
-    };
-    q('#dlCancelBtn').onclick = () => composer.classList.remove('is-open');
-    q('#dlTypeRow').querySelectorAll('[data-type]').forEach((b) => {
+    const addOrb = q('#dlAddOrb');
+    if (addOrb && composer) {
+        addOrb.onclick = () => {
+            const open = composer.classList.toggle('is-open');
+            if (open) setTimeout(() => q('#dlQuickInput')?.focus(), 80);
+        };
+    }
+    const cancelBtn = q('#dlCancelBtn');
+    if (cancelBtn && composer) cancelBtn.onclick = () => composer.classList.remove('is-open');
+    q('#dlTypeRow')?.querySelectorAll('[data-type]').forEach((b) => {
         b.onclick = () => {
             state.composerType = b.dataset.type;
-            q('#dlTypeRow').querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
+            q('#dlTypeRow')?.querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
         };
     });
-    q('#dlDurRow').querySelectorAll('[data-dur]').forEach((b) => {
+    q('#dlDurRow')?.querySelectorAll('[data-dur]').forEach((b) => {
         b.onclick = () => {
             state.composerDuration = Number(b.dataset.dur);
-            q('#dlDurRow').querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
+            q('#dlDurRow')?.querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
         };
     });
-    q('#dlCommitBtn').onclick = () => {
-        const title = q('#dlQuickInput').value.trim();
-        if (!title) return;
-        pushUndo(`Added "${title}"`);
-        state.tasks.unshift({
-            id: `t_${Date.now()}`,
-            title,
-            type: state.composerType,
-            durationMin: state.composerDuration,
-            status: 'open',
-            scheduledStart: null,
-            carriedDays: 0,
-        });
-        q('#dlQuickInput').value = '';
-        composer.classList.remove('is-open');
-        saveState();
-        render();
-    };
+    const commitBtn = q('#dlCommitBtn');
+    if (commitBtn) {
+        commitBtn.onclick = () => {
+            const input = q('#dlQuickInput');
+            const title = input?.value.trim();
+            if (!title) return;
+            pushUndo(`Added "${title}"`);
+            state.tasks.unshift({
+                id: `t_${Date.now()}`,
+                title,
+                type: state.composerType,
+                durationMin: state.composerDuration,
+                status: 'open',
+                scheduledStart: null,
+                carriedDays: 0,
+            });
+            input.value = '';
+            composer?.classList.remove('is-open');
+            saveState();
+            render();
+        };
+    }
 
-    q('#dlFilterRow').querySelectorAll('[data-filter]').forEach((b) => {
+    q('#dlFilterRow')?.querySelectorAll('[data-filter]').forEach((b) => {
         b.onclick = () => {
             state.filter = b.dataset.filter;
-            q('#dlFilterRow').querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
+            q('#dlFilterRow')?.querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
             saveState();
             render();
         };
     });
-    q('#dlSortSelect').onchange = (e) => {
-        state.sort = e.target.value;
-        saveState();
-        render();
-    };
-    q('#dlSchedToggle').onclick = () => {
-        state.scheduledOpen = !state.scheduledOpen;
-        saveState();
-        render();
-    };
-    q('#dlPausedToggle').onclick = () => {
-        state.pausedOpen = !state.pausedOpen;
-        saveState();
-        render();
-    };
+    const sortSelect = q('#dlSortSelect');
+    if (sortSelect) {
+        sortSelect.onchange = (e) => {
+            state.sort = e.target.value;
+            saveState();
+            render();
+        };
+    }
+    const schedToggle = q('#dlSchedToggle');
+    if (schedToggle) {
+        schedToggle.onclick = () => {
+            state.scheduledOpen = !state.scheduledOpen;
+            saveState();
+            render();
+        };
+    }
+    const pausedToggle = q('#dlPausedToggle');
+    if (pausedToggle) {
+        pausedToggle.onclick = () => {
+            state.pausedOpen = !state.pausedOpen;
+            saveState();
+            render();
+        };
+    }
     body.querySelectorAll('.dl-col-pill').forEach((b) => {
         b.onclick = () => setCol(Number(b.dataset.col));
     });
@@ -1204,9 +1237,9 @@ export function mount(el, ctx = {}) {
 
     const onResize = () => setCol(state.activeCol);
 
-    viewport.addEventListener('touchstart', onTouchStart, { passive: true });
-    viewport.addEventListener('touchmove', onTouchMove, { passive: false });
-    viewport.addEventListener('touchend', onTouchEnd, { passive: true });
+    viewport?.addEventListener('touchstart', onTouchStart, { passive: true });
+    viewport?.addEventListener('touchmove', onTouchMove, { passive: false });
+    viewport?.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('resize', onResize);
 
     const onBodyClick = (e) => {
@@ -1296,9 +1329,9 @@ export function mount(el, ctx = {}) {
         window.removeEventListener('pointermove', onDragMove);
         window.removeEventListener('pointerup', onDragEnd);
         window.removeEventListener('pointercancel', onDragEnd);
-        viewport.removeEventListener('touchstart', onTouchStart);
-        viewport.removeEventListener('touchmove', onTouchMove);
-        viewport.removeEventListener('touchend', onTouchEnd);
+        viewport?.removeEventListener('touchstart', onTouchStart);
+        viewport?.removeEventListener('touchmove', onTouchMove);
+        viewport?.removeEventListener('touchend', onTouchEnd);
         window.removeEventListener('resize', onResize);
         releaseScrollLock();
         destroy();
