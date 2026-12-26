@@ -475,18 +475,20 @@ html[data-theme-preset="high-contrast"] .dl-spread { --dl-pill-active: #09090b; 
 }
 
 .dl-paused-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  width: min(300px, 78vw);
-  max-height: 240px;
+  position: fixed;
+  z-index: 2147483640;
+  width: min(320px, calc(100vw - 24px));
+  max-height: 50dvh;
   overflow-y: auto;
-  z-index: 30;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   padding: 8px;
   border-radius: 18px;
-  background: var(--surface-modal, rgba(255, 255, 255, 0.96));
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.2);
+  background: var(--surface-modal, rgba(255, 255, 255, 0.97));
+  color: var(--text-primary, #0f172a);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.26);
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   display: flex;
