@@ -877,9 +877,6 @@ function render() {
                 drag.ghost.style.width = `${drag.sourceRect && drag.sourceRect.width >= 120 ? drag.sourceRect.width : 220}px`;
                 drag.ghost.style.height = `${drag.sourceRect && drag.sourceRect.height >= 36 ? drag.sourceRect.height : 42}px`;
             }
-
-            if (hintEl) {
-                hintEl.hidden = false;
                 if (colTarget === 0) {
                     hintEl.textContent = 'Release to return to Tasks';
                 } else if (colTarget === 2) {
