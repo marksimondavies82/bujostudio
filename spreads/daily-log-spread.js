@@ -453,11 +453,19 @@ export function mount(el, ctx = {}) {
 
             <div class="dl-board-viewport" id="dlViewport">
                 <div class="dl-board-track" id="dlTrack">
-                    <!-- Column 0: Tasks Queue + Collapsed Scheduled & Paused Drawers -->
+                    <!-- Column 0: Tasks Queue + Expandable Paused Pill + Scheduled Drawer -->
                     <section class="bujo-card dl-col" data-col="0">
                         <div class="flex items-center justify-between mb-3">
                             <span class="bujo-section-label">Tasks</span>
-                            <span class="bujo-checklist-meta" id="dlOpenCount">0</span>
+                            <div class="dl-tasks-head-actions">
+                                <div class="dl-paused-expandable" id="dlPausedWrap">
+                                    <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
+                                        <span id="dlPausedLabel">Paused · 0</span>
+                                    </button>
+                                    <div id="dlPausedBody" class="dl-paused-popover" hidden></div>
+                                </div>
+                                <span class="bujo-checklist-meta" id="dlOpenCount">0</span>
+                            </div>
                         </div>
                         <div class="dl-controls">
                             <div class="dl-filter-row" id="dlFilterRow">
@@ -478,13 +486,6 @@ export function mount(el, ctx = {}) {
                                 <span class="dl-drawer-chevron">▾</span>
                             </button>
                             <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
-                        </div>
-                        <div class="dl-drawer dl-paused-drawer">
-                            <button type="button" id="dlPausedToggle" class="dl-drawer-toggle" aria-expanded="false">
-                                <span id="dlPausedLabel">Paused (0)</span>
-                                <span class="dl-drawer-chevron">▾</span>
-                            </button>
-                            <div id="dlPausedBody" class="dl-drawer-body" hidden></div>
                         </div>
                     </section>
 
@@ -580,10 +581,12 @@ export function mount(el, ctx = {}) {
         schedBody.hidden = !state.scheduledOpen;
         schedBody.innerHTML = scheduled.map(renderTaskRow).join('');
 
-        q('#dlPausedLabel').textContent = `Paused (${paused.length})`;
+        q('#dlPausedLabel').textContent = `Paused · ${paused.length}`;
         const pausedToggle = q('#dlPausedToggle');
         const pausedBody = q('#dlPausedBody');
+        const pausedWrap = q('#dlPausedWrap');
         pausedToggle.setAttribute('aria-expanded', String(state.pausedOpen));
+        pausedWrap?.classList.toggle('is-open', Boolean(state.pausedOpen));
         pausedBody.hidden = !state.pausedOpen;
         pausedBody.innerHTML = paused.length
             ? paused.map((t) => {
@@ -1227,6 +1230,13 @@ export function mount(el, ctx = {}) {
             return;
         }
 
+        if (state.pausedOpen && !e.target.closest('#dlPausedWrap')) {
+            state.pausedOpen = false;
+            saveState();
+            render();
+            return;
+        }
+
         const toggleBtn = e.target.closest('[data-toggle-id]');
         if (toggleBtn) {
             const t = state.tasks.find((x) => x.id === toggleBtn.dataset.toggleId);
@@ -1255,7 +1265,7 @@ export function mount(el, ctx = {}) {
     };
 
     const onBodyPointerDown = (e) => {
-        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id]')) return;
+        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], #dlPausedWrap')) return;
         const handle = e.target.closest('[data-drag-kind]');
         if (!handle) return;
         beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
