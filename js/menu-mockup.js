@@ -87,6 +87,9 @@
         diDraft: '',
         diFlash: '',
         _diFlashTimer: null,
+        _diFillRaf: null,
+        _diFillMode: null,
+        _diFillPct: 0,
         diTimer: {
             active: false,
             paused: false,
@@ -108,8 +111,50 @@
             handle: null,
         },
 
+        stopDiFillRaf() {
+            if (this._diFillRaf) {
+                cancelAnimationFrame(this._diFillRaf);
+                this._diFillRaf = null;
+            }
+        },
+
+        applyDiFill() {
+            const island = document.getElementById('dynamic-island');
+            if (!island) return;
+
+            island.classList.remove('is-fill-undo', 'is-fill-celebrate', 'is-fill-focus', 'is-paused');
+
+            if (this._diFillMode === 'undo') {
+                island.classList.add('is-fill-undo');
+                island.style.setProperty('--di-fill', `${Math.max(0, Math.min(100, this._diFillPct)).toFixed(2)}%`);
+                return;
+            }
+
+            if (this._diFillMode === 'celebrate') {
+                island.classList.add('is-fill-celebrate');
+                island.style.setProperty('--di-fill', `${Math.max(0, Math.min(100, this._diFillPct)).toFixed(2)}%`);
+                return;
+            }
+
+            if (this.diTimer?.active) {
+                const ratio = Math.max(0, Math.min(1, this.diTimer.sec / Math.max(1, this.diTimer.total)));
+                this._diFillMode = 'focus';
+                this._diFillPct = ratio * 100;
+                island.classList.add('is-fill-focus');
+                island.classList.toggle('is-paused', Boolean(this.diTimer.paused));
+                island.style.setProperty('--di-fill', `${this._diFillPct.toFixed(2)}%`);
+                return;
+            }
+
+            this._diFillMode = null;
+            this._diFillPct = 0;
+            island.style.setProperty('--di-fill', '0%');
+        },
+
         setDiUndo({ label = 'Action completed', durationMs = UNDO_DURATION_MS, onUndo = null } = {}) {
             clearInterval(this.diUndo.handle);
+            this.stopDiFillRaf();
+
             const dur = Math.max(800, Number(durationMs) || UNDO_DURATION_MS);
             const now = Date.now();
             this.diUndo = {
@@ -121,6 +166,10 @@
                 handle: null,
             };
 
+            const startPerf = performance.now();
+            this._diFillMode = 'undo';
+            this._diFillPct = 100;
+
             const tick = () => {
                 const remaining = this.diUndo.expiresAt - Date.now();
                 const ratio = Math.max(0, Math.min(1, remaining / this.diUndo.durationMs));
@@ -128,14 +177,29 @@
                 if (fill) {
                     fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
                 }
+
+                if (this._diFillMode === 'undo') {
+                    const elapsedPerf = performance.now() - startPerf;
+                    const smoothRatio = Math.max(0, Math.min(1, 1 - elapsedPerf / dur));
+                    this._diFillPct = Math.min(ratio, smoothRatio) * 100;
+                    this.applyDiFill();
+                }
+
                 if (remaining <= 0) {
                     this.clearDiUndo();
+                    return;
                 }
+                this._diFillRaf = requestAnimationFrame(tick);
             };
 
-            this.diUndo.handle = setInterval(tick, 40);
+            this.diUndo.handle = setInterval(() => {
+                if (Date.now() >= this.diUndo.expiresAt) {
+                    this.clearDiUndo();
+                }
+            }, 120);
+
             this.syncDynamicIsland(false);
-            requestAnimationFrame(tick);
+            this._diFillRaf = requestAnimationFrame(tick);
         },
 
         triggerDiUndo() {
@@ -146,6 +210,10 @@
 
         clearDiUndo() {
             clearInterval(this.diUndo.handle);
+            if (this._diFillMode === 'undo') {
+                this.stopDiFillRaf();
+                this._diFillMode = null;
+            }
             this.diUndo = {
                 active: false,
                 label: '',
@@ -160,13 +228,46 @@
         setDiFlash(label, durationMs = CELEBRATE_DURATION_MS) {
             clearTimeout(this._diFlashTimer);
             this.diFlash = label || '';
-            this.syncDynamicIsland(false);
-            if (this.diFlash) {
-                this._diFlashTimer = setTimeout(() => {
-                    this.diFlash = '';
-                    this.syncDynamicIsland(false);
-                }, durationMs);
+
+            if (!this.diFlash) {
+                if (this._diFillMode === 'celebrate') {
+                    this.stopDiFillRaf();
+                    this._diFillMode = null;
+                }
+                this.syncDynamicIsland(false);
+                return;
             }
+
+            if (this._diFillMode !== 'undo') {
+                this.stopDiFillRaf();
+                this._diFillMode = 'celebrate';
+                this._diFillPct = 0;
+                const sweepMs = Math.min(650, Math.max(220, durationMs * 0.3));
+                const startPerf = performance.now();
+
+                const sweep = (now) => {
+                    const p = Math.min(1, (now - startPerf) / sweepMs);
+                    this._diFillPct = p * 100;
+                    this.applyDiFill();
+                    if (p < 1 && this._diFillMode === 'celebrate') {
+                        this._diFillRaf = requestAnimationFrame(sweep);
+                    } else {
+                        this._diFillRaf = null;
+                    }
+                };
+                this._diFillRaf = requestAnimationFrame(sweep);
+            }
+
+            this.syncDynamicIsland(false);
+
+            this._diFlashTimer = setTimeout(() => {
+                this.diFlash = '';
+                if (this._diFillMode === 'celebrate') {
+                    this.stopDiFillRaf();
+                    this._diFillMode = null;
+                }
+                this.syncDynamicIsland(false);
+            }, durationMs);
         },
 
         diVoice: {
@@ -494,6 +595,10 @@
                 const pct = Math.max(6, Math.min(100, (1 - t.sec / Math.max(1, t.total)) * 100));
                 hairlineFill.style.width = `${pct.toFixed(1)}%`;
             }
+
+            if (this._diFillMode !== 'undo' && this._diFillMode !== 'celebrate') {
+                this.applyDiFill();
+            }
         },
 
         runDiTimerLoop() {
@@ -535,6 +640,10 @@
             this.diTimer.active = false;
             this.diTimer.done = false;
             this.diTimer.paused = false;
+            if (this._diFillMode === 'focus') {
+                this._diFillMode = null;
+                this._diFillPct = 0;
+            }
             if (this.diOverlayMode === 'timer-card') this.diOverlayMode = 'none';
             this.syncDynamicIsland(false);
         },
@@ -1021,7 +1130,7 @@
                 ? `<button type="button" onclick="app.diOverlayMode='timer-card'; app.syncDynamicIsland(true);" id="di-live-countdown" class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-extrabold font-mono tabular-nums shrink-0">${fmtMMSS(this.diTimer.sec)}</button>`
                 : '';
 
-if (this.diUndo?.active) {
+            if (this.diUndo?.active) {
                 const remaining = Math.max(0, this.diUndo.expiresAt - Date.now());
                 const ratio = Math.max(0, Math.min(1, remaining / Math.max(1, this.diUndo.durationMs)));
                 return `
@@ -1040,7 +1149,6 @@ if (this.diUndo?.active) {
                     <div class="di-live-row is-celebrate" role="status" aria-live="polite">
                         <span class="di-celebrate-badge" aria-hidden="true">${ICONS.sparkle}</span>
                         <span class="di-celebrate-label">${escapeText(this.diFlash)}</span>
-                    
                     </div>
                     ${rightTimer}
                 `;
@@ -1160,6 +1268,8 @@ if (this.diUndo?.active) {
                 this.diSurface === 'frosted' ? 'surface-frosted' : '',
             ].filter(Boolean).join(' ');
             document.documentElement.style.setProperty('--island-accent', TAB_ACCENTS[this.diTab] || TAB_ACCENTS.index);
+
+            this.applyDiFill();
 
             const leftBtn = island.querySelector('.island-left-menu-btn');
             if (leftBtn) {
