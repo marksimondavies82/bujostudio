@@ -778,6 +778,8 @@ function render() {
             entryType,
             durationMin,
             isExistingBlock,
+            startedFromBlock: isExistingBlock,
+            startX: e.clientX,
             sourceCol,
             ghost,
             sourceRect,
@@ -790,7 +792,6 @@ function render() {
             dropColTarget: null,
             previewPlan: null,
         };
-
         lastPointer = { clientX: e.clientX, clientY: e.clientY };
         onDragMove(e);
         scrollRaf = requestAnimationFrame(tickAutoScroll);
@@ -927,11 +928,13 @@ function render() {
             return;
         }
 
-// Migrate menu is ONLY reachable from the left edge of the Tasks column for unscheduled tasks
+  // Migrate menu: only from Tasks queue (never on return drags from Time Blocks),
+        // with a longer dwell if the drag originated near the left side.
         const canMigrateLeft =
             inLeft &&
             drag.kind === 'task' &&
             !drag.isExistingBlock &&
+            !drag.startedFromBlock &&
             drag.sourceCol === 0 &&
             (w > 820 || state.activeCol === 0);
 
@@ -939,13 +942,21 @@ function render() {
             clearTimeout(drag.edgeTimer);
             drag.edgeTimer = null;
             drag.edgeDir = -1;
+            const migrateDwellMs = drag.startX < EDGE_PX * 2.5 ? 700 : 320;
             if (!leftDwellTimer) {
                 leftDwellTimer = setTimeout(() => {
                     leftDwellTimer = null;
-                    if (drag?.kind === 'task' && drag.sourceCol === 0 && !migrationTray.isOpen()) {
+                    if (
+                        drag?.kind === 'task' &&
+                        !drag.isExistingBlock &&
+                        drag.sourceCol === 0 &&
+                        lastPointer &&
+                        lastPointer.clientX < EDGE_PX &&
+                        !migrationTray.isOpen()
+                    ) {
                         migrationTray.open(drag.item, drag.ghost);
                     }
-                }, EDGE_DWELL_MS);
+                }, migrateDwellMs);
             }
             return;
         }
@@ -992,12 +1003,12 @@ function render() {
             if (dropInd) dropInd.hidden = true;
             clearLivePreview();
 
-            if (migrationTray.isOpen()) {
+     if (migrationTray.isOpen()) {
                 const clientX = e?.clientX ?? lastPointer?.clientX ?? 0;
                 const clientY = e?.clientY ?? lastPointer?.clientY ?? 0;
                 const handled = migrationTray.handleDrop(clientX, clientY, drag.ghost);
                 if (handled) {
-                    keepTraySession = migrationTray.isQuickCardOpen();
+                    keepTraySession = true;
                     return;
                 }
             }
