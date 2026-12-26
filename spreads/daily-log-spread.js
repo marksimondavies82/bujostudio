@@ -877,14 +877,7 @@ function render() {
                 drag.ghost.style.width = `${drag.sourceRect && drag.sourceRect.width >= 120 ? drag.sourceRect.width : 220}px`;
                 drag.ghost.style.height = `${drag.sourceRect && drag.sourceRect.height >= 36 ? drag.sourceRect.height : 42}px`;
             }
-                if (colTarget === 0) {
-                    hintEl.textContent = 'Release to return to Tasks';
-                } else if (colTarget === 2) {
-                    hintEl.textContent = drag.kind === 'task' ? 'Release to save as Routine' : 'Release to remove block';
-                } else {
-                    hintEl.textContent = window.innerWidth <= 820
-                        ? 'Hold near left/right edge to switch · Release to cancel'
-                        : 'Drag onto Time Blocks to schedule · Release to cancel';
+
                 }
         
         if (drag.ghost) {
