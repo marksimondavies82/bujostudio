@@ -3,6 +3,9 @@ import { DEFAULT_PINNED_IDS, splitMigrationActions } from './migration-actions.j
 
 const FALLBACK_ICONS = {
   'calendar-arrow': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14h6m-3-3 3 3-3 3"/></svg>',
+  'calendar-days': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/></svg>',
+  'calendar-range': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M7 14h10M7 18h6"/></svg>',
+  'calendar-pick': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 15l2 2 4-4"/></svg>',
   'pause-circle': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
   'inbox-archive': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>',
   'note-dash': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15h6"/></svg>',
@@ -13,16 +16,10 @@ const FALLBACK_ICONS = {
 
 const INLINE_OPTIONS = {
   reschedule: [
-    { id: 'tomorrow', icon: '⏭', label: 'Tomorrow', payload: { mode: 'tomorrow', label: 'Tomorrow', days: 1 } },
-    { id: '3days', icon: '📅', label: '3 days', payload: { mode: 'days', label: '3 days', days: 3 } },
-    { id: '1week', icon: '📦', label: '1 week', payload: { mode: 'days', label: '1 week', days: 7 } },
-    { id: 'calendar', icon: '🗓', label: 'Calendar', isCalendar: true },
-  ],
-  pause: [
-    { id: '1day', icon: '⏸', label: '1 day', payload: { days: 1, label: '1 day' } },
-    { id: '3days', icon: '🌙', label: '3 days', payload: { days: 3, label: '3 days' } },
-    { id: '1week', icon: '🧊', label: '1 week', payload: { days: 7, label: '1 week' } },
-    { id: 'calendar', icon: '🗓', label: 'Calendar', isCalendar: true },
+    { id: 'tomorrow', icon: 'calendar-arrow', label: 'Tomorrow', payload: { mode: 'tomorrow', label: 'Tomorrow', days: 1 } },
+    { id: '2days', icon: 'calendar-days', label: '2 days', payload: { mode: 'days', label: '2 days', days: 2 } },
+    { id: '1week', icon: 'calendar-range', label: '1 week', payload: { mode: 'days', label: '1 week', days: 7 } },
+    { id: 'calendar', icon: 'calendar-pick', label: 'Calendar', isCalendar: true },
   ],
 };
 
@@ -245,7 +242,7 @@ export function createMigrationTray({
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'dl-migrate-inline-opt';
-      btn.innerHTML = `<span aria-hidden="true">${opt.icon}</span><span>${opt.label}</span>`;
+      btn.innerHTML = `<span class="dl-migrate-inline-icon" aria-hidden="true">${resolveIcon(opt.icon)}</span><span>${opt.label}</span>`;
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (opt.isCalendar) {
