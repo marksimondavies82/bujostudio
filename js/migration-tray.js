@@ -11,6 +11,21 @@ const FALLBACK_ICONS = {
   'trash': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
 };
 
+const INLINE_OPTIONS = {
+  reschedule: [
+    { id: 'tomorrow', icon: '⏭', label: 'Tomorrow', payload: { mode: 'tomorrow', label: 'Tomorrow', days: 1 } },
+    { id: '3days', icon: '📅', label: '3 days', payload: { mode: 'days', label: '3 days', days: 3 } },
+    { id: '1week', icon: '📦', label: '1 week', payload: { mode: 'days', label: '1 week', days: 7 } },
+    { id: 'calendar', icon: '🗓', label: 'Calendar', isCalendar: true },
+  ],
+  pause: [
+    { id: '1day', icon: '⏸', label: '1 day', payload: { days: 1, label: '1 day' } },
+    { id: '3days', icon: '🌙', label: '3 days', payload: { days: 3, label: '3 days' } },
+    { id: '1week', icon: '🧊', label: '1 week', payload: { days: 7, label: '1 week' } },
+    { id: 'calendar', icon: '🗓', label: 'Calendar', isCalendar: true },
+  ],
+};
+
 export function createMigrationTray({
   getPinnedIds,
   onCommit,
@@ -22,10 +37,12 @@ export function createMigrationTray({
   let activeTask = null;
   let activeSourceEl = null;
   let hoveredTarget = null;
+  let inlineExpandedTile = null;
   let isOpen = false;
   let quickCardOpen = false;
-let closeTimer = null;
+  let closeTimer = null;
   let quickCardTimer = null;
+  let mergeTimer = null;
   let sessionId = 0;
   let pendingSinkGhost = null;
 
@@ -33,7 +50,8 @@ let closeTimer = null;
     const custom = typeof renderIcon === 'function' ? renderIcon(name) : '';
     return custom || FALLBACK_ICONS[name] || '';
   }
-function clearCloseTimer() {
+
+  function clearCloseTimer() {
     if (closeTimer) {
       window.clearTimeout(closeTimer);
       closeTimer = null;
@@ -42,11 +60,25 @@ function clearCloseTimer() {
       window.clearTimeout(quickCardTimer);
       quickCardTimer = null;
     }
+    if (mergeTimer) {
+      window.clearTimeout(mergeTimer);
+      mergeTimer = null;
+    }
   }
 
   function removeNodeSafely(node) {
     if (!node || !node.remove) return;
     try { node.remove(); } catch {}
+  }
+
+  function clearInlineState() {
+    inlineExpandedTile = null;
+    overlay?.querySelectorAll('.dl-migrate-tile').forEach((tile) => {
+      tile.classList.remove('is-merging', 'is-inline-open', 'is-drop-hover', 'is-sinking');
+      tile.querySelector('.dl-migrate-inline-grid')?.remove();
+      tile.querySelector('.dl-migrate-inline-cal')?.remove();
+    });
+    document.querySelectorAll('.dl-migrate-ghost-merge').forEach((node) => removeNodeSafely(node));
   }
 
   function dismissGhost(ghostEl, { keepAnimatedNode = null } = {}) {
@@ -115,6 +147,7 @@ function clearCloseTimer() {
 
     grid.querySelectorAll('.dl-migrate-tile').forEach((tile) => {
       tile.addEventListener('click', () => {
+        if (tile.classList.contains('is-inline-open') || tile.classList.contains('is-merging')) return;
         const action = tiles.find((a) => a.id === tile.dataset.actionId);
         if (action) triggerAction(action, tile, activeSourceEl);
       });
@@ -126,37 +159,58 @@ function clearCloseTimer() {
     };
   }
 
-  function animateSink(targetEl, ghostEl) {
-    if (targetEl) {
-      targetEl.classList.remove('is-sinking');
-      void targetEl.offsetWidth;
-      targetEl.classList.add('is-sinking');
-    }
-
-    const g = ghostEl || activeSourceEl;
-    if (!g || !targetEl) {
-      dismissGhost(ghostEl);
+  function morphGhostIntoTile(targetEl, ghostEl, onDone) {
+    const sourceNode = ghostEl || activeSourceEl || pendingSinkGhost;
+    if (!targetEl) {
+      dismissGhost(sourceNode);
+      onDone?.();
       return;
     }
 
-    dismissGhost(ghostEl, { keepAnimatedNode: g });
-    activeSourceEl = null;
+    const tr = targetEl.getBoundingClientRect();
+    const gr = sourceNode?.getBoundingClientRect?.();
+    const merger = document.createElement('div');
+    merger.className = 'dl-migrate-ghost-merge';
 
-    const targetRect = targetEl.getBoundingClientRect();
-    const gRect = g.getBoundingClientRect();
-    const destX = targetRect.left + targetRect.width / 2 - gRect.width / 2;
-    const destY = targetRect.top + targetRect.height / 2 - gRect.height / 2;
+    const startLeft = gr?.left ?? tr.left;
+    const startTop = gr?.top ?? tr.top;
+    const startWidth = gr?.width ?? tr.width;
+    const startHeight = gr?.height ?? Math.max(44, tr.height * 0.45);
 
-    g.style.pointerEvents = 'none';
-    g.style.visibility = 'visible';
-    g.style.transformOrigin = 'center center';
-    void g.offsetWidth;
-    g.style.transition =
-      'transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 210ms ease-out';
-    g.style.transform = `translate3d(${destX}px, ${destY}px, 0) scale(0.32)`;
-    g.style.opacity = '0';
+    merger.style.left = `${startLeft}px`;
+    merger.style.top = `${startTop}px`;
+    merger.style.width = `${startWidth}px`;
+    merger.style.height = `${startHeight}px`;
+    merger.style.borderRadius = '14px';
+    merger.style.opacity = '0.96';
+    merger.textContent = activeTask?.title || '';
 
-    window.setTimeout(() => removeNodeSafely(g), 260);
+    dismissGhost(sourceNode);
+    removeNodeSafely(pendingSinkGhost);
+    pendingSinkGhost = null;
+
+    document.body.appendChild(merger);
+    targetEl.classList.remove('is-drop-hover');
+    targetEl.classList.add('is-merging');
+
+    requestAnimationFrame(() => {
+      merger.style.left = `${tr.left}px`;
+      merger.style.top = `${tr.top}px`;
+      merger.style.width = `${tr.width}px`;
+      merger.style.height = `${tr.height}px`;
+      merger.style.borderRadius = '24px';
+      merger.style.opacity = '0';
+    });
+
+    const currentSession = sessionId;
+    mergeTimer = window.setTimeout(() => {
+      mergeTimer = null;
+      removeNodeSafely(merger);
+      if (sessionId !== currentSession || !isOpen) return;
+      targetEl.classList.remove('is-merging');
+      targetEl.classList.add('is-sinking');
+      onDone?.();
+    }, 260);
   }
 
   function applyFlip(card, sourceEl) {
@@ -180,90 +234,58 @@ function clearCloseTimer() {
     card.style.opacity = '1';
   }
 
-  function openQuickCard(action, sourceTile) {
-    const el = ensureOverlay();
-    const host = el.querySelector('.dl-migrate-card-host');
+  function renderInlineGrid(tile, action) {
+    const defs = INLINE_OPTIONS[action.id];
+    if (!defs) return;
+    tile.querySelector('.dl-migrate-inline-grid')?.remove();
+    const grid = document.createElement('div');
+    grid.className = 'dl-migrate-inline-grid';
 
-    quickCardOpen = true;
-    el.classList.add('has-card-open');
-    host.hidden = false;
-
-    const isReschedule = action.quickCardType === 'reschedule';
-    host.innerHTML = isReschedule
-      ? `
-        <div class="dl-migrate-quickcard" role="dialog" aria-label="Reschedule task">
-          <div class="dl-migrate-quickcard-head">
-            <strong>Reschedule</strong>
-            <button type="button" data-qc-close aria-label="Close">✕</button>
-          </div>
-          <div class="dl-chip-row">
-            <button type="button" class="dl-chip is-active" data-preset="tomorrow">Tomorrow</button>
-            <button type="button" class="dl-chip" data-preset="next-week">Next Week</button>
-            <button type="button" class="dl-chip" data-preset="monthly-log">Monthly Log</button>
-          </div>
-          <input type="date" class="dl-migrate-date-input" />
-          <div class="dl-composer-foot">
-            <button type="button" class="dl-chip dl-btn-primary" data-qc-confirm>Move</button>
-          </div>
-        </div>
-      `
-      : `
-        <div class="dl-migrate-quickcard" role="dialog" aria-label="Pause task">
-          <div class="dl-migrate-quickcard-head">
-            <strong>Pause</strong>
-            <button type="button" data-qc-close aria-label="Close">✕</button>
-          </div>
-          <div class="dl-chip-row">
-            <button type="button" class="dl-chip is-active" data-days="3">3 days</button>
-            <button type="button" class="dl-chip" data-days="7">1 week</button>
-            <button type="button" class="dl-chip" data-days="14">2 weeks</button>
-          </div>
-          <div class="dl-composer-foot">
-            <button type="button" class="dl-chip dl-btn-primary" data-qc-confirm>Pause Task</button>
-          </div>
-        </div>
-      `;
-
-    const card = host.firstElementChild;
-    applyFlip(card, sourceTile);
-
-    let selectedPayload = isReschedule
-      ? { mode: 'tomorrow', label: 'Tomorrow' }
-      : { days: 3, label: '3 days' };
-
-    card.querySelectorAll('[data-preset]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        card.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        selectedPayload = { mode: btn.dataset.preset, label: btn.textContent.trim() };
+    defs.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dl-migrate-inline-opt';
+      btn.innerHTML = `<span aria-hidden="true">${opt.icon}</span><span>${opt.label}</span>`;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (opt.isCalendar) {
+          openInlineCalendar(tile, action);
+        } else {
+          commitAction(action, opt.payload, tile, null);
+        }
       });
+      grid.appendChild(btn);
     });
 
-    card.querySelectorAll('[data-days]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        card.querySelectorAll('[data-days]').forEach((b) => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        const days = Number(btn.dataset.days);
-        selectedPayload = { days, label: `${days} days` };
-      });
-    });
+    tile.appendChild(grid);
+    tile.classList.add('is-inline-open');
+  }
 
-    const dateInput = card.querySelector('.dl-migrate-date-input');
-    if (dateInput) {
-      dateInput.addEventListener('change', () => {
-        if (!dateInput.value) return;
-        card.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('is-active'));
-        selectedPayload = { mode: 'date', date: dateInput.value, label: dateInput.value };
-      });
-    }
-
-    host.addEventListener('click', (ev) => {
-      if (ev.target === host) close();
-    }, { once: true });
-    card.querySelector('[data-qc-close]')?.addEventListener('click', () => close());
-    card.querySelector('[data-qc-confirm]')?.addEventListener('click', () => {
-      commitAction(action, selectedPayload, card, null);
+  function openInlineCalendar(tile, action) {
+    tile.querySelector('.dl-migrate-inline-grid')?.remove();
+    tile.querySelector('.dl-migrate-inline-cal')?.remove();
+    const cal = document.createElement('div');
+    cal.className = 'dl-migrate-inline-cal';
+    const defaultDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    cal.innerHTML = `
+      <input type="date" value="${defaultDate}" aria-label="Pick date" />
+      <div class="dl-migrate-inline-cal-actions">
+        <button type="button" data-cal-cancel>Back</button>
+        <button type="button" data-cal-confirm>Confirm</button>
+      </div>
+    `;
+    cal.querySelector('[data-cal-cancel]')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      cal.remove();
+      renderInlineGrid(tile, action);
     });
+    cal.querySelector('[data-cal-confirm]')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const picked = cal.querySelector('input[type="date"]')?.value || defaultDate;
+      commitAction(action, { mode: 'date', date: picked, label: picked }, tile, null);
+    });
+    tile.appendChild(cal);
+    tile.classList.add('is-inline-open');
   }
 
   function openOverflowSheet(overflowActions, sourceBtn) {
@@ -319,15 +341,14 @@ function clearCloseTimer() {
     }
   }
 
-function commitAction(action, payload, targetEl, ghostEl) {
+  function commitAction(action, payload, targetEl, ghostEl) {
     const task = activeTask;
     if (!task) return;
     const currentSession = sessionId;
-    const sinkNode = ghostEl || pendingSinkGhost;
 
     if (ghostEl) {
       pendingSinkGhost = null;
-      animateSink(targetEl, sinkNode);
+      morphGhostIntoTile(targetEl, ghostEl);
     }
 
     const result = action.onApply ? action.onApply(task, payload) : null;
@@ -346,36 +367,37 @@ function commitAction(action, payload, targetEl, ghostEl) {
     clearCloseTimer();
     closeTimer = window.setTimeout(() => {
       if (sessionId === currentSession) close();
-    }, 280);
+    }, 260);
   }
 
-function triggerAction(action, targetEl, ghostEl) {
+  function triggerAction(action, targetEl, ghostEl) {
     if (!activeTask) return;
     const currentSession = sessionId;
     const sinkNode = ghostEl || activeSourceEl || pendingSinkGhost;
     if (sinkNode) pendingSinkGhost = sinkNode;
 
-    // Hide any stray hints while the ghost sinks into the target square
     document.querySelectorAll('.dl-drag-hint').forEach((n) => removeNodeSafely(n));
-    animateSink(targetEl, sinkNode);
-    pendingSinkGhost = null;
 
-    if (action.kind === 'quick-card') {
+    const inlineDefs = INLINE_OPTIONS[action.id];
+    if (inlineDefs && targetEl?.classList?.contains('dl-migrate-tile')) {
       clearCloseTimer();
-      quickCardTimer = window.setTimeout(() => {
-        quickCardTimer = null;
+      morphGhostIntoTile(targetEl, sinkNode, () => {
         if (sessionId !== currentSession || !activeTask || !isOpen) return;
-        openQuickCard(action, targetEl);
-      }, 250);
+        inlineExpandedTile = targetEl;
+        renderInlineGrid(targetEl, action);
+      });
       return;
     }
 
-    commitAction(action, null, targetEl, null);
+    morphGhostIntoTile(targetEl, sinkNode, () => {
+      if (sessionId !== currentSession || !activeTask || !isOpen) return;
+      commitAction(action, null, targetEl, null);
+    });
   }
-
 
   function open(task, sourceEl = null) {
     clearCloseTimer();
+    clearInlineState();
     sessionId += 1;
     activeTask = task;
     activeSourceEl = sourceEl;
@@ -388,7 +410,7 @@ function triggerAction(action, targetEl, ghostEl) {
   }
 
   function updateHover(clientX, clientY) {
-    if (!isOpen || quickCardOpen || !overlay) return null;
+    if (!isOpen || quickCardOpen || inlineExpandedTile || !overlay) return null;
     const targets = overlay.querySelectorAll('.dl-migrate-tile, .dl-migrate-more-pill');
     let match = null;
 
@@ -407,7 +429,7 @@ function triggerAction(action, targetEl, ghostEl) {
   function handleDrop(clientX, clientY, ghostEl) {
     if (!isOpen) return false;
     if (ghostEl) activeSourceEl = ghostEl;
-    if (quickCardOpen) {
+    if (quickCardOpen || inlineExpandedTile) {
       dismissGhost(ghostEl);
       return true;
     }
@@ -438,11 +460,12 @@ function triggerAction(action, targetEl, ghostEl) {
     return true;
   }
 
-function close() {
+  function close() {
     clearCloseTimer();
     dismissGhost(activeSourceEl);
     removeNodeSafely(pendingSinkGhost);
     pendingSinkGhost = null;
+    clearInlineState();
     if (!overlay) return;
     isOpen = false;
     quickCardOpen = false;
