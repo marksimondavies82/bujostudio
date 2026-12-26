@@ -26,6 +26,7 @@ export function createMigrationTray({
   let quickCardOpen = false;
   let closeTimer = null;
   let sessionId = 0;
+  let pendingSinkGhost = null;
 
   function resolveIcon(name) {
     const custom = typeof renderIcon === 'function' ? renderIcon(name) : '';
@@ -314,12 +315,14 @@ export function createMigrationTray({
     }
   }
 
-  function commitAction(action, payload, targetEl, ghostEl) {
+function commitAction(action, payload, targetEl, ghostEl) {
     const task = activeTask;
     if (!task) return;
     const currentSession = sessionId;
+    const sinkNode = ghostEl || pendingSinkGhost;
+    pendingSinkGhost = null;
 
-    animateSink(targetEl, ghostEl);
+    animateSink(targetEl, sinkNode);
 
     const result = action.onApply ? action.onApply(task, payload) : null;
     if (typeof onCommit === 'function') {
@@ -337,18 +340,24 @@ export function createMigrationTray({
     clearCloseTimer();
     closeTimer = window.setTimeout(() => {
       if (sessionId === currentSession) close();
-    }, 180);
+    }, 280);
   }
 
-  function triggerAction(action, targetEl, ghostEl) {
+ function triggerAction(action, targetEl, ghostEl) {
     if (!activeTask) return;
+    const sinkNode = ghostEl || activeSourceEl || pendingSinkGhost;
+    if (sinkNode) pendingSinkGhost = sinkNode;
+
     if (action.kind === 'quick-card') {
-      dismissGhost(ghostEl);
+      // Hide stray hints, keep the ghost node reference for sink on confirm
+      document.querySelectorAll('.dl-drag-hint').forEach((n) => removeNodeSafely(n));
+      if (ghostEl) ghostEl.style.opacity = '0';
       openQuickCard(action, targetEl);
       return;
     }
-    commitAction(action, null, targetEl, ghostEl);
+    commitAction(action, null, targetEl, sinkNode);
   }
+
 
   function open(task, sourceEl = null) {
     clearCloseTimer();
@@ -414,9 +423,11 @@ export function createMigrationTray({
     return true;
   }
 
-  function close() {
+function close() {
     clearCloseTimer();
     dismissGhost(activeSourceEl);
+    removeNodeSafely(pendingSinkGhost);
+    pendingSinkGhost = null;
     if (!overlay) return;
     isOpen = false;
     quickCardOpen = false;
