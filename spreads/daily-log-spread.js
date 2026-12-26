@@ -832,9 +832,19 @@ function render() {
         const colTarget = overTimeline ? null : detectColumnDropTarget(e.clientX, e.clientY);
         drag.dropColTarget = colTarget;
 
-        const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
-        tlWrap?.classList.toggle('is-drop-armed', Boolean(drag));
-        timePill?.classList.toggle('is-drop-target', Boolean(drag && !overTimeline && colTarget == null));
+      const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
+        const overTimePill = (() => {
+            if (!timePill) return false;
+            const pr = timePill.getBoundingClientRect();
+            return (
+                e.clientX >= pr.left - 6 &&
+                e.clientX <= pr.right + 6 &&
+                e.clientY >= pr.top - 8 &&
+                e.clientY <= pr.bottom + 8
+            );
+        })();
+        tlWrap?.classList.toggle('is-drop-armed', Boolean(drag && overTimeline));
+        timePill?.classList.toggle('is-drop-target', Boolean(drag && overTimePill));
         body.querySelector('.dl-col-pill[data-col="0"]')?.classList.toggle('is-drop-target', colTarget === 0);
         body.querySelector('.dl-col-pill[data-col="2"]')?.classList.toggle('is-drop-target', colTarget === 2);
 
