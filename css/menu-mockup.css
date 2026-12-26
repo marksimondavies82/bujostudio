@@ -896,4 +896,61 @@ html.dark-theme .di-undo-slot {
     0% { transform: scale(0.95); opacity: 0.4; }
     100% { transform: scale(1); opacity: 1; }
 }
+/* =====================================================================
+   FULL-PILL PROGRESS FILL (UNDO, CELEBRATE, FOCUS TIMER)
+   ===================================================================== */
+.dynamic-island {
+    --di-fill: 0%;
+    --di-fill-color: rgba(14, 165, 233, 0.22);
+}
 
+.dynamic-island::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--di-fill);
+    background: var(--di-fill-color);
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    transition: width 90ms linear, background-color 220ms ease;
+}
+
+/* Keep drawer, divider, and bar stage above the fill layer */
+.dynamic-island > .island-expand-drawer,
+.dynamic-island > .island-divider,
+.dynamic-island > .island-bar-stage {
+    position: relative;
+    z-index: 1;
+}
+
+/* State tints */
+.dynamic-island.is-fill-undo {
+    --di-fill-color: linear-gradient(90deg, rgba(14, 165, 233, 0.26), rgba(99, 102, 241, 0.22));
+}
+.dynamic-island.is-fill-celebrate {
+    --di-fill-color: linear-gradient(90deg, rgba(16, 185, 129, 0.30), rgba(245, 158, 11, 0.22));
+}
+.dynamic-island.is-fill-focus {
+    --di-fill-color: linear-gradient(90deg, rgba(245, 158, 11, 0.26), rgba(251, 191, 36, 0.18));
+}
+.dynamic-island.is-fill-focus.is-paused {
+    --di-fill-color: rgba(100, 116, 139, 0.24);
+}
+
+/* Strip inner bordered pill backgrounds so the island itself is the fill container */
+.dynamic-island.is-fill-undo .di-undo-slot {
+    background: transparent;
+    border-color: transparent;
+    padding: 0 2px;
+}
+.dynamic-island.is-fill-undo .di-undo-fill {
+    display: none;
+}
+
+.dynamic-island.is-fill-celebrate .di-live-row.is-celebrate {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding: 0 2px;
+}
