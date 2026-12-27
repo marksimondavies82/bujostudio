@@ -1,6 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script>
+(() => {
+    const VALID_PRESETS = ['alabaster', 'sky-frost', 'sand-linen', 'sage', 'high-contrast', 'aurora'];
+    try {
+        const raw = localStorage.getItem('bujo_studio_state') || localStorage.getItem('yujo_studio_state');
+        const parsed = raw ? JSON.parse(raw) : null;
+        const preset = parsed?.themePreset || localStorage.getItem('bujo_theme_preset') || 'alabaster';
+        document.documentElement.dataset.themePreset = VALID_PRESETS.includes(preset) ? preset : 'alabaster';
+        if (parsed?.darkTheme === true || localStorage.getItem('bujo_dark_theme') === 'true') {
+            document.documentElement.classList.add('dark-theme');
+        }
+    } catch (_) {
+        document.documentElement.dataset.themePreset = 'alabaster';
+    }
+})();
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
