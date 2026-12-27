@@ -73,45 +73,52 @@
   background: transparent;
   border: none;
   box-shadow: none;
-  z-index: 45;
+  z-index: 60;
 }
 .dl-composer.is-open {
-  width: min(100vw - 24px, 460px);
+  width: min(calc(100vw - 24px), 460px);
   height: auto;
   border-radius: var(--dl-sheet-radius);
 }
 
-.dl-composer-sheet {
+/* Closed: only the black circular orb exists visually */
+.dl-composer:not(.is-open) .dl-composer-sheet,
+.dl-composer:not(.is-open) .dl-composer-body {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Open: glass card extrudes leftward & downward behind the orb */
+.dl-composer.is-open .dl-composer-sheet {
   position: absolute;
   top: 0;
   right: 0;
-  width: min(100vw - 24px, 460px);
+  display: flex !important;
+  flex-direction: column;
+  width: min(calc(100vw - 24px), 460px);
+  padding: 12px;
   border-radius: var(--dl-sheet-radius);
-  background: var(--glass-bg, rgba(255, 255, 255, 0.86));
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.94));
+  background: var(--glass-bg, rgba(240, 245, 250, 0.88)) !important;
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.92)) !important;
   backdrop-filter: blur(26px) saturate(185%);
   -webkit-backdrop-filter: blur(26px) saturate(185%);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.98);
   transform-origin: top right;
-  clip-path: inset(0 0 calc(100% - var(--dl-orb-size)) calc(100% - var(--dl-orb-size)) round 999px);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    clip-path 340ms var(--dl-ease),
-    opacity 170ms ease-out;
-}
-.dl-composer.is-open .dl-composer-sheet {
-  clip-path: inset(0 0 0 0 round var(--dl-sheet-radius));
-  opacity: 1;
-  pointer-events: auto;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  z-index: 1;
 }
 
 .dl-composer-head {
   display: flex;
   align-items: center;
   height: var(--dl-orb-size);
-  padding: 0 52px 0 14px;
+  padding: 0 14px;
   gap: 8px;
+}
+.dl-composer.is-open .dl-composer-head {
+  padding-right: calc(var(--dl-orb-size) + 8px);
 }
 .dl-quick-input {
   flex: 1;
@@ -140,13 +147,15 @@
   top: 0;
   right: 0;
   z-index: 2;
-  width: var(--dl-orb-size);
-  height: var(--dl-orb-size);
-  padding: 0;
+  width: var(--dl-orb-size) !important;
+  height: var(--dl-orb-size) !important;
+  min-width: var(--dl-orb-size) !important;
+  min-height: var(--dl-orb-size) !important;
+  padding: 0 !important;
   border: none;
-  border-radius: 999px;
-  background: #0f172a;
-  color: #fff;
+  border-radius: 9999px !important;
+  background: #0b0d10 !important;
+  color: #fff !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -158,8 +167,8 @@
 }
 .dl-composer.is-open .dl-add-orb {
   transform: rotate(45deg);
-  background: #0f172a;
-  color: #fff;
+  background: #0b0d10 !important;
+  color: #fff !important;
 }
 .dl-add-orb svg,
 .dl-add-orb span {
@@ -630,39 +639,8 @@ html[data-theme-preset="high-contrast"] .dl-spread { --dl-pill-active: #09090b; 
   font-weight: 700;
   cursor: pointer;
 }
-/* Force closed state completely hidden & non-interactive */
-#menuAddAnchor:not([data-open="true"]) #menuAddSheet,
-.dl-composer:not(.is-open) .dl-composer-body,
-.dl-composer:not(.is-open) .dl-composer-sheet {
+
+/* Hide the duplicate static anchor in index.html if it hasn't been removed yet */
+#menuAddAnchor {
   display: none !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
 }
-
-/* Force true circular black orb (beats rounded-* utilities) */
-#menuAddTrigger,
-.dl-add-orb {
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
-  padding: 0 !important;
-  border-radius: 9999px !important;
-  background: #0b0d10 !important;
-  color: #ffffff !important;
-}
-
-/* Restore unified glass card container when open */
-#menuAddAnchor[data-open="true"] #menuAddSheet,
-.dl-composer.is-open .dl-composer-sheet {
-  display: flex !important;
-  flex-direction: column;
-  opacity: 1 !important;
-  pointer-events: auto !important;
-  background: var(--glass-bg, rgba(24, 28, 36, 0.88)) !important;
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.24)) !important;
-  border-radius: 22px !important;
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-}
-
