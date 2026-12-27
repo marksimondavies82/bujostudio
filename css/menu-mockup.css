@@ -130,7 +130,7 @@ html.dark-theme .dynamic-island.surface-frosted {
     justify-content: center;
 }
 
- .island-rest-btn {
+.island-rest-btn {
     position: absolute;
     inset: 0;
     display: flex;
@@ -185,7 +185,6 @@ html.dark-theme .dynamic-island.surface-frosted {
 .dock-tab-btn.is-active {
     background: var(--island-accent);
 }
-
 
 .bare-icon {
     width: 22px;
@@ -762,7 +761,6 @@ html.dark-theme .di-dock-icon-btn.is-stop {
     color: #FFFFFF;
 }
 
-
 /* Pronounced overshoot-and-settle height bounce + slight card contraction */
 #dynamic-island .island-expand-drawer {
     overflow: hidden;
@@ -955,13 +953,34 @@ html.dark-theme .di-undo-slot {
     padding: 0 2px;
 }
 
-#dynamic-island.is-morph-entering .island-expand-drawer {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 22%, #000 54%);
-    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 22%, #000 54%);
-}
+/* Task-to-timer morph top-edge feather (standalone timer launches stay solid) */
+#dynamic-island.is-morph-entering .island-expand-drawer,
+#dynamic-island.is-morph-entering #island-panel-body {
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 0.35) 18%,
+        rgba(0, 0, 0, 0.85) 38%,
+        #000 58%
+    );
+    mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 0.35) 18%,
+        rgba(0, 0, 0, 0.85) 38%,
+        #000 58%
+    );
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
     transition:
         grid-template-rows 440ms var(--di-ease),
         opacity 320ms var(--di-ease),
         -webkit-mask-image 360ms ease,
         mask-image 360ms ease;
+}
+
+#dynamic-island:not(.is-morph-entering) .island-expand-drawer,
+#dynamic-island:not(.is-morph-entering) #island-panel-body {
+    -webkit-mask-image: none;
+    mask-image: none;
 }
