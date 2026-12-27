@@ -48,6 +48,24 @@
         return Math.min(0.98, Math.max(0.45, alpha));
     };
 
+    const hexToRgb = (hex) => {
+        const clean = String(hex || '').replace('#', '');
+        if (clean.length !== 6) return [255, 255, 255];
+        return [
+            parseInt(clean.slice(0, 2), 16),
+            parseInt(clean.slice(2, 4), 16),
+            parseInt(clean.slice(4, 6), 16),
+        ];
+    };
+
+    const supportsColorMix = () => {
+        try {
+            return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('color: color-mix(in srgb, #fff 50%, transparent)');
+        } catch {
+            return false;
+        }
+    };
+
     const escapeText = (val) => {
         if (typeof app.escapeHtml === 'function') return app.escapeHtml(val);
         return String(val ?? '')
@@ -115,6 +133,7 @@
         diFlash: '',
         _diFlashTimer: null,
         _diMorphEnterTimer: null,
+        _diExpandSeqTimer: null,
         _diMorphTimers: new Set(),
         _diFillRaf: null,
         _diFillMode: null,
@@ -161,12 +180,20 @@
         clearDiMorph() {
             clearTimeout(this._diMorphEnterTimer);
             this._diMorphEnterTimer = null;
+            clearTimeout(this._diExpandSeqTimer);
+            this._diExpandSeqTimer = null;
             this._diMorphTimers.forEach((id) => clearTimeout(id));
             this._diMorphTimers.clear();
 
             const island = document.getElementById('dynamic-island');
             if (island) {
-                island.classList.remove('is-morph-entering', 'is-morph-entering-below', 'is-morph-swapping');
+                island.classList.remove(
+                    'is-morph-entering',
+                    'is-morph-entering-below',
+                    'is-morph-swapping',
+                    'is-extending-x',
+                    'is-extending-y'
+                );
                 island.removeAttribute('data-morph-origin');
             }
 
@@ -186,6 +213,121 @@
                 phase: 'idle',
                 swapProgress: 1,
             };
+        },
+
+        applyMenuOpacityTokens(alpha) {
+            const clamped = clampMenuOpacity(alpha);
+            const root = document.documentElement;
+            root.style.setProperty('--menu-opacity', String(clamped));
+
+            const isDark = root.classList.contains('dark-theme');
+            const stops = isDark
+                ? {
+                    top: hexToRgb('#1e293b'),
+                    mid: hexToRgb('#0f172a'),
+                    bot: hexToRgb('#020617'),
+                    frost: hexToRgb('#0f172a'),
+                    frostAlpha: Math.min(0.98, clamped + 0.16),
+                }
+                : {
+                    top: hexToRgb('#ffffff'),
+                    mid: hexToRgb('#f8fafc'),
+                    bot: hexToRgb('#e2e8f0'),
+                    frost: hexToRgb('#ffffff'),
+                    frostAlpha: Math.min(0.98, clamped + 0.14),
+                };
+
+            const topA = Math.min(0.98, clamped * 1.0);
+            const midA = Math.min(0.96, clamped * 0.82);
+            const botA = Math.min(0.94, clamped * 0.68);
+
+            if (!supportsColorMix()) {
+                root.style.setProperty('--droplet-fill-top', `rgba(${stops.top.join(', ')}, ${topA.toFixed(3)})`);
+                root.style.setProperty('--droplet-fill-mid', `rgba(${stops.mid.join(', ')}, ${midA.toFixed(3)})`);
+                root.style.setProperty('--droplet-fill-bot', `rgba(${stops.bot.join(', ')}, ${botA.toFixed(3)})`);
+            }
+
+            const island = document.getElementById('dynamic-island');
+            if (island && island.classList.contains('surface-frosted')) {
+                island.style.background = `rgba(${stops.frost.join(', ')}, ${stops.frostAlpha.toFixed(3)})`;
+            } else if (island) {
+                island.style.background = '';
+            }
+        },
+
+        applyMenuOpacity(value, persist = false) {
+            const alpha = clampMenuOpacity(value);
+            const pct = Math.round(alpha * 100);
+
+            this.applyMenuOpacityTokens(alpha);
+
+            const slider = document.getElementById('menu-opacity-slider');
+            const readout = document.getElementById('menu-opacity-value');
+            if (slider && document.activeElement !== slider) slider.value = String(pct);
+            if (readout) readout.textContent = `${pct}%`;
+
+            if (persist && this.state) {
+                this.state.menuOpacity = alpha;
+                this.saveState?.();
+            }
+        },
+
+        resetMenuOpacity() {
+            const defaultAlpha = DEFAULT_MENU_OPACITY;
+            if (this.state) this.state.menuOpacity = defaultAlpha;
+            if (typeof window.applyMenuOpacity === 'function') {
+                window.applyMenuOpacity(defaultAlpha, false);
+            } else {
+                this.applyMenuOpacity(defaultAlpha, false);
+            }
+            this.saveState?.();
+            this.showToast?.('Menu opacity reset to 78%');
+        },
+
+        runHorizontalThenVerticalExtend(island, { isMenuOrCard = false, isDockBar = false } = {}) {
+            if (!island) return;
+            clearTimeout(this._diExpandSeqTimer);
+
+            const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            if (reducedMotion) {
+                island.classList.remove('is-extending-x', 'is-extending-y');
+                return;
+            }
+
+            const drawer = island.querySelector('.island-expand-drawer');
+            const prevDrawerTransition = drawer ? drawer.style.transition : '';
+
+            island.classList.remove('is-extending-y');
+            island.classList.add('is-extending-x');
+
+            if (drawer && isMenuOrCard) {
+                drawer.style.transition = 'none';
+                drawer.style.gridTemplateRows = '0fr';
+                drawer.style.opacity = '0';
+            }
+
+            void island.offsetWidth;
+
+            requestAnimationFrame(() => {
+                island.classList.remove('is-extending-x');
+
+                if (isMenuOrCard && drawer) {
+                    this._diExpandSeqTimer = setTimeout(() => {
+                        drawer.style.transition = prevDrawerTransition || '';
+                        drawer.style.gridTemplateRows = '';
+                        drawer.style.opacity = '';
+                        island.classList.add('is-extending-y');
+                        this._diExpandSeqTimer = setTimeout(() => {
+                            island.classList.remove('is-extending-y');
+                        }, 360);
+                    }, 180);
+                } else if (isDockBar) {
+                    island.classList.add('is-extending-y');
+                    this._diExpandSeqTimer = setTimeout(() => {
+                        island.classList.remove('is-extending-y');
+                    }, 240);
+                }
+            });
         },
 
         stopDiFillRaf() {
@@ -407,14 +549,10 @@
 
             document.documentElement.dataset.themePreset = this.diThemePreset || 'alabaster';
 
-            if (typeof this.state?.menuOpacity === 'number') {
-                window.applyMenuOpacity?.(this.state.menuOpacity, false);
-            } else {
-                const currentVar = getComputedStyle(document.documentElement).getPropertyValue('--menu-opacity').trim();
-                if (!currentVar) {
-                    document.documentElement.style.setProperty('--menu-opacity', String(DEFAULT_MENU_OPACITY));
-                }
-            }
+            const initialAlpha = typeof this.state?.menuOpacity === 'number'
+                ? this.state.menuOpacity
+                : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu-opacity')) || DEFAULT_MENU_OPACITY);
+            this.applyMenuOpacity(initialAlpha, false);
 
             this.bindDiVoiceHooks();
             this.syncDynamicIsland(false);
@@ -631,6 +769,7 @@
             this.diTheme = mode;
             const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
             document.documentElement.classList.toggle('dark-theme', mode === 'dark' || (mode === 'auto' && prefersDark));
+            this.applyMenuOpacityTokens(this.state?.menuOpacity ?? DEFAULT_MENU_OPACITY);
             this.syncDynamicIsland(false);
         },
 
@@ -641,22 +780,6 @@
             document.documentElement.dataset.themePreset = next;
             try { localStorage.setItem('bujo_theme_preset_v1', next); } catch {}
             this.syncDynamicIsland(false);
-        },
-
-        resetMenuOpacity() {
-            const defaultAlpha = DEFAULT_MENU_OPACITY;
-            if (this.state) this.state.menuOpacity = defaultAlpha;
-            if (typeof window.applyMenuOpacity === 'function') {
-                window.applyMenuOpacity(defaultAlpha, false);
-            } else {
-                document.documentElement.style.setProperty('--menu-opacity', String(defaultAlpha));
-            }
-            const slider = document.getElementById('menu-opacity-slider');
-            const readout = document.getElementById('menu-opacity-value');
-            if (slider) slider.value = String(Math.round(defaultAlpha * 100));
-            if (readout) readout.textContent = `${Math.round(defaultAlpha * 100)}%`;
-            this.saveState?.();
-            this.showToast?.('Menu opacity reset to 78%');
         },
 
         startDiTimer(secs, title, isRoutine = false, { deferCard = false, fromMorph = false } = {}) {
@@ -1664,6 +1787,12 @@
             const hairlineFill = document.getElementById('routine-hairline-fill');
             if (!island || !panel || !liveSlot || !backdrop) return;
 
+            const prevChassis = island.classList.contains('mode-menu')
+                ? 'mode-menu'
+                : (island.classList.contains('mode-timer-card')
+                    ? 'mode-timer-card'
+                    : (island.classList.contains('mode-live') ? 'mode-live' : 'mode-rest'));
+
             const mode = this.diOverlayMode;
             const isSettingsSheetOpen = mode === 'menu' &&
                 (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
@@ -1700,6 +1829,7 @@
             ].filter(Boolean).join(' ');
             document.documentElement.style.setProperty('--island-accent', TAB_ACCENTS[this.diTab] || TAB_ACCENTS.index);
 
+            this.applyMenuOpacityTokens(this.state?.menuOpacity ?? DEFAULT_MENU_OPACITY);
             this.applyDiFill();
 
             const leftBtn = island.querySelector('.island-left-menu-btn');
@@ -1727,6 +1857,13 @@
 
             liveSlot.innerHTML = this.renderDiLiveSlotHtml();
 
+            if (animate && prevChassis === 'mode-rest' && chassis !== 'mode-rest') {
+                this.runHorizontalThenVerticalExtend(island, {
+                    isMenuOrCard: chassis === 'mode-menu' || chassis === 'mode-timer-card',
+                    isDockBar: chassis === 'mode-live',
+                });
+            }
+
             if (hairline && hairlineFill) {
                 const show = this.diTimer.active && this.diTimer.isRoutine && mode !== 'timer-card';
                 hairline.classList.toggle('hidden', !show);
@@ -1737,6 +1874,8 @@
             }
         },
     });
+
+    window.applyMenuOpacity = (value, persist = false) => app.applyMenuOpacity(value, persist);
 
     if (!window._diEscapeBound) {
         window._diEscapeBound = true;
