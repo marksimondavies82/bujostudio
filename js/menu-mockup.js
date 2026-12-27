@@ -100,6 +100,7 @@
         diDraft: '',
         diFlash: '',
         _diFlashTimer: null,
+        _diMorphEnterTimer: null,
         _diFillRaf: null,
         _diFillMode: null,
         _diFillPct: 0,
@@ -122,6 +123,18 @@
             durationMs: UNDO_DURATION_MS,
             callback: null,
             handle: null,
+        },
+
+        clearTaskMorph() {
+            clearTimeout(this._diMorphEnterTimer);
+            this._diMorphEnterTimer = null;
+            document.getElementById('dynamic-island')?.classList.remove('is-morph-entering');
+            document.querySelectorAll('.dl-dock-morph').forEach((node) => {
+                try {
+                    node.getAnimations?.().forEach((anim) => anim.cancel());
+                    node.remove();
+                } catch {}
+            });
         },
 
         resetDiCaptureDraft() {
@@ -454,6 +467,7 @@
         },
 
         dismissDiOverlay() {
+            this.clearTaskMorph();
             clearTimeout(this._diReopenTimer);
             this._diReopeningFromLive = false;
             this.diActiveToolSheet = '';
@@ -661,7 +675,7 @@
             this.syncDynamicIsland(false);
         },
 
-startDiTimer(secs, title, isRoutine = false, { deferCard = false } = {}) {
+        startDiTimer(secs, title, isRoutine = false, { deferCard = false } = {}) {
             clearInterval(this.diTimer.handle);
             this.diTimer = {
                 active: true,
@@ -694,10 +708,12 @@ startDiTimer(secs, title, isRoutine = false, { deferCard = false } = {}) {
                     clearTimeout(this._diMorphEnterTimer);
                     this._diMorphEnterTimer = setTimeout(() => {
                         island.classList.remove('is-morph-entering');
+                        this._diMorphEnterTimer = null;
                     }, 640);
                 }
             }
         },
+
         updateDiTimerDom() {
             const t = this.diTimer;
             const formatted = fmtMMSS(t.sec);
@@ -761,6 +777,7 @@ startDiTimer(secs, title, isRoutine = false, { deferCard = false } = {}) {
         },
 
         stopDiTimer() {
+            this.clearTaskMorph();
             clearInterval(this.diTimer.handle);
             this.diTimer.active = false;
             this.diTimer.done = false;
