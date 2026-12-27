@@ -730,7 +730,6 @@
 
 const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
                 if (!shell.isConnected) return;
-                const card = getTimerCardTargetRect();
                 this.diMorph.phase = 'swapping';
                 this.revealDiTimerCard({
                     fromMorph: true,
@@ -738,43 +737,61 @@ const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
                     orientation: isBelow ? 'below' : 'above',
                 });
 
-                const targetTop = isBelow
-                    ? Math.max(card.top + 24, card.bottom - 110)
-                    : Math.min(card.bottom - 120, card.top + 12);
-                const targetHeight = isBelow ? 104 : 112;
+                requestAnimationFrame(() => {
+                    if (!shell.isConnected) return;
+                    const islandRect = document.getElementById('dynamic-island')?.getBoundingClientRect();
+                    const card = islandRect && islandRect.height > 90
+                        ? islandRect
+                        : getTimerCardTargetRect();
 
-                const settle = shell.animate([
-                    {
-                        left: `${fromLeft}px`,
-                        top: `${fromTop}px`,
-                        width: `${fromWidth}px`,
-                        height: `${fromHeight}px`,
-                        borderRadius: '24px',
-                        opacity: 0.95,
-                    },
-                    {
-                        offset: 0.55,
-                        left: `${card.left}px`,
-                        top: `${targetTop}px`,
-                        width: `${card.width}px`,
-                        height: `${targetHeight}px`,
-                        borderRadius: '28px',
-                        opacity: 0.72,
-                    },
-                    {
-                        offset: 1,
-                        left: `${card.left}px`,
-                        top: `${targetTop + (isBelow ? -18 : 26)}px`,
-                        width: `${card.width}px`,
-                        height: `${Math.max(48, targetHeight - 28)}px`,
-                        borderRadius: '28px',
-                        opacity: 0,
-                    },
-                ], { duration: 420, easing: MORPH_EASE, fill: 'forwards' });
+                    const seamTop = isBelow
+                        ? Math.max(card.top, card.bottom - Math.max(fromHeight, 64))
+                        : card.top;
+                    const seamHeight = isBelow
+                        ? Math.min(card.height, Math.max(fromHeight, 84))
+                        : Math.max(fromHeight, 88);
 
-                settle.onfinish = () => {
-                    try { shell.remove(); } catch {}
-                };
+                    // Stage A: lock sides & seam against the rising timer card (no pre-drop)
+                    const lock = shell.animate([
+                        {
+                            left: `${fromLeft}px`,
+                            top: `${fromTop}px`,
+                            width: `${fromWidth}px`,
+                            height: `${fromHeight}px`,
+                            borderRadius: '24px',
+                            opacity: 0.95,
+                        },
+                        {
+                            left: `${card.left}px`,
+                            top: `${seamTop}px`,
+                            width: `${card.width}px`,
+                            height: `${seamHeight}px`,
+                            borderRadius: '28px',
+                            opacity: 0.72,
+                        },
+                    ], { duration: 240, easing: MORPH_EASE, fill: 'forwards' });
+
+                    lock.onfinish = () => {
+                        if (!shell.isConnected) return;
+                        // Stage B: adjust height into the card frame and dissolve out
+                        const settle = shell.animate([
+                            {
+                                top: `${seamTop}px`,
+                                height: `${seamHeight}px`,
+                                opacity: 0.72,
+                            },
+                            {
+                                top: `${card.top}px`,
+                                height: `${card.height}px`,
+                                opacity: 0,
+                            },
+                        ], { duration: 220, easing: MORPH_EASE, fill: 'forwards' });
+
+                        settle.onfinish = () => {
+                            try { shell.remove(); } catch {}
+                        };
+                    };
+                });
             };
 
             if (!isBelow) {
@@ -796,14 +813,11 @@ const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
                         { top: `${meetTop}px`, height: `${meetHeight}px`, opacity: 0.95 },
                     ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
 
-                    meet.onfinish = () => finishToCard(target.left, meetTop, target.width, meetHeight);
-                };
-            } else {
-                const tuckedHeight = 38;
-                const tuckedTop = Math.min(window.innerHeight - 110, startRect.top + 6);
+ } else {
+                // Step 1: narrow horizontally at the task's current top (no downward drop yet)
                 const tuck = shell.animate([
                     { left: `${startRect.left}px`, top: `${startRect.top}px`, width: `${startRect.width}px`, height: `${startRect.height}px`, borderRadius: '16px' },
-                    { left: `${target.left}px`, top: `${tuckedTop}px`, width: `${target.width}px`, height: `${tuckedHeight}px`, borderRadius: '24px' },
+                    { left: `${target.left}px`, top: `${startRect.top}px`, width: `${target.width}px`, height: `${startRect.height}px`, borderRadius: '24px' },
                 ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
 
                 tuck.onfinish = () => {
@@ -811,15 +825,17 @@ const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
                     this.diMorph.phase = 'meeting';
                     shell.classList.add('is-meeting');
 
-                    const meetBottom = Math.max(target.top + 120, Math.min(window.innerHeight - 48, target.bottom - 24));
-                    const meetTop = meetBottom - 74;
+                    // Step 2: meet the rising card's lower seam before height adjusts
+                    const cardNow = getTimerCardTargetRect();
+                    const meetHeight = Math.min(startRect.height, 44);
+                    const meetTop = Math.max(cardNow.top + 24, Math.min(startRect.top, cardNow.bottom - meetHeight));
 
                     const meet = shell.animate([
-                        { top: `${tuckedTop}px`, height: `${tuckedHeight}px`, opacity: 1 },
-                        { top: `${meetTop}px`, height: '74px', opacity: 0.95 },
-                    ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
+                        { top: `${startRect.top}px`, height: `${startRect.height}px`, opacity: 1 },
+                        { top: `${meetTop}px`, height: `${meetHeight}px`, opacity: 0.94 },
+                    ], { duration: 240, easing: MORPH_EASE, fill: 'forwards' });
 
-                    meet.onfinish = () => finishToCard(target.left, meetTop, target.width, 74);
+                    meet.onfinish = () => finishToCard(target.left, meetTop, target.width, meetHeight);
                 };
             }
         },
