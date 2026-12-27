@@ -14,7 +14,7 @@ Object.assign(app, {
             deleteHabit(habitId) {
                 this.state.habits = this.state.habits.filter(h => h.id !== habitId);
                 this.saveState();
-                this.;
+                this.render();
                 this.showToast('Habit deleted');
             },
 
