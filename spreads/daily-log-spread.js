@@ -10,7 +10,7 @@ const SNAP_MIN = 30;
 const ROLLOVER_HOUR = 3;
 const EDGE_PX = 48;
 const EDGE_DWELL_MS = 240;
-const SCOOP_DWELL_MS = 1100;
+const SCOOP_DWELL_MS = 600;
 
 const DEFAULT_PRESETS = [
     { id: 'p_handover', title: 'Morning handover briefing', type: 'task', durationMin: 30 },
