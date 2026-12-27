@@ -799,9 +799,7 @@ narrow.onfinish = () => {
             };
         },
 
-        // <-- remove the stray `if (!isBelow) { ... } else { ... }` block that was here
-
-        updateDiTimerDom() {
+   
 
         updateDiTimerDom() {
             const t = this.diTimer;
