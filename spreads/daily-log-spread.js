@@ -719,7 +719,7 @@ function getTimerCardBounds() {
             { left: `${anchorRect.left}px`, width: `${anchorRect.width}px`, borderRadius: '24px' },
         ], { duration: 340, easing: ease, fill: 'forwards' });
 
-        beat1.onfinish = () => {
+beat1.onfinish = () => {
             if (!morph.isConnected) return;
             morph.classList.add('is-feathering');
 
@@ -731,34 +731,79 @@ function getTimerCardBounds() {
                 requestAnimationFrame(() => {
                     if (!morph.isConnected) return;
                     const cardRect = getDockTimerTargetRect();
-                    const meetTop = Math.min(startRect.top, Math.max(72, cardRect.top - 48));
-                    const meetHeight = Math.max(startRect.height, Math.min(220, cardRect.height * 0.65));
+                    const overlapPx = Math.min(44, Math.max(24, cardRect.height * 0.14));
+                    const meetTop = Math.min(startRect.top, Math.max(64, cardRect.top - 36));
+                    const targetBottom = cardRect.top + overlapPx;
+                    const meetHeight = Math.max(startRect.height, targetBottom - meetTop);
 
-                    // Beat 2: feather bottom and meet the rising timer card
+                    // Beat 2: expand down so the feathered bottom crosses into the rising timer card
                     const beat2 = morph.animate([
-                        { left: `${anchorRect.left}px`, top: `${startRect.top}px`, width: `${anchorRect.width}px`, height: `${startRect.height}px`, borderRadius: '24px' },
-                        { left: `${cardRect.left}px`, top: `${meetTop}px`, width: `${cardRect.width}px`, height: `${meetHeight}px`, borderRadius: '28px' },
+                        {
+                            left: `${anchorRect.left}px`,
+                            top: `${startRect.top}px`,
+                            width: `${anchorRect.width}px`,
+                            height: `${startRect.height}px`,
+                            borderRadius: '24px',
+                            opacity: 1,
+                        },
+                        {
+                            left: `${cardRect.left}px`,
+                            top: `${meetTop}px`,
+                            width: `${cardRect.width}px`,
+                            height: `${meetHeight}px`,
+                            borderRadius: '28px',
+                            opacity: 0.96,
+                        },
                     ], { duration: 380, easing: ease, fill: 'forwards' });
 
                     beat2.onfinish = () => {
                         if (!morph.isConnected) return;
-                        const settledCardRect = getDockTimerTargetRect();
-                        morph.classList.add('is-arriving');
 
-                        // Beat 3: pull top edge down and collapse height onto the timer card
-                        const beat3 = morph.animate([
-                            { left: `${cardRect.left}px`, top: `${meetTop}px`, width: `${cardRect.width}px`, height: `${meetHeight}px`, borderRadius: '28px', opacity: 1 },
-                            { left: `${settledCardRect.left}px`, top: `${settledCardRect.top}px`, width: `${settledCardRect.width}px`, height: `${settledCardRect.height}px`, borderRadius: '28px', opacity: 0 },
-                        ], { duration: 320, easing: ease, fill: 'forwards' });
+                        // Short pause while both feathered edges are interlocked
+                        scheduleMorphTimer(() => {
+                            if (!morph.isConnected) return;
+                            const settledCardRect = getDockTimerTargetRect();
+                            morph.classList.add('is-arriving');
 
-                        beat3.onfinish = () => {
-                            try { morph.remove(); } catch {}
-                        };
+                            // Beat 3: pull top edge down to match the card, then dissolve out
+                            const beat3 = morph.animate([
+                                {
+                                    offset: 0,
+                                    left: `${cardRect.left}px`,
+                                    top: `${meetTop}px`,
+                                    width: `${cardRect.width}px`,
+                                    height: `${meetHeight}px`,
+                                    borderRadius: '28px',
+                                    opacity: 0.96,
+                                },
+                                {
+                                    offset: 0.62,
+                                    left: `${settledCardRect.left}px`,
+                                    top: `${settledCardRect.top}px`,
+                                    width: `${settledCardRect.width}px`,
+                                    height: `${settledCardRect.height}px`,
+                                    borderRadius: '28px',
+                                    opacity: 0.72,
+                                },
+                                {
+                                    offset: 1,
+                                    left: `${settledCardRect.left}px`,
+                                    top: `${settledCardRect.top}px`,
+                                    width: `${settledCardRect.width}px`,
+                                    height: `${settledCardRect.height}px`,
+                                    borderRadius: '28px',
+                                    opacity: 0,
+                                },
+                            ], { duration: 380, easing: ease, fill: 'forwards' });
+
+                            beat3.onfinish = () => {
+                                try { morph.remove(); } catch {}
+                            };
+                        }, 150);
                     };
                 });
             });
         };
-    }
     body.innerHTML = `
         <div class="dl-spread">
             <div class="dl-spread-top">
