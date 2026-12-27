@@ -1000,11 +1000,11 @@ html.dark-theme .di-task-morph-shell {
 }
 .di-task-morph-shell.is-above.is-meeting {
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
 }
 .di-task-morph-shell.is-below.is-meeting {
     -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
-    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
 }
 
 /* Scoped edge feathering only during task-originated timer opens */
