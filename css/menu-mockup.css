@@ -1,18 +1,48 @@
 /* =====================================================================
-   DYNAMIC ISLAND — CLEAN BASELINE (NO ACCORDIONS)
+   DYNAMIC ISLAND — LIQUID GLASS + TODOIST-STYLE BASELINE
    ===================================================================== */
 :root {
     --di-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --island-accent: rgba(14, 165, 233, 0.14);
+
+    /* Liquid Glass tokens (light) */
+    --lg-rim: rgba(255, 255, 255, 0.84);
+    --lg-bevel-inner: rgba(255, 255, 255, 0.92);
+    --lg-sheen-top: rgba(255, 255, 255, 0.56);
+    --lg-fill-top: rgba(255, 255, 255, 0.56);
+    --lg-fill-mid: rgba(255, 255, 255, 0.28);
+    --lg-fill-bot: rgba(255, 255, 255, 0.14);
+    --lg-shadow: 0 20px 48px -14px rgba(15, 23, 42, 0.28);
+    --lg-row-hover: rgba(255, 255, 255, 0.30);
+    --lg-row-active: rgba(255, 255, 255, 0.44);
+    --lg-divider: rgba(15, 23, 42, 0.09);
+    --lg-wave-color: currentColor;
+
+    /* Progress fill tokens */
+    --di-fill: 0%;
+    --di-fill-bg: linear-gradient(90deg, rgba(14, 165, 233, 0.24), rgba(99, 102, 241, 0.18));
+}
+
+html.dark-theme {
+    --lg-rim: rgba(255, 255, 255, 0.24);
+    --lg-bevel-inner: rgba(255, 255, 255, 0.20);
+    --lg-sheen-top: rgba(255, 255, 255, 0.22);
+    --lg-fill-top: rgba(30, 41, 59, 0.66);
+    --lg-fill-mid: rgba(15, 23, 42, 0.48);
+    --lg-fill-bot: rgba(15, 23, 42, 0.36);
+    --lg-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.64);
+    --lg-row-hover: rgba(255, 255, 255, 0.10);
+    --lg-row-active: rgba(255, 255, 255, 0.18);
+    --lg-divider: rgba(255, 255, 255, 0.11);
 }
 
 #menu-backdrop {
     position: fixed;
     inset: 0;
     z-index: 9990;
-    background: rgba(15, 23, 42, 0.28);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(15, 23, 42, 0.26);
+    backdrop-filter: blur(10px) saturate(130%);
+    -webkit-backdrop-filter: blur(10px) saturate(130%);
     opacity: 1;
     pointer-events: auto;
     transition: opacity 0.22s ease;
@@ -34,29 +64,22 @@
     padding: 0 12px;
 }
 
-.dynamic-island.mode-menu.is-reopening-from-live .island-left-menu-btn {
-    left: 50%;
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-    pointer-events: none;
-    transition:
-        left 0.34s var(--di-ease),
-        transform 0.34s var(--di-ease),
-        opacity 0.22s ease 0.16s;
-}
-
 .dynamic-island {
     pointer-events: auto;
     position: relative;
+    isolation: isolate;
     width: 64px;
     max-width: min(400px, calc(100vw - 24px));
     border-radius: 32px;
     color: #0F172A;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.36) 100%);
-    backdrop-filter: blur(28px) saturate(210%) brightness(1.08);
-    -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.08);
-    border: 1px solid rgba(255, 255, 255, 0.82);
-    box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    background: linear-gradient(180deg, var(--lg-fill-top) 0%, var(--lg-fill-mid) 52%, var(--lg-fill-bot) 100%);
+    backdrop-filter: blur(26px) saturate(210%) brightness(1.07);
+    -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.07);
+    border: 1px solid var(--lg-rim);
+    box-shadow:
+        var(--lg-shadow),
+        inset 0 1px 0 var(--lg-bevel-inner),
+        inset 0 -1px 0 rgba(15, 23, 42, 0.08);
     overflow: hidden;
     transition:
         width 0.34s var(--di-ease),
@@ -65,15 +88,77 @@
 }
 html.dark-theme .dynamic-island {
     color: #F8FAFC;
-    background: linear-gradient(180deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.56) 100%);
-    border-color: rgba(255, 255, 255, 0.22);
-    box-shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    box-shadow:
+        var(--lg-shadow),
+        inset 0 1px 0 var(--lg-bevel-inner),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.35);
 }
+
+/* Specular rim sheen (non-interactive, sits behind content) */
+.dynamic-island::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    background:
+        radial-gradient(130% 78% at 50% 0%, var(--lg-sheen-top), transparent 64%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, transparent 26%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 62%);
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 62%);
+}
+
+/* Optional progress fill bar inside the pill */
+.dynamic-island.has-progress-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--di-fill);
+    background: var(--di-fill-bg);
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    transition: width 90ms linear, background 220ms ease;
+}
+
+.dynamic-island > .island-expand-drawer,
+.dynamic-island > .island-divider,
+.dynamic-island > .island-bar-stage {
+    position: relative;
+    z-index: 1;
+}
+
 .dynamic-island.surface-frosted {
-    background: rgba(255, 255, 255, 0.86);
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(32px) saturate(130%);
+    -webkit-backdrop-filter: blur(32px) saturate(130%);
 }
 html.dark-theme .dynamic-island.surface-frosted {
-    background: rgba(15, 23, 42, 0.9);
+    background: rgba(15, 23, 42, 0.92);
+}
+
+.dynamic-island.is-fill-undo {
+    --di-fill-bg: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.20));
+}
+.dynamic-island.is-fill-celebrate {
+    --di-fill-bg: linear-gradient(90deg, rgba(16, 185, 129, 0.30), rgba(245, 158, 11, 0.22));
+}
+.dynamic-island.is-fill-focus {
+    --di-fill-bg: linear-gradient(90deg, rgba(245, 158, 11, 0.28), rgba(251, 191, 36, 0.18));
+}
+.dynamic-island.is-fill-focus.is-paused {
+    --di-fill-bg: rgba(100, 116, 139, 0.24);
+}
+.dynamic-island:is(.is-fill-undo, .is-fill-celebrate, .is-fill-focus) .di-undo-slot,
+.dynamic-island:is(.is-fill-undo, .is-fill-celebrate, .is-fill-focus) .di-live-row.is-celebrate {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding: 0 2px;
+}
+.dynamic-island.is-fill-undo .di-undo-fill {
+    display: none;
 }
 
 .dynamic-island.mode-menu,
@@ -86,18 +171,30 @@ html.dark-theme .dynamic-island.surface-frosted {
     width: min(360px, calc(100vw - 24px));
 }
 
+/* =====================================================================
+   EXPANDABLE DRAWER & PANEL BODY
+   ===================================================================== */
 .island-expand-drawer {
     display: grid;
     grid-template-rows: 0fr;
     opacity: 0;
     pointer-events: none;
-    transition: grid-template-rows 0.36s var(--di-ease), opacity 0.24s var(--di-ease) 0.05s;
+    overflow: hidden;
+    will-change: height, transform;
+    transition:
+        grid-template-rows 440ms cubic-bezier(0.22, 1.48, 0.36, 1),
+        height 440ms cubic-bezier(0.22, 1.48, 0.36, 1),
+        opacity 0.24s var(--di-ease) 0.05s,
+        transform 340ms cubic-bezier(0.22, 1.32, 0.36, 1);
 }
 .dynamic-island.mode-menu .island-expand-drawer,
 .dynamic-island.mode-timer-card .island-expand-drawer {
     grid-template-rows: 1fr;
     opacity: 1;
     pointer-events: auto;
+}
+.dynamic-island .island-expand-drawer.is-switching {
+    transform: scale(0.985);
 }
 .island-expand-inner {
     overflow: hidden;
@@ -110,9 +207,24 @@ html.dark-theme .dynamic-island.surface-frosted {
     overscroll-behavior: contain;
 }
 
+#island-panel-body {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 130ms ease, transform 150ms var(--di-ease);
+}
+#island-panel-body.is-exiting {
+    opacity: 0;
+    transform: translateY(-4px);
+    pointer-events: none;
+}
+#island-panel-body.is-entering {
+    opacity: 0;
+    transform: translateY(5px);
+}
+
 .island-divider {
     height: 1px;
-    background: rgba(255, 255, 255, 0.35);
+    background: var(--lg-divider);
     opacity: 0;
     transition: opacity 0.2s ease;
 }
@@ -121,6 +233,9 @@ html.dark-theme .dynamic-island.surface-frosted {
     opacity: 1;
 }
 
+/* =====================================================================
+   BOTTOM BAR STAGE & DOCK CONTROLS
+   ===================================================================== */
 .island-bar-stage {
     position: relative;
     height: 60px;
@@ -158,7 +273,7 @@ html.dark-theme .dynamic-island.surface-frosted {
 .dynamic-island.mode-menu:not(.mode-context-bar):not(.is-reopening-from-live-prep):not(.is-reopening-from-live) .island-five-icons {
     opacity: 1;
     pointer-events: auto;
-    transition: opacity 0.14s ease 0.02s;
+    transition: opacity 0.2s ease 0.02s;
 }
 .dynamic-island.mode-menu .island-rest-btn {
     opacity: 0;
@@ -178,12 +293,13 @@ html.dark-theme .dynamic-island.surface-frosted {
     cursor: pointer;
     transition: background-color 0.18s ease, transform 0.18s ease;
 }
-
 .dock-tab-btn:hover {
-    background: rgba(255, 255, 255, 0.28);
+    background: var(--lg-row-hover);
 }
 .dock-tab-btn.is-active {
-    background: var(--island-accent);
+    background: var(--lg-row-active);
+    border-color: var(--lg-rim);
+    box-shadow: inset 0 1px 0 var(--lg-bevel-inner), 0 4px 12px rgba(15, 23, 42, 0.12);
 }
 
 .bare-icon {
@@ -199,33 +315,32 @@ html.dark-theme .dynamic-island.surface-frosted {
     stroke-width: 1.9;
 }
 
+/* Todoist-style calm menu hierarchy */
 .menu-item-row {
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 9px 10px;
-    border-radius: 14px;
+    padding: 8px 10px;
+    border-radius: 12px;
     color: inherit;
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .menu-item-row:hover {
-    background: rgba(255, 255, 255, 0.3);
-}
-html.dark-theme .menu-item-row:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--lg-row-hover);
 }
 .menu-item-row.is-active {
-    background: var(--island-accent);
+    background: var(--lg-row-active);
+    border-color: var(--lg-rim);
 }
 
 /* =====================================================================
-   DYNAMIC ISLAND LEFT MENU BUTTON & LIVE SLOT
+   LEFT MENU BUTTON & LIVE SLOT
    ===================================================================== */
 .island-left-menu-btn {
     position: absolute;
@@ -241,9 +356,9 @@ html.dark-theme .menu-item-row:hover {
     justify-content: center;
     cursor: pointer;
     color: inherit;
-    background: rgba(255, 255, 255, 0.34);
-    border: 1px solid rgba(255, 255, 255, 0.65);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    background: var(--lg-row-active);
+    border: 1px solid var(--lg-rim);
+    box-shadow: inset 0 1px 0 var(--lg-bevel-inner);
     opacity: 0;
     pointer-events: none;
     will-change: left, transform, opacity;
@@ -253,32 +368,21 @@ html.dark-theme .menu-item-row:hover {
         opacity 0.14s ease 0s,
         background-color 0.18s ease;
 }
-html.dark-theme .island-left-menu-btn {
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.28);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
-}
 .island-left-menu-btn:hover {
-    background: rgba(255, 255, 255, 0.46);
+    background: var(--lg-row-hover);
     transform: translate(-50%, -50%) scale(0.96);
 }
-html.dark-theme .island-left-menu-btn:hover {
-    background: rgba(255, 255, 255, 0.22);
+.island-left-menu-btn.is-selected {
+    background: var(--lg-row-active);
+    border-color: var(--lg-rim);
+    box-shadow: inset 0 1px 0 var(--lg-bevel-inner), 0 4px 12px rgba(15, 23, 42, 0.12);
 }
 
-.dynamic-island.mode-live .island-rest-btn,
-.dynamic-island.mode-timer-card .island-rest-btn,
-.dynamic-island.mode-context-bar .island-rest-btn,
-.dynamic-island.mode-live .island-five-icons,
-.dynamic-island.mode-timer-card .island-five-icons,
-.dynamic-island.mode-context-bar .island-five-icons {
+.dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-bar) :is(.island-rest-btn, .island-five-icons) {
     opacity: 0;
     pointer-events: none;
 }
-
-.dynamic-island.mode-live .island-left-menu-btn,
-.dynamic-island.mode-timer-card .island-left-menu-btn,
-.dynamic-island.mode-context-bar .island-left-menu-btn {
+.dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn {
     left: 9px;
     transform: translate(0, -50%) scale(1);
     opacity: 1;
@@ -289,13 +393,33 @@ html.dark-theme .island-left-menu-btn:hover {
         opacity 0.14s ease 0s,
         background-color 0.18s ease;
 }
-
 .dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn:hover {
     transform: translate(0, -50%) scale(1.04);
-    background: rgba(255, 255, 255, 0.46);
 }
-html.dark-theme .dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn:hover {
-    background: rgba(255, 255, 255, 0.22);
+
+.dynamic-island.mode-menu.is-reopening-from-live-prep .island-left-menu-btn,
+.dynamic-island.mode-menu.is-reopening-from-live-prep .island-left-menu-btn.is-selected {
+    left: 9px;
+    transform: translate(0, -50%) scale(1);
+    opacity: 1;
+    pointer-events: none;
+    transition: none;
+}
+.dynamic-island.mode-menu:is(.is-reopening-from-live-prep, .is-reopening-from-live) .island-five-icons {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.1s ease;
+}
+.dynamic-island.mode-menu.is-reopening-from-live .island-left-menu-btn,
+.dynamic-island.mode-menu.is-reopening-from-live .island-left-menu-btn.is-selected {
+    left: 50%;
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+    pointer-events: none;
+    transition:
+        left 0.34s var(--di-ease),
+        transform 0.34s var(--di-ease),
+        opacity 0.16s ease 0.22s;
 }
 
 .island-live-slot {
@@ -314,20 +438,13 @@ html.dark-theme .dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-b
     pointer-events: none;
     overflow: hidden;
     will-change: opacity, transform;
-    transition:
-        opacity 0.16s ease 0s,
-        transform 0.18s var(--di-ease) 0s;
+    transition: opacity 0.16s ease 0s, transform 0.18s var(--di-ease) 0s;
 }
-
-.dynamic-island.mode-live .island-live-slot,
-.dynamic-island.mode-timer-card .island-live-slot,
-.dynamic-island.mode-context-bar .island-live-slot {
+.dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-bar) .island-live-slot {
     opacity: 1;
     transform: translateX(0);
     pointer-events: auto;
-    transition:
-        opacity 0.22s var(--di-ease) 0.15s,
-        transform 0.22s var(--di-ease) 0.15s;
+    transition: opacity 0.22s var(--di-ease) 0.15s, transform 0.22s var(--di-ease) 0.15s;
 }
 
 .routine-hairline-track {
@@ -343,55 +460,46 @@ html.dark-theme .dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-b
     background: #F43F5E;
     transition: width 0.3s linear;
 }
-.dynamic-island .dock-tab-btn.is-active,
-.dynamic-island .island-left-menu-btn.is-selected {
-    background: rgba(255, 255, 255, 0.38);
-    border: 1px solid rgba(255, 255, 255, 0.72);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 4px 12px rgba(15, 23, 42, 0.12);
-}
-html.dark-theme .dynamic-island .dock-tab-btn.is-active,
-html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
-    background: rgba(255, 255, 255, 0.18);
-    border-color: rgba(255, 255, 255, 0.32);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
-}
-/* Frame 0: keep the circled left button pinned on the left, 5 icons hidden */
-.dynamic-island.mode-menu.is-reopening-from-live-prep .island-left-menu-btn,
-.dynamic-island.mode-menu.is-reopening-from-live-prep .island-left-menu-btn.is-selected {
-    left: 9px;
-    transform: translate(0, -50%) scale(1);
-    opacity: 1;
-    pointer-events: none;
-    transition: none;
-}
-.dynamic-island.mode-menu.is-reopening-from-live-prep .island-five-icons,
-.dynamic-island.mode-menu.is-reopening-from-live .island-five-icons {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.1s ease;
-}
 
-/* Frame 1+: glide the SAME circled button from left (9px) to center (50%) */
-.dynamic-island.mode-menu.is-reopening-from-live .island-left-menu-btn,
-.dynamic-island.mode-menu.is-reopening-from-live .island-left-menu-btn.is-selected {
-    left: 50%;
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-    pointer-events: none;
-    transition:
-        left 0.34s var(--di-ease),
-        transform 0.34s var(--di-ease),
-        opacity 0.16s ease 0.22s;
-}
-
-/* Once the glide finishes (is-reopening-from-live removed), fade the 5 icons in */
-.dynamic-island.mode-menu:not(.mode-context-bar):not(.is-reopening-from-live-prep):not(.is-reopening-from-live) .island-five-icons {
-    opacity: 1;
-    pointer-events: auto;
-    transition: opacity 0.2s ease;
-}
 /* =====================================================================
-   INDEX & SPREADS — PINNED HEADER / FOOTER + SOFT SCROLL FADE
+   VOICE WAVEFORMS (REST / LIVE / EXPANDED)
+   ===================================================================== */
+.dynamic-island .wave-bar,
+.dynamic-island .wave-bar-sm {
+    display: inline-block;
+    border-radius: 9999px;
+    background: var(--lg-wave-color);
+    transform-origin: center;
+    animation: di-wave-pulse 0.9s ease-in-out infinite alternate;
+}
+.dynamic-island .wave-bar {
+    width: 4px;
+    height: 26px;
+}
+.dynamic-island .wave-bar-sm {
+    width: 3px;
+    height: 14px;
+}
+.dynamic-island :is(.wave-bar, .wave-bar-sm).is-thinking {
+    opacity: 0.65;
+    animation-duration: 0.5s;
+}
+.dynamic-island :is(.wave-bar, .wave-bar-sm).is-speaking {
+    animation-duration: 0.36s;
+}
+.dynamic-island :is(.wave-bar, .wave-bar-sm).is-muted {
+    opacity: 0.3;
+    animation: none;
+    transform: scaleY(0.28);
+}
+
+@keyframes di-wave-pulse {
+    0%   { transform: scaleY(0.32); }
+    100% { transform: scaleY(1); }
+}
+
+/* =====================================================================
+   INDEX, ACCORDIONS & QUICK TOOLS SHEETS
    ===================================================================== */
 .di-index-layout {
     display: flex;
@@ -405,24 +513,10 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
     overscroll-behavior: contain;
     padding-top: 10px;
     padding-bottom: 48px;
-    -webkit-mask-image: linear-gradient(
-        to bottom,
-        transparent 0%,
-        #000 18px,
-        #000 calc(100% - 18px),
-        transparent 100%
-    );
-    mask-image: linear-gradient(
-        to bottom,
-        transparent 0%,
-        #000 18px,
-        #000 calc(100% - 18px),
-        transparent 100%
-    );
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
 }
-/* =====================================================================
-   INDEX & SPREADS — SMOOTH ACCORDIONS
-   ===================================================================== */
+
 .di-accordion-trigger {
     width: 100%;
     display: flex;
@@ -437,18 +531,15 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    opacity: 0.68;
+    opacity: 0.72;
     cursor: pointer;
     transition: opacity 0.16s ease, background-color 0.16s ease;
 }
 .di-accordion-trigger:hover,
 .di-accordion-item.is-open .di-accordion-trigger {
     opacity: 1;
+    background: var(--lg-row-hover);
 }
-.di-accordion-trigger:hover {
-    background: rgba(255, 255, 255, 0.22);
-}
-
 .di-accordion-chevron {
     width: 14px;
     height: 14px;
@@ -459,14 +550,11 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
 .di-accordion-item.is-open .di-accordion-chevron {
     transform: rotate(0deg);
 }
-
 .di-accordion-body {
     display: grid;
     grid-template-rows: 0fr;
     opacity: 0;
-    transition:
-        grid-template-rows 0.32s var(--di-ease),
-        opacity 0.22s ease;
+    transition: grid-template-rows 0.32s var(--di-ease), opacity 0.22s ease;
 }
 .di-accordion-item.is-open .di-accordion-body {
     grid-template-rows: 1fr;
@@ -476,9 +564,7 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
     overflow: hidden;
     min-height: 0;
 }
-/* =====================================================================
-   QUICK TOOLS — SOFT MERGING OVERLAY SHEET
-   ===================================================================== */
+
 .di-tools-stack {
     position: relative;
     overflow: hidden;
@@ -487,27 +573,20 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
     min-height: 220px;
     transition: min-height 0.30s var(--di-ease);
 }
-
 .di-tools-stack.is-sheet-open {
     min-height: min(64dvh, 480px);
 }
-
 .di-tools-base {
     transform-origin: center top;
     will-change: opacity, transform, filter;
-    transition:
-        opacity 0.18s ease,
-        transform 0.28s var(--di-ease),
-        filter 0.22s ease;
+    transition: opacity 0.18s ease, transform 0.28s var(--di-ease), filter 0.22s ease;
 }
-
 .di-tools-stack.is-sheet-open .di-tools-base {
     opacity: 0;
     transform: translateY(-14px) scale(0.96);
     filter: blur(4px);
     pointer-events: none;
 }
-
 .di-tool-sheet {
     position: absolute;
     inset: 0;
@@ -518,94 +597,71 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
     filter: blur(3px);
     pointer-events: none;
     will-change: opacity, transform, filter;
-    transition:
-        opacity 0.22s ease 0.04s,
-        transform 0.30s var(--di-ease),
-        filter 0.24s ease 0.02s;
+    transition: opacity 0.22s ease 0.04s, transform 0.30s var(--di-ease), filter 0.24s ease 0.02s;
     z-index: 2;
 }
-
 .di-tools-stack.is-sheet-open .di-tool-sheet {
     transform: translateY(0) scale(1);
     opacity: 1;
     filter: blur(0);
     pointer-events: auto;
 }
-
-.di-sheet-close-btn {
-    width: 28px;
-    height: 28px;
+.di-sheet-close-btn,
+.di-api-plus {
     border-radius: 999px;
     border: none;
-    background: rgba(255, 255, 255, 0.22);
+    background: var(--lg-row-hover);
     color: inherit;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background-color 0.16s ease, transform 0.16s ease;
+    transition: background-color 0.16s ease, transform 0.24s var(--di-ease);
 }
-
-.di-sheet-close-btn:hover {
-    background: rgba(255, 255, 255, 0.34);
+.di-sheet-close-btn {
+    width: 28px;
+    height: 28px;
 }
-
-/* Inline rotating + → × rows (API Keys & Sync) */
+.di-api-plus {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+}
+.di-sheet-close-btn:hover,
+.di-api-plus:hover {
+    background: var(--lg-row-active);
+}
 .di-api-row {
     border-radius: 12px;
     padding: 6px 8px;
-    background: rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.12);
 }
-
 .di-api-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
 }
-
-.di-api-plus {
-    width: 24px;
-    height: 24px;
-    border-radius: 999px;
-    border: none;
-    background: rgba(255, 255, 255, 0.22);
-    color: inherit;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    cursor: pointer;
-    transition: transform 0.24s var(--di-ease), background-color 0.16s ease;
-}
-
-.di-api-plus:hover {
-    background: rgba(255, 255, 255, 0.34);
-}
-
 .di-api-row.is-open .di-api-plus {
     transform: rotate(45deg);
 }
-
 .di-api-body {
     display: grid;
     grid-template-rows: 0fr;
     opacity: 0;
     transition: grid-template-rows 0.26s var(--di-ease), opacity 0.18s ease;
 }
-
 .di-api-row.is-open .di-api-body {
     grid-template-rows: 1fr;
     opacity: 1;
 }
-
 .di-api-inner {
     overflow: hidden;
     min-height: 0;
 }
 
 /* =====================================================================
-   DYNAMIC ISLAND — LIVE / CONTEXT DOCK SLIDERS
+   LIVE / CONTEXT DOCK SLIDERS & FOCUS TIMER CONTROLS
    ===================================================================== */
 .di-dock-controls {
     display: flex;
@@ -619,7 +675,6 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
 .di-dock-controls::-webkit-scrollbar {
     display: none;
 }
-
 .di-dock-slider {
     position: relative;
     display: inline-grid;
@@ -631,16 +686,14 @@ html.dark-theme .dynamic-island .island-left-menu-btn.is-selected {
     padding: 3px;
     border-radius: 9999px;
     background: rgba(15, 23, 42, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.65);
+    border: 1px solid var(--lg-rim);
     box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.14);
     isolation: isolate;
 }
 html.dark-theme .di-dock-slider {
     background: rgba(2, 6, 23, 0.42);
-    border-color: rgba(255, 255, 255, 0.18);
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
 }
-
 .di-dock-slider-thumb {
     position: absolute;
     top: 3px;
@@ -652,9 +705,7 @@ html.dark-theme .di-dock-slider {
     border: 1px solid rgba(255, 255, 255, 0.95);
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
     transform: translate3d(3px, 0, 0);
-    transition:
-        transform 0.26s var(--di-ease),
-        width 0.26s var(--di-ease);
+    transition: transform 0.26s var(--di-ease), width 0.26s var(--di-ease);
     z-index: 0;
     pointer-events: none;
 }
@@ -666,7 +717,6 @@ html.dark-theme .di-dock-slider-thumb {
 .di-dock-slider.is-second .di-dock-slider-thumb {
     transform: translateX(100%);
 }
-
 .di-dock-slider button {
     position: relative;
     z-index: 1;
@@ -688,15 +738,14 @@ html.dark-theme .di-dock-slider-thumb {
 .di-dock-slider button.is-active {
     opacity: 1;
 }
-/* =====================================================================
-   FOCUS TIMER — DOCK ICON CONTROLS & ROUND CARD CONTROLS
-   ===================================================================== */
-.di-dock-icon-btn {
+
+.di-dock-icon-btn,
+.di-card-collapse-btn {
     width: 38px;
     height: 38px;
     border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid var(--lg-rim);
+    background: var(--lg-row-hover);
     color: inherit;
     display: inline-flex;
     align-items: center;
@@ -704,10 +753,12 @@ html.dark-theme .di-dock-slider-thumb {
     cursor: pointer;
     transition: background-color 0.18s ease, transform 0.16s ease;
 }
-.di-dock-icon-btn:hover {
-    background: rgba(255, 255, 255, 0.3);
+.di-dock-icon-btn:hover,
+.di-card-collapse-btn:hover {
+    background: var(--lg-row-active);
 }
-.di-dock-icon-btn:active {
+.di-dock-icon-btn:active,
+.di-card-collapse-btn:active {
     transform: scale(0.94);
 }
 .di-dock-icon-btn.is-stop {
@@ -715,26 +766,6 @@ html.dark-theme .di-dock-slider-thumb {
 }
 html.dark-theme .di-dock-icon-btn.is-stop {
     color: #FB7185;
-}
-
-.di-card-collapse-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    background: rgba(255, 255, 255, 0.22);
-    color: inherit;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background-color 0.18s ease, transform 0.16s ease;
-}
-.di-card-collapse-btn:hover {
-    background: rgba(255, 255, 255, 0.36);
-}
-.di-card-collapse-btn:active {
-    transform: scale(0.94);
 }
 
 .di-timer-round-btn {
@@ -761,39 +792,9 @@ html.dark-theme .di-dock-icon-btn.is-stop {
     color: #FFFFFF;
 }
 
-/* Pronounced overshoot-and-settle height bounce + slight card contraction */
-#dynamic-island .island-expand-drawer {
-    overflow: hidden;
-    transition:
-        grid-template-rows 440ms cubic-bezier(0.22, 1.48, 0.36, 1),
-        height 440ms cubic-bezier(0.22, 1.48, 0.36, 1),
-        transform 340ms cubic-bezier(0.22, 1.32, 0.36, 1);
-    will-change: height, transform;
-}
-
-#dynamic-island .island-expand-drawer.is-switching {
-    transform: scale(0.985);
-}
-
-#island-panel-body {
-    opacity: 1;
-    transform: translateY(0);
-    transition:
-        opacity 130ms ease,
-        transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#island-panel-body.is-exiting {
-    opacity: 0;
-    transform: translateY(-4px);
-    pointer-events: none;
-}
-
-#island-panel-body.is-entering {
-    opacity: 0;
-    transform: translateY(5px);
-}
-
+/* =====================================================================
+   LIVE ROWS, UNDO & CELEBRATION
+   ===================================================================== */
 .di-live-row {
     display: flex;
     align-items: center;
@@ -801,7 +802,6 @@ html.dark-theme .di-dock-icon-btn.is-stop {
     width: 100%;
     min-width: 0;
 }
-
 .di-undo-slot {
     position: relative;
     display: flex;
@@ -812,13 +812,11 @@ html.dark-theme .di-dock-icon-btn.is-stop {
     border-radius: 9999px;
     overflow: hidden;
     background: rgba(15, 23, 42, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.55);
+    border: 1px solid var(--lg-rim);
 }
 html.dark-theme .di-undo-slot {
     background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.2);
 }
-
 .di-undo-fill {
     position: absolute;
     inset: 0;
@@ -828,7 +826,6 @@ html.dark-theme .di-undo-slot {
     pointer-events: none;
     will-change: transform;
 }
-
 .di-undo-label {
     position: relative;
     z-index: 1;
@@ -838,7 +835,6 @@ html.dark-theme .di-undo-slot {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
 .di-undo-btn {
     position: relative;
     z-index: 1;
@@ -852,14 +848,13 @@ html.dark-theme .di-undo-slot {
     cursor: pointer;
     flex-shrink: 0;
 }
-
 .di-live-row.is-celebrate {
     padding: 4px 10px;
     border-radius: 9999px;
     background: linear-gradient(90deg, rgba(16, 185, 129, 0.28), rgba(245, 158, 11, 0.22));
     border: 1px solid rgba(110, 231, 183, 0.55);
     box-shadow: 0 0 18px rgba(16, 185, 129, 0.28);
-    animation: diCelebratePop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: diCelebratePop 320ms var(--di-ease);
 }
 .di-celebrate-badge {
     display: inline-flex;
@@ -893,64 +888,6 @@ html.dark-theme .di-undo-slot {
 @keyframes diCelebratePop {
     0% { transform: scale(0.95); opacity: 0.4; }
     100% { transform: scale(1); opacity: 1; }
-}
-/* =====================================================================
-   FULL-PILL PROGRESS FILL (UNDO, CELEBRATE, FOCUS TIMER)
-   ===================================================================== */
-.dynamic-island {
-    --di-fill: 0%;
-    --di-fill-color: rgba(14, 165, 233, 0.22);
-}
-
-.dynamic-island::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: var(--di-fill);
-    background: var(--di-fill-color);
-    border-radius: inherit;
-    pointer-events: none;
-    z-index: 0;
-    transition: width 90ms linear, background-color 220ms ease;
-}
-
-/* Keep drawer, divider, and bar stage above the fill layer */
-.dynamic-island > .island-expand-drawer,
-.dynamic-island > .island-divider,
-.dynamic-island > .island-bar-stage {
-    position: relative;
-    z-index: 1;
-}
-
-/* State tints */
-.dynamic-island.is-fill-undo {
-    --di-fill-color: linear-gradient(90deg, rgba(14, 165, 233, 0.26), rgba(99, 102, 241, 0.22));
-}
-.dynamic-island.is-fill-celebrate {
-    --di-fill-color: linear-gradient(90deg, rgba(16, 185, 129, 0.30), rgba(245, 158, 11, 0.22));
-}
-.dynamic-island.is-fill-focus {
-    --di-fill-color: linear-gradient(90deg, rgba(245, 158, 11, 0.26), rgba(251, 191, 36, 0.18));
-}
-.dynamic-island.is-fill-focus.is-paused {
-    --di-fill-color: rgba(100, 116, 139, 0.24);
-}
-
-/* Strip inner bordered pill backgrounds so the island itself is the fill container */
-.dynamic-island.is-fill-undo .di-undo-slot {
-    background: transparent;
-    border-color: transparent;
-    padding: 0 2px;
-}
-.dynamic-island.is-fill-undo .di-undo-fill {
-    display: none;
-}
-
-.dynamic-island.is-fill-celebrate .di-live-row.is-celebrate {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-    padding: 0 2px;
 }
 
 /* =====================================================================
@@ -994,8 +931,7 @@ html.dark-theme .di-task-morph-shell {
     flex-shrink: 0;
     transition: opacity 160ms ease;
 }
-.di-task-morph-shell.is-meeting .di-task-morph-title,
-.di-task-morph-shell.is-meeting .di-task-morph-meta {
+.di-task-morph-shell.is-meeting :is(.di-task-morph-title, .di-task-morph-meta) {
     opacity: 0;
 }
 .di-task-morph-shell.is-above.is-meeting {
@@ -1007,50 +943,24 @@ html.dark-theme .di-task-morph-shell {
     mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
 }
 
-/* Scoped edge feathering only during task-originated timer opens */
-#dynamic-island.is-morph-entering::after {
+#dynamic-island.is-morph-entering .island-panel-body::before {
     content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 88px;
-    border-radius: inherit;
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 28px;
+    margin: -14px -14px 0;
     pointer-events: none;
-    z-index: 4;
-    background: linear-gradient(
-        to bottom,
-        rgba(255, 255, 255, 0.92) 0%,
-        rgba(255, 255, 255, 0.45) 52%,
-        transparent 100%
-    );
-    opacity: 1;
-    transition: opacity 320ms var(--di-ease);
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.9), transparent);
 }
-html.dark-theme #dynamic-island.is-morph-entering::after {
-    background: linear-gradient(
-        to bottom,
-        rgba(15, 23, 42, 0.92) 0%,
-        rgba(15, 23, 42, 0.45) 52%,
-        transparent 100%
-    );
+html.dark-theme #dynamic-island.is-morph-entering .island-panel-body::before {
+    background: linear-gradient(to bottom, rgba(15, 23, 42, 0.9), transparent);
 }
-#dynamic-island.is-morph-entering-below::after {
-    inset: auto 0 0 0;
-    background: linear-gradient(
-        to top,
-        rgba(255, 255, 255, 0.92) 0%,
-        rgba(255, 255, 255, 0.45) 52%,
-        transparent 100%
-    );
-}
-html.dark-theme #dynamic-island.is-morph-entering-below::after {
-    background: linear-gradient(
-        to top,
-        rgba(15, 23, 42, 0.92) 0%,
-        rgba(15, 23, 42, 0.45) 52%,
-        transparent 100%
-    );
-}
-#dynamic-island:not(.is-morph-entering)::after {
-    opacity: 0;
-    pointer-events: none;
+
+@media (prefers-reduced-motion: reduce) {
+    .dynamic-island .wave-bar,
+    .dynamic-island .wave-bar-sm {
+        animation: none;
+        transform: scaleY(0.6);
+    }
 }
