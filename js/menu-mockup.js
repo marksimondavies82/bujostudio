@@ -37,8 +37,16 @@
     const UNDO_DURATION_MS = 3000;
     const CELEBRATE_DURATION_MS = 3500;
     const MORPH_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const DEFAULT_MENU_OPACITY = 0.78;
 
     const fmtMMSS = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+
+    const clampMenuOpacity = (val) => {
+        const num = Number(val);
+        if (!Number.isFinite(num)) return DEFAULT_MENU_OPACITY;
+        const alpha = num > 1 ? num / 100 : num;
+        return Math.min(0.98, Math.max(0.45, alpha));
+    };
 
     const escapeText = (val) => {
         if (typeof app.escapeHtml === 'function') return app.escapeHtml(val);
@@ -96,7 +104,7 @@
         diOverlayMode: 'none', // 'none' | 'menu' | 'timer-card'
         diTab: 'index',
         diIndexOpenGroup: 'Core Planning',
-        diActiveToolSheet: '',      // '' | 'settings' (and later 'briefing', 'sweep', etc.)
+        diActiveToolSheet: '',      // '' | 'settings'
         diSettingsOpenGroup: '',    // 'appearance' | 'preferences' | 'api' | 'sync' | 'backup'
         diSurface: 'glass',
         diTheme: 'auto',
@@ -339,7 +347,7 @@
             }, durationMs);
         },
 
-diVoice: {
+        diVoice: {
             active: false,
             sessionRunning: false,
             state: 'listening', // 'listening' | 'thinking' | 'speaking'
@@ -398,6 +406,15 @@ diVoice: {
             if (legacyTrigger) legacyTrigger.remove();
 
             document.documentElement.dataset.themePreset = this.diThemePreset || 'alabaster';
+
+            if (typeof this.state?.menuOpacity === 'number') {
+                window.applyMenuOpacity?.(this.state.menuOpacity, false);
+            } else {
+                const currentVar = getComputedStyle(document.documentElement).getPropertyValue('--menu-opacity').trim();
+                if (!currentVar) {
+                    document.documentElement.style.setProperty('--menu-opacity', String(DEFAULT_MENU_OPACITY));
+                }
+            }
 
             this.bindDiVoiceHooks();
             this.syncDynamicIsland(false);
@@ -626,6 +643,22 @@ diVoice: {
             this.syncDynamicIsland(false);
         },
 
+        resetMenuOpacity() {
+            const defaultAlpha = DEFAULT_MENU_OPACITY;
+            if (this.state) this.state.menuOpacity = defaultAlpha;
+            if (typeof window.applyMenuOpacity === 'function') {
+                window.applyMenuOpacity(defaultAlpha, false);
+            } else {
+                document.documentElement.style.setProperty('--menu-opacity', String(defaultAlpha));
+            }
+            const slider = document.getElementById('menu-opacity-slider');
+            const readout = document.getElementById('menu-opacity-value');
+            if (slider) slider.value = String(Math.round(defaultAlpha * 100));
+            if (readout) readout.textContent = `${Math.round(defaultAlpha * 100)}%`;
+            this.saveState?.();
+            this.showToast?.('Menu opacity reset to 78%');
+        },
+
         startDiTimer(secs, title, isRoutine = false, { deferCard = false, fromMorph = false } = {}) {
             clearInterval(this.diTimer.handle);
             this.diTimer = {
@@ -686,7 +719,7 @@ diVoice: {
             }
         },
 
-startTaskFocusTimer({ title = 'Focus Sprint', durationMin = 30, sourceRect = null, isRoutine = false } = {}) {
+        startTaskFocusTimer({ title = 'Focus Sprint', durationMin = 30, sourceRect = null, isRoutine = false } = {}) {
             const safeMin = Math.max(1, Number(durationMin) || 30);
             const secs = safeMin * 60;
             const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -738,7 +771,6 @@ startTaskFocusTimer({ title = 'Focus Sprint', durationMin = 30, sourceRect = nul
                 }
             }, 1100);
 
-            // Step 1: Narrow horizontally to match the dock/card width
             const narrow = shell.animate([
                 {
                     left: `${startRect.left}px`,
@@ -759,13 +791,12 @@ startTaskFocusTimer({ title = 'Focus Sprint', durationMin = 30, sourceRect = nul
             ], { duration: 220, easing: MORPH_EASE, fill: 'forwards' });
             shell._anim = narrow;
 
-narrow.onfinish = () => {
+            narrow.onfinish = () => {
                 if (!shell.isConnected) {
                     clearTimeout(safetyTimer);
                     return;
                 }
 
-                // Step 2: Drop the solid taskbar straight into the dock pill
                 const dockTop = Math.max(startRect.top, dockRect.top);
                 const dockHeight = Math.min(startRect.height, 54);
                 const drop = shell.animate([
@@ -792,7 +823,6 @@ narrow.onfinish = () => {
                     clearTimeout(safetyTimer);
                     cleanup();
 
-                    // Step 3: Hand off to the standard timer-card rise animation
                     this._scheduleMorphTimer(() => {
                         if (!this.diTimer.active) return;
                         this.revealDiTimerCard({ fromMorph: false });
@@ -800,8 +830,6 @@ narrow.onfinish = () => {
                 };
             };
         },
-
-   
 
         updateDiTimerDom() {
             const t = this.diTimer;
@@ -885,7 +913,7 @@ narrow.onfinish = () => {
             this.syncDynamicIsland(false);
         },
 
-syncDiVoiceFromSession(patch = {}) {
+        syncDiVoiceFromSession(patch = {}) {
             Object.assign(this.diVoice, patch);
             if (typeof patch.active === 'boolean') {
                 this.diVoice.active = patch.active;
@@ -929,6 +957,7 @@ syncDiVoiceFromSession(patch = {}) {
             this.voiceCopilot?.removeDraftItem?.(tempId);
             this.syncDynamicIsland(false);
         },
+
         splitDiVoiceDraft(tempId) {
             const drafts = Array.isArray(this.diVoice.draftItems) ? this.diVoice.draftItems : [];
             const idx = drafts.findIndex((d) => d.tempId === tempId);
@@ -958,7 +987,6 @@ syncDiVoiceFromSession(patch = {}) {
                 .map((s) => s.replace(/^(?:(?:and\s+then|and|also|plus|next|then|so|um|uh|oh)\s+)+/i, '').trim())
                 .filter(Boolean);
 
-            // Fallback if no delimiter/verb match: split roughly at the midpoint on a word boundary
             if (parts.length < 2) {
                 const words = rawTitle.split(/\s+/);
                 if (words.length < 2) return;
@@ -1229,6 +1257,8 @@ syncDiVoiceFromSession(patch = {}) {
             if (tab === 'tools') {
                 const activeSheet = this.diActiveToolSheet || '';
                 const openGroup = this.diSettingsOpenGroup || '';
+                const opacityAlpha = clampMenuOpacity(this.state?.menuOpacity ?? DEFAULT_MENU_OPACITY);
+                const opacityPct = Math.round(opacityAlpha * 100);
 
                 const apiServices = [
                     { id: 'gemini', label: 'Gemini API', storageKey: 'bujo_gemini_api_key', placeholder: 'AIza...', note: '' },
@@ -1307,6 +1337,25 @@ syncDiVoiceFromSession(patch = {}) {
                                     <div class="flex items-center justify-between">
                                         <span class="opacity-80">Auto System Light / Dark</span>
                                         <input type="checkbox" ${this.diTheme === 'auto' ? 'checked' : ''} onchange="app.setDiTheme(this.checked ? 'auto' : (document.documentElement.classList.contains('dark-theme') ? 'dark' : 'light'))" class="accent-white" />
+                                    </div>
+                                    <div class="pt-1 space-y-1">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <label for="menu-opacity-slider" class="text-[10px] font-bold uppercase tracking-wider opacity-60">Menu Opacity</label>
+                                            <div class="flex items-center gap-1.5">
+                                                <span id="menu-opacity-value" class="tabular-nums text-[10px] font-bold opacity-80">${opacityPct}%</span>
+                                                <button type="button" onclick="app.resetMenuOpacity()" class="px-2 py-0.5 rounded-full bg-white/25 text-[10px] font-bold">Reset</button>
+                                            </div>
+                                        </div>
+                                        <input
+                                            id="menu-opacity-slider"
+                                            type="range"
+                                            min="45"
+                                            max="98"
+                                            step="1"
+                                            value="${opacityPct}"
+                                            class="w-full accent-white cursor-pointer"
+                                            aria-label="Menu Opacity"
+                                        />
                                     </div>
                                     <div class="pt-1">
                                         <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1.5">Theme Preset</span>
@@ -1418,7 +1467,7 @@ syncDiVoiceFromSession(patch = {}) {
                 `;
             }
 
-if (tab === 'voice') {
+            if (tab === 'voice') {
                 const v = this.diVoice;
                 const drafts = Array.isArray(v.draftItems) ? v.draftItems : [];
                 const isLive = Boolean(this.liveSessionActive || v.sessionRunning);
@@ -1431,7 +1480,7 @@ if (tab === 'voice') {
                 const delays = [0.05, 0.16, 0.28, 0.10, 0.22, 0.08, 0.20];
                 const typeGlyph = (t) => (t === 'event' ? '○' : (t === 'note' ? '–' : '•'));
 
-               const draftRowsHtml = drafts.length
+                const draftRowsHtml = drafts.length
                     ? drafts.map((d) => `
                         <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/25 border border-white/30 text-xs">
                             <button type="button" onclick="app.cycleDiVoiceDraftType('${escapeText(d.tempId)}')" title="Cycle type" class="w-6 h-6 rounded-lg bg-white/30 font-bold shrink-0">
@@ -1478,7 +1527,7 @@ if (tab === 'voice') {
                             <button type="button" onclick="app.stageManualVoiceDraft()" class="px-3 py-1.5 rounded-xl bg-white/35 text-xs font-bold shrink-0">Stage</button>
                         </div>
 
-<div class="flex items-center gap-1.5 pt-1 shrink-0">
+                        <div class="flex items-center gap-1.5 pt-1 shrink-0">
                             <button type="button" onclick="app.commitDiVoiceDraft('today')" ${drafts.length ? '' : 'disabled'}
                                 class="flex-1 py-2 px-2.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold disabled:opacity-40">
                                 Today
