@@ -929,6 +929,61 @@ syncDiVoiceFromSession(patch = {}) {
             this.voiceCopilot?.removeDraftItem?.(tempId);
             this.syncDynamicIsland(false);
         },
+        splitDiVoiceDraft(tempId) {
+            const drafts = Array.isArray(this.diVoice.draftItems) ? this.diVoice.draftItems : [];
+            const idx = drafts.findIndex((d) => d.tempId === tempId);
+            if (idx === -1) return;
+
+            const current = drafts[idx];
+            const rawTitle = String(current.title || '').trim();
+            if (!rawTitle) return;
+
+            const actionVerbs = [
+                'add', 'book', 'buy', 'call', 'cancel', 'check', 'clean', 'confirm',
+                'do', 'draft', 'email', 'file', 'fill', 'find', 'finish', 'fix',
+                'get', 'grab', 'log', 'make', 'message', 'order', 'pack', 'pay',
+                'pick', 'plan', 'post', 'prep', 'print', 'read', 'renew', 'reply',
+                'review', 'ring', 'schedule', 'send', 'set', 'sort', 'submit',
+                'text', 'update', 'upload', 'visit', 'wash', 'write',
+            ].join('|');
+
+            const normalized = rawTitle
+                .replace(/\bcomma\b/gi, ',')
+                .replace(new RegExp(`\\band\\s+(?=(?:${actionVerbs})\\b)`, 'gi'), ' | ')
+                .replace(/\b(?:and then|also|plus|next|then)\b/gi, ' | ')
+                .replace(/[,;.\n]+/g, ' | ');
+
+            let parts = normalized
+                .split('|')
+                .map((s) => s.replace(/^(?:(?:and\s+then|and|also|plus|next|then|so|um|uh|oh)\s+)+/i, '').trim())
+                .filter(Boolean);
+
+            // Fallback if no delimiter/verb match: split roughly at the midpoint on a word boundary
+            if (parts.length < 2) {
+                const words = rawTitle.split(/\s+/);
+                if (words.length < 2) return;
+                const mid = Math.ceil(words.length / 2);
+                parts = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+            }
+
+            const baseDur = Number(current.durationMin) || 30;
+            const splitDur = Math.max(5, Math.round(baseDur / parts.length));
+            const replacement = parts.map((title, i) => ({
+                tempId: i === 0 ? current.tempId : `draft_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 5)}`,
+                title,
+                type: current.type || 'task',
+                durationMin: splitDur,
+            }));
+
+            const nextDrafts = drafts.slice();
+            nextDrafts.splice(idx, 1, ...replacement);
+            this.diVoice.draftItems = nextDrafts;
+
+            if (this.voiceCopilot) {
+                this.voiceCopilot.drafts = nextDrafts.slice();
+            }
+            this.syncDynamicIsland(false);
+        },
 
         commitDiVoiceDraft(destination) {
             const dest = destination === 'inbox' ? 'inbox' : 'today';
@@ -1376,9 +1431,9 @@ if (tab === 'voice') {
                 const delays = [0.05, 0.16, 0.28, 0.10, 0.22, 0.08, 0.20];
                 const typeGlyph = (t) => (t === 'event' ? '○' : (t === 'note' ? '–' : '•'));
 
-                const draftRowsHtml = drafts.length
+               const draftRowsHtml = drafts.length
                     ? drafts.map((d) => `
-                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/25 border border-white/30 text-xs">
+                        <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/25 border border-white/30 text-xs">
                             <button type="button" onclick="app.cycleDiVoiceDraftType('${escapeText(d.tempId)}')" title="Cycle type" class="w-6 h-6 rounded-lg bg-white/30 font-bold shrink-0">
                                 ${typeGlyph(d.type)}
                             </button>
@@ -1386,11 +1441,11 @@ if (tab === 'voice') {
                                 onchange="app.voiceCopilot?.updateDraftItem?.('${escapeText(d.tempId)}', { title: this.value })"
                                 class="flex-1 min-w-0 bg-transparent font-semibold outline-none truncate" />
                             <span class="text-[10px] font-mono opacity-75 shrink-0">${Number(d.durationMin) || 30}m</span>
+                            <button type="button" onclick="app.splitDiVoiceDraft('${escapeText(d.tempId)}')" title="Split phrase" class="px-1.5 py-0.5 rounded-md bg-white/30 text-[10px] font-bold shrink-0">Split</button>
                             <button type="button" onclick="app.removeDiVoiceDraft('${escapeText(d.tempId)}')" aria-label="Remove item" class="text-xs opacity-70 hover:opacity-100 px-1 shrink-0">✕</button>
                         </div>
                     `).join('')
                     : `<p class="text-[11px] opacity-65 px-1 py-2 text-center">No staged items yet — ramble above or type a quick line.</p>`;
-
                 return `
                     <div class="di-index-layout space-y-2.5 p-1 rounded-2xl ${isLive && v.state === 'thinking' && !v.muted ? 'voice-thinking-shimmer' : ''}">
                         <div class="flex items-center justify-between px-1 shrink-0">
