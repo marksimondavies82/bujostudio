@@ -158,7 +158,7 @@ const app = {
                 } catch (e) {}
             },
 
-            init() {
+init() {
                 try {
                     this.generateAppleTouchIcon();
                     this.loadState();
@@ -169,7 +169,7 @@ const app = {
                     this.bindGlobalShortcuts();
                     this.bindDailyBannerScroll();
                     this.render();
-            app.initDynamicIslandCaptureHooks?.();
+                    this.initDynamicIslandCaptureHooks?.();
                     if (this.getSavedGithubToken()) {
                         this.syncWithGithubGist('pull');
                     }
