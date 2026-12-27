@@ -1943,7 +1943,7 @@ initDynamicIslandCaptureHooks() {
                     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
                 };
     
-render() 
+render() {
 
     this.updateCloudPill();
 this.initDynamicIslandCaptureHooks?.();
@@ -2076,6 +2076,7 @@ this.renderDock();
                 main.innerHTML = spreadEntry.render(this);
                 this.syncExpandedBulletOverlay();
             },
+};
 
 mountFilmDiarySpread(main) {
                 if (this._filmSpreadMountedEl === main && main?.querySelector?.('.spread-shell')) return;
