@@ -10,7 +10,9 @@ const SNAP_MIN = 30;
 const ROLLOVER_HOUR = 3;
 const EDGE_PX = 48;
 const EDGE_DWELL_MS = 240;
-const SCOOP_DWELL_MS = 600;
+const SCOOP_DWELL_MS = 500;
+const SCOOP_SETTLE_MS = 200; // brief pause before the progress bar starts
+const SCOOP_MAX_SPEED_PX_PER_MS = 0.65; // optional: ignore fast fly-bys
 
 const DEFAULT_PRESETS = [
     { id: 'p_handover', title: 'Morning handover briefing', type: 'task', durationMin: 30 },
@@ -138,10 +140,12 @@ export function mount(el, ctx = {}) {
     let reminderInterval = null;
     let drag = null;
     let pendingBatchIds = null;
+   let scoopSettleTimer = null;
     let scoopTimer = null;
     let scoopRaf = null;
     let scoopHoverId = null;
     let scoopHoverStart = 0;
+    let lastScoopSample = null;
     let activeGhost = null;
     let hintEl = null;
     let scrollRaf = null;
@@ -173,7 +177,11 @@ export function mount(el, ctx = {}) {
         });
     }
 
-    function stopScoopDwell() {
+function stopScoopDwell() {
+        if (scoopSettleTimer) {
+            clearTimeout(scoopSettleTimer);
+            scoopSettleTimer = null;
+        }
         if (scoopTimer) {
             clearTimeout(scoopTimer);
             scoopTimer = null;
@@ -219,11 +227,21 @@ export function mount(el, ctx = {}) {
         }
     }
 
-    function updateHoverScoop(clientX, clientY) {
+function updateHoverScoop(clientX, clientY) {
         if (!drag || drag.kind !== 'task' || drag.sourceCol !== 0 || migrationTray.isOpen()) {
+            lastScoopSample = null;
             stopScoopDwell();
             return;
         }
+
+        const now = performance.now();
+        let speed = 0;
+        if (lastScoopSample) {
+            const dt = Math.max(1, now - lastScoopSample.t);
+            const dist = Math.hypot(clientX - lastScoopSample.x, clientY - lastScoopSample.y);
+            speed = dist / dt;
+        }
+        lastScoopSample = { x: clientX, y: clientY, t: now };
 
         const hit = document.elementFromPoint(clientX, clientY);
         const row = hit?.closest('#dlTaskList .dl-row');
@@ -236,30 +254,46 @@ export function mount(el, ctx = {}) {
             return;
         }
 
+        if (scoopHoverId === candidateId && !scoopHoverStart && speed > SCOOP_MAX_SPEED_PX_PER_MS) {
+            clearTimeout(scoopSettleTimer);
+            scoopSettleTimer = setTimeout(() => armScoopProgress(candidateId, row), SCOOP_SETTLE_MS);
+            return;
+        }
+
         if (scoopHoverId !== candidateId) {
             stopScoopDwell();
             scoopHoverId = candidateId;
-            scoopHoverStart = performance.now();
-            row.classList.add('is-scoop-hover');
-
-            const tickProgress = (now) => {
-                if (!drag || scoopHoverId !== candidateId) return;
-                const pct = Math.min(100, ((now - scoopHoverStart) / SCOOP_DWELL_MS) * 100);
-                row.style.setProperty('--scoop-progress', `${pct.toFixed(1)}%`);
-                if (pct < 100) scoopRaf = requestAnimationFrame(tickProgress);
-            };
-            scoopRaf = requestAnimationFrame(tickProgress);
-
-            scoopTimer = setTimeout(() => {
-                if (!drag || scoopHoverId !== candidateId) return;
-                drag.scoopedIds.push(candidateId);
-                row.classList.remove('is-scoop-hover');
-                row.style.removeProperty('--scoop-progress');
-                row.classList.add('is-scooped');
-                syncGhostStack();
-                stopScoopDwell();
-            }, SCOOP_DWELL_MS);
+            scoopSettleTimer = setTimeout(() => {
+                armScoopProgress(candidateId, row);
+            }, SCOOP_SETTLE_MS);
         }
+    }
+
+    function armScoopProgress(candidateId, row) {
+        scoopSettleTimer = null;
+        if (!drag || scoopHoverId !== candidateId || !row?.isConnected) return;
+
+        scoopHoverStart = performance.now();
+        row.classList.add('is-scoop-hover');
+        row.style.setProperty('--scoop-progress', '0%');
+
+        const tickProgress = (now) => {
+            if (!drag || scoopHoverId !== candidateId || !scoopHoverStart) return;
+            const pct = Math.min(100, ((now - scoopHoverStart) / SCOOP_DWELL_MS) * 100);
+            row.style.setProperty('--scoop-progress', `${pct.toFixed(1)}%`);
+            if (pct < 100) scoopRaf = requestAnimationFrame(tickProgress);
+        };
+        scoopRaf = requestAnimationFrame(tickProgress);
+
+        scoopTimer = setTimeout(() => {
+            if (!drag || scoopHoverId !== candidateId) return;
+            drag.scoopedIds.push(candidateId);
+            row.classList.remove('is-scoop-hover');
+            row.style.removeProperty('--scoop-progress');
+            row.classList.add('is-scooped');
+            syncGhostStack();
+            stopScoopDwell();
+        }, SCOOP_DWELL_MS);
     }
 
     function clearGhost() {
