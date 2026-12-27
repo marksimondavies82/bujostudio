@@ -182,6 +182,74 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(
 html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     background: color-mix(in srgb, #0f172a calc(min(0.98, var(--menu-opacity, 0.78) + 0.16) * 100%), transparent);
 }
+:root {
+    --glass-tint: rgba(255, 255, 255, 0.09);
+    --glass-border: rgba(255, 255, 255, 0.42);
+    --glass-highlight: rgba(255, 255, 255, 0.65);
+    --glass-shadow: rgba(20, 40, 80, 0.18);
+    --glass-blue: rgba(75, 165, 255, 0.65);
+}
+
+html.dark-theme {
+    --glass-tint: rgba(15, 23, 42, 0.28);
+    --glass-border: rgba(255, 255, 255, 0.26);
+    --glass-highlight: rgba(255, 255, 255, 0.24);
+    --glass-shadow: rgba(2, 6, 23, 0.58);
+}
+
+:is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
+    --_op: var(--menu-opacity, 0.78);
+    --_scale: calc(var(--_op) / 0.78);
+    background:
+        linear-gradient(
+            145deg,
+            rgba(255, 255, 255, calc(0.24 * var(--_scale))) 0%,
+            rgba(255, 255, 255, calc(0.05 * var(--_scale))) 30%,
+            transparent 55%,
+            rgba(255, 255, 255, calc(0.12 * var(--_scale))) 100%
+        ),
+        color-mix(in srgb, #ffffff calc(var(--_op) * 18%), transparent);
+    backdrop-filter: blur(12px) saturate(195%);
+    -webkit-backdrop-filter: blur(12px) saturate(195%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+        0 10px 32px var(--glass-shadow),
+        inset 0 1px 2px var(--glass-highlight),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.15);
+}
+
+html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
+    --_op: var(--menu-opacity, 0.78);
+    background:
+        linear-gradient(
+            145deg,
+            rgba(255, 255, 255, calc(0.14 * var(--_scale))) 0%,
+            rgba(255, 255, 255, calc(0.03 * var(--_scale))) 35%,
+            transparent 60%,
+            rgba(75, 165, 255, calc(0.08 * var(--_scale))) 100%
+        ),
+        color-mix(in srgb, #0f172a calc(var(--_op) * 52%), transparent);
+}
+
+:is(#dynamic-island, .dynamic-island):not(.mode-menu):not(.mode-timer-card).optical-glass-surface:not(.surface-frosted) {
+    backdrop-filter: blur(10px) saturate(200%);
+    -webkit-backdrop-filter: blur(10px) saturate(200%);
+    box-shadow:
+        0 12px 35px var(--glass-shadow),
+        inset 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+:is(#dynamic-island, .dynamic-island) :is(.dock-tab-btn.is-active, .menu-item-row.is-active) {
+    background: rgba(75, 165, 255, 0.20);
+    border-color: rgba(160, 215, 255, 0.85);
+    box-shadow:
+        0 0 18px rgba(75, 165, 255, 0.35),
+        inset 0 1px 4px rgba(255, 255, 255, 0.6);
+}
+
+:is(#dynamic-island, .dynamic-island) :is(.dock-tab-btn, .menu-item-row):hover {
+    background: rgba(255, 255, 255, 0.16);
+}
 
 :is(#dynamic-island, .dynamic-island).is-fill-undo {
     --di-fill-bg: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.20));
