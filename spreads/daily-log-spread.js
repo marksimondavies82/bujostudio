@@ -140,7 +140,7 @@ export function mount(el, ctx = {}) {
     let reminderInterval = null;
     let drag = null;
     let pendingBatchIds = null;
-   let scoopSettleTimer = null;
+    let scoopSettleTimer = null;
     let scoopTimer = null;
     let scoopRaf = null;
     let scoopHoverId = null;
@@ -177,7 +177,7 @@ export function mount(el, ctx = {}) {
         });
     }
 
-function stopScoopDwell() {
+    function stopScoopDwell() {
         if (scoopSettleTimer) {
             clearTimeout(scoopSettleTimer);
             scoopSettleTimer = null;
@@ -227,7 +227,7 @@ function stopScoopDwell() {
         }
     }
 
-function updateHoverScoop(clientX, clientY) {
+    function updateHoverScoop(clientX, clientY) {
         if (!drag || drag.kind !== 'task' || drag.sourceCol !== 0 || migrationTray.isOpen()) {
             lastScoopSample = null;
             stopScoopDwell();
@@ -604,6 +604,105 @@ function updateHoverScoop(clientX, clientY) {
         });
     }
 
+    function getDockTimerTargetRect() {
+        const candidates = [
+            '#dlDockTimer',
+            '[data-dock-timer]',
+            '.di-timer-pill',
+            '.dock-timer',
+            '#bujoDock',
+        ];
+        for (const sel of candidates) {
+            const node = document.querySelector(sel);
+            if (node) {
+                const r = node.getBoundingClientRect();
+                if (r.width > 40 && r.height > 20) return r;
+            }
+        }
+        const width = Math.min(340, window.innerWidth - 32);
+        return {
+            left: (window.innerWidth - width) / 2,
+            top: window.innerHeight - 84,
+            width,
+            height: 46,
+        };
+    }
+
+    function startTaskFocusMorph(task, sourceEl) {
+        if (!task) return;
+        const durationMin = Math.max(1, Number(task.durationMin) || 30);
+        const startRect = sourceEl?.getBoundingClientRect() || {
+            left: 24,
+            top: window.innerHeight * 0.4,
+            width: Math.min(360, window.innerWidth - 48),
+            height: 44,
+        };
+        const targetRect = getDockTimerTargetRect();
+
+        if (typeof ctx.dock?.startTimer === 'function') {
+            ctx.dock.startTimer({ id: task.id, title: task.title, durationMin, source: 'task' });
+        } else if (typeof window.app?.startFocusTimer === 'function') {
+            window.app.startFocusTimer({ id: task.id, title: task.title, durationMin, source: 'task' });
+        } else {
+            notifyDock('celebrate', `Focus started · ${task.title} (${formatDuration(durationMin)})`);
+        }
+
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+        const morph = document.createElement('div');
+        morph.className = 'dl-dock-morph';
+        morph.style.left = `${startRect.left}px`;
+        morph.style.top = `${startRect.top}px`;
+        morph.style.width = `${startRect.width}px`;
+        morph.style.height = `${startRect.height}px`;
+        morph.style.borderRadius = '14px';
+        morph.innerHTML = `
+            <span class="dl-dock-morph-title">${escapeHtml(task.title)}</span>
+            <span class="dl-dock-morph-meta">${formatDuration(durationMin)}</span>
+        `;
+        document.body.appendChild(morph);
+
+        const dockSeamTop = Math.min(startRect.top, targetRect.top - 12);
+        const mergeBottom = targetRect.top + targetRect.height;
+        const mergedWidth = targetRect.width + 18;
+        const mergedLeft = targetRect.left - 9;
+        const stretchedHeight = Math.min(
+            targetRect.height * 2.4,
+            Math.max(targetRect.height, mergeBottom - dockSeamTop)
+        );
+
+        requestAnimationFrame(() => {
+            morph.style.transition = [
+                'left 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'width 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'top 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'height 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+            ].join(', ');
+            morph.style.left = `${mergedLeft}px`;
+            morph.style.width = `${mergedWidth}px`;
+            morph.style.top = `${dockSeamTop}px`;
+            morph.style.height = `${stretchedHeight}px`;
+            morph.style.borderRadius = '22px 22px 14px 14px';
+
+            setTimeout(() => {
+                morph.classList.add('is-arriving');
+                morph.style.transition = 'all 210ms cubic-bezier(0.4, 0, 0.2, 1)';
+                morph.style.left = `${targetRect.left}px`;
+                morph.style.top = `${targetRect.top}px`;
+                morph.style.width = `${targetRect.width}px`;
+                morph.style.height = `${targetRect.height}px`;
+                morph.style.borderRadius = '999px';
+                morph.style.opacity = '0.92';
+            }, 210);
+
+            setTimeout(() => {
+                morph.style.opacity = '0';
+                setTimeout(() => morph.remove(), 140);
+            }, 430);
+        });
+    }
+
     body.innerHTML = `
         <div class="dl-spread">
             <div class="dl-spread-top">
@@ -940,6 +1039,7 @@ function updateHoverScoop(clientX, clientY) {
                 <button type="button" class="dl-check-btn" data-toggle-id="${t.id}" aria-label="Toggle done">${t.status === 'done' ? '✓' : ''}</button>
                 <span class="bujo-sig">${sig}</span>
                 <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
+                <button type="button" class="dl-focus-btn" data-focus-id="${t.id}" title="Start focus timer" aria-label="Start focus timer">⏱</button>
                 <span class="bujo-checklist-meta">${t.scheduledStart != null ? minToTime(t.scheduledStart) : meta}</span>
             </div>
         `;
@@ -1139,6 +1239,7 @@ function updateHoverScoop(clientX, clientY) {
         e.preventDefault();
         e.stopPropagation?.();
         pendingBatchIds = null;
+        lastScoopSample = null;
         clearGhost();
         clearLeftDwell();
         stopAutoScroll();
@@ -1750,6 +1851,15 @@ function updateHoverScoop(clientX, clientY) {
     document.addEventListener('click', onDocumentClick);
 
     const onBodyClick = (e) => {
+        const focusBtn = e.target.closest('[data-focus-id]');
+        if (focusBtn) {
+            e.stopPropagation();
+            const t = state.tasks.find((x) => x.id === focusBtn.dataset.focusId);
+            if (!t) return;
+            startTaskFocusMorph(t, focusBtn.closest('.dl-row'));
+            return;
+        }
+
         const unpauseBtn = e.target.closest('[data-unpause-id]');
         if (unpauseBtn) {
             e.stopPropagation();
@@ -1792,7 +1902,7 @@ function updateHoverScoop(clientX, clientY) {
     };
 
     const onBodyPointerDown = (e) => {
-        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], #dlPausedWrap, #dlPausedBody')) return;
+        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], #dlPausedWrap, #dlPausedBody')) return;
         const handle = e.target.closest('[data-drag-kind]');
         if (!handle) return;
         beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
