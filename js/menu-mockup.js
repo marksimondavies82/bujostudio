@@ -729,70 +729,87 @@
             document.body.appendChild(shell);
 
 const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
-                if (!shell.isConnected) return;
-                this.diMorph.phase = 'swapping';
-                this.revealDiTimerCard({
-                    fromMorph: true,
-                    morphTitle: title,
-                    orientation: isBelow ? 'below' : 'above',
-                });
+    if (!shell.isConnected) return;
+    this.diMorph.phase = 'swapping';
+    this.revealDiTimerCard({
+        fromMorph: true,
+        morphTitle: title,
+        orientation: isBelow ? 'below' : 'above',
+    });
 
-                requestAnimationFrame(() => {
-                    if (!shell.isConnected) return;
-                    const islandRect = document.getElementById('dynamic-island')?.getBoundingClientRect();
-                    const card = islandRect && islandRect.height > 90
-                        ? islandRect
-                        : getTimerCardTargetRect();
+    const cleanupShell = () => {
+        try {
+            shell._anim?.cancel?.();
+            shell.remove();
+        } catch {}
+    };
 
-                    const seamTop = isBelow
-                        ? Math.max(card.top, card.bottom - Math.max(fromHeight, 64))
-                        : card.top;
-                    const seamHeight = isBelow
-                        ? Math.min(card.height, Math.max(fromHeight, 84))
-                        : Math.max(fromHeight, 88);
+    const fallbackTimer = this._scheduleMorphTimer(cleanupShell, 900);
 
-                    // Stage A: lock sides & seam against the rising timer card (no pre-drop)
-                    const lock = shell.animate([
-                        {
-                            left: `${fromLeft}px`,
-                            top: `${fromTop}px`,
-                            width: `${fromWidth}px`,
-                            height: `${fromHeight}px`,
-                            borderRadius: '24px',
-                            opacity: 0.95,
-                        },
-                        {
-                            left: `${card.left}px`,
-                            top: `${seamTop}px`,
-                            width: `${card.width}px`,
-                            height: `${seamHeight}px`,
-                            borderRadius: '28px',
-                            opacity: 0.72,
-                        },
-                    ], { duration: 240, easing: MORPH_EASE, fill: 'forwards' });
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            if (!shell.isConnected) {
+                clearTimeout(fallbackTimer);
+                return;
+            }
+            const island = document.getElementById('dynamic-island');
+            const rect = island?.getBoundingClientRect();
+            const card = rect && rect.height > 120 ? rect : getTimerCardTargetRect();
 
-                    lock.onfinish = () => {
-                        if (!shell.isConnected) return;
-                        // Stage B: adjust height into the card frame and dissolve out
-                        const settle = shell.animate([
-                            {
-                                top: `${seamTop}px`,
-                                height: `${seamHeight}px`,
-                                opacity: 0.72,
-                            },
-                            {
-                                top: `${card.top}px`,
-                                height: `${card.height}px`,
-                                opacity: 0,
-                            },
-                        ], { duration: 220, easing: MORPH_EASE, fill: 'forwards' });
+            const seamTop = isBelow
+                ? Math.max(card.top, card.bottom - Math.max(fromHeight, 64))
+                : card.top;
+            const seamHeight = isBelow
+                ? Math.min(card.height, Math.max(fromHeight, 84))
+                : Math.max(fromHeight, 88);
 
-                        settle.onfinish = () => {
-                            try { shell.remove(); } catch {}
-                        };
-                    };
-                });
+            const lock = shell.animate([
+                {
+                    left: `${fromLeft}px`,
+                    top: `${fromTop}px`,
+                    width: `${fromWidth}px`,
+                    height: `${fromHeight}px`,
+                    borderRadius: '24px',
+                    opacity: 0.95,
+                },
+                {
+                    left: `${card.left}px`,
+                    top: `${seamTop}px`,
+                    width: `${card.width}px`,
+                    height: `${seamHeight}px`,
+                    borderRadius: '28px',
+                    opacity: 0.72,
+                },
+            ], { duration: 220, easing: MORPH_EASE, fill: 'forwards' });
+            shell._anim = lock;
+
+            lock.onfinish = () => {
+                if (!shell.isConnected) {
+                    clearTimeout(fallbackTimer);
+                    return;
+                }
+                const settle = shell.animate([
+                    {
+                        top: `${seamTop}px`,
+                        height: `${seamHeight}px`,
+                        opacity: 0.72,
+                    },
+                    {
+                        top: `${card.top}px`,
+                        height: `${Math.min(card.height, seamHeight)}px`,
+                        opacity: 0,
+                    },
+                ], { duration: 200, easing: MORPH_EASE, fill: 'forwards' });
+                shell._anim = settle;
+
+                settle.onfinish = () => {
+                    clearTimeout(fallbackTimer);
+                    cleanupShell();
+                };
             };
+        });
+    });
+};
 
             if (!isBelow) {
                 const narrow = shell.animate([
