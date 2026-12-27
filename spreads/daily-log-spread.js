@@ -2,6 +2,7 @@ import { createSpreadContainer, acquireSpreadScrollLock, BUJO_ICONS } from '../j
 import { createMigrationTray } from '../js/migration-tray.js';
 
 const STORAGE_KEY = 'bujo_daily_log_v1';
+const PRESETS_STORAGE_KEY = 'bujo_daily_log_presets_v1';
 const START_HOUR = 6;
 const END_HOUR = 23;
 const HOUR_PX = 48;
@@ -9,6 +10,14 @@ const SNAP_MIN = 30;
 const ROLLOVER_HOUR = 3;
 const EDGE_PX = 48;
 const EDGE_DWELL_MS = 240;
+
+const DEFAULT_PRESETS = [
+    { id: 'p_handover', title: 'Morning handover briefing', type: 'task', durationMin: 30 },
+    { id: 'p_stock', title: 'Date checks & rotation', type: 'task', durationMin: 60 },
+    { id: 'p_waste', title: 'Markdowns & waste log', type: 'task', durationMin: 30 },
+    { id: 'p_huddle', title: 'Team huddle', type: 'event', durationMin: 15 },
+    { id: 'p_notes', title: 'Shift notes', type: 'note', durationMin: 15 },
+];
 
 let leftDwellTimer = null;
 
@@ -81,6 +90,29 @@ function loadState() {
     }
 }
 
+function loadPresets() {
+    try {
+        const raw = localStorage.getItem(PRESETS_STORAGE_KEY);
+        if (!raw) return DEFAULT_PRESETS.map((p) => ({ ...p }));
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || !parsed.length) return DEFAULT_PRESETS.map((p) => ({ ...p }));
+        return parsed.map((p, idx) => ({
+            id: String(p.id || `p_${idx}`),
+            title: String(p.title || 'Preset task').trim(),
+            type: normalizeEntryType(p.type),
+            durationMin: Math.max(5, Number(p.durationMin) || 30),
+        })).filter((p) => p.title);
+    } catch {
+        return DEFAULT_PRESETS.map((p) => ({ ...p }));
+    }
+}
+
+function savePresets(presets) {
+    try {
+        localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(presets));
+    } catch {}
+}
+
 function showUndoBanner(label, onUndo, durationMs = 5000) {
     if (window.app && typeof window.app.setDiUndo === 'function') {
         window.app.setDiUndo({ label, onUndo, durationMs });
@@ -97,6 +129,9 @@ export function mount(el, ctx = {}) {
     const releaseScrollLock = acquireSpreadScrollLock(91);
 
     let state = loadState();
+    let presets = loadPresets();
+    let presetsDrawerOpen = false;
+    let selectedPresetIds = new Set();
     let undoExpiresAt = 0;
     let dayClearTimer = null;
     let reminderInterval = null;
@@ -419,30 +454,50 @@ export function mount(el, ctx = {}) {
                 </div>
 
                 <div class="dl-composer" id="dlComposer">
-                    <div class="dl-composer-head">
-                        <input id="dlQuickInput" class="dl-quick-input" type="text" placeholder="Add task, event, or note..." autocomplete="off" />
-                        <button id="dlAddOrb" class="dl-add-orb" type="button" aria-label="Add entry">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-                                <path d="M12 5v14M5 12h14"/>
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="dl-composer-body">
-                        <div class="dl-chip-row" id="dlTypeRow">
-                            <button type="button" class="dl-chip is-active" data-type="task"><span class="bujo-sig">•</span> Task</button>
-                            <button type="button" class="dl-chip" data-type="event"><span class="bujo-sig">○</span> Event</button>
-                            <button type="button" class="dl-chip" data-type="note"><span class="bujo-sig">–</span> Note</button>
+                    <button id="dlAddOrb" class="dl-add-orb" type="button" aria-label="Add entry" aria-expanded="false">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                    </button>
+                    <div class="dl-composer-sheet">
+                        <div class="dl-composer-head">
+                            <input id="dlQuickInput" class="dl-quick-input" type="text" placeholder="Add task, event, or note..." autocomplete="off" />
                         </div>
-                        <div class="dl-chip-row" id="dlDurRow">
-                            <button type="button" class="dl-chip" data-dur="15">15m</button>
-                            <button type="button" class="dl-chip is-active" data-dur="30">30m</button>
-                            <button type="button" class="dl-chip" data-dur="60">1h</button>
-                            <button type="button" class="dl-chip" data-dur="120">2h</button>
-                            <button type="button" class="dl-chip" data-dur="240">4h</button>
-                        </div>
-                        <div class="dl-composer-foot">
-                            <button type="button" id="dlCancelBtn" class="bujo-btn">Cancel</button>
-                            <button type="button" id="dlCommitBtn" class="bujo-btn dl-btn-primary">Add</button>
+                        <div class="dl-composer-body">
+                            <div class="dl-preset-bar">
+                                <button type="button" id="dlPresetsToggle" class="dl-preset-trigger" aria-expanded="false">
+                                    <span>Presets</span>
+                                    <span id="dlPresetCountBadge" class="dl-preset-badge" hidden>0</span>
+                                </button>
+                            </div>
+                            <div id="dlPresetsDrawer" class="dl-presets-drawer" hidden>
+                                <div class="dl-presets-top">
+                                    <button type="button" id="dlAddPresetsToListBtn" class="dl-btn-primary dl-presets-commit" disabled aria-disabled="true">
+                                        Add to task list
+                                    </button>
+                                </div>
+                                <div id="dlPresetsList" class="dl-presets-list"></div>
+                                <div class="dl-preset-create">
+                                    <input id="dlNewPresetInput" type="text" class="dl-preset-new-input" placeholder="Save new preset..." autocomplete="off" />
+                                    <button type="button" id="dlSavePresetBtn" class="dl-btn-secondary">Save</button>
+                                </div>
+                            </div>
+                            <div class="dl-chip-row" id="dlTypeRow">
+                                <button type="button" class="dl-chip is-active" data-type="task"><span class="bujo-sig">•</span> Task</button>
+                                <button type="button" class="dl-chip" data-type="event"><span class="bujo-sig">○</span> Event</button>
+                                <button type="button" class="dl-chip" data-type="note"><span class="bujo-sig">–</span> Note</button>
+                            </div>
+                            <div class="dl-chip-row" id="dlDurRow">
+                                <button type="button" class="dl-chip" data-dur="15">15m</button>
+                                <button type="button" class="dl-chip is-active" data-dur="30">30m</button>
+                                <button type="button" class="dl-chip" data-dur="60">1h</button>
+                                <button type="button" class="dl-chip" data-dur="120">2h</button>
+                                <button type="button" class="dl-chip" data-dur="240">4h</button>
+                            </div>
+                            <div class="dl-composer-foot">
+                                <button type="button" id="dlOpenTaskBtn" class="dl-btn-secondary is-disabled" disabled aria-disabled="true">Open task</button>
+                                <button type="button" id="dlCommitBtn" class="dl-btn-primary">Add</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -515,6 +570,109 @@ export function mount(el, ctx = {}) {
     `;
 
     const q = (sel) => body.querySelector(sel);
+
+    function syncComposerActions() {
+        const input = q('#dlQuickInput');
+        const openBtn = q('#dlOpenTaskBtn');
+        if (!input || !openBtn) return;
+        const hasText = input.value.trim().length > 0;
+        openBtn.disabled = !hasText;
+        openBtn.setAttribute('aria-disabled', String(!hasText));
+        openBtn.classList.toggle('is-disabled', !hasText);
+    }
+
+    function renderPresetsDrawer() {
+        const drawer = q('#dlPresetsDrawer');
+        const toggle = q('#dlPresetsToggle');
+        const badge = q('#dlPresetCountBadge');
+        const commitPresetsBtn = q('#dlAddPresetsToListBtn');
+        const listEl = q('#dlPresetsList');
+        if (!drawer || !toggle || !listEl) return;
+
+        toggle.setAttribute('aria-expanded', String(presetsDrawerOpen));
+        drawer.hidden = !presetsDrawerOpen;
+
+        const count = selectedPresetIds.size;
+        if (badge) {
+            badge.hidden = count === 0;
+            badge.textContent = String(count);
+        }
+        if (commitPresetsBtn) {
+            commitPresetsBtn.disabled = count === 0;
+            commitPresetsBtn.setAttribute('aria-disabled', String(count === 0));
+            commitPresetsBtn.classList.toggle('is-disabled', count === 0);
+            commitPresetsBtn.textContent = count > 0 ? `Add to task list (${count})` : 'Add to task list';
+        }
+
+        listEl.innerHTML = presets.length
+            ? presets.map((p) => {
+                const isSelected = selectedPresetIds.has(p.id);
+                return `
+                    <div class="dl-preset-row ${isSelected ? 'is-selected' : ''}">
+                        <div class="dl-preset-meta">
+                            <span class="dl-preset-title">${escapeHtml(p.title)}</span>
+                            <span class="dl-preset-sub">${formatDuration(p.durationMin)}</span>
+                        </div>
+                        <button type="button" class="dl-preset-plus ${isSelected ? 'is-selected' : ''}" data-preset-toggle="${p.id}" aria-pressed="${isSelected}" aria-label="${isSelected ? 'Deselect' : 'Select'} ${escapeHtml(p.title)}">
+                            ${isSelected ? '✓' : '+'}
+                        </button>
+                    </div>
+                `;
+            }).join('')
+            : '<div class="bujo-checklist-meta">No presets saved yet.</div>';
+    }
+
+    function setComposerOpen(isOpen) {
+        const composer = q('#dlComposer');
+        const addOrb = q('#dlAddOrb');
+        if (!composer) return;
+        composer.classList.toggle('is-open', isOpen);
+        addOrb?.setAttribute('aria-expanded', String(isOpen));
+        if (!isOpen) {
+            presetsDrawerOpen = false;
+            renderPresetsDrawer();
+            return;
+        }
+        syncComposerActions();
+        renderPresetsDrawer();
+        requestAnimationFrame(() => {
+            q('#dlQuickInput')?.focus({ preventScroll: true });
+        });
+    }
+
+    function createTaskEntry(title, type = state.composerType, durationMin = state.composerDuration) {
+        const cleanTitle = String(title || '').trim();
+        if (!cleanTitle) return null;
+        const entry = {
+            id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            title: cleanTitle,
+            type: normalizeEntryType(type),
+            durationMin: Math.max(5, Number(durationMin) || 30),
+            status: 'open',
+            scheduledStart: null,
+            carriedDays: 0,
+        };
+        state.tasks.unshift(entry);
+        return entry;
+    }
+
+    function openTaskCardForEntry(entry) {
+        if (!entry) return;
+        if (typeof window.app?.openTaskMorphCard === 'function') {
+            window.app.openTaskMorphCard(entry);
+            return;
+        }
+        if (typeof ctx.onOpenTask === 'function') {
+            ctx.onOpenTask(entry);
+            return;
+        }
+        const input = q('#dlQuickInput');
+        if (input) {
+            input.value = entry.title;
+            syncComposerActions();
+            input.focus();
+        }
+    }
 
     function ensurePausedPopover() {
         if (pausedPopoverEl) return pausedPopoverEl;
@@ -725,6 +883,8 @@ export function mount(el, ctx = {}) {
         }).join('');
 
         setCol(state.activeCol);
+        syncComposerActions();
+        renderPresetsDrawer();
     }
 
     function clearLivePreview() {
@@ -1010,7 +1170,6 @@ export function mount(el, ctx = {}) {
             return;
         }
 
-        // Allow both unscheduled and scheduled tasks to open the migration tray from the left edge.
         const canMigrateLeft =
             inLeft &&
             drag.kind === 'task' &&
@@ -1176,12 +1335,80 @@ export function mount(el, ctx = {}) {
     const addOrb = q('#dlAddOrb');
     if (addOrb && composer) {
         addOrb.onclick = () => {
-            const open = composer.classList.toggle('is-open');
-            if (open) setTimeout(() => q('#dlQuickInput')?.focus(), 80);
+            const nextOpen = !composer.classList.contains('is-open');
+            setComposerOpen(nextOpen);
         };
     }
-    const cancelBtn = q('#dlCancelBtn');
-    if (cancelBtn && composer) cancelBtn.onclick = () => composer.classList.remove('is-open');
+
+    const quickInput = q('#dlQuickInput');
+    if (quickInput) {
+        quickInput.addEventListener('input', syncComposerActions);
+        quickInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                q('#dlCommitBtn')?.click();
+            } else if (e.key === 'Escape') {
+                setComposerOpen(false);
+            }
+        });
+    }
+
+    const presetsToggle = q('#dlPresetsToggle');
+    if (presetsToggle) {
+        presetsToggle.onclick = () => {
+            presetsDrawerOpen = !presetsDrawerOpen;
+            renderPresetsDrawer();
+        };
+    }
+
+    const presetsListEl = q('#dlPresetsList');
+    if (presetsListEl) {
+        presetsListEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-preset-toggle]');
+            if (!btn) return;
+            const id = btn.dataset.presetToggle;
+            if (selectedPresetIds.has(id)) selectedPresetIds.delete(id);
+            else selectedPresetIds.add(id);
+            renderPresetsDrawer();
+        });
+    }
+
+    const addPresetsBtn = q('#dlAddPresetsToListBtn');
+    if (addPresetsBtn) {
+        addPresetsBtn.onclick = () => {
+            if (!selectedPresetIds.size) return;
+            const chosen = presets.filter((p) => selectedPresetIds.has(p.id));
+            if (!chosen.length) return;
+            pushUndo(chosen.length === 1 ? `Added "${chosen[0].title}"` : `Added ${chosen.length} preset tasks`);
+            chosen.forEach((p) => createTaskEntry(p.title, p.type, p.durationMin));
+            selectedPresetIds.clear();
+            presetsDrawerOpen = false;
+            setComposerOpen(false);
+            saveState();
+            render();
+        };
+    }
+
+    const savePresetBtn = q('#dlSavePresetBtn');
+    if (savePresetBtn) {
+        savePresetBtn.onclick = () => {
+            const inp = q('#dlNewPresetInput');
+            const title = inp?.value.trim();
+            if (!title) return;
+            const newPreset = {
+                id: `p_${Date.now()}`,
+                title,
+                type: state.composerType,
+                durationMin: state.composerDuration,
+            };
+            presets.unshift(newPreset);
+            selectedPresetIds.add(newPreset.id);
+            savePresets(presets);
+            if (inp) inp.value = '';
+            renderPresetsDrawer();
+        };
+    }
+
     q('#dlTypeRow')?.querySelectorAll('[data-type]').forEach((b) => {
         b.onclick = () => {
             state.composerType = b.dataset.type;
@@ -1194,6 +1421,24 @@ export function mount(el, ctx = {}) {
             q('#dlDurRow')?.querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
         };
     });
+
+    const openTaskBtn = q('#dlOpenTaskBtn');
+    if (openTaskBtn) {
+        openTaskBtn.onclick = () => {
+            const input = q('#dlQuickInput');
+            const title = input?.value.trim();
+            if (!title) return;
+            pushUndo(`Added "${title}"`);
+            const entry = createTaskEntry(title, state.composerType, state.composerDuration);
+            if (input) input.value = '';
+            syncComposerActions();
+            setComposerOpen(false);
+            saveState();
+            render();
+            openTaskCardForEntry(entry);
+        };
+    }
+
     const commitBtn = q('#dlCommitBtn');
     if (commitBtn) {
         commitBtn.onclick = () => {
@@ -1201,17 +1446,10 @@ export function mount(el, ctx = {}) {
             const title = input?.value.trim();
             if (!title) return;
             pushUndo(`Added "${title}"`);
-            state.tasks.unshift({
-                id: `t_${Date.now()}`,
-                title,
-                type: state.composerType,
-                durationMin: state.composerDuration,
-                status: 'open',
-                scheduledStart: null,
-                carriedDays: 0,
-            });
-            input.value = '';
-            composer?.classList.remove('is-open');
+            createTaskEntry(title, state.composerType, state.composerDuration);
+            if (input) input.value = '';
+            syncComposerActions();
+            setComposerOpen(false);
             saveState();
             render();
         };
@@ -1293,11 +1531,11 @@ export function mount(el, ctx = {}) {
     };
 
     const onDocumentClick = (e) => {
-        if (!state.pausedOpen) return;
-        if (e.target.closest('#dlPausedWrap, #dlPausedBody')) return;
-        state.pausedOpen = false;
-        saveState();
-        render();
+        if (state.pausedOpen && !e.target.closest('#dlPausedWrap, #dlPausedBody')) {
+            state.pausedOpen = false;
+            saveState();
+            render();
+        }
     };
 
     viewport?.addEventListener('touchstart', onTouchStart, { passive: true });
