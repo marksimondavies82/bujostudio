@@ -686,56 +686,49 @@ function startTaskFocusMorph(task, sourceEl) {
         `;
         document.body.appendChild(morph);
 
-        // Beat 1: finish narrowing to the timer card width at current height
-        requestAnimationFrame(() => {
-            morph.style.transition = [
-                'left 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-                'width 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-                'border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-            ].join(', ');
-            morph.style.left = `${anchorRect.left}px`;
-            morph.style.width = `${anchorRect.width}px`;
-            morph.style.borderRadius = '24px';
-        });
+        const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
-        // Beat 2: only after narrowing completes, feather bottom & start timer card rise
-        scheduleMorphTimer(() => {
+        // Beat 1: narrow to card width at current height
+        const beat1 = morph.animate([
+            { left: `${startRect.left}px`, width: `${startRect.width}px`, borderRadius: '16px' },
+            { left: `${anchorRect.left}px`, width: `${anchorRect.width}px`, borderRadius: '24px' },
+        ], { duration: 280, easing: ease, fill: 'forwards' });
+
+        beat1.onfinish = () => {
             if (!morph.isConnected) return;
+            morph.classList.add('is-feathering');
+
             const island = document.getElementById('dynamic-island');
             const dockTop = island ? island.getBoundingClientRect().top : anchorRect.top;
-            const meetTop = Math.min(startRect.top, Math.max(88, dockTop - 120));
+            const meetTop = Math.min(startRect.top, Math.max(88, dockTop - 80));
+            const meetHeight = Math.max(startRect.height, Math.min(180, dockTop - meetTop + 24));
 
-            morph.classList.add('is-feathering');
             if (typeof window.app?.revealDiTimerCard === 'function') {
                 window.app.revealDiTimerCard({ fromMorph: true });
             }
 
-            morph.style.transition = [
-                'top 320ms cubic-bezier(0.22, 1, 0.36, 1)',
-                'height 320ms cubic-bezier(0.22, 1, 0.36, 1)',
-                'border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1)',
-            ].join(', ');
-            morph.style.top = `${meetTop}px`;
-            morph.style.height = `${Math.max(startRect.height, dockTop - meetTop + 32)}px`;
-            morph.style.borderRadius = '28px';
+            // Beat 2: feather & meet the rising timer card
+            const beat2 = morph.animate([
+                { top: `${startRect.top}px`, height: `${startRect.height}px`, borderRadius: '24px' },
+                { top: `${meetTop}px`, height: `${meetHeight}px`, borderRadius: '28px' },
+            ], { duration: 300, easing: ease, fill: 'forwards' });
 
-            // Beat 3: pull top edge down to lock onto the timer card height as they merge
-            scheduleMorphTimer(() => {
+            beat2.onfinish = () => {
                 if (!morph.isConnected) return;
                 const cardRect = getDockTimerTargetRect();
-                morph.style.transition = [
-                    'top 260ms cubic-bezier(0.22, 1, 0.36, 1)',
-                    'height 260ms cubic-bezier(0.22, 1, 0.36, 1)',
-                    'opacity 240ms ease',
-                ].join(', ');
-                morph.style.top = `${cardRect.top}px`;
-                morph.style.height = `${Math.min(cardRect.height, startRect.height + 16)}px`;
                 morph.classList.add('is-arriving');
-                scheduleMorphTimer(() => {
+
+                // Beat 3: collapse to timer card rect & fade out completely
+                const beat3 = morph.animate([
+                    { left: `${anchorRect.left}px`, top: `${meetTop}px`, width: `${anchorRect.width}px`, height: `${meetHeight}px`, opacity: 1 },
+                    { left: `${cardRect.left}px`, top: `${cardRect.top}px`, width: `${cardRect.width}px`, height: `${cardRect.height}px`, opacity: 0 },
+                ], { duration: 260, easing: ease, fill: 'forwards' });
+
+                beat3.onfinish = () => {
                     try { morph.remove(); } catch {}
-                }, 260);
-            }, 240);
-        }, 295);
+                };
+            };
+        };
     }
 
     body.innerHTML = `
