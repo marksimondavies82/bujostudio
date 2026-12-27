@@ -155,6 +155,24 @@ export function mount(el, ctx = {}) {
     let swipeAxis = null;
     let pendingMigrationSnap = null;
     let pausedPopoverEl = null;
+    const morphTimers = new Set();
+
+    const scheduleMorphTimer = (fn, ms) => {
+        const id = setTimeout(() => {
+            morphTimers.delete(id);
+            fn();
+        }, ms);
+        morphTimers.add(id);
+        return id;
+    };
+
+    const clearMorphTimers = () => {
+        morphTimers.forEach((id) => clearTimeout(id));
+        morphTimers.clear();
+        document.querySelectorAll('.dl-dock-morph').forEach((node) => {
+            try { node.remove(); } catch {}
+        });
+    };
 
     const saveState = () => {
         try {
@@ -604,18 +622,30 @@ export function mount(el, ctx = {}) {
         });
     }
 
-    function getDockTimerTargetRect() {
+    function getDockAnchorRect() {
         const island = document.getElementById('dynamic-island');
-        if (island) {
-            const r = island.getBoundingClientRect();
-            if (r.width > 40 && r.height > 20) return r;
+        if (!island) {
+            const width = Math.min(360, window.innerWidth - 24);
+            return { left: (window.innerWidth - width) / 2, top: window.innerHeight - 78, width, height: 60, radius: 32 };
         }
-        const width = Math.min(360, window.innerWidth - 24);
+
+        const isCompactLive = island.classList.contains('mode-live') || island.classList.contains('mode-context-bar');
+        const leftBtn = island.querySelector('.island-left-menu-btn');
+        if (isCompactLive && leftBtn) {
+            const lr = leftBtn.getBoundingClientRect();
+            if (lr.width > 16 && lr.height > 16) {
+                return { left: lr.left, top: lr.top, width: lr.width, height: lr.height, radius: 999 };
+            }
+        }
+
+        const bar = island.querySelector('.island-bar-stage') || island;
+        const r = bar.getBoundingClientRect();
         return {
-            left: (window.innerWidth - width) / 2,
-            top: window.innerHeight - 120,
-            width,
-            height: 60,
+            left: r.left,
+            top: r.top,
+            width: r.width,
+            height: r.height,
+            radius: island.classList.contains('mode-menu') ? 28 : 32,
         };
     }
 
@@ -628,72 +658,68 @@ export function mount(el, ctx = {}) {
             width: Math.min(360, window.innerWidth - 48),
             height: 44,
         };
-
+        const anchorRect = getDockAnchorRect();
         const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        let morph = null;
-
-        if (!reducedMotion) {
-            morph = document.createElement('div');
-            morph.className = 'dl-dock-morph';
-            morph.style.left = `${startRect.left}px`;
-            morph.style.top = `${startRect.top}px`;
-            morph.style.width = `${startRect.width}px`;
-            morph.style.height = `${startRect.height}px`;
-            morph.style.borderRadius = '14px';
-            morph.innerHTML = `
-                <span class="dl-dock-morph-title">${escapeHtml(task.title)}</span>
-                <span class="dl-dock-morph-meta">${formatDuration(durationMin)}</span>
-            `;
-            document.body.appendChild(morph);
-        }
 
         if (typeof window.app?.startDiTimer === 'function') {
-            window.app.startDiTimer(durationMin * 60, task.title, false);
+            window.app.startDiTimer(durationMin * 60, task.title, false, { deferCard: !reducedMotion });
         } else if (typeof ctx.dock?.startTimer === 'function') {
             ctx.dock.startTimer({ id: task.id, title: task.title, durationMin, source: 'task' });
         } else {
             notifyDock('celebrate', `Focus started · ${task.title} (${formatDuration(durationMin)})`);
         }
 
-        if (!morph) return;
+        if (reducedMotion) return;
 
+        clearMorphTimers();
+
+        const morph = document.createElement('div');
+        morph.className = 'dl-dock-morph';
+        morph.style.left = `${startRect.left}px`;
+        morph.style.top = `${startRect.top}px`;
+        morph.style.width = `${startRect.width}px`;
+        morph.style.height = `${startRect.height}px`;
+        morph.style.borderRadius = '16px';
+        morph.innerHTML = `
+            <span class="dl-dock-morph-title">${escapeHtml(task.title)}</span>
+            <span class="dl-dock-morph-meta">${formatDuration(durationMin)}</span>
+        `;
+        document.body.appendChild(morph);
+
+        // Beat 1: contract & merge into the dock/menu anchor
         requestAnimationFrame(() => {
-            const targetRect = getDockTimerTargetRect();
-            const targetBottom = targetRect.top + targetRect.height;
-            const mergedLeft = targetRect.left - 6;
-            const mergedWidth = targetRect.width + 12;
-
-            const stage1Top = Math.min(
-                startRect.top,
-                targetBottom - Math.min(220, Math.max(targetRect.height + 36, targetBottom - startRect.top))
-            );
-            const stage1Height = Math.max(targetRect.height, targetBottom - stage1Top);
-
             morph.style.transition = [
-                'left 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-                'width 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-                'top 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-                'height 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-                'border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'left 260ms cubic-bezier(0.32, 0.72, 0, 1)',
+                'top 260ms cubic-bezier(0.32, 0.72, 0, 1)',
+                'width 260ms cubic-bezier(0.32, 0.72, 0, 1)',
+                'height 260ms cubic-bezier(0.32, 0.72, 0, 1)',
+                'border-radius 260ms cubic-bezier(0.32, 0.72, 0, 1)',
             ].join(', ');
-            morph.style.left = `${mergedLeft}px`;
-            morph.style.width = `${mergedWidth}px`;
-            morph.style.top = `${stage1Top}px`;
-            morph.style.height = `${stage1Height}px`;
-            morph.style.borderRadius = '28px';
-
-            setTimeout(() => {
-                morph.classList.add('is-arriving');
-                morph.style.transition = 'all 200ms cubic-bezier(0.22, 1, 0.36, 1)';
-                morph.style.left = `${targetRect.left}px`;
-                morph.style.top = `${targetRect.top}px`;
-                morph.style.width = `${targetRect.width}px`;
-                morph.style.height = `${targetRect.height}px`;
-                morph.style.borderRadius = '28px';
-                morph.style.opacity = '0';
-                setTimeout(() => morph.remove(), 220);
-            }, 180);
+            morph.style.left = `${anchorRect.left}px`;
+            morph.style.top = `${anchorRect.top}px`;
+            morph.style.width = `${anchorRect.width}px`;
+            morph.style.height = `${anchorRect.height}px`;
+            morph.style.borderRadius = `${anchorRect.radius}px`;
         });
+
+        // Beat 2: brief bounce/compression at the dock seam, then expand the timer card
+        scheduleMorphTimer(() => {
+            if (!morph.isConnected) return;
+            morph.classList.add('is-arriving');
+            morph.style.transition = 'transform 140ms cubic-bezier(0.22, 1.4, 0.36, 1), opacity 160ms ease';
+            morph.style.transform = 'scale(0.95, 0.88)';
+        }, 240);
+
+        scheduleMorphTimer(() => {
+            if (typeof window.app?.revealDiTimerCard === 'function') {
+                window.app.revealDiTimerCard();
+            }
+            if (!morph.isConnected) return;
+            morph.style.opacity = '0';
+            scheduleMorphTimer(() => {
+                try { morph.remove(); } catch {}
+            }, 170);
+        }, 330);
     }
 
     body.innerHTML = `
@@ -1919,6 +1945,7 @@ export function mount(el, ctx = {}) {
         clearLeftDwell();
         clearTimeout(dayClearTimer);
         clearInterval(reminderInterval);
+        clearMorphTimers();
 
         if (drag) {
             clearTimeout(drag.edgeTimer);
