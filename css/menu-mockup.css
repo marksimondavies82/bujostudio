@@ -43,9 +43,9 @@ html.dark-theme {
     position: fixed;
     inset: 0;
     z-index: 9990;
-    background: rgba(15, 23, 42, 0.24);
-    backdrop-filter: blur(10px) saturate(135%);
-    -webkit-backdrop-filter: blur(10px) saturate(135%);
+    background: rgba(15, 23, 42, 0.20);
+    backdrop-filter: blur(5px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(110%);
     opacity: 1;
     pointer-events: auto;
     transition: opacity 0.22s ease;
