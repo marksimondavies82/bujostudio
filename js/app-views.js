@@ -1,4 +1,48 @@
 Object.assign(app, {
+
+            renderAppearanceOpacityControl() {
+                const alpha = typeof this.state?.menuOpacity === 'number' ? this.state.menuOpacity : 0.78;
+                const pct = Math.round(Math.min(0.98, Math.max(0.45, alpha)) * 100);
+                return `
+                    <div class="liquid-panel rounded-2xl p-3 space-y-1.5 text-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="menu-opacity-slider" class="font-medium text-slate-900">Menu Opacity</label>
+                            <div class="flex items-center gap-2">
+                                <span id="menu-opacity-value" class="tabular-nums text-xs text-slate-600">${pct}%</span>
+                                <button type="button" onclick="app.resetMenuOpacity()" class="px-2 py-0.5 rounded-full liquid-pill text-[11px] font-semibold text-slate-700">
+                                    Reset
+                                </button>
+                            </div>
+                        </div>
+                        <input
+                            id="menu-opacity-slider"
+                            type="range"
+                            min="45"
+                            max="98"
+                            step="1"
+                            value="${pct}"
+                            class="w-full accent-sky-600 cursor-pointer"
+                            aria-label="Menu Opacity"
+                        />
+                    </div>
+                `;
+            },
+
+            resetMenuOpacity() {
+                const defaultAlpha = 0.78;
+                if (this.state) this.state.menuOpacity = defaultAlpha;
+                if (typeof window.applyMenuOpacity === 'function') {
+                    window.applyMenuOpacity(defaultAlpha, false);
+                } else {
+                    document.documentElement.style.setProperty('--menu-opacity', String(defaultAlpha));
+                    const slider = document.getElementById('menu-opacity-slider');
+                    const readout = document.getElementById('menu-opacity-value');
+                    if (slider) slider.value = '78';
+                    if (readout) readout.textContent = '78%';
+                }
+                this.saveState?.();
+                this.showToast('Menu opacity reset to 78%');
+            },
     
                 addHabit(e) {
                 e.preventDefault();
@@ -1992,6 +2036,10 @@ Return ONLY valid JSON matching:
                 const niceDate = this.formatNiceDate(this.state.selectedDate || this.getTodayISO());
                 const popupSub = document.getElementById('popup-date-subtitle');
                 if (popupSub) popupSub.textContent = niceDate;
+
+                if (typeof this.state?.menuOpacity === 'number') {
+                    window.applyMenuOpacity?.(this.state.menuOpacity, false);
+                }
 
                 this.updateCloudPill();
                 this.initDynamicIslandCaptureHooks?.();
