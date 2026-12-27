@@ -1941,7 +1941,7 @@ initDynamicIslandCaptureHooks() {
                     if (!Number.isFinite(h) || !Number.isFinite(m)) return '';
                     const total = (h * 60 + m + Number(durationMin)) % (24 * 60);
                     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-                };
+                },
     
 render() {
 
@@ -2011,7 +2011,7 @@ this.renderDock();
                         this.saveState?.();
                         this.render();
                     }
-                };
+                
 
                 this.openTaskMorphCard = (item) => {
                     if (!item?.id) return;
