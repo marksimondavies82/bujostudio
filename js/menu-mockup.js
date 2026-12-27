@@ -800,8 +800,15 @@ const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
                     { left: `${target.left}px`, width: `${target.width}px`, height: `${startRect.height}px`, borderRadius: '24px' },
                 ], { duration: 300, easing: MORPH_EASE, fill: 'forwards' });
 
-                narrow.onfinish = () => {
-                    if (!shell.isConnected) return;
+narrow.onfinish = () => {
+                    if (!shell.isConnected) {
+                        this.revealDiTimerCard({
+                            fromMorph: true,
+                            morphTitle: title,
+                            orientation: 'above',
+                        });
+                        return;
+                    }
                     this.diMorph.phase = 'meeting';
                     shell.classList.add('is-meeting');
 
@@ -813,9 +820,9 @@ const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
                         { top: `${meetTop}px`, height: `${meetHeight}px`, opacity: 0.95 },
                     ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
 
+                    meet.onfinish = () => finishToCard(target.left, meetTop, target.width, meetHeight);
                 };
-
- } else {
+            } else {
                 // Step 1: narrow horizontally at the task's current top (no downward drop yet)
                 const tuck = shell.animate([
                     { left: `${startRect.left}px`, top: `${startRect.top}px`, width: `${startRect.width}px`, height: `${startRect.height}px`, borderRadius: '16px' },
