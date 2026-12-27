@@ -50,41 +50,40 @@ function startTaskFocusMorph(task, sourceEl) {
     }
 
     if (!morph) return;
+const targetRect = getDockTimerTargetRect();
+const targetBottom = targetRect.top + targetRect.height;
+const mergedLeft = targetRect.left - 6;
+const mergedWidth = targetRect.width + 12;
 
-    requestAnimationFrame(() => {
-        const targetRect = getDockTimerTargetRect();
-        const seamTop = Math.min(startRect.top, targetRect.top + 18);
-        const mergeBottom = targetRect.top + targetRect.height;
-        const mergedLeft = targetRect.left - 8;
-        const mergedWidth = targetRect.width + 16;
-        const stretchedHeight = Math.min(
-            Math.max(targetRect.height, 140),
-            Math.max(targetRect.height, mergeBottom - seamTop)
-        );
+// Stage 1: funnel sides into the dock and stretch down to its bottom seam
+const stage1Top = Math.min(startRect.top, targetBottom - Math.min(220, Math.max(targetRect.height + 36, targetBottom - startRect.top)));
+const stage1Height = Math.max(targetRect.height, targetBottom - stage1Top);
 
-        morph.style.transition = [
-            'left 300ms cubic-bezier(0.22, 1, 0.36, 1)',
-            'width 300ms cubic-bezier(0.22, 1, 0.36, 1)',
-            'top 300ms cubic-bezier(0.22, 1, 0.36, 1)',
-            'height 300ms cubic-bezier(0.22, 1, 0.36, 1)',
-            'border-radius 300ms cubic-bezier(0.22, 1, 0.36, 1)',
-        ].join(', ');
-        morph.style.left = `${mergedLeft}px`;
-        morph.style.width = `${mergedWidth}px`;
-        morph.style.top = `${seamTop}px`;
-        morph.style.height = `${stretchedHeight}px`;
-        morph.style.borderRadius = '28px';
+morph.style.transition = [
+    'left 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+    'width 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+    'top 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+    'height 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+    'border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+].join(', ');
+morph.style.left = `${mergedLeft}px`;
+morph.style.width = `${mergedWidth}px`;
+morph.style.top = `${stage1Top}px`;
+morph.style.height = `${stage1Height}px`;
+morph.style.borderRadius = '28px';
 
-        setTimeout(() => {
-            morph.classList.add('is-arriving');
-            morph.style.transition = 'all 210ms cubic-bezier(0.22, 1, 0.36, 1)';
-            morph.style.left = `${targetRect.left}px`;
-            morph.style.top = `${targetRect.top}px`;
-            morph.style.width = `${targetRect.width}px`;
-            morph.style.height = `${targetRect.height}px`;
-            morph.style.borderRadius = '28px';
-            morph.style.opacity = '0';
-            setTimeout(() => morph.remove(), 230);
-        }, 190);
+// Stage 2: drop top edge to match the timer card height and hand off into #dynamic-island
+setTimeout(() => {
+    morph.classList.add('is-arriving');
+    morph.style.transition = 'all 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+    morph.style.left = `${targetRect.left}px`;
+    morph.style.top = `${targetRect.top}px`;
+    morph.style.width = `${targetRect.width}px`;
+    morph.style.height = `${targetRect.height}px`;
+    morph.style.borderRadius = '28px';
+    morph.style.opacity = '0';
+    setTimeout(() => morph.remove(), 220);
+}, 180);
+
     });
 }
