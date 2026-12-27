@@ -23,6 +23,7 @@
         play:     '<svg class="bare-icon-sm" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>',
         stop:     '<svg class="bare-icon-sm" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.2"/></svg>',
         collapse: '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 9l6 6 6-6"/></svg>',
+        chevron:  '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 9l6 6 6-6"/></svg>',
     };
 
     const TAB_ACCENTS = {
@@ -33,6 +34,14 @@
         voice: 'rgba(16, 185, 129, 0.16)',
         settings: 'rgba(99, 102, 241, 0.15)',
     };
+
+    const DURATION_PRESETS = [
+        { min: 15, label: '15m' },
+        { min: 30, label: '30m' },
+        { min: 60, label: '1h' },
+        { min: 120, label: '2h' },
+        { min: 240, label: '4h' },
+    ];
 
     const UNDO_DURATION_MS = 3000;
     const CELEBRATE_DURATION_MS = 3500;
@@ -77,13 +86,17 @@
         diOverlayMode: 'none', // 'none' | 'menu' | 'timer-card'
         diTab: 'index',
         diIndexOpenGroup: 'Core Planning',
-        diActiveToolSheet: '',      // '' | 'settings' (and later 'briefing', 'sweep', etc.)
+        diActiveToolSheet: '',      // '' | 'settings'
         diSettingsOpenGroup: '',    // 'appearance' | 'preferences' | 'api' | 'sync' | 'backup'
         diSurface: 'glass',
         diTheme: 'auto',
         diThemePreset: localStorage.getItem('bujo_theme_preset_v1') || 'alabaster',
-        diCaptureMode: 'rapid',
+        diCaptureMode: 'task',
         diRapidType: 'task',
+        diCaptureDuration: null,
+        diCustomDurationOpen: false,
+        diCustomDurationMin: '',
+        diCaptureAllowOverlap: false,
         diDraft: '',
         diFlash: '',
         _diFlashTimer: null,
@@ -109,6 +122,100 @@
             durationMs: UNDO_DURATION_MS,
             callback: null,
             handle: null,
+        },
+
+        resetDiCaptureDraft() {
+            this.diDraft = '';
+            this.diCaptureDuration = null;
+            this.diCustomDurationOpen = false;
+            this.diCustomDurationMin = '';
+            this.diCaptureAllowOverlap = false;
+        },
+
+        setDiCaptureType(type) {
+            const valid = ['task', 'event', 'note'];
+            this.diRapidType = valid.includes(type) ? type : 'task';
+            this.syncDynamicIsland(false);
+        },
+
+        setDiCaptureDuration(mins) {
+            const val = Number(mins);
+            this.diCaptureDuration = this.diCaptureDuration === val ? null : val;
+            this.diCustomDurationOpen = false;
+            this.diCustomDurationMin = '';
+            this.syncDynamicIsland(false);
+        },
+
+        toggleDiCustomDuration() {
+            this.diCustomDurationOpen = !this.diCustomDurationOpen;
+            if (this.diCustomDurationOpen) {
+                this.diCaptureDuration = null;
+            }
+            this.syncDynamicIsland(false);
+            if (this.diCustomDurationOpen) {
+                requestAnimationFrame(() => {
+                    document.getElementById('di-custom-duration-input')?.focus({ preventScroll: true });
+                });
+            }
+        },
+
+        setDiCustomDuration(raw) {
+            this.diCustomDurationMin = String(raw ?? '');
+        },
+
+        clearDiCaptureDuration() {
+            this.diCaptureDuration = null;
+            this.diCustomDurationMin = '';
+            this.diCustomDurationOpen = false;
+            this.syncDynamicIsland(false);
+        },
+
+        resolveDiCaptureDuration() {
+            if (this.diCustomDurationOpen) {
+                const parsed = Number(this.diCustomDurationMin);
+                if (Number.isFinite(parsed) && parsed > 0) return Math.round(parsed);
+            }
+            return this.diCaptureDuration;
+        },
+
+        submitDiCapture(openCardAfter = false) {
+            const trimmed = String(this.diDraft || '').trim();
+            const title = trimmed || (openCardAfter ? 'Untitled' : '');
+            if (!title) {
+                document.getElementById('di-capture-input')?.focus({ preventScroll: true });
+                return;
+            }
+
+            const payload = {
+                title,
+                type: this.diRapidType || 'task',
+                durationMin: this.resolveDiCaptureDuration(),
+                allowOverlap: false,
+                createdAt: new Date().toISOString(),
+            };
+
+            const created = typeof this.onDiCreateEntry === 'function'
+                ? this.onDiCreateEntry(payload)
+                : (typeof this.createDailyEntry === 'function'
+                    ? this.createDailyEntry(payload)
+                    : { id: `tmp_${Date.now()}`, ...payload });
+
+            this.resetDiCaptureDraft();
+            this.dismissDiOverlay();
+
+            if (openCardAfter && typeof this.openTaskMorphCard === 'function') {
+                this.openTaskMorphCard(created);
+                return;
+            }
+
+            this.setDiUndo({
+                label: `Added "${payload.title}"`,
+                durationMs: UNDO_DURATION_MS,
+                onUndo: () => {
+                    this.onDiUndoEntry?.(created);
+                    this.setDiFlash('Undone', 1600);
+                },
+            });
         },
 
         stopDiFillRaf() {
@@ -273,7 +380,7 @@
         diVoice: {
             active: false,
             sessionRunning: false,
-            state: 'listening', // 'listening' | 'thinking' | 'speaking'
+            state: 'listening',
             muted: false,
             userText: 'Listening for your note or task…',
             aiText: 'Tap Start Voice to begin, or tap the waveform to interrupt.',
@@ -351,6 +458,7 @@
             this._diReopeningFromLive = false;
             this.diActiveToolSheet = '';
             this.diSettingsOpenGroup = '';
+            this.diCustomDurationOpen = false;
             this.diOverlayMode = 'none';
             this.menuMockupOpen = false;
             this.syncDynamicIsland(false);
@@ -866,21 +974,77 @@
             }
 
             if (tab === 'capture') {
-                const isTask = this.diCaptureMode === 'task';
+                const isTaskMode = this.diCaptureMode === 'task';
+                const activeType = this.diRapidType || 'task';
+                const typeChips = [
+                    { id: 'task', label: 'Task' },
+                    { id: 'event', label: 'Event' },
+                    { id: 'note', label: 'Note' },
+                ].map((t) => {
+                    const active = activeType === t.id;
+                    return `<button type="button" onclick="app.setDiCaptureType('${t.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 ${active ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}"><span class="w-1.5 h-1.5 rounded-full bg-current opacity-75"></span>${t.label}</button>`;
+                }).join('');
+
+                const durationChips = DURATION_PRESETS.map((d) => {
+                    const active = !this.diCustomDurationOpen && this.diCaptureDuration === d.min;
+                    return `<button type="button" onclick="app.setDiCaptureDuration(${d.min})" class="px-2.5 py-1 rounded-full text-[11px] font-bold tabular-nums ${active ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}">${d.label}</button>`;
+                }).join('');
+
                 return `
                     <div class="space-y-2.5">
                         <div class="flex items-center justify-between px-1">
-                            <span class="text-sm font-extrabold">${isTask ? 'Add Task' : 'Rapid Log'}</span>
+                            <span class="text-sm font-extrabold">${isTaskMode ? 'Quick Add' : 'Rapid Log'}</span>
                             ${this.diFlash ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20">${escapeText(this.diFlash)}</span>` : ''}
                         </div>
-                        ${!isTask ? `
-                            <div class="grid grid-cols-3 gap-1.5 text-xs font-bold">
-                                ${['task', 'event', 'note'].map((t) => `<button type="button" onclick="app.diRapidType='${t}'; app.syncDynamicIsland(false);" class="py-1.5 rounded-full ${this.diRapidType === t ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}">${t === 'event' ? '○ Event' : t === 'note' ? '– Note' : '• Task'}</button>`).join('')}
+
+                        <input
+                            id="di-capture-input"
+                            type="text"
+                            value="${escapeText(this.diDraft)}"
+                            oninput="app.diDraft = this.value"
+                            onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); app.submitDiCapture(false); }"
+                            placeholder="${isTaskMode ? 'What needs doing…' : 'Brain dump for today…'}"
+                            class="w-full px-3.5 py-2 rounded-2xl text-xs bg-white/30 border border-white/45 focus:outline-none"
+                        />
+
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${typeChips}
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${durationChips}
+                            <button
+                                type="button"
+                                onclick="app.toggleDiCustomDuration()"
+                                aria-label="Custom duration"
+                                aria-expanded="${this.diCustomDurationOpen ? 'true' : 'false'}"
+                                class="w-7 h-7 rounded-full bg-white/30 inline-flex items-center justify-center transition-transform ${this.diCustomDurationOpen ? 'rotate-180 bg-white/50' : ''}"
+                            >
+                                ${ICONS.chevron}
+                            </button>
+                        </div>
+
+                        ${this.diCustomDurationOpen ? `
+                            <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/25 border border-white/35 text-xs">
+                                <label for="di-custom-duration-input" class="opacity-75 font-semibold shrink-0">Minutes</label>
+                                <input
+                                    id="di-custom-duration-input"
+                                    type="number"
+                                    min="5"
+                                    max="720"
+                                    step="5"
+                                    value="${escapeText(this.diCustomDurationMin)}"
+                                    oninput="app.setDiCustomDuration(this.value)"
+                                    placeholder="45"
+                                    class="w-20 px-2 py-1 rounded-lg bg-white/30 border border-white/35 text-xs font-bold outline-none"
+                                />
+                                <button type="button" onclick="app.clearDiCaptureDuration()" class="ml-auto text-[11px] font-bold opacity-75">Clear</button>
                             </div>
                         ` : ''}
-                        <div class="flex items-center gap-2">
-                            <input type="text" value="${escapeText(this.diDraft)}" oninput="app.diDraft=this.value" onkeydown="if(event.key==='Enter')app.submitDiCapture?.()" placeholder="${isTask ? 'Task title...' : 'Brain dump for today...'}" class="flex-1 px-3.5 py-2 rounded-2xl text-xs bg-white/30 border border-white/45 focus:outline-none">
-                            <button type="button" onclick="app.submitDiCapture?.()" class="px-4 py-2 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold">Save</button>
+
+                        <div class="flex items-center justify-end gap-2 pt-0.5">
+                            <button type="button" onclick="app.submitDiCapture(true)" class="px-3.5 py-2 rounded-2xl bg-white/30 text-xs font-bold">Go to task</button>
+                            <button type="button" onclick="app.submitDiCapture(false)" class="px-4 py-2 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold">Add task</button>
                         </div>
                     </div>
                 `;
