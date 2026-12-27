@@ -356,3 +356,58 @@ html[data-theme-preset="high-contrast"] .dl-spread { --dl-pill-active: #09090b; 
 .dl-row.is-paused { opacity: 0.56; }
 .dl-unpause-btn { margin-left: auto; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(15, 23, 42, 0.16); background: rgba(255, 255, 255, 0.92); color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer; }
 #menuAddAnchor { display: none !important; }
+/* Hover-to-scoop multi-drag feedback */
+.dl-row.is-scoop-hover {
+  position: relative;
+  outline: 2px solid rgba(2, 132, 199, 0.72);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+.dl-row.is-scoop-hover::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--scoop-progress, 0%);
+  background: rgba(2, 132, 199, 0.18);
+  pointer-events: none;
+  transition: width 80ms linear;
+}
+.dl-row.is-scooped {
+  opacity: 0.42;
+  border-style: dashed;
+  box-shadow: inset 0 0 0 1.5px rgba(2, 132, 199, 0.65);
+}
+
+.dl-ghost.has-stack {
+  overflow: visible;
+}
+.dl-ghost-stack {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -6px;
+  height: 10px;
+  border-radius: 0 0 14px 14px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(2, 132, 199, 0.45);
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.16);
+  pointer-events: none;
+  z-index: -1;
+  animation: dlScoopPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dl-ghost-stack::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -5px;
+  height: 8px;
+  border-radius: 0 0 12px 12px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(2, 132, 199, 0.3);
+}
+@keyframes dlScoopPop {
+  0% { transform: translateY(-6px) scale(0.96); opacity: 0.4; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
