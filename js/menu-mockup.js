@@ -718,7 +718,7 @@ revealDiTimerCard({ fromMorph = false } = {}) {
             this._diMorphEnterTimer = null;
         }, 760);
     }
-}
+},
         
 
         updateDiTimerDom() {
