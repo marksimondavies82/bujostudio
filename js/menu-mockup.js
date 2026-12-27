@@ -23,7 +23,6 @@
         play:     '<svg class="bare-icon-sm" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>',
         stop:     '<svg class="bare-icon-sm" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.2"/></svg>',
         collapse: '<svg class="bare-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 9l6 6 6-6"/></svg>',
-        chevron:  '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 9l6 6 6-6"/></svg>',
     };
 
     const TAB_ACCENTS = {
@@ -35,16 +34,9 @@
         settings: 'rgba(99, 102, 241, 0.15)',
     };
 
-    const DURATION_PRESETS = [
-        { min: 15, label: '15m' },
-        { min: 30, label: '30m' },
-        { min: 60, label: '1h' },
-        { min: 120, label: '2h' },
-        { min: 240, label: '4h' },
-    ];
-
     const UNDO_DURATION_MS = 3000;
     const CELEBRATE_DURATION_MS = 3500;
+    const MORPH_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
     const fmtMMSS = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 
@@ -81,29 +73,53 @@
         `;
     }
 
+    function getTimerCardTargetRect() {
+        const width = Math.min(360, window.innerWidth - 24);
+        const left = (window.innerWidth - width) / 2;
+        const island = document.getElementById('dynamic-island');
+        const rect = island?.getBoundingClientRect();
+        const estimatedHeight = rect && rect.height > 120 && rect.height < window.innerHeight * 0.78
+            ? rect.height
+            : 290;
+        const bottom = window.innerHeight - 18;
+        return {
+            left,
+            width,
+            bottom,
+            top: Math.max(72, bottom - estimatedHeight),
+            height: estimatedHeight,
+        };
+    }
+
     Object.assign(app, {
         menuMockupOpen: false,
         diOverlayMode: 'none', // 'none' | 'menu' | 'timer-card'
         diTab: 'index',
         diIndexOpenGroup: 'Core Planning',
-        diActiveToolSheet: '',      // '' | 'settings'
+        diActiveToolSheet: '',      // '' | 'settings' (and later 'briefing', 'sweep', etc.)
         diSettingsOpenGroup: '',    // 'appearance' | 'preferences' | 'api' | 'sync' | 'backup'
         diSurface: 'glass',
         diTheme: 'auto',
         diThemePreset: localStorage.getItem('bujo_theme_preset_v1') || 'alabaster',
-        diCaptureMode: 'task',
+        diCaptureMode: 'rapid',
         diRapidType: 'task',
-        diCaptureDuration: null,
-        diCustomDurationOpen: false,
-        diCustomDurationMin: '',
-        diCaptureAllowOverlap: false,
         diDraft: '',
         diFlash: '',
         _diFlashTimer: null,
         _diMorphEnterTimer: null,
+        _diMorphTimers: new Set(),
         _diFillRaf: null,
         _diFillMode: null,
         _diFillPct: 0,
+        diMorph: {
+            active: false,
+            source: 'focus', // 'focus' | 'task'
+            title: '',
+            durationMin: 30,
+            orientation: 'above', // 'above' | 'below'
+            phase: 'idle', // 'idle' | 'narrowing' | 'meeting' | 'swapping'
+            swapProgress: 1,
+        },
         diTimer: {
             active: false,
             paused: false,
@@ -125,110 +141,43 @@
             handle: null,
         },
 
-        clearTaskMorph() {
+        _scheduleMorphTimer(fn, ms) {
+            const id = setTimeout(() => {
+                this._diMorphTimers.delete(id);
+                fn();
+            }, ms);
+            this._diMorphTimers.add(id);
+            return id;
+        },
+
+        clearDiMorph() {
             clearTimeout(this._diMorphEnterTimer);
             this._diMorphEnterTimer = null;
-            document.getElementById('dynamic-island')?.classList.remove('is-morph-entering');
-            document.querySelectorAll('.dl-dock-morph').forEach((node) => {
+            this._diMorphTimers.forEach((id) => clearTimeout(id));
+            this._diMorphTimers.clear();
+
+            const island = document.getElementById('dynamic-island');
+            if (island) {
+                island.classList.remove('is-morph-entering', 'is-morph-entering-below', 'is-morph-swapping');
+                island.removeAttribute('data-morph-origin');
+            }
+
+            document.querySelectorAll('.di-task-morph-shell, .dl-dock-morph').forEach((node) => {
                 try {
                     node.getAnimations?.().forEach((anim) => anim.cancel());
                     node.remove();
                 } catch {}
             });
-        },
 
-        resetDiCaptureDraft() {
-            this.diDraft = '';
-            this.diCaptureDuration = null;
-            this.diCustomDurationOpen = false;
-            this.diCustomDurationMin = '';
-            this.diCaptureAllowOverlap = false;
-        },
-
-        setDiCaptureType(type) {
-            const valid = ['task', 'event', 'note'];
-            this.diRapidType = valid.includes(type) ? type : 'task';
-            this.syncDynamicIsland(false);
-        },
-
-        setDiCaptureDuration(mins) {
-            const val = Number(mins);
-            this.diCaptureDuration = this.diCaptureDuration === val ? null : val;
-            this.diCustomDurationOpen = false;
-            this.diCustomDurationMin = '';
-            this.syncDynamicIsland(false);
-        },
-
-        toggleDiCustomDuration() {
-            this.diCustomDurationOpen = !this.diCustomDurationOpen;
-            if (this.diCustomDurationOpen) {
-                this.diCaptureDuration = null;
-            }
-            this.syncDynamicIsland(false);
-            if (this.diCustomDurationOpen) {
-                requestAnimationFrame(() => {
-                    document.getElementById('di-custom-duration-input')?.focus({ preventScroll: true });
-                });
-            }
-        },
-
-        setDiCustomDuration(raw) {
-            this.diCustomDurationMin = String(raw ?? '');
-        },
-
-        clearDiCaptureDuration() {
-            this.diCaptureDuration = null;
-            this.diCustomDurationMin = '';
-            this.diCustomDurationOpen = false;
-            this.syncDynamicIsland(false);
-        },
-
-        resolveDiCaptureDuration() {
-            if (this.diCustomDurationOpen) {
-                const parsed = Number(this.diCustomDurationMin);
-                if (Number.isFinite(parsed) && parsed > 0) return Math.round(parsed);
-            }
-            return this.diCaptureDuration;
-        },
-
-        submitDiCapture(openCardAfter = false) {
-            const trimmed = String(this.diDraft || '').trim();
-            const title = trimmed || (openCardAfter ? 'Untitled' : '');
-            if (!title) {
-                document.getElementById('di-capture-input')?.focus({ preventScroll: true });
-                return;
-            }
-
-            const payload = {
-                title,
-                type: this.diRapidType || 'task',
-                durationMin: this.resolveDiCaptureDuration(),
-                allowOverlap: false,
-                createdAt: new Date().toISOString(),
+            this.diMorph = {
+                active: false,
+                source: 'focus',
+                title: '',
+                durationMin: 30,
+                orientation: 'above',
+                phase: 'idle',
+                swapProgress: 1,
             };
-
-            const created = typeof this.onDiCreateEntry === 'function'
-                ? this.onDiCreateEntry(payload)
-                : (typeof this.createDailyEntry === 'function'
-                    ? this.createDailyEntry(payload)
-                    : { id: `tmp_${Date.now()}`, ...payload });
-
-            this.resetDiCaptureDraft();
-            this.dismissDiOverlay();
-
-            if (openCardAfter && typeof this.openTaskMorphCard === 'function') {
-                this.openTaskMorphCard(created);
-                return;
-            }
-
-            this.setDiUndo({
-                label: `Added "${payload.title}"`,
-                durationMs: UNDO_DURATION_MS,
-                onUndo: () => {
-                    this.onDiUndoEntry?.(created);
-                    this.setDiFlash('Undone', 1600);
-                },
-            });
         },
 
         stopDiFillRaf() {
@@ -393,7 +342,7 @@
         diVoice: {
             active: false,
             sessionRunning: false,
-            state: 'listening',
+            state: 'listening', // 'listening' | 'thinking' | 'speaking'
             muted: false,
             userText: 'Listening for your note or task…',
             aiText: 'Tap Start Voice to begin, or tap the waveform to interrupt.',
@@ -457,6 +406,7 @@
             if (next) {
                 this.closeFloatingMenu?.();
                 this.closeAllDockPopups?.();
+                this.clearDiMorph();
                 this.diOverlayMode = 'menu';
                 this.menuMockupOpen = true;
             } else {
@@ -467,12 +417,11 @@
         },
 
         dismissDiOverlay() {
-            this.clearTaskMorph();
+            this.clearDiMorph();
             clearTimeout(this._diReopenTimer);
             this._diReopeningFromLive = false;
             this.diActiveToolSheet = '';
             this.diSettingsOpenGroup = '';
-            this.diCustomDurationOpen = false;
             this.diOverlayMode = 'none';
             this.menuMockupOpen = false;
             this.syncDynamicIsland(false);
@@ -675,7 +624,7 @@
             this.syncDynamicIsland(false);
         },
 
-        startDiTimer(secs, title, isRoutine = false, { deferCard = false } = {}) {
+        startDiTimer(secs, title, isRoutine = false, { deferCard = false, fromMorph = false } = {}) {
             clearInterval(this.diTimer.handle);
             this.diTimer = {
                 active: true,
@@ -689,37 +638,172 @@
                 stepsTotal: 3,
                 handle: null,
             };
+
+            if (!fromMorph) {
+                this.clearDiMorph();
+            }
+
             this.diOverlayMode = deferCard ? (this.menuMockupOpen ? 'menu' : 'none') : 'timer-card';
             if (!deferCard) this.menuMockupOpen = false;
             this.runDiTimerLoop();
             this.syncDynamicIsland(!deferCard);
         },
 
-revealDiTimerCard({ fromMorph = false } = {}) {
-    if (!this.diTimer.active) return;
-    const island = document.getElementById('dynamic-island');
-    clearTimeout(this._diMorphEnterTimer);
+        revealDiTimerCard({ fromMorph = false, morphTitle = '', orientation = 'above' } = {}) {
+            if (!this.diTimer.active) return;
+            const island = document.getElementById('dynamic-island');
+            clearTimeout(this._diMorphEnterTimer);
 
-    if (fromMorph && island) {
-        island.classList.add('is-morph-entering');
-    }
+            if (fromMorph) {
+                this.diMorph.active = true;
+                this.diMorph.source = 'task';
+                this.diMorph.title = morphTitle || this.diTimer.title;
+                this.diMorph.orientation = orientation === 'below' ? 'below' : 'above';
+                this.diMorph.phase = 'swapping';
+                this.diMorph.swapProgress = 0.25;
+            }
 
-    this.diOverlayMode = 'timer-card';
-    this.menuMockupOpen = false;
-    this.syncDynamicIsland(true);
+            this.diOverlayMode = 'timer-card';
+            this.menuMockupOpen = false;
+            this.syncDynamicIsland(true);
 
-    if (fromMorph && island) {
-        island.classList.add('is-morph-entering');
-        requestAnimationFrame(() => {
-            island.classList.add('is-morph-entering');
-        });
-        this._diMorphEnterTimer = setTimeout(() => {
-            island.classList.remove('is-morph-entering');
-            this._diMorphEnterTimer = null;
-        }, 760);
-    }
-},
-        
+            if (fromMorph && island) {
+                island.classList.add('is-morph-entering', 'is-morph-swapping');
+                island.dataset.morphOrigin = orientation === 'below' ? 'below' : 'above';
+                island.classList.toggle('is-morph-entering-below', orientation === 'below');
+
+                requestAnimationFrame(() => {
+                    this.diMorph.swapProgress = 1;
+                    island.classList.remove('is-morph-swapping');
+                });
+
+                this._diMorphEnterTimer = setTimeout(() => {
+                    this.clearDiMorph();
+                    this.syncDynamicIsland(false);
+                }, 520);
+            }
+        },
+
+        startTaskFocusTimer({ title = 'Focus Sprint', durationMin = 30, sourceRect = null, isRoutine = false } = {}) {
+            const safeMin = Math.max(1, Number(durationMin) || 30);
+            const secs = safeMin * 60;
+            const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+            this.clearDiMorph();
+            this.startDiTimer(secs, title, isRoutine, {
+                deferCard: !reducedMotion,
+                fromMorph: !reducedMotion,
+            });
+
+            if (reducedMotion) return;
+
+            const startRect = sourceRect || {
+                left: 24,
+                top: window.innerHeight * 0.4,
+                width: Math.min(360, window.innerWidth - 48),
+                height: 44,
+            };
+            const target = getTimerCardTargetRect();
+            const isBelow = startRect.top >= target.top - 16;
+
+            this.diMorph = {
+                active: true,
+                source: 'task',
+                title,
+                durationMin: safeMin,
+                orientation: isBelow ? 'below' : 'above',
+                phase: 'narrowing',
+                swapProgress: 0,
+            };
+
+            const shell = document.createElement('div');
+            shell.className = `di-task-morph-shell ${isBelow ? 'is-below' : 'is-above'}`;
+            shell.style.left = `${startRect.left}px`;
+            shell.style.top = `${startRect.top}px`;
+            shell.style.width = `${startRect.width}px`;
+            shell.style.height = `${startRect.height}px`;
+            shell.innerHTML = `
+                <span class="di-task-morph-title">${escapeText(title)}</span>
+                <span class="di-task-morph-meta">${safeMin}m</span>
+            `;
+            document.body.appendChild(shell);
+
+            const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
+                if (!shell.isConnected) return;
+                const card = getTimerCardTargetRect();
+                this.diMorph.phase = 'swapping';
+                this.revealDiTimerCard({
+                    fromMorph: true,
+                    morphTitle: title,
+                    orientation: isBelow ? 'below' : 'above',
+                });
+
+                const settle = shell.animate([
+                    {
+                        left: `${fromLeft}px`,
+                        top: `${fromTop}px`,
+                        width: `${fromWidth}px`,
+                        height: `${fromHeight}px`,
+                        opacity: 0.92,
+                    },
+                    {
+                        left: `${card.left}px`,
+                        top: isBelow ? `${Math.max(card.top, card.bottom - 92)}px` : `${card.top}px`,
+                        width: `${card.width}px`,
+                        height: isBelow ? '84px' : '74px',
+                        opacity: 0,
+                    },
+                ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
+
+                settle.onfinish = () => {
+                    try { shell.remove(); } catch {}
+                };
+            };
+
+            if (!isBelow) {
+                const narrow = shell.animate([
+                    { left: `${startRect.left}px`, width: `${startRect.width}px`, height: `${startRect.height}px`, borderRadius: '16px' },
+                    { left: `${target.left}px`, width: `${target.width}px`, height: `${startRect.height}px`, borderRadius: '24px' },
+                ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
+
+                narrow.onfinish = () => {
+                    if (!shell.isConnected) return;
+                    this.diMorph.phase = 'meeting';
+                    shell.classList.add('is-meeting');
+                    const meetTop = Math.min(startRect.top, Math.max(76, target.top - 22));
+                    const meetHeight = Math.max(startRect.height, 64);
+
+                    const meet = shell.animate([
+                        { top: `${startRect.top}px`, height: `${startRect.height}px`, opacity: 1 },
+                        { top: `${meetTop}px`, height: `${meetHeight}px`, opacity: 0.92 },
+                    ], { duration: 220, easing: MORPH_EASE, fill: 'forwards' });
+
+                    meet.onfinish = () => finishToCard(target.left, meetTop, target.width, meetHeight);
+                };
+            } else {
+                const tuckedHeight = 36;
+                const tuckedTop = Math.min(window.innerHeight - 104, startRect.top + 8);
+                const tuck = shell.animate([
+                    { left: `${startRect.left}px`, top: `${startRect.top}px`, width: `${startRect.width}px`, height: `${startRect.height}px`, borderRadius: '16px' },
+                    { left: `${target.left}px`, top: `${tuckedTop}px`, width: `${target.width}px`, height: `${tuckedHeight}px`, borderRadius: '24px' },
+                ], { duration: 260, easing: MORPH_EASE, fill: 'forwards' });
+
+                tuck.onfinish = () => {
+                    if (!shell.isConnected) return;
+                    this.diMorph.phase = 'meeting';
+                    shell.classList.add('is-meeting');
+                    const meetBottom = Math.min(window.innerHeight - 78, target.bottom - 18);
+                    const meetTop = meetBottom - tuckedHeight;
+
+                    const meet = shell.animate([
+                        { top: `${tuckedTop}px`, opacity: 1 },
+                        { top: `${meetTop}px`, opacity: 0.92 },
+                    ], { duration: 220, easing: MORPH_EASE, fill: 'forwards' });
+
+                    meet.onfinish = () => finishToCard(target.left, meetTop, target.width, tuckedHeight);
+                };
+            }
+        },
 
         updateDiTimerDom() {
             const t = this.diTimer;
@@ -784,7 +868,7 @@ revealDiTimerCard({ fromMorph = false } = {}) {
         },
 
         stopDiTimer() {
-            this.clearTaskMorph();
+            this.clearDiMorph();
             clearInterval(this.diTimer.handle);
             this.diTimer.active = false;
             this.diTimer.done = false;
@@ -897,6 +981,11 @@ revealDiTimerCard({ fromMorph = false } = {}) {
                 const r = 64;
                 const c = 2 * Math.PI * r;
                 const offset = c * (1 - Math.max(0, Math.min(1, t.sec / t.total)));
+                const isMorphSwap = this.diMorph?.active && this.diMorph.source === 'task';
+                const bodyHiddenCls = isMorphSwap && this.diMorph.phase === 'swapping' && this.diMorph.swapProgress < 0.8
+                    ? 'opacity-0 translate-y-2'
+                    : 'opacity-100 translate-y-0 transition-all duration-300';
+
                 return `
                     <div class="space-y-3.5 text-center">
                         <div class="flex items-center justify-between gap-2 text-left">
@@ -908,20 +997,22 @@ revealDiTimerCard({ fromMorph = false } = {}) {
                                 ${ICONS.collapse}
                             </button>
                         </div>
-                        <div class="relative w-36 h-36 mx-auto flex items-center justify-center">
-                            <svg class="w-full h-full -rotate-90" viewBox="0 0 156 156">
-                                <circle cx="78" cy="78" r="${r}" fill="none" stroke="rgba(244,63,94,0.22)" stroke-width="10"/>
-                                <circle id="di-card-ring" cx="78" cy="78" r="${r}" fill="none" stroke="#F43F5E" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
-                            </svg>
-                            <span id="di-card-countdown" class="absolute text-2xl font-extrabold font-mono tabular-nums">${fmtMMSS(t.sec)}</span>
-                        </div>
-                        <div class="flex items-center justify-center gap-4 pt-1">
-                            <button type="button" onclick="app.toggleDiTimerPause()" class="di-timer-round-btn is-amber" aria-label="${t.paused ? 'Resume timer' : 'Pause timer'}">
-                                ${t.paused ? ICONS.play : ICONS.pause}
-                            </button>
-                            <button type="button" onclick="app.stopDiTimer()" class="di-timer-round-btn is-red" aria-label="End timer">
-                                ${ICONS.stop}
-                            </button>
+                        <div class="${bodyHiddenCls} space-y-3.5">
+                            <div class="relative w-36 h-36 mx-auto flex items-center justify-center">
+                                <svg class="w-full h-full -rotate-90" viewBox="0 0 156 156">
+                                    <circle cx="78" cy="78" r="${r}" fill="none" stroke="rgba(244,63,94,0.22)" stroke-width="10"/>
+                                    <circle id="di-card-ring" cx="78" cy="78" r="${r}" fill="none" stroke="#F43F5E" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
+                                </svg>
+                                <span id="di-card-countdown" class="absolute text-2xl font-extrabold font-mono tabular-nums">${fmtMMSS(t.sec)}</span>
+                            </div>
+                            <div class="flex items-center justify-center gap-4 pt-1">
+                                <button type="button" onclick="app.toggleDiTimerPause()" class="di-timer-round-btn is-amber" aria-label="${t.paused ? 'Resume timer' : 'Pause timer'}">
+                                    ${t.paused ? ICONS.play : ICONS.pause}
+                                </button>
+                                <button type="button" onclick="app.stopDiTimer()" class="di-timer-round-btn is-red" aria-label="End timer">
+                                    ${ICONS.stop}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -1015,77 +1106,21 @@ revealDiTimerCard({ fromMorph = false } = {}) {
             }
 
             if (tab === 'capture') {
-                const isTaskMode = this.diCaptureMode === 'task';
-                const activeType = this.diRapidType || 'task';
-                const typeChips = [
-                    { id: 'task', label: 'Task' },
-                    { id: 'event', label: 'Event' },
-                    { id: 'note', label: 'Note' },
-                ].map((t) => {
-                    const active = activeType === t.id;
-                    return `<button type="button" onclick="app.setDiCaptureType('${t.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 ${active ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}"><span class="w-1.5 h-1.5 rounded-full bg-current opacity-75"></span>${t.label}</button>`;
-                }).join('');
-
-                const durationChips = DURATION_PRESETS.map((d) => {
-                    const active = !this.diCustomDurationOpen && this.diCaptureDuration === d.min;
-                    return `<button type="button" onclick="app.setDiCaptureDuration(${d.min})" class="px-2.5 py-1 rounded-full text-[11px] font-bold tabular-nums ${active ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}">${d.label}</button>`;
-                }).join('');
-
+                const isTask = this.diCaptureMode === 'task';
                 return `
                     <div class="space-y-2.5">
                         <div class="flex items-center justify-between px-1">
-                            <span class="text-sm font-extrabold">${isTaskMode ? 'Quick Add' : 'Rapid Log'}</span>
+                            <span class="text-sm font-extrabold">${isTask ? 'Add Task' : 'Rapid Log'}</span>
                             ${this.diFlash ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20">${escapeText(this.diFlash)}</span>` : ''}
                         </div>
-
-                        <input
-                            id="di-capture-input"
-                            type="text"
-                            value="${escapeText(this.diDraft)}"
-                            oninput="app.diDraft = this.value"
-                            onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); app.submitDiCapture(false); }"
-                            placeholder="${isTaskMode ? 'What needs doing…' : 'Brain dump for today…'}"
-                            class="w-full px-3.5 py-2 rounded-2xl text-xs bg-white/30 border border-white/45 focus:outline-none"
-                        />
-
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            ${typeChips}
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            ${durationChips}
-                            <button
-                                type="button"
-                                onclick="app.toggleDiCustomDuration()"
-                                aria-label="Custom duration"
-                                aria-expanded="${this.diCustomDurationOpen ? 'true' : 'false'}"
-                                class="w-7 h-7 rounded-full bg-white/30 inline-flex items-center justify-center transition-transform ${this.diCustomDurationOpen ? 'rotate-180 bg-white/50' : ''}"
-                            >
-                                ${ICONS.chevron}
-                            </button>
-                        </div>
-
-                        ${this.diCustomDurationOpen ? `
-                            <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/25 border border-white/35 text-xs">
-                                <label for="di-custom-duration-input" class="opacity-75 font-semibold shrink-0">Minutes</label>
-                                <input
-                                    id="di-custom-duration-input"
-                                    type="number"
-                                    min="5"
-                                    max="720"
-                                    step="5"
-                                    value="${escapeText(this.diCustomDurationMin)}"
-                                    oninput="app.setDiCustomDuration(this.value)"
-                                    placeholder="45"
-                                    class="w-20 px-2 py-1 rounded-lg bg-white/30 border border-white/35 text-xs font-bold outline-none"
-                                />
-                                <button type="button" onclick="app.clearDiCaptureDuration()" class="ml-auto text-[11px] font-bold opacity-75">Clear</button>
+                        ${!isTask ? `
+                            <div class="grid grid-cols-3 gap-1.5 text-xs font-bold">
+                                ${['task', 'event', 'note'].map((t) => `<button type="button" onclick="app.diRapidType='${t}'; app.syncDynamicIsland(false);" class="py-1.5 rounded-full ${this.diRapidType === t ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white/30'}">${t === 'event' ? '○ Event' : t === 'note' ? '– Note' : '• Task'}</button>`).join('')}
                             </div>
                         ` : ''}
-
-                        <div class="flex items-center justify-end gap-2 pt-0.5">
-                            <button type="button" onclick="app.submitDiCapture(true)" class="px-3.5 py-2 rounded-2xl bg-white/30 text-xs font-bold">Go to task</button>
-                            <button type="button" onclick="app.submitDiCapture(false)" class="px-4 py-2 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold">Add task</button>
+                        <div class="flex items-center gap-2">
+                            <input type="text" value="${escapeText(this.diDraft)}" oninput="app.diDraft=this.value" onkeydown="if(event.key==='Enter')app.submitDiCapture?.()" placeholder="${isTask ? 'Task title...' : 'Brain dump for today...'}" class="flex-1 px-3.5 py-2 rounded-2xl text-xs bg-white/30 border border-white/45 focus:outline-none">
+                            <button type="button" onclick="app.submitDiCapture?.()" class="px-4 py-2 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold">Save</button>
                         </div>
                     </div>
                 `;
@@ -1463,11 +1498,16 @@ revealDiTimerCard({ fromMorph = false } = {}) {
                 ? (this.diTimer.done ? 'glow-red-pulse' : 'glow-red')
                 : (this.diFlash ? 'glow-emerald' : (voiceGlow ? 'glow-green' : ''));
 
+            const keepMorphClasses = this.diMorph?.active && mode === 'timer-card';
+            const isBelowMorph = keepMorphClasses && this.diMorph.orientation === 'below';
+
             island.className = [
                 'dynamic-island',
                 chassis,
                 isContext ? 'mode-context-bar' : '',
                 isReopeningFromLive ? 'is-reopening-from-live' : '',
+                keepMorphClasses ? 'is-morph-entering' : '',
+                isBelowMorph ? 'is-morph-entering-below' : '',
                 glow,
                 'optical-glass-surface',
                 this.diSurface === 'frosted' ? 'surface-frosted' : '',
