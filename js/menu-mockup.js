@@ -684,7 +684,7 @@
             }
         },
 
-        startTaskFocusTimer({ title = 'Focus Sprint', durationMin = 30, sourceRect = null, isRoutine = false } = {}) {
+startTaskFocusTimer({ title = 'Focus Sprint', durationMin = 30, sourceRect = null, isRoutine = false } = {}) {
             const safeMin = Math.max(1, Number(durationMin) || 30);
             const secs = safeMin * 60;
             const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -692,7 +692,7 @@
             this.clearDiMorph();
             this.startDiTimer(secs, title, isRoutine, {
                 deferCard: !reducedMotion,
-                fromMorph: !reducedMotion,
+                fromMorph: false,
             });
 
             if (reducedMotion) return;
@@ -704,20 +704,15 @@
                 height: 44,
             };
             const target = getTimerCardTargetRect();
-            const isBelow = startRect.top >= target.top - 16;
-
-            this.diMorph = {
-                active: true,
-                source: 'task',
-                title,
-                durationMin: safeMin,
-                orientation: isBelow ? 'below' : 'above',
-                phase: 'narrowing',
-                swapProgress: 0,
+            const dockRect = document.getElementById('dynamic-island')?.getBoundingClientRect() || {
+                left: target.left,
+                top: window.innerHeight - 78,
+                width: target.width,
+                height: 60,
             };
 
             const shell = document.createElement('div');
-            shell.className = `di-task-morph-shell ${isBelow ? 'is-below' : 'is-above'}`;
+            shell.className = 'di-task-morph-shell';
             shell.style.left = `${startRect.left}px`;
             shell.style.top = `${startRect.top}px`;
             shell.style.width = `${startRect.width}px`;
@@ -728,89 +723,81 @@
             `;
             document.body.appendChild(shell);
 
-const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
-    if (!shell.isConnected) return;
-    this.diMorph.phase = 'swapping';
-    this.revealDiTimerCard({
-        fromMorph: true,
-        morphTitle: title,
-        orientation: isBelow ? 'below' : 'above',
-    });
+            const cleanup = () => {
+                try {
+                    shell._anim?.cancel?.();
+                    shell.remove();
+                } catch {}
+            };
+            const safetyTimer = this._scheduleMorphTimer(() => {
+                cleanup();
+                if (this.diTimer.active && this.diOverlayMode !== 'timer-card') {
+                    this.revealDiTimerCard({ fromMorph: false });
+                }
+            }, 1100);
 
-    const cleanupShell = () => {
-        try {
-            shell._anim?.cancel?.();
-            shell.remove();
-        } catch {}
-    };
-
-    const fallbackTimer = this._scheduleMorphTimer(cleanupShell, 900);
-
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-            if (!shell.isConnected) {
-                clearTimeout(fallbackTimer);
-                return;
-            }
-            const island = document.getElementById('dynamic-island');
-            const rect = island?.getBoundingClientRect();
-            const card = rect && rect.height > 120 ? rect : getTimerCardTargetRect();
-
-            const seamTop = isBelow
-                ? Math.max(card.top, card.bottom - Math.max(fromHeight, 64))
-                : card.top;
-            const seamHeight = isBelow
-                ? Math.min(card.height, Math.max(fromHeight, 84))
-                : Math.max(fromHeight, 88);
-
-            const lock = shell.animate([
+            // Step 1: Narrow horizontally to match the dock/card width
+            const narrow = shell.animate([
                 {
-                    left: `${fromLeft}px`,
-                    top: `${fromTop}px`,
-                    width: `${fromWidth}px`,
-                    height: `${fromHeight}px`,
-                    borderRadius: '24px',
-                    opacity: 0.95,
+                    left: `${startRect.left}px`,
+                    top: `${startRect.top}px`,
+                    width: `${startRect.width}px`,
+                    height: `${startRect.height}px`,
+                    borderRadius: '16px',
+                    opacity: 1,
                 },
                 {
-                    left: `${card.left}px`,
-                    top: `${seamTop}px`,
-                    width: `${card.width}px`,
-                    height: `${seamHeight}px`,
-                    borderRadius: '28px',
-                    opacity: 0.72,
+                    left: `${target.left}px`,
+                    top: `${startRect.top}px`,
+                    width: `${target.width}px`,
+                    height: `${startRect.height}px`,
+                    borderRadius: '24px',
+                    opacity: 1,
                 },
             ], { duration: 220, easing: MORPH_EASE, fill: 'forwards' });
-            shell._anim = lock;
+            shell._anim = narrow;
 
-            lock.onfinish = () => {
+            narrow.onfinish = () => {
                 if (!shell.isConnected) {
-                    clearTimeout(fallbackTimer);
+                    clearTimeout(safetyTimer);
                     return;
                 }
-                const settle = shell.animate([
-                    {
-                        top: `${seamTop}px`,
-                        height: `${seamHeight}px`,
-                        opacity: 0.72,
-                    },
-                    {
-                        top: `${card.top}px`,
-                        height: `${Math.min(card.height, seamHeight)}px`,
-                        opacity: 0,
-                    },
-                ], { duration: 200, easing: MORPH_EASE, fill: 'forwards' });
-                shell._anim = settle;
 
-                settle.onfinish = () => {
-                    clearTimeout(fallbackTimer);
-                    cleanupShell();
+                // Step 2: Drop the solid taskbar straight into the dock pill
+                const dockTop = Math.max(startRect.top, dockRect.top);
+                const dockHeight = Math.min(startRect.height, 54);
+                const drop = shell.animate([
+                    {
+                        left: `${target.left}px`,
+                        top: `${startRect.top}px`,
+                        width: `${target.width}px`,
+                        height: `${startRect.height}px`,
+                        borderRadius: '24px',
+                        opacity: 1,
+                    },
+                    {
+                        left: `${dockRect.left}px`,
+                        top: `${dockTop}px`,
+                        width: `${dockRect.width}px`,
+                        height: `${dockHeight}px`,
+                        borderRadius: '30px',
+                        opacity: 0.92,
+                    },
+                ], { duration: 280, easing: 'cubic-bezier(0.32, 0, 0.67, 1)', fill: 'forwards' });
+                shell._anim = drop;
+
+                drop.onfinish = () => {
+                    clearTimeout(safetyTimer);
+                    cleanup();
+
+                    // Step 3: Hand off to the standard timer-card rise animation
+                    this._scheduleMorphTimer(() => {
+                        if (!this.diTimer.active) return;
+                        this.revealDiTimerCard({ fromMorph: false });
+                    }, 55);
                 };
             };
-        });
-    });
-};
-
+        },
             if (!isBelow) {
                 const narrow = shell.animate([
                     { left: `${startRect.left}px`, width: `${startRect.width}px`, height: `${startRect.height}px`, borderRadius: '16px' },
