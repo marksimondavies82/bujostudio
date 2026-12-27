@@ -801,6 +801,31 @@ export function mount(el, ctx = {}) {
         }
     }
 
+    function unpauseTaskById(taskId) {
+        const t = state.tasks.find((x) => x.id === taskId);
+        if (!t) return;
+        const pop = ensurePausedPopover();
+        const prevScrollTop = pop ? pop.scrollTop : 0;
+
+        pushUndo(`Unpaused "${t.title}"`);
+        t.status = 'open';
+        t.scheduledStart = null;
+        delete t.pausedAt;
+        delete t.pausedUntil;
+        state.pausedOpen = true;
+
+        saveState();
+        render();
+
+        requestAnimationFrame(() => {
+            const currentPop = ensurePausedPopover();
+            if (currentPop && !currentPop.hidden) {
+                currentPop.scrollTop = prevScrollTop;
+            }
+            positionPausedPopover();
+        });
+    }
+
     function ensurePausedPopover() {
         if (pausedPopoverEl) return pausedPopoverEl;
         pausedPopoverEl = document.createElement('div');
@@ -814,15 +839,8 @@ export function mount(el, ctx = {}) {
         pausedPopoverEl.addEventListener('click', (ev) => {
             const unpauseBtn = ev.target.closest('[data-unpause-id]');
             if (!unpauseBtn) return;
-            const t = state.tasks.find((x) => x.id === unpauseBtn.dataset.unpauseId);
-            if (!t) return;
-            pushUndo(`Unpaused "${t.title}"`);
-            t.status = 'open';
-            t.scheduledStart = null;
-            delete t.pausedAt;
-            delete t.pausedUntil;
-            saveState();
-            render();
+            ev.stopPropagation();
+            unpauseTaskById(unpauseBtn.dataset.unpauseId);
         });
 
         document.body.appendChild(pausedPopoverEl);
@@ -948,7 +966,7 @@ export function mount(el, ctx = {}) {
                 : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No paused tasks.</div>';
             if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
         }
-
+    }
         const labels = [];
         for (let h = START_HOUR; h <= END_HOUR; h++) {
             labels.push(
@@ -1697,20 +1715,12 @@ export function mount(el, ctx = {}) {
     window.addEventListener('resize', onResize);
     document.addEventListener('click', onDocumentClick);
 
-    const onBodyClick = (e) => {
-        const unpauseBtn = e.target.closest('[data-unpause-id]');
-        if (unpauseBtn) {
-            const t = state.tasks.find((x) => x.id === unpauseBtn.dataset.unpauseId);
-            if (!t) return;
-            pushUndo(`Unpaused "${t.title}"`);
-            t.status = 'open';
-            t.scheduledStart = null;
-            delete t.pausedAt;
-            delete t.pausedUntil;
-            saveState();
-            render();
-            return;
-        }
+const unpauseBtn = e.target.closest('[data-unpause-id]');
+if (unpauseBtn) {
+    e.stopPropagation();
+    unpauseTaskById(unpauseBtn.dataset.unpauseId);
+    return;
+}
 
         if (state.pausedOpen && !e.target.closest('#dlPausedWrap, #dlPausedBody')) {
             state.pausedOpen = false;
