@@ -4,6 +4,7 @@
 :root {
     --di-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --island-accent: rgba(2, 132, 199, 0.16);
+    --menu-opacity: 0.78;
 
     /* Droplet glass tokens (light — crisp edge, legible over bright spreads) */
     --droplet-rim: rgba(255, 255, 255, 0.92);
@@ -138,6 +139,43 @@ html.dark-theme :is(#dynamic-island, .dynamic-island) {
 }
 html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     background: rgba(15, 23, 42, 0.94);
+}
+
+/* Light glass surface driven by --menu-opacity */
+:is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
+    --_op: var(--menu-opacity, 0.78);
+    background:
+        radial-gradient(120% 85% at 50% 0%, var(--droplet-caustic-top), transparent 62%),
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #ffffff calc(var(--_op) * 100%), transparent) 0%,
+            color-mix(in srgb, #f8fafc calc(var(--_op) * 72%), transparent) 52%,
+            color-mix(in srgb, #e2e8f0 calc(var(--_op) * 56%), transparent) 100%
+        );
+}
+
+/* Dark glass surface driven by --menu-opacity */
+html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
+    --_op: var(--menu-opacity, 0.78);
+    background:
+        radial-gradient(120% 85% at 50% 0%, var(--droplet-caustic-top), transparent 62%),
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, #1e293b calc(var(--_op) * 100%), transparent) 0%,
+            color-mix(in srgb, #0f172a calc(var(--_op) * 76%), transparent) 52%,
+            color-mix(in srgb, #020617 calc(var(--_op) * 65%), transparent) 100%
+        );
+}
+
+/* Frost mode tracks --menu-opacity while staying more opaque */
+:is(#dynamic-island, .dynamic-island).surface-frosted {
+    background: color-mix(in srgb, #ffffff calc(min(0.98, var(--menu-opacity, 0.78) + 0.14) * 100%), transparent);
+    backdrop-filter: blur(32px) saturate(130%);
+    -webkit-backdrop-filter: blur(32px) saturate(130%);
+}
+
+html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
+    background: color-mix(in srgb, #0f172a calc(min(0.98, var(--menu-opacity, 0.78) + 0.16) * 100%), transparent);
 }
 
 :is(#dynamic-island, .dynamic-island).is-fill-undo {
@@ -955,12 +993,7 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-
     background: linear-gradient(to bottom, rgba(15, 23, 42, 0.9), transparent);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    :is(#dynamic-island, .dynamic-island) :is(.wave-bar, .wave-bar-sm) {
-        animation: none;
-        transform: scaleY(0.6);
-    }
-}
+/* Horizontal-then-vertical dock extension staging */
 :is(#dynamic-island, .dynamic-island).is-extending-x .island-expand-drawer {
     grid-template-rows: 0fr;
     opacity: 0;
@@ -971,4 +1004,11 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-
     transition:
         grid-template-rows 340ms cubic-bezier(0.22, 1.35, 0.36, 1),
         opacity 220ms ease 40ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(#dynamic-island, .dynamic-island) :is(.wave-bar, .wave-bar-sm) {
+        animation: none;
+        transform: scaleY(0.6);
+    }
 }
