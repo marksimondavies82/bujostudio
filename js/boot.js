@@ -1484,6 +1484,12 @@ Return ONLY valid JSON:
                     : `<p class="text-slate-600">“Speak naturally to add tasks, time-blocks, or ask about your day.”</p>`;
             },
 
+            bindHorizontalCarousel() {},
+
+            renderCarouselNav() {
+                return '';
+            },
+
             openSettingsHubModal() {
                 const syncLbl = this.getSavedGithubToken() ? (this.gistLastSyncedAt ? `✓ ${this.gistLastSyncedAt}` : 'Connected') : 'Setup';
                 const age = this.getBackupAgeDays();
