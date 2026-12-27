@@ -625,34 +625,56 @@ const clearMorphTimers = () => {
         });
     }
 
-    function getDockAnchorRect() {
+function getTimerCardBounds() {
         const island = document.getElementById('dynamic-island');
+        const targetWidth = Math.min(360, window.innerWidth - 24);
+        const fallbackLeft = (window.innerWidth - targetWidth) / 2;
+
         if (!island) {
-            const width = Math.min(360, window.innerWidth - 24);
-            return { left: (window.innerWidth - width) / 2, top: window.innerHeight - 78, width, height: 60, radius: 32 };
+            return {
+                left: fallbackLeft,
+                top: window.innerHeight - 320,
+                width: targetWidth,
+                height: 260,
+                radius: 28,
+            };
         }
 
-        const isCompactLive = island.classList.contains('mode-live') || island.classList.contains('mode-context-bar');
-        const leftBtn = island.querySelector('.island-left-menu-btn');
-        if (isCompactLive && leftBtn) {
-            const lr = leftBtn.getBoundingClientRect();
-            if (lr.width > 16 && lr.height > 16) {
-                return { left: lr.left, top: lr.top, width: lr.width, height: lr.height, radius: 999 };
-            }
-        }
+        const rect = island.getBoundingClientRect();
+        const width = Math.min(targetWidth, rect.width > 120 ? rect.width : targetWidth);
+        const left = rect.width > 120
+            ? rect.left + (rect.width - width) / 2
+            : fallbackLeft;
 
-        const bar = island.querySelector('.island-bar-stage') || island;
-        const r = bar.getBoundingClientRect();
+        const height = rect.height > 90 && rect.height < window.innerHeight * 0.78
+            ? rect.height
+            : Math.min(340, Math.max(220, rect.height || 260));
+
         return {
-            left: r.left,
-            top: r.top,
-            width: r.width,
-            height: r.height,
-            radius: island.classList.contains('mode-menu') ? 28 : 32,
+            left,
+            top: rect.top,
+            width,
+            height,
+            radius: 28,
         };
     }
 
-function startTaskFocusMorph(task, sourceEl) {
+    function getDockAnchorRect() {
+        const bounds = getTimerCardBounds();
+        return {
+            left: bounds.left,
+            top: bounds.top,
+            width: bounds.width,
+            height: Math.min(60, bounds.height),
+            radius: bounds.radius,
+        };
+    }
+
+    function getDockTimerTargetRect() {
+        return getTimerCardBounds();
+    }
+
+    function startTaskFocusMorph(task, sourceEl) {
         if (!task) return;
         const durationMin = Math.max(1, Number(task.durationMin) || 30);
         const startRect = sourceEl?.getBoundingClientRect() || {
@@ -691,49 +713,52 @@ function startTaskFocusMorph(task, sourceEl) {
 
         const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
-        // Beat 1: narrow to card width at current height
+        // Beat 1: narrow horizontally to timer-card width at current height
         const beat1 = morph.animate([
             { left: `${startRect.left}px`, width: `${startRect.width}px`, borderRadius: '16px' },
             { left: `${anchorRect.left}px`, width: `${anchorRect.width}px`, borderRadius: '24px' },
-        ], { duration: 280, easing: ease, fill: 'forwards' });
+        ], { duration: 340, easing: ease, fill: 'forwards' });
 
         beat1.onfinish = () => {
             if (!morph.isConnected) return;
             morph.classList.add('is-feathering');
 
-            const island = document.getElementById('dynamic-island');
-            const dockTop = island ? island.getBoundingClientRect().top : anchorRect.top;
-            const meetTop = Math.min(startRect.top, Math.max(88, dockTop - 80));
-            const meetHeight = Math.max(startRect.height, Math.min(180, dockTop - meetTop + 24));
-
             if (typeof window.app?.revealDiTimerCard === 'function') {
                 window.app.revealDiTimerCard({ fromMorph: true });
             }
 
-            // Beat 2: feather & meet the rising timer card
-            const beat2 = morph.animate([
-                { top: `${startRect.top}px`, height: `${startRect.height}px`, borderRadius: '24px' },
-                { top: `${meetTop}px`, height: `${meetHeight}px`, borderRadius: '28px' },
-            ], { duration: 300, easing: ease, fill: 'forwards' });
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    if (!morph.isConnected) return;
+                    const cardRect = getDockTimerTargetRect();
+                    const meetTop = Math.min(startRect.top, Math.max(72, cardRect.top - 48));
+                    const meetHeight = Math.max(startRect.height, Math.min(220, cardRect.height * 0.65));
 
-            beat2.onfinish = () => {
-                if (!morph.isConnected) return;
-                const cardRect = getDockTimerTargetRect();
-                morph.classList.add('is-arriving');
+                    // Beat 2: feather bottom and meet the rising timer card
+                    const beat2 = morph.animate([
+                        { left: `${anchorRect.left}px`, top: `${startRect.top}px`, width: `${anchorRect.width}px`, height: `${startRect.height}px`, borderRadius: '24px' },
+                        { left: `${cardRect.left}px`, top: `${meetTop}px`, width: `${cardRect.width}px`, height: `${meetHeight}px`, borderRadius: '28px' },
+                    ], { duration: 380, easing: ease, fill: 'forwards' });
 
-                // Beat 3: collapse to timer card rect & fade out completely
-                const beat3 = morph.animate([
-                    { left: `${anchorRect.left}px`, top: `${meetTop}px`, width: `${anchorRect.width}px`, height: `${meetHeight}px`, opacity: 1 },
-                    { left: `${cardRect.left}px`, top: `${cardRect.top}px`, width: `${cardRect.width}px`, height: `${cardRect.height}px`, opacity: 0 },
-                ], { duration: 260, easing: ease, fill: 'forwards' });
+                    beat2.onfinish = () => {
+                        if (!morph.isConnected) return;
+                        const settledCardRect = getDockTimerTargetRect();
+                        morph.classList.add('is-arriving');
 
-                beat3.onfinish = () => {
-                    try { morph.remove(); } catch {}
-                };
-            };
+                        // Beat 3: pull top edge down and collapse height onto the timer card
+                        const beat3 = morph.animate([
+                            { left: `${cardRect.left}px`, top: `${meetTop}px`, width: `${cardRect.width}px`, height: `${meetHeight}px`, borderRadius: '28px', opacity: 1 },
+                            { left: `${settledCardRect.left}px`, top: `${settledCardRect.top}px`, width: `${settledCardRect.width}px`, height: `${settledCardRect.height}px`, borderRadius: '28px', opacity: 0 },
+                        ], { duration: 320, easing: ease, fill: 'forwards' });
+
+                        beat3.onfinish = () => {
+                            try { morph.remove(); } catch {}
+                        };
+                    };
+                });
+            });
         };
     }
-
     body.innerHTML = `
         <div class="dl-spread">
             <div class="dl-spread-top">
