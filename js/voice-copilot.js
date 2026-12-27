@@ -124,7 +124,7 @@
             return msg;
         },
 
-        runLocalRambleParse(utterance) {
+   runLocalRambleParse(utterance) {
             const raw = String(utterance || '').trim();
             const lower = raw.toLowerCase();
 
@@ -137,9 +137,30 @@
                 return this.startFocusTimer(Number(timerMatch[1]), `${timerMatch[1]}m Voice Sprint`);
             }
 
-            const chunks = raw
-                .split(/\b(?:and then|also|plus|next)\b|[.;]+/i)
-                .map((s) => s.replace(/^(add\s+(a\s+)?(task|note|event)\s*:?\s*)/i, '').trim())
+            const actionVerbs = [
+                'add', 'book', 'buy', 'call', 'cancel', 'check', 'clean', 'confirm',
+                'do', 'draft', 'email', 'file', 'fill', 'find', 'finish', 'fix',
+                'get', 'grab', 'log', 'make', 'message', 'order', 'pack', 'pay',
+                'pick', 'plan', 'post', 'prep', 'print', 'read', 'renew', 'reply',
+                'review', 'ring', 'schedule', 'send', 'set', 'sort', 'submit',
+                'text', 'update', 'upload', 'visit', 'wash', 'write',
+            ].join('|');
+
+            const normalized = raw
+                .replace(/\bcomma\b/gi, ',')
+                .replace(new RegExp(`\\band\\s+(?=(?:${actionVerbs})\\b)`, 'gi'), ' | ')
+                .replace(/\b(?:and then|also|plus|next|then)\b/gi, ' | ')
+                .replace(/[,;.\n]+/g, ' | ');
+
+            const stripLead = (s) => s
+                .replace(/^(?:(?:and\s+then|and|also|plus|next|then|so|um|uh|oh)\s+)+/i, '')
+                .replace(/^(?:(?:item|task|note|event)\s+\d+\s*[:\-]?\s*)/i, '')
+                .replace(/^(?:add\s+(?:a\s+)?(?:task|note|event)\s*:?\s*)/i, '')
+                .trim();
+
+            const chunks = normalized
+                .split('|')
+                .map(stripLead)
                 .filter(Boolean);
 
             if (!chunks.length) return 'Nothing to stage.';
@@ -161,6 +182,9 @@
         },
 
         commitDraft(destination = 'today') {
+            this.clearFlushTimer?.();
+            this.pendingBuffer = '';
+
             const dest = destination === 'inbox' ? 'inbox' : 'today';
             const items = this.drafts.slice();
             if (!items.length) return;
@@ -203,7 +227,6 @@
                     }
                 });
             }
-
             this.lastUndo = { dest, ids: createdIds, at: Date.now() };
             this.drafts = [];
             app.saveState?.();
