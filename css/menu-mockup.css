@@ -956,8 +956,9 @@ html.dark-theme .di-undo-slot {
 }
 
 #dynamic-island.is-morph-entering .island-expand-drawer {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 28%, #000 58%);
-    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 28%, #000 58%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 22%, #000 54%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 22%, #000 54%);
+}
     transition:
         grid-template-rows 440ms var(--di-ease),
         opacity 320ms var(--di-ease),
