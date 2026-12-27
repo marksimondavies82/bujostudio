@@ -12,7 +12,15 @@ const EDGE_PX = 48;
 const EDGE_DWELL_MS = 240;
 const SCOOP_DWELL_MS = 600;
 const SCOOP_SETTLE_MS = 200; // brief pause before the progress bar starts
-const SCOOP_MAX_SPEED_PX_PER_MS = 0.65; // ignore fast fly-bys
+const SCOOP_MAX_SPEED_PX_PER_MS = 0.65; // optional: ignore fast fly-bys
+
+const FOCUS_ICON_SVG = `
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="13" r="8"/>
+        <path d="M12 9v4l2.5 1.5"/>
+        <path d="M9.5 2.5h5"/>
+    </svg>
+`;
 
 const DEFAULT_PRESETS = [
     { id: 'p_handover', title: 'Morning handover briefing', type: 'task', durationMin: 30 },
@@ -155,27 +163,6 @@ export function mount(el, ctx = {}) {
     let swipeAxis = null;
     let pendingMigrationSnap = null;
     let pausedPopoverEl = null;
-    const morphTimers = new Set();
-
-    const scheduleMorphTimer = (fn, ms) => {
-        const id = setTimeout(() => {
-            morphTimers.delete(id);
-            fn();
-        }, ms);
-        morphTimers.add(id);
-        return id;
-    };
-
-const clearMorphTimers = () => {
-        morphTimers.forEach((id) => clearTimeout(id));
-        morphTimers.clear();
-        document.querySelectorAll('.dl-dock-morph').forEach((node) => {
-            try {
-                node.getAnimations?.().forEach((anim) => anim.cancel());
-                node.remove();
-            } catch {}
-        });
-    };
 
     const saveState = () => {
         try {
@@ -625,186 +612,30 @@ const clearMorphTimers = () => {
         });
     }
 
-function getTimerCardBounds() {
-        const island = document.getElementById('dynamic-island');
-        const targetWidth = Math.min(360, window.innerWidth - 24);
-        const fallbackLeft = (window.innerWidth - targetWidth) / 2;
-
-        if (!island) {
-            return {
-                left: fallbackLeft,
-                top: window.innerHeight - 320,
-                width: targetWidth,
-                height: 260,
-                radius: 28,
-            };
-        }
-
-        const rect = island.getBoundingClientRect();
-        const width = Math.min(targetWidth, rect.width > 120 ? rect.width : targetWidth);
-        const left = rect.width > 120
-            ? rect.left + (rect.width - width) / 2
-            : fallbackLeft;
-
-        const height = rect.height > 90 && rect.height < window.innerHeight * 0.78
-            ? rect.height
-            : Math.min(340, Math.max(220, rect.height || 260));
-
-        return {
-            left,
-            top: rect.top,
-            width,
-            height,
-            radius: 28,
-        };
-    }
-
-    function getDockAnchorRect() {
-        const bounds = getTimerCardBounds();
-        return {
-            left: bounds.left,
-            top: bounds.top,
-            width: bounds.width,
-            height: Math.min(60, bounds.height),
-            radius: bounds.radius,
-        };
-    }
-
-    function getDockTimerTargetRect() {
-        return getTimerCardBounds();
-    }
-
-    function startTaskFocusMorph(task, sourceEl) {
+    function startTaskFocus(task, sourceRow) {
         if (!task) return;
         const durationMin = Math.max(1, Number(task.durationMin) || 30);
-        const startRect = sourceEl?.getBoundingClientRect() || {
-            left: 24,
-            top: window.innerHeight * 0.4,
-            width: Math.min(360, window.innerWidth - 48),
-            height: 44,
-        };
-        const anchorRect = getDockAnchorRect();
-        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const rect = sourceRow?.getBoundingClientRect?.() || null;
+        const sourceRect = rect
+            ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+            : null;
 
-        if (typeof window.app?.startDiTimer === 'function') {
-            window.app.startDiTimer(durationMin * 60, task.title, false, { deferCard: !reducedMotion });
-        } else if (typeof ctx.dock?.startTimer === 'function') {
-            ctx.dock.startTimer({ id: task.id, title: task.title, durationMin, source: 'task' });
-        } else {
-            notifyDock('celebrate', `Focus started · ${task.title} (${formatDuration(durationMin)})`);
-        }
-
-        if (reducedMotion) return;
-
-        clearMorphTimers();
-
-        const morph = document.createElement('div');
-        morph.className = 'dl-dock-morph';
-        morph.style.left = `${startRect.left}px`;
-        morph.style.top = `${startRect.top}px`;
-        morph.style.width = `${startRect.width}px`;
-        morph.style.height = `${startRect.height}px`;
-        morph.style.borderRadius = '16px';
-        morph.innerHTML = `
-            <span class="dl-dock-morph-title">${escapeHtml(task.title)}</span>
-            <span class="dl-dock-morph-meta">${formatDuration(durationMin)}</span>
-        `;
-        document.body.appendChild(morph);
-
-        const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
-
-        // Beat 1: narrow horizontally to timer-card width at current height
-        const beat1 = morph.animate([
-            { left: `${startRect.left}px`, width: `${startRect.width}px`, borderRadius: '16px' },
-            { left: `${anchorRect.left}px`, width: `${anchorRect.width}px`, borderRadius: '24px' },
-        ], { duration: 340, easing: ease, fill: 'forwards' });
-
-beat1.onfinish = () => {
-            if (!morph.isConnected) return;
-            morph.classList.add('is-feathering');
-
-            if (typeof window.app?.revealDiTimerCard === 'function') {
-                window.app.revealDiTimerCard({ fromMorph: true });
-            }
-
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    if (!morph.isConnected) return;
-                    const cardRect = getDockTimerTargetRect();
-                    const overlapPx = Math.min(44, Math.max(24, cardRect.height * 0.14));
-                    const meetTop = Math.min(startRect.top, Math.max(64, cardRect.top - 36));
-                    const targetBottom = cardRect.top + overlapPx;
-                    const meetHeight = Math.max(startRect.height, targetBottom - meetTop);
-
-                    // Beat 2: expand down so the feathered bottom crosses into the rising timer card
-                    const beat2 = morph.animate([
-                        {
-                            left: `${anchorRect.left}px`,
-                            top: `${startRect.top}px`,
-                            width: `${anchorRect.width}px`,
-                            height: `${startRect.height}px`,
-                            borderRadius: '24px',
-                            opacity: 1,
-                        },
-                        {
-                            left: `${cardRect.left}px`,
-                            top: `${meetTop}px`,
-                            width: `${cardRect.width}px`,
-                            height: `${meetHeight}px`,
-                            borderRadius: '28px',
-                            opacity: 0.96,
-                        },
-                    ], { duration: 380, easing: ease, fill: 'forwards' });
-
-                    beat2.onfinish = () => {
-                        if (!morph.isConnected) return;
-
-                        // Short pause while both feathered edges are interlocked
-                        scheduleMorphTimer(() => {
-                            if (!morph.isConnected) return;
-                            const settledCardRect = getDockTimerTargetRect();
-                            morph.classList.add('is-arriving');
-
-                            // Beat 3: pull top edge down to match the card, then dissolve out
-                            const beat3 = morph.animate([
-                                {
-                                    offset: 0,
-                                    left: `${cardRect.left}px`,
-                                    top: `${meetTop}px`,
-                                    width: `${cardRect.width}px`,
-                                    height: `${meetHeight}px`,
-                                    borderRadius: '28px',
-                                    opacity: 0.96,
-                                },
-                                {
-                                    offset: 0.62,
-                                    left: `${settledCardRect.left}px`,
-                                    top: `${settledCardRect.top}px`,
-                                    width: `${settledCardRect.width}px`,
-                                    height: `${settledCardRect.height}px`,
-                                    borderRadius: '28px',
-                                    opacity: 0.72,
-                                },
-                                {
-                                    offset: 1,
-                                    left: `${settledCardRect.left}px`,
-                                    top: `${settledCardRect.top}px`,
-                                    width: `${settledCardRect.width}px`,
-                                    height: `${settledCardRect.height}px`,
-                                    borderRadius: '28px',
-                                    opacity: 0,
-                                },
-                            ], { duration: 380, easing: ease, fill: 'forwards' });
-
-                            beat3.onfinish = () => {
-                                try { morph.remove(); } catch {}
-                            };
-                        }, 150);
-                    };
-                });
+        if (typeof window.app?.startTaskFocusTimer === 'function') {
+            window.app.startTaskFocusTimer({
+                title: task.title,
+                durationMin,
+                sourceRect,
+                isRoutine: false,
             });
-        };
+            return;
+        }
+        if (typeof ctx.dock?.startTimer === 'function') {
+            ctx.dock.startTimer({ id: task.id, title: task.title, durationMin, source: 'task' });
+            return;
+        }
+        notifyDock('celebrate', `Focus started · ${task.title} (${formatDuration(durationMin)})`);
     }
+
     body.innerHTML = `
         <div class="dl-spread">
             <div class="dl-spread-top">
@@ -1141,7 +972,7 @@ beat1.onfinish = () => {
                 <button type="button" class="dl-check-btn" data-toggle-id="${t.id}" aria-label="Toggle done">${t.status === 'done' ? '✓' : ''}</button>
                 <span class="bujo-sig">${sig}</span>
                 <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
-                <button type="button" class="dl-focus-btn" data-focus-id="${t.id}" title="Start focus timer" aria-label="Start focus timer">⏱</button>
+                <button type="button" class="dl-focus-btn" data-focus-id="${t.id}" title="Start focus timer" aria-label="Start focus timer">${FOCUS_ICON_SVG}</button>
                 <span class="bujo-checklist-meta">${t.scheduledStart != null ? minToTime(t.scheduledStart) : meta}</span>
             </div>
         `;
@@ -1341,7 +1172,6 @@ beat1.onfinish = () => {
         e.preventDefault();
         e.stopPropagation?.();
         pendingBatchIds = null;
-        lastScoopSample = null;
         clearGhost();
         clearLeftDwell();
         stopAutoScroll();
@@ -1956,9 +1786,10 @@ beat1.onfinish = () => {
         const focusBtn = e.target.closest('[data-focus-id]');
         if (focusBtn) {
             e.stopPropagation();
-            const t = state.tasks.find((x) => x.id === focusBtn.dataset.focusId);
+            const taskId = focusBtn.dataset.focusId;
+            const t = state.tasks.find((x) => x.id === taskId);
             if (!t) return;
-            startTaskFocusMorph(t, focusBtn.closest('.dl-row'));
+            startTaskFocus(t, focusBtn.closest('.dl-row'));
             return;
         }
 
@@ -2028,7 +1859,7 @@ beat1.onfinish = () => {
         clearLeftDwell();
         clearTimeout(dayClearTimer);
         clearInterval(reminderInterval);
-        clearMorphTimers();
+        window.app?.clearDiMorph?.();
 
         if (drag) {
             clearTimeout(drag.edgeTimer);
