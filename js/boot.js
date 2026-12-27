@@ -327,24 +327,18 @@ init() {
                                             ${t.label}
                                         </button>`).join('')}
                                 </div>
-                   <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-0.5">
-                                    ${(window.BuJoTheme?.THEME_PRESETS || [
-                                        { id: 'alabaster', label: 'Alabaster', swatch: '#F6F5F2', accent: '#E11D48' },
-                                        { id: 'sky-frost', label: 'Sky Frost', swatch: '#F0F5FA', accent: '#0284C7' },
-                                        { id: 'sand-linen', label: 'Sand Linen', swatch: '#F5EFE6', accent: '#D97706' },
-                                        { id: 'sage', label: 'Sage', swatch: '#EEF3EE', accent: '#059669' },
-                                        { id: 'high-contrast', label: 'High Contrast', swatch: '#FFFFFF', accent: '#09090B' },
-                                        { id: 'aurora', label: 'Aurora Drift', swatch: '#090E1A', accent: '#4BA5FF' }
-                                    ]).map(p => {
-                                        const active = (prefs.themePreset || prefs.wallpaper || 'alabaster') === p.id;
-                                        return `
-                                            <button type="button" onclick="app.updatePreferenceInstant('themePreset', '${p.id}')"
-                                                class="py-1.5 px-2.5 rounded-xl font-semibold transition flex items-center gap-2 ${active ? 'liquid-accent text-white' : 'liquid-pill text-slate-700'}">
-                                                <span class="w-3 h-3 rounded-full shrink-0 border border-white/50" style="background: linear-gradient(135deg, ${p.swatch}, ${p.accent});"></span>
-                                                <span class="truncate">${p.label}</span>
-                                            </button>`;
-                                    }).join('')}
-                                </div>
+                   
+                                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:4px;">
+    ${(window.BuJoTheme?.THEME_PRESETS || []).map(p => {
+        const active = (prefs.themePreset || prefs.wallpaper || 'alabaster') === p.id;
+        return `
+            <button type="button" onclick="app.updatePreferenceInstant('themePreset', '${p.id}')"
+                style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;font-size:12px;font-weight:600;border:1px solid rgba(15,23,42,0.18);${active ? 'background:#0f172a;color:#ffffff;' : 'background:rgba(255,255,255,0.92);color:#0f172a;'}">
+                <span style="width:12px;height:12px;border-radius:9999px;flex-shrink:0;background:linear-gradient(135deg,${p.swatch},${p.accent});border:1px solid rgba(0,0,0,0.25);"></span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.label}</span>
+            </button>`;
+    }).join('')}
+</div>
                                 <label class="flex items-center justify-between pt-1 cursor-pointer">
                                     <span class="font-semibold text-slate-800">High Legibility / Contrast Boost</span>
                                     <input id="pref-high-contrast" type="checkbox" ${prefs.highContrast ? 'checked' : ''}
