@@ -649,7 +649,7 @@ export function mount(el, ctx = {}) {
         };
     }
 
-    function startTaskFocusMorph(task, sourceEl) {
+function startTaskFocusMorph(task, sourceEl) {
         if (!task) return;
         const durationMin = Math.max(1, Number(task.durationMin) || 30);
         const startRect = sourceEl?.getBoundingClientRect() || {
@@ -686,40 +686,56 @@ export function mount(el, ctx = {}) {
         `;
         document.body.appendChild(morph);
 
-        // Beat 1: contract & merge into the dock/menu anchor
+        // Beat 1: finish narrowing to the timer card width at current height
         requestAnimationFrame(() => {
             morph.style.transition = [
-                'left 260ms cubic-bezier(0.32, 0.72, 0, 1)',
-                'top 260ms cubic-bezier(0.32, 0.72, 0, 1)',
-                'width 260ms cubic-bezier(0.32, 0.72, 0, 1)',
-                'height 260ms cubic-bezier(0.32, 0.72, 0, 1)',
-                'border-radius 260ms cubic-bezier(0.32, 0.72, 0, 1)',
+                'left 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'width 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1)',
             ].join(', ');
             morph.style.left = `${anchorRect.left}px`;
-            morph.style.top = `${anchorRect.top}px`;
             morph.style.width = `${anchorRect.width}px`;
-            morph.style.height = `${anchorRect.height}px`;
-            morph.style.borderRadius = `${anchorRect.radius}px`;
+            morph.style.borderRadius = '24px';
         });
 
-        // Beat 2: brief bounce/compression at the dock seam, then expand the timer card
+        // Beat 2: only after narrowing completes, feather bottom & start timer card rise
         scheduleMorphTimer(() => {
             if (!morph.isConnected) return;
-            morph.classList.add('is-arriving');
-            morph.style.transition = 'transform 140ms cubic-bezier(0.22, 1.4, 0.36, 1), opacity 160ms ease';
-            morph.style.transform = 'scale(0.95, 0.88)';
-        }, 240);
+            const island = document.getElementById('dynamic-island');
+            const dockTop = island ? island.getBoundingClientRect().top : anchorRect.top;
+            const meetTop = Math.min(startRect.top, Math.max(88, dockTop - 120));
 
-        scheduleMorphTimer(() => {
+            morph.classList.add('is-feathering');
             if (typeof window.app?.revealDiTimerCard === 'function') {
-                window.app.revealDiTimerCard();
+                window.app.revealDiTimerCard({ fromMorph: true });
             }
-            if (!morph.isConnected) return;
-            morph.style.opacity = '0';
+
+            morph.style.transition = [
+                'top 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'height 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+            ].join(', ');
+            morph.style.top = `${meetTop}px`;
+            morph.style.height = `${Math.max(startRect.height, dockTop - meetTop + 32)}px`;
+            morph.style.borderRadius = '28px';
+
+            // Beat 3: pull top edge down to lock onto the timer card height as they merge
             scheduleMorphTimer(() => {
-                try { morph.remove(); } catch {}
-            }, 170);
-        }, 330);
+                if (!morph.isConnected) return;
+                const cardRect = getDockTimerTargetRect();
+                morph.style.transition = [
+                    'top 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    'height 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    'opacity 240ms ease',
+                ].join(', ');
+                morph.style.top = `${cardRect.top}px`;
+                morph.style.height = `${Math.min(cardRect.height, startRect.height + 16)}px`;
+                morph.classList.add('is-arriving');
+                scheduleMorphTimer(() => {
+                    try { morph.remove(); } catch {}
+                }, 260);
+            }, 240);
+        }, 295);
     }
 
     body.innerHTML = `
