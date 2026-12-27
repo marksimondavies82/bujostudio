@@ -339,7 +339,7 @@
             }, durationMs);
         },
 
-        diVoice: {
+diVoice: {
             active: false,
             sessionRunning: false,
             state: 'listening', // 'listening' | 'thinking' | 'speaking'
@@ -347,6 +347,8 @@
             userText: 'Listening for your note or task…',
             aiText: 'Tap Start Voice to begin, or tap the waveform to interrupt.',
             lastAddedLabel: '',
+            draftItems: [],
+            draftInput: '',
         },
 
         mountDynamicIsland() {
@@ -883,12 +885,59 @@ narrow.onfinish = () => {
             this.syncDynamicIsland(false);
         },
 
-        syncDiVoiceFromSession(patch = {}) {
+syncDiVoiceFromSession(patch = {}) {
             Object.assign(this.diVoice, patch);
             if (typeof patch.active === 'boolean') {
                 this.diVoice.active = patch.active;
             }
+            if (Array.isArray(patch.draftItems)) {
+                this.diVoice.draftItems = patch.draftItems.slice();
+            }
             this.syncDynamicIsland(false);
+        },
+
+        stageManualVoiceDraft() {
+            const raw = String(this.diVoice.draftInput || '').trim();
+            if (!raw) return;
+            this.diVoice.draftInput = '';
+            if (this.voiceCopilot?.runLocalRambleParse) {
+                const msg = this.voiceCopilot.runLocalRambleParse(raw);
+                this.syncDiVoiceFromSession({ active: true, state: 'listening', userText: raw, aiText: msg });
+            } else {
+                const next = (this.diVoice.draftItems || []).concat({
+                    tempId: `draft_${Date.now()}`,
+                    title: raw,
+                    type: 'task',
+                    durationMin: 30,
+                });
+                this.syncDiVoiceFromSession({ draftItems: next });
+            }
+        },
+
+        cycleDiVoiceDraftType(tempId) {
+            const order = ['task', 'event', 'note'];
+            const item = (this.diVoice.draftItems || []).find((d) => d.tempId === tempId);
+            if (!item) return;
+            const nextType = order[(order.indexOf(item.type) + 1) % order.length];
+            item.type = nextType;
+            this.voiceCopilot?.updateDraftItem?.(tempId, { type: nextType });
+            this.syncDynamicIsland(false);
+        },
+
+        removeDiVoiceDraft(tempId) {
+            this.diVoice.draftItems = (this.diVoice.draftItems || []).filter((d) => d.tempId !== tempId);
+            this.voiceCopilot?.removeDraftItem?.(tempId);
+            this.syncDynamicIsland(false);
+        },
+
+        commitDiVoiceDraft(destination) {
+            const dest = destination === 'inbox' ? 'inbox' : 'today';
+            if (this.voiceCopilot?.commitDraft) {
+                this.voiceCopilot.commitDraft(dest);
+            } else {
+                this.diVoice.draftItems = [];
+                this.syncDynamicIsland(false);
+            }
         },
 
         startDiVoiceSession() {
@@ -1314,8 +1363,9 @@ narrow.onfinish = () => {
                 `;
             }
 
-            if (tab === 'voice') {
+if (tab === 'voice') {
                 const v = this.diVoice;
+                const drafts = Array.isArray(v.draftItems) ? v.draftItems : [];
                 const isLive = Boolean(this.liveSessionActive || v.sessionRunning);
                 const stateLabel = v.muted
                     ? 'Muted'
@@ -1324,42 +1374,75 @@ narrow.onfinish = () => {
                     ? 'is-muted'
                     : (v.state === 'thinking' ? 'is-thinking' : (v.state === 'speaking' ? 'is-speaking' : ''));
                 const delays = [0.05, 0.16, 0.28, 0.10, 0.22, 0.08, 0.20];
-                return `
-                    <div class="space-y-3 p-1 rounded-2xl ${isLive && v.state === 'thinking' && !v.muted ? 'voice-thinking-shimmer' : ''}">
-                        <div class="flex items-center justify-between px-1">
-                            <span class="text-[11px] font-extrabold uppercase tracking-widest">${stateLabel}</span>
-                            <button type="button" onclick="app.dismissDiOverlay()" class="px-2.5 py-1 rounded-full bg-white/30 text-[10px] font-bold">⌄ Min</button>
+                const typeGlyph = (t) => (t === 'event' ? '○' : (t === 'note' ? '–' : '•'));
+
+                const draftRowsHtml = drafts.length
+                    ? drafts.map((d) => `
+                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/25 border border-white/30 text-xs">
+                            <button type="button" onclick="app.cycleDiVoiceDraftType('${escapeText(d.tempId)}')" title="Cycle type" class="w-6 h-6 rounded-lg bg-white/30 font-bold shrink-0">
+                                ${typeGlyph(d.type)}
+                            </button>
+                            <input type="text" value="${escapeText(d.title)}"
+                                onchange="app.voiceCopilot?.updateDraftItem?.('${escapeText(d.tempId)}', { title: this.value })"
+                                class="flex-1 min-w-0 bg-transparent font-semibold outline-none truncate" />
+                            <span class="text-[10px] font-mono opacity-75 shrink-0">${Number(d.durationMin) || 30}m</span>
+                            <button type="button" onclick="app.removeDiVoiceDraft('${escapeText(d.tempId)}')" aria-label="Remove item" class="text-xs opacity-70 hover:opacity-100 px-1 shrink-0">✕</button>
                         </div>
-                        <div onclick="app.bargeInDiVoice()" title="Tap waveform to interrupt" class="h-11 flex items-center justify-center gap-2 cursor-pointer select-none">
+                    `).join('')
+                    : `<p class="text-[11px] opacity-65 px-1 py-2 text-center">No staged items yet — ramble above or type a quick line.</p>`;
+
+                return `
+                    <div class="di-index-layout space-y-2.5 p-1 rounded-2xl ${isLive && v.state === 'thinking' && !v.muted ? 'voice-thinking-shimmer' : ''}">
+                        <div class="flex items-center justify-between px-1 shrink-0">
+                            <span class="text-[11px] font-extrabold uppercase tracking-widest">${stateLabel}</span>
+                            <div class="flex items-center gap-1.5">
+                                ${drafts.length ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/30 tabular-nums">${drafts.length} staged</span>` : ''}
+                                <button type="button" onclick="app.dismissDiOverlay()" class="px-2.5 py-1 rounded-full bg-white/30 text-[10px] font-bold">⌄ Min</button>
+                            </div>
+                        </div>
+
+                        <div onclick="app.bargeInDiVoice()" title="Tap waveform to interrupt" class="h-10 flex items-center justify-center gap-2 cursor-pointer select-none shrink-0">
                             ${delays.map((d) => `<span class="wave-bar ${barCls}" style="animation-delay:${d}s"></span>`).join('')}
                         </div>
-                        <div class="space-y-1 px-1 text-left">
+
+                        <div class="space-y-0.5 px-1 text-left shrink-0">
                             <p class="text-sm font-bold leading-snug">${escapeText(v.aiText)}</p>
-                            <p class="text-xs opacity-60 italic">“${escapeText(v.userText)}”</p>
+                            <p class="text-xs opacity-60 italic truncate">“${escapeText(v.userText)}”</p>
                         </div>
-                        <div class="flex items-center justify-between gap-2 pt-1">
-                            <button type="button" onclick="${isLive ? 'app.endDiVoice()' : 'app.startDiVoiceSession()'}" class="flex-1 py-2 px-3 rounded-full ${isLive ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'} text-xs font-bold">
+
+                        <div class="di-index-scroll no-scrollbar space-y-1.5 max-h-44 pr-0.5">
+                            ${draftRowsHtml}
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <input type="text" value="${escapeText(v.draftInput || '')}"
+                                oninput="app.diVoice.draftInput = this.value"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault();app.stageManualVoiceDraft();}"
+                                placeholder="Type or paste a ramble to stage…"
+                                class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-white/25 border border-white/35 text-xs outline-none" />
+                            <button type="button" onclick="app.stageManualVoiceDraft()" class="px-3 py-1.5 rounded-xl bg-white/35 text-xs font-bold shrink-0">Stage</button>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 pt-1 shrink-0">
+                            <button type="button" onclick="app.commitDiVoiceDraft('today')" ${drafts.length ? '' : 'disabled'}
+                                class="flex-1 py-2 px-2.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold disabled:opacity-40">
+                                Today
+                            </button>
+                            <button type="button" onclick="app.commitDiVoiceDraft('inbox')" ${drafts.length ? '' : 'disabled'}
+                                class="flex-1 py-2 px-2.5 rounded-full bg-sky-600 text-white text-xs font-bold disabled:opacity-40">
+                                Inbox
+                            </button>
+                            <button type="button" onclick="${isLive ? 'app.endDiVoice()' : 'app.startDiVoiceSession()'}"
+                                class="py-2 px-3 rounded-full ${isLive ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'} text-xs font-bold shrink-0">
                                 ${isLive ? 'End Session' : 'Start Voice'}
                             </button>
-                            <button type="button" onclick="app.toggleDiVoiceMute()" class="px-3 py-2 rounded-full bg-white/35 text-xs font-bold">
+                            <button type="button" onclick="app.toggleDiVoiceMute()" class="py-2 px-3 rounded-full bg-white/35 text-xs font-bold shrink-0">
                                 ${v.muted ? 'Unmute' : 'Mute'}
                             </button>
                         </div>
                     </div>
                 `;
             }
-
-            return `
-                <div class="space-y-2.5">
-                    <div class="flex items-center justify-between px-1">
-                        <button type="button" onclick="app.openDiTab('index')" class="text-xs font-bold">‹ Back</button>
-                        <span class="text-sm font-extrabold">Settings</span>
-                        <span class="w-10"></span>
-                    </div>
-                    ${rowHtml(ICONS.settings, 'Settings Hub', 'Open', false, 'app.dismissDiOverlay(); app.openSettingsHubModal?.();')}
-                </div>
-            `;
-        },
 
         renderDiLiveSlotHtml() {
             const rightTimer = this.diTimer.active
