@@ -804,6 +804,7 @@ beat1.onfinish = () => {
                 });
             });
         };
+    }
     body.innerHTML = `
         <div class="dl-spread">
             <div class="dl-spread-top">
