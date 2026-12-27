@@ -7,6 +7,7 @@ export const THEME_PRESETS = [
     { id: 'sand-linen', label: 'Sand Linen', swatch: '#F5EFE6', accent: '#D97706' },
     { id: 'sage', label: 'Sage', swatch: '#EEF3EE', accent: '#059669' },
     { id: 'high-contrast', label: 'High Contrast', swatch: '#FFFFFF', accent: '#09090B' },
+    { id: 'aurora', label: 'Aurora Drift', swatch: '#090E1A', accent: '#4BA5FF' },
 ];
 
 export function readThemeSettings() {
