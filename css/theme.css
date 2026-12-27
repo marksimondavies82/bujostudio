@@ -538,7 +538,6 @@ html.dark-theme .liquid-pill {
 /* Task-to-card separation with specular glass highlights (light & dark driven by tokens) */
 :is(.liquid-glass, .bujo-card) :is(.liquid-panel, .task-row, .bujo-checklist-row) {
     position: relative;
-    overflow: hidden;
     color: var(--text-primary);
     background: var(--row-sheen), var(--row-base);
     border: 1px solid var(--row-border);
@@ -859,7 +858,6 @@ main svg:not(#dynamic-island svg),
 
 .bujo-card:not(#dynamic-island *) {
     position: relative;
-    overflow: hidden;
     isolation: isolate;
     background:
         var(--glass-sheen),
