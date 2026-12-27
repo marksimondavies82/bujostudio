@@ -166,11 +166,14 @@ export function mount(el, ctx = {}) {
         return id;
     };
 
-    const clearMorphTimers = () => {
+const clearMorphTimers = () => {
         morphTimers.forEach((id) => clearTimeout(id));
         morphTimers.clear();
         document.querySelectorAll('.dl-dock-morph').forEach((node) => {
-            try { node.remove(); } catch {}
+            try {
+                node.getAnimations?.().forEach((anim) => anim.cancel());
+                node.remove();
+            } catch {}
         });
     };
 
