@@ -661,7 +661,7 @@
             this.syncDynamicIsland(false);
         },
 
-        startDiTimer(secs, title, isRoutine = false) {
+startDiTimer(secs, title, isRoutine = false, { deferCard = false } = {}) {
             clearInterval(this.diTimer.handle);
             this.diTimer = {
                 active: true,
@@ -675,12 +675,29 @@
                 stepsTotal: 3,
                 handle: null,
             };
-            this.diOverlayMode = 'timer-card';
-            this.menuMockupOpen = false;
+            this.diOverlayMode = deferCard ? (this.menuMockupOpen ? 'menu' : 'none') : 'timer-card';
+            if (!deferCard) this.menuMockupOpen = false;
             this.runDiTimerLoop();
-            this.syncDynamicIsland(true);
+            this.syncDynamicIsland(!deferCard);
         },
 
+        revealDiTimerCard({ fromMorph = false } = {}) {
+            if (!this.diTimer.active) return;
+            this.diOverlayMode = 'timer-card';
+            this.menuMockupOpen = false;
+            this.syncDynamicIsland(true);
+
+            if (fromMorph) {
+                const island = document.getElementById('dynamic-island');
+                if (island) {
+                    island.classList.add('is-morph-entering');
+                    clearTimeout(this._diMorphEnterTimer);
+                    this._diMorphEnterTimer = setTimeout(() => {
+                        island.classList.remove('is-morph-entering');
+                    }, 640);
+                }
+            }
+        },
         updateDiTimerDom() {
             const t = this.diTimer;
             const formatted = fmtMMSS(t.sec);
