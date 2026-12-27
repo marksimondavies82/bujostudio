@@ -695,23 +695,30 @@
             this.syncDynamicIsland(!deferCard);
         },
 
-        revealDiTimerCard({ fromMorph = false } = {}) {
-            if (!this.diTimer.active) return;
-            this.diOverlayMode = 'timer-card';
-            this.menuMockupOpen = false;
-            this.syncDynamicIsland(true);
+revealDiTimerCard({ fromMorph = false } = {}) {
+    if (!this.diTimer.active) return;
+    const island = document.getElementById('dynamic-island');
+    clearTimeout(this._diMorphEnterTimer);
 
-            if (fromMorph) {
-                const island = document.getElementById('dynamic-island');
-                if (island) {
-                    island.classList.add('is-morph-entering');
-                    clearTimeout(this._diMorphEnterTimer);
-                    this._diMorphEnterTimer = setTimeout(() => {
-                        island.classList.remove('is-morph-entering');
-                        this._diMorphEnterTimer = null;
-                    }, 640);
-                }
-            }
+    if (fromMorph && island) {
+        island.classList.add('is-morph-entering');
+    }
+
+    this.diOverlayMode = 'timer-card';
+    this.menuMockupOpen = false;
+    this.syncDynamicIsland(true);
+
+    if (fromMorph && island) {
+        island.classList.add('is-morph-entering');
+        requestAnimationFrame(() => {
+            island.classList.add('is-morph-entering');
+        });
+        this._diMorphEnterTimer = setTimeout(() => {
+            island.classList.remove('is-morph-entering');
+            this._diMorphEnterTimer = null;
+        }, 760);
+    }
+}
         },
 
         updateDiTimerDom() {
