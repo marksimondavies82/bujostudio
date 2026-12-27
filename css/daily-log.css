@@ -485,8 +485,11 @@ html.dark-theme .dl-dock-morph-meta {
   color: #fbbf24;
 }
 .dl-dock-morph.is-feathering {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 58%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 58%, transparent 100%);
+  align-items: flex-start;
+  padding-top: 12px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.45) 74%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.45) 74%, transparent 100%);
+}
 }
 .dl-dock-morph.is-arriving {
   opacity: 0;
