@@ -8,6 +8,7 @@
         muted: false,
         busy: false,
         recognition: null,
+        _restartTimer: null,
         drafts: [],
         lastUndo: null,
 
@@ -34,10 +35,29 @@
                 utter.onend = () => {
                     if (this.running && !this.muted && !this.busy) {
                         this.syncUi({ active: true, sessionRunning: true, state: 'listening' });
+                        this.scheduleRestart(120);
                     }
+                };
+                utter.onerror = () => {
+                    if (this.running && !this.muted) this.scheduleRestart(120);
                 };
                 window.speechSynthesis.speak(utter);
             } catch (_) {}
+        },
+
+        clearRestartTimer() {
+            clearTimeout(this._restartTimer);
+            this._restartTimer = null;
+        },
+
+        scheduleRestart(delayMs = 180) {
+            this.clearRestartTimer();
+            if (!this.running || this.muted) return;
+            this._restartTimer = setTimeout(() => {
+                this._restartTimer = null;
+                if (!this.running || this.muted) return;
+                this.startRecognitionInstance();
+            }, delayMs);
         },
 
         stageDraftItem({ title, type = 'task', durationMin = 30 }) {
@@ -86,11 +106,10 @@
                 return msg;
             }
 
+            const idSet = new Set(rec.ids);
             if (rec.dest === 'inbox' && Array.isArray(app.state?.inboxItems)) {
-                const idSet = new Set(rec.ids);
                 app.state.inboxItems = app.state.inboxItems.filter((x) => !idSet.has(x.id));
             } else if (Array.isArray(app.state?.bullets)) {
-                const idSet = new Set(rec.ids);
                 app.state.bullets = app.state.bullets.filter((x) => !idSet.has(x.id));
             }
 
@@ -138,7 +157,7 @@
                 });
             });
 
-            return `Staged ${chunks.length} item${chunks.length === 1 ? '' : 's'}. Review or tap Today / Inbox.`;
+            return `Staged ${chunks.length} item${chunks.length === 1 ? '' : 's'}. Keep speaking or tap Today / Inbox.`;
         },
 
         commitDraft(destination = 'today') {
@@ -205,23 +224,25 @@
 
         handleFinalUtterance(text) {
             const phrase = String(text || '').trim();
-            if (!phrase || this.busy) return;
+            if (!phrase) return;
             this.busy = true;
             this.syncUi({ active: true, sessionRunning: true, state: 'thinking', userText: phrase });
 
             try {
                 const reply = this.runLocalRambleParse(phrase);
                 this.syncUi({ active: true, sessionRunning: true, state: 'listening', aiText: reply });
-                this.speak(reply);
+                // Avoid TTS cutting off back-to-back continuous dictation unless muted is off & user pauses
             } finally {
                 this.busy = false;
             }
         },
 
-        ensureRecognition() {
-            if (this.recognition) return this.recognition;
+        startRecognitionInstance() {
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SR) return null;
+
+            try { this.recognition?.abort?.(); } catch (_) {}
+            this.recognition = null;
 
             const rec = new SR();
             rec.continuous = true;
@@ -231,38 +252,54 @@
             rec.onresult = (ev) => {
                 if (this.muted) return;
                 let interim = '';
-                let finalText = '';
+                let finalChunks = [];
                 for (let i = ev.resultIndex; i < ev.results.length; i++) {
                     const chunk = ev.results[i][0]?.transcript || '';
-                    if (ev.results[i].isFinal) finalText += chunk;
+                    if (ev.results[i].isFinal) finalChunks.push(chunk);
                     else interim += chunk;
                 }
                 if (interim.trim()) {
                     this.syncUi({ active: true, sessionRunning: true, state: 'listening', userText: interim.trim() });
                 }
-                if (finalText.trim()) {
-                    this.handleFinalUtterance(finalText.trim());
+                const finalText = finalChunks.join(' ').trim();
+                if (finalText) {
+                    this.handleFinalUtterance(finalText);
                 }
             };
 
             rec.onerror = (ev) => {
                 if (ev.error === 'aborted' || ev.error === 'no-speech') return;
                 this.syncUi({ aiText: `Speech error: ${ev.error}` });
+                if (ev.error === 'network' || ev.error === 'audio-capture') {
+                    this.scheduleRestart(400);
+                }
             };
 
             rec.onend = () => {
+                this.recognition = null;
                 if (this.running && !this.muted) {
-                    try { rec.start(); } catch (_) {}
+                    this.scheduleRestart(180);
                 }
             };
 
             this.recognition = rec;
+            try {
+                rec.start();
+            } catch (_) {
+                this.scheduleRestart(300);
+            }
             return rec;
         },
 
+        ensureRecognition() {
+            return this.recognition || this.startRecognitionInstance();
+        },
+
         start() {
+            this.clearRestartTimer();
             this.running = true;
             this.muted = false;
+            this.busy = false;
             app.liveSessionActive = true;
 
             this.syncUi({
@@ -271,24 +308,24 @@
                 muted: false,
                 state: 'listening',
                 userText: 'Listening…',
-                aiText: 'Voice staging ready. Speak or type a ramble, then tap Today or Inbox.',
+                aiText: 'Voice staging ready. Speak multiple tasks in one go or one after another.',
             });
 
-            const rec = this.ensureRecognition();
-            if (rec) {
-                try { rec.start(); } catch (_) {}
-            } else {
+            const rec = this.startRecognitionInstance();
+            if (!rec) {
                 this.syncUi({ aiText: 'SpeechRecognition unavailable — type a ramble below to stage.' });
             }
         },
 
         setMuted(nextMuted) {
             this.muted = Boolean(nextMuted);
+            this.clearRestartTimer();
             if (this.muted) {
                 window.speechSynthesis?.cancel?.();
                 try { this.recognition?.stop(); } catch (_) {}
+                this.recognition = null;
             } else if (this.running) {
-                try { this.recognition?.start(); } catch (_) {}
+                this.startRecognitionInstance();
             }
             this.syncUi({ active: this.running, sessionRunning: this.running, muted: this.muted });
         },
@@ -296,10 +333,11 @@
         bargeIn() {
             this.muted = false;
             this.busy = false;
+            this.clearRestartTimer();
             window.speechSynthesis?.cancel?.();
             this.syncUi({ active: this.running, sessionRunning: this.running, muted: false, state: 'listening' });
             if (this.running) {
-                try { this.recognition?.start(); } catch (_) {}
+                this.startRecognitionInstance();
             }
         },
 
@@ -308,8 +346,10 @@
             this.muted = false;
             this.busy = false;
             app.liveSessionActive = false;
+            this.clearRestartTimer();
             window.speechSynthesis?.cancel?.();
             try { this.recognition?.stop(); } catch (_) {}
+            this.recognition = null;
             this.syncUi({ active: false, sessionRunning: false, muted: false, state: 'listening' });
         },
     };
