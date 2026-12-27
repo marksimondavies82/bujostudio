@@ -80,7 +80,7 @@
   right: 0;
   display: flex;
   flex-direction: column;
-  width: min(460px, calc(100dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 24px));
+  width: min(460px, calc(100% + var(--dl-left-slack, 0px)));
   max-width: calc(100dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 24px);
   border-radius: var(--dl-sheet-radius);
   background: var(--glass-bg, rgba(240, 245, 250, 0.94));
@@ -152,11 +152,41 @@
 }
 .dl-btn-secondary:disabled, .dl-btn-secondary.is-disabled { opacity: 0.42; cursor: not-allowed; pointer-events: none; }
 .dl-btn-primary { border: 1px solid #0f172a; background: #0f172a; color: #fff; border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.dl-btn-primary:disabled, .dl-btn-primary.is-disabled { opacity: 0.42; cursor: not-allowed; pointer-events: none; }
 
-/* Discreet Presets drawer (staged '+' toggle per row + top batch Add to task list button) */
+/* Discreet Presets trigger + drawer (staged '+' toggle per row + top batch Add to task list button) */
+.dl-preset-bar { display: flex; align-items: center; justify-content: flex-start; gap: 6px; }
+.dl-preset-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.76);
+  color: var(--text-primary, #0f172a);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dl-preset-trigger[aria-expanded="true"] { background: #0f172a; color: #fff; border-color: #0f172a; }
+.dl-preset-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #0284c7;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
 .dl-presets-drawer {
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.76);
   border: 1px solid rgba(15, 23, 42, 0.1);
   padding: 8px;
   display: flex;
@@ -165,6 +195,7 @@
 }
 .dl-presets-drawer[hidden] { display: none; }
 .dl-presets-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dl-presets-commit { width: 100%; }
 .dl-presets-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
 .dl-preset-row {
   display: flex;
@@ -173,13 +204,16 @@
   gap: 8px;
   padding: 6px 8px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   border: 1px solid rgba(15, 23, 42, 0.07);
   font-size: 12px;
   font-weight: 600;
   color: #0f172a;
 }
-.dl-preset-row.is-selected { border-color: #0f172a; background: rgba(224, 242, 254, 0.85); }
+.dl-preset-row.is-selected { border-color: #0f172a; background: rgba(224, 242, 254, 0.88); }
+.dl-preset-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; flex: 1; }
+.dl-preset-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-preset-sub { font-size: 10.5px; color: rgba(15, 23, 42, 0.58); flex-shrink: 0; }
 .dl-preset-plus {
   width: 26px;
   height: 26px;
@@ -197,6 +231,18 @@
   flex-shrink: 0;
 }
 .dl-preset-plus.is-selected { background: #0f172a; color: #fff; border-color: #0f172a; }
+.dl-preset-create { display: flex; align-items: center; gap: 6px; padding-top: 2px; border-top: 1px solid rgba(15, 23, 42, 0.07); }
+.dl-preset-new-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.9);
+  color: #0f172a;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  outline: none;
+}
 
 .dl-board-viewport { overflow: visible; }
 .dl-board-track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
@@ -261,6 +307,14 @@
     box-sizing: border-box;
     overflow: hidden;
     overscroll-behavior: none;
+  }
+  .dl-composer.is-open .dl-composer-sheet {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    left: calc(env(safe-area-inset-left, 0px) + 12px);
+    right: calc(env(safe-area-inset-right, 0px) + 12px);
+    width: auto;
+    max-width: none;
   }
   .dl-col-pills { display: flex; }
   .dl-board-viewport { flex: 1 1 auto; min-height: 0; overflow: hidden; touch-action: pan-y pinch-zoom; }
