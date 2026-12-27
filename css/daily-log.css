@@ -630,3 +630,39 @@ html[data-theme-preset="high-contrast"] .dl-spread { --dl-pill-active: #09090b; 
   font-weight: 700;
   cursor: pointer;
 }
+/* Force closed state completely hidden & non-interactive */
+#menuAddAnchor:not([data-open="true"]) #menuAddSheet,
+.dl-composer:not(.is-open) .dl-composer-body,
+.dl-composer:not(.is-open) .dl-composer-sheet {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Force true circular black orb (beats rounded-* utilities) */
+#menuAddTrigger,
+.dl-add-orb {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  background: #0b0d10 !important;
+  color: #ffffff !important;
+}
+
+/* Restore unified glass card container when open */
+#menuAddAnchor[data-open="true"] #menuAddSheet,
+.dl-composer.is-open .dl-composer-sheet {
+  display: flex !important;
+  flex-direction: column;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  background: var(--glass-bg, rgba(24, 28, 36, 0.88)) !important;
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.24)) !important;
+  border-radius: 22px !important;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+
