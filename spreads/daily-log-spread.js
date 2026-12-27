@@ -10,7 +10,7 @@ const SNAP_MIN = 30;
 const ROLLOVER_HOUR = 3;
 const EDGE_PX = 48;
 const EDGE_DWELL_MS = 240;
-const SCOOP_DWELL_MS = 500;
+const SCOOP_DWELL_MS = 600;
 const SCOOP_SETTLE_MS = 200; // brief pause before the progress bar starts
 const SCOOP_MAX_SPEED_PX_PER_MS = 0.65; // optional: ignore fast fly-bys
 
