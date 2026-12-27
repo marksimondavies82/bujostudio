@@ -644,3 +644,34 @@ html[data-theme-preset="high-contrast"] .dl-spread { --dl-pill-active: #09090b; 
 #menuAddAnchor {
   display: none !important;
 }
+@media (max-width: 820px) {
+  .dl-spread,
+  .dl-spread-top,
+  .dl-composer-sheet,
+  .dl-composer-head,
+  .dl-composer-body,
+  .dl-chip-row,
+  .dl-composer-foot {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .dl-composer.is-open,
+  .dl-composer.is-open .dl-composer-sheet {
+    width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 24px);
+    max-width: 460px;
+    right: 0;
+  }
+
+  .dl-composer-head > *,
+  .dl-composer-body > *,
+  .dl-chip-row > *,
+  .dl-composer-foot > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .dl-quick-input {
+    font-size: 16px; /* keeps iOS Safari from auto-zooming on focus */
+  }
+}
