@@ -1934,13 +1934,7 @@ Return ONLY valid JSON matching:
                 this.activeFocusTaskId = null;
                 this.openFocusTunnel(this.focusTimerInitial);
             },
-render() {
-                const niceDate = this.formatNiceDate(this.state.selectedDate || this.getTodayISO());
-                const popupSub = document.getElementById('popup-date-subtitle');
-                if (popupSub) popupSub.textContent = niceDate;
-
-                this.updateCloudPill();
-    initDynamicIslandCaptureHooks() {
+initDynamicIslandCaptureHooks() {
                 const computeEndTime = (startHHMM, durationMin) => {
                     if (!startHHMM || !durationMin) return '';
                     const [h, m] = startHHMM.split(':').map(Number);
@@ -1948,6 +1942,17 @@ render() {
                     const total = (h * 60 + m + Number(durationMin)) % (24 * 60);
                     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
                 };
+    
+render() {
+
+    this.updateCloudPill();
+this.initDynamicIslandCaptureHooks?.();
+this.renderDock();
+                const niceDate = this.formatNiceDate(this.state.selectedDate || this.getTodayISO());
+                const popupSub = document.getElementById('popup-date-subtitle');
+                if (popupSub) popupSub.textContent = niceDate;
+
+    
 
                 this.onDiCreateEntry = (payload) => {
                     const date = this.state.selectedDate || this.getTodayISO();
