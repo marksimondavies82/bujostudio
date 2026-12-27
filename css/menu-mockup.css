@@ -953,34 +953,104 @@ html.dark-theme .di-undo-slot {
     padding: 0 2px;
 }
 
-/* Task-to-timer morph top-edge feather (standalone timer launches stay solid) */
-#dynamic-island.is-morph-entering .island-expand-drawer,
-#dynamic-island.is-morph-entering #island-panel-body {
-    -webkit-mask-image: linear-gradient(
-        to bottom,
-        transparent 0%,
-        rgba(0, 0, 0, 0.35) 18%,
-        rgba(0, 0, 0, 0.85) 38%,
-        #000 58%
-    );
-    mask-image: linear-gradient(
-        to bottom,
-        transparent 0%,
-        rgba(0, 0, 0, 0.35) 18%,
-        rgba(0, 0, 0, 0.85) 38%,
-        #000 58%
-    );
-    -webkit-mask-size: 100% 100%;
-    mask-size: 100% 100%;
-    transition:
-        grid-template-rows 440ms var(--di-ease),
-        opacity 320ms var(--di-ease),
-        -webkit-mask-image 360ms ease,
-        mask-image 360ms ease;
+/* =====================================================================
+   TASK-TO-TIMER MORPH SHELL & SEAM FEATHERING
+   ===================================================================== */
+.di-task-morph-shell {
+    position: fixed;
+    z-index: 9998;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    border-radius: 16px;
+    color: #0F172A;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(254, 243, 199, 0.88) 100%);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.22);
+    will-change: left, top, width, height, opacity;
+}
+html.dark-theme .di-task-morph-shell {
+    color: #F8FAFC;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.88) 100%);
+    border-color: rgba(255, 255, 255, 0.24);
+}
+.di-task-morph-title {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity 160ms ease;
+}
+.di-task-morph-meta {
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.72;
+    flex-shrink: 0;
+    transition: opacity 160ms ease;
+}
+.di-task-morph-shell.is-meeting .di-task-morph-title,
+.di-task-morph-shell.is-meeting .di-task-morph-meta {
+    opacity: 0;
+}
+.di-task-morph-shell.is-above.is-meeting {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
+}
+.di-task-morph-shell.is-below.is-meeting {
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
 }
 
-#dynamic-island:not(.is-morph-entering) .island-expand-drawer,
-#dynamic-island:not(.is-morph-entering) #island-panel-body {
-    -webkit-mask-image: none;
-    mask-image: none;
+/* Scoped edge feathering only during task-originated timer opens */
+#dynamic-island.is-morph-entering::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 88px;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 4;
+    background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(255, 255, 255, 0.45) 52%,
+        transparent 100%
+    );
+    opacity: 1;
+    transition: opacity 320ms var(--di-ease);
+}
+html.dark-theme #dynamic-island.is-morph-entering::after {
+    background: linear-gradient(
+        to bottom,
+        rgba(15, 23, 42, 0.92) 0%,
+        rgba(15, 23, 42, 0.45) 52%,
+        transparent 100%
+    );
+}
+#dynamic-island.is-morph-entering-below::after {
+    inset: auto 0 0 0;
+    background: linear-gradient(
+        to top,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(255, 255, 255, 0.45) 52%,
+        transparent 100%
+    );
+}
+html.dark-theme #dynamic-island.is-morph-entering-below::after {
+    background: linear-gradient(
+        to top,
+        rgba(15, 23, 42, 0.92) 0%,
+        rgba(15, 23, 42, 0.45) 52%,
+        transparent 100%
+    );
+}
+#dynamic-island:not(.is-morph-entering)::after {
+    opacity: 0;
+    pointer-events: none;
 }
