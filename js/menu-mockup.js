@@ -1423,7 +1423,7 @@ if (tab === 'voice') {
                             <button type="button" onclick="app.stageManualVoiceDraft()" class="px-3 py-1.5 rounded-xl bg-white/35 text-xs font-bold shrink-0">Stage</button>
                         </div>
 
-                        <div class="flex items-center gap-1.5 pt-1 shrink-0">
+<div class="flex items-center gap-1.5 pt-1 shrink-0">
                             <button type="button" onclick="app.commitDiVoiceDraft('today')" ${drafts.length ? '' : 'disabled'}
                                 class="flex-1 py-2 px-2.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold disabled:opacity-40">
                                 Today
@@ -1443,6 +1443,9 @@ if (tab === 'voice') {
                     </div>
                 `;
             }
+
+            return '';
+        },
 
         renderDiLiveSlotHtml() {
             const rightTimer = this.diTimer.active
