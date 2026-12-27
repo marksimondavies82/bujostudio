@@ -436,13 +436,20 @@ html[data-theme-preset="high-contrast"] .dl-spread { --dl-pill-active: #09090b; 
   z-index: 9995; /* above #menu-backdrop (9990), just under #di-nav-wrapper (9999) */
   pointer-events: none;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 241, 242, 0.92) 100%);
-  border: 1px solid rgba(244, 63, 94, 0.42);
+  background: linear-gradient(
+    180deg,
+    rgba(254, 243, 199, 0.88) 0%,
+    rgba(245, 158, 11, 0.24) 65%,
+    rgba(245, 158, 11, 0.08) 100%
+  );
+  border: 1px solid rgba(245, 158, 11, 0.36);
   box-shadow:
-    0 18px 44px rgba(15, 23, 42, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(22px) saturate(175%);
-  -webkit-backdrop-filter: blur(22px) saturate(175%);
+    0 14px 34px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 100%);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -451,8 +458,13 @@ html[data-theme-preset="high-contrast"] .dl-spread { --dl-pill-active: #09090b; 
   will-change: left, top, width, height, border-radius, opacity;
 }
 html.dark-theme .dl-dock-morph {
-  background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.92) 100%);
-  border-color: rgba(251, 113, 133, 0.35);
+  background: linear-gradient(
+    180deg,
+    rgba(120, 53, 15, 0.56) 0%,
+    rgba(245, 158, 11, 0.22) 65%,
+    rgba(245, 158, 11, 0.06) 100%
+  );
+  border-color: rgba(251, 191, 36, 0.32);
 }
 .dl-dock-morph-title {
   font-size: 13px;
@@ -465,14 +477,133 @@ html.dark-theme .dl-dock-morph {
 .dl-dock-morph-meta {
   font-size: 11px;
   font-weight: 800;
-  color: #e11d48;
+  color: #b45309;
   flex-shrink: 0;
-  transition: opacity 180ms ease;
+  transition: opacity 160ms ease;
+}
+html.dark-theme .dl-dock-morph-meta {
+  color: #fbbf24;
+}
+.dl-dock-morph.is-feathering {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 58%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 58%, transparent 100%);
 }
 .dl-dock-morph.is-arriving {
-  background: rgba(244, 63, 94, 0.16);
-  border-color: rgba(244, 63, 94, 0.24);
+  opacity: 0;
 }
 .dl-dock-morph.is-arriving .dl-dock-morph-meta {
   opacity: 0;
+}
+```[cite: 1]
+
+### 3. `menu-mockup.js` — Small Flag on `revealDiTimerCard()`
+So the timer card can feather its top edge in on the exact beat the two cards meet[cite: 1, 2]:
+
+```javascript
+revealDiTimerCard({ fromMorph = false } = {}) {
+    if (!this.diTimer.active) return;
+    this.diOverlayMode = 'timer-card';
+    this.menuMockupOpen = false;
+    this.syncDynamicIsland(true);
+
+    if (fromMorph) {
+        const island = document.getElementById('dynamic-island');
+        if (island) {
+            island.classList.add('is-morph-entering');
+            clearTimeout(this._diMorphEnterTimer);
+            this._diMorphEnterTimer = setTimeout(() => {
+                island.classList.remove('is-morph-entering');
+            }, 420);
+        }
+    }
+},
+```[cite: 1, 2]
+
+### 4. `spreads/daily-log-spread.js` — Three-Beat Graduated `startTaskFocusMorph`
+Replace `startTaskFocusMorph` with this sequence:
+
+```javascript
+    function startTaskFocusMorph(task, sourceEl) {
+        if (!task) return;
+        const durationMin = Math.max(1, Number(task.durationMin) || 30);
+        const startRect = sourceEl?.getBoundingClientRect() || {
+            left: 24,
+            top: window.innerHeight * 0.4,
+            width: Math.min(360, window.innerWidth - 48),
+            height: 44,
+        };
+        const anchorRect = getDockAnchorRect();
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+        if (typeof window.app?.startDiTimer === 'function') {
+            window.app.startDiTimer(durationMin * 60, task.title, false, { deferCard: !reducedMotion });
+        } else if (typeof ctx.dock?.startTimer === 'function') {
+            ctx.dock.startTimer({ id: task.id, title: task.title, durationMin, source: 'task' });
+        } else {
+            notifyDock('celebrate', `Focus started · ${task.title} (${formatDuration(durationMin)})`);
+        }
+
+        if (reducedMotion) return;
+
+        clearMorphTimers();
+
+        const morph = document.createElement('div');
+        morph.className = 'dl-dock-morph';
+        morph.style.left = `${startRect.left}px`;
+        morph.style.top = `${startRect.top}px`;
+        morph.style.width = `${startRect.width}px`;
+        morph.style.height = `${startRect.height}px`;
+        morph.style.borderRadius = '16px';
+        morph.innerHTML = `
+            <span class="dl-dock-morph-title">${escapeHtml(task.title)}</span>
+            <span class="dl-dock-morph-meta">${formatDuration(durationMin)}</span>
+        `;
+        document.body.appendChild(morph);
+
+        // Beat 1: narrow to the dock/timer card width at the task's current height
+        requestAnimationFrame(() => {
+            morph.style.transition = [
+                'left 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'width 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+                'border-radius 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+            ].join(', ');
+            morph.style.left = `${anchorRect.left}px`;
+            morph.style.width = `${anchorRect.width}px`;
+            morph.style.borderRadius = '24px';
+        });
+
+        // Beat 2: feather bottom edge & rise to meet the timer card coming up from the dock
+        scheduleMorphTimer(() => {
+            if (!morph.isConnected) return;
+            const island = document.getElementById('dynamic-island');
+            const dockTop = island ? island.getBoundingClientRect().top : anchorRect.top;
+            const meetTop = Math.min(startRect.top, Math.max(80, dockTop - 110));
+
+            morph.classList.add('is-feathering');
+            if (typeof window.app?.revealDiTimerCard === 'function') {
+                window.app.revealDiTimerCard({ fromMorph: true });
+            }
+
+            morph.style.transition = [                'top 240ms cubic-bezier(0.22, 1, 0.36, 1)',                'height 240ms cubic-bezier(0.22, 1, 0.36, 1)',                'border-radius 240ms cubic-bezier(0.22, 1, 0.36, 1)',            ].join(', ');
+            morph.style.top = `${meetTop}px`;
+            morph.style.height = `${Math.max(startRect.height, dockTop - meetTop + 28)}px`;
+            morph.style.borderRadius = '28px';
+
+            // Beat 3: pull top edge down to lock onto the timer card height as the mask clears
+            scheduleMorphTimer(() => {
+                if (!morph.isConnected) return;
+                const cardRect = getDockTimerTargetRect();
+                morph.style.transition = [                    'top 200ms cubic-bezier(0.22, 1, 0.36, 1)',                    'height 200ms cubic-bezier(0.22, 1, 0.36, 1)',                    'opacity 190ms ease',                ].join(', ');
+                morph.style.top = `${cardRect.top}px`;
+                morph.style.height = `${Math.min(cardRect.height, startRect.height + 16)}px`;
+                morph.classList.add('is-arriving');
+                scheduleMorphTimer(() => {
+                    try { morph.remove(); } catch {}
+                }, 210);
+            }, 150);
+        }, 185);
+    }
+```[cite: 1, 2]
+
+Notice in Beat 3 we also reference `getDockTimerTargetRect()` — keep that small helper right above `getDockAnchorRect()` so it's in scope (reading `document.getElementById('dynamic-island').getBoundingClientRect()`).
 }
