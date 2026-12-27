@@ -410,4 +410,57 @@ html[data-theme-preset="high-contrast"] .dl-spread { --dl-pill-active: #09090b; 
   0% { transform: translateY(-6px) scale(0.96); opacity: 0.4; }
   100% { transform: translateY(0) scale(1); opacity: 1; }
 }
+.dl-focus-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.78);
+  color: #0f172a;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 140ms ease, background 140ms ease;
+}
+.dl-focus-btn:hover { background: #0f172a; color: #fff; }
+.dl-focus-btn:active { transform: scale(0.92); }
 
+.dl-dock-morph {
+  position: fixed;
+  z-index: 2147483645;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--glass-bg, rgba(255, 255, 255, 0.96));
+  border: 1px solid rgba(2, 132, 199, 0.45);
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  will-change: left, top, width, height, border-radius, opacity;
+}
+.dl-dock-morph-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dl-dock-morph-meta {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0284c7;
+  flex-shrink: 0;
+  transition: opacity 180ms ease;
+}
+.dl-dock-morph.is-arriving .dl-dock-morph-meta {
+  opacity: 0.2;
+}
