@@ -5,13 +5,10 @@
 (() => {
     const VALID_PRESETS = ['alabaster', 'sky-frost', 'sand-linen', 'sage', 'high-contrast', 'aurora'];
     try {
-        const raw = localStorage.getItem('bujo_studio_state') || localStorage.getItem('yujo_studio_state');
-        const parsed = raw ? JSON.parse(raw) : null;
-        const preset = parsed?.themePreset || localStorage.getItem('bujo_theme_preset') || 'alabaster';
+        const preset = localStorage.getItem('bujo_theme_preset_v1') || 'alabaster';
+        const dark = localStorage.getItem('bujo_dark_theme_v1') === 'true';
         document.documentElement.dataset.themePreset = VALID_PRESETS.includes(preset) ? preset : 'alabaster';
-        if (parsed?.darkTheme === true || localStorage.getItem('bujo_dark_theme') === 'true') {
-            document.documentElement.classList.add('dark-theme');
-        }
+        document.documentElement.classList.toggle('dark-theme', dark);
     } catch (_) {
         document.documentElement.dataset.themePreset = 'alabaster';
     }
