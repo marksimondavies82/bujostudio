@@ -286,6 +286,50 @@ html.dark-theme[data-theme-preset="high-contrast"] {
     --surface-input: #09090B;
     --surface-input-focus: #111113;
 }
+/* 6. AURORA DRIFT (Contemporary atmospheric glass) */
+html[data-theme-preset="aurora"] {
+    --bg-base: #EEF3F9;
+    --bg-mesh:
+        radial-gradient(65% 55% at 14% 18%, rgba(75, 165, 255, 0.24) 0%, transparent 72%),
+        radial-gradient(60% 55% at 84% 24%, rgba(56, 189, 248, 0.18) 0%, transparent 74%),
+        radial-gradient(75% 65% at 52% 92%, rgba(99, 102, 241, 0.14) 0%, transparent 76%);
+    --aurora-scale: 1.12;
+}
+
+html.dark-theme[data-theme-preset="aurora"] {
+    --bg-base: #090E1A;
+    --bg-mesh:
+        radial-gradient(65% 55% at 16% 16%, rgba(75, 165, 255, 0.22) 0%, transparent 72%),
+        radial-gradient(58% 52% at 86% 26%, rgba(14, 165, 233, 0.14) 0%, transparent 74%),
+        radial-gradient(72% 62% at 48% 92%, rgba(139, 92, 246, 0.13) 0%, transparent 78%);
+    --aurora-scale: 1.14;
+}
+
+/* Gentle GPU-composited drift (preserves static lock when scroll-locked) */
+html[data-theme-preset="aurora"] body::before {
+    inset: -8%;
+    width: 116%;
+    height: 116%;
+    animation: bujo-aurora-drift 26s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+@keyframes bujo-aurora-drift {
+    0% {
+        transform: translate3d(-1.5%, -1%, 0) scale(var(--aurora-scale, 1.12));
+    }
+    100% {
+        transform: translate3d(1.5%, 1.2%, 0) scale(calc(var(--aurora-scale, 1.12) * 1.03));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme-preset="aurora"] body::before {
+        animation: none;
+        transform: none;
+    }
+}
+
 
 html, body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
