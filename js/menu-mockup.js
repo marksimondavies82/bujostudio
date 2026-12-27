@@ -757,7 +757,7 @@ startTaskFocusTimer({ title = 'Focus Sprint', durationMin = 30, sourceRect = nul
             ], { duration: 220, easing: MORPH_EASE, fill: 'forwards' });
             shell._anim = narrow;
 
-            narrow.onfinish = () => {
+narrow.onfinish = () => {
                 if (!shell.isConnected) {
                     clearTimeout(safetyTimer);
                     return;
@@ -798,60 +798,10 @@ startTaskFocusTimer({ title = 'Focus Sprint', durationMin = 30, sourceRect = nul
                 };
             };
         },
-            if (!isBelow) {
-                const narrow = shell.animate([
-                    { left: `${startRect.left}px`, width: `${startRect.width}px`, height: `${startRect.height}px`, borderRadius: '16px' },
-                    { left: `${target.left}px`, width: `${target.width}px`, height: `${startRect.height}px`, borderRadius: '24px' },
-                ], { duration: 300, easing: MORPH_EASE, fill: 'forwards' });
 
-narrow.onfinish = () => {
-                    if (!shell.isConnected) {
-                        this.revealDiTimerCard({
-                            fromMorph: true,
-                            morphTitle: title,
-                            orientation: 'above',
-                        });
-                        return;
-                    }
-                    this.diMorph.phase = 'meeting';
-                    shell.classList.add('is-meeting');
+        // <-- remove the stray `if (!isBelow) { ... } else { ... }` block that was here
 
-                    const meetTop = Math.max(64, Math.min(target.top - 12, startRect.top + (target.top - startRect.top) * 0.45));
-                    const meetHeight = Math.max(startRect.height + 28, 78);
-
-                    const meet = shell.animate([
-                        { top: `${startRect.top}px`, height: `${startRect.height}px`, opacity: 1 },
-                        { top: `${meetTop}px`, height: `${meetHeight}px`, opacity: 0.95 },
-                    ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
-
-                    meet.onfinish = () => finishToCard(target.left, meetTop, target.width, meetHeight);
-                };
-            } else {
-                // Step 1: narrow horizontally at the task's current top (no downward drop yet)
-                const tuck = shell.animate([
-                    { left: `${startRect.left}px`, top: `${startRect.top}px`, width: `${startRect.width}px`, height: `${startRect.height}px`, borderRadius: '16px' },
-                    { left: `${target.left}px`, top: `${startRect.top}px`, width: `${target.width}px`, height: `${startRect.height}px`, borderRadius: '24px' },
-                ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
-
-                tuck.onfinish = () => {
-                    if (!shell.isConnected) return;
-                    this.diMorph.phase = 'meeting';
-                    shell.classList.add('is-meeting');
-
-                    // Step 2: meet the rising card's lower seam before height adjusts
-                    const cardNow = getTimerCardTargetRect();
-                    const meetHeight = Math.min(startRect.height, 44);
-                    const meetTop = Math.max(cardNow.top + 24, Math.min(startRect.top, cardNow.bottom - meetHeight));
-
-                    const meet = shell.animate([
-                        { top: `${startRect.top}px`, height: `${startRect.height}px`, opacity: 1 },
-                        { top: `${meetTop}px`, height: `${meetHeight}px`, opacity: 0.94 },
-                    ], { duration: 240, easing: MORPH_EASE, fill: 'forwards' });
-
-                    meet.onfinish = () => finishToCard(target.left, meetTop, target.width, meetHeight);
-                };
-            }
-        },
+        updateDiTimerDom() {
 
         updateDiTimerDom() {
             const t = this.diTimer;
