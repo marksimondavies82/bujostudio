@@ -467,7 +467,6 @@ html[data-spread-scroll-lock="true"] body {
 /* Liquid Glass card & panel surfaces (diagonal sheen + clear center) */
 .liquid-glass {
     position: relative;
-    overflow: hidden;
     isolation: isolate;
     background:
         var(--glass-sheen),
@@ -1120,4 +1119,16 @@ html.dark-theme .bujo-btn:not(#dynamic-island *) {
     width: 11px;
     height: 11px;
     flex-shrink: 0;
+}
+
+/* =====================================================================
+   ISLAND PANEL THEME PRESET FIXES
+   ===================================================================== */
+#island-panel-body [onclick*="themePreset"] {
+    min-width: 0;
+    white-space: normal;
+}
+
+#island-panel-body .grid.grid-cols-2:has([onclick*="themePreset"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
