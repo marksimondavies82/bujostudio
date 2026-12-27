@@ -1941,18 +1941,7 @@ initDynamicIslandCaptureHooks() {
                     if (!Number.isFinite(h) || !Number.isFinite(m)) return '';
                     const total = (h * 60 + m + Number(durationMin)) % (24 * 60);
                     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-                },
-    
-render() {
-
-    this.updateCloudPill();
-this.initDynamicIslandCaptureHooks?.();
-this.renderDock();
-                const niceDate = this.formatNiceDate(this.state.selectedDate || this.getTodayISO());
-                const popupSub = document.getElementById('popup-date-subtitle');
-                if (popupSub) popupSub.textContent = niceDate;
-
-    
+                };
 
                 this.onDiCreateEntry = (payload) => {
                     const date = this.state.selectedDate || this.getTodayISO();
@@ -2011,7 +2000,7 @@ this.renderDock();
                         this.saveState?.();
                         this.render();
                     }
-                
+                };
 
                 this.openTaskMorphCard = (item) => {
                     if (!item?.id) return;
@@ -2031,6 +2020,14 @@ this.renderDock();
                     }
                 };
             },
+
+            render() {
+                const niceDate = this.formatNiceDate(this.state.selectedDate || this.getTodayISO());
+                const popupSub = document.getElementById('popup-date-subtitle');
+                if (popupSub) popupSub.textContent = niceDate;
+
+                this.updateCloudPill();
+                this.initDynamicIslandCaptureHooks?.();
                 this.renderDock();
 
                 const main = document.getElementById('main-view');
@@ -2057,7 +2054,7 @@ this.renderDock();
                 if (this.state.currentView === 'daily') {
                     this._filmSpreadUnmount?.();
                     this._filmSpreadUnmount = null;
-                    this._filmSpreadMountedEl = null;
+                    this._dailySpreadMountedEl = null;
                     this.mountDailyLogSpread(main);
                     return;
                 }
@@ -2076,7 +2073,7 @@ this.renderDock();
                 main.innerHTML = spreadEntry.render(this);
                 this.syncExpandedBulletOverlay();
             },
-};
+
 
 mountFilmDiarySpread(main) {
                 if (this._filmSpreadMountedEl === main && main?.querySelector?.('.spread-shell')) return;
