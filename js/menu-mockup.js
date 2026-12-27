@@ -813,6 +813,8 @@ const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
                         { top: `${meetTop}px`, height: `${meetHeight}px`, opacity: 0.95 },
                     ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
 
+                };
+
  } else {
                 // Step 1: narrow horizontally at the task's current top (no downward drop yet)
                 const tuck = shell.animate([
