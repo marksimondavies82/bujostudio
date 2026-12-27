@@ -728,7 +728,7 @@
             `;
             document.body.appendChild(shell);
 
-            const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
+const finishToCard = (fromLeft, fromTop, fromWidth, fromHeight) => {
                 if (!shell.isConnected) return;
                 const card = getTimerCardTargetRect();
                 this.diMorph.phase = 'swapping';
@@ -738,22 +738,39 @@
                     orientation: isBelow ? 'below' : 'above',
                 });
 
+                const targetTop = isBelow
+                    ? Math.max(card.top + 24, card.bottom - 110)
+                    : Math.min(card.bottom - 120, card.top + 12);
+                const targetHeight = isBelow ? 104 : 112;
+
                 const settle = shell.animate([
                     {
                         left: `${fromLeft}px`,
                         top: `${fromTop}px`,
                         width: `${fromWidth}px`,
                         height: `${fromHeight}px`,
-                        opacity: 0.92,
+                        borderRadius: '24px',
+                        opacity: 0.95,
                     },
                     {
+                        offset: 0.55,
                         left: `${card.left}px`,
-                        top: isBelow ? `${Math.max(card.top, card.bottom - 92)}px` : `${card.top}px`,
+                        top: `${targetTop}px`,
                         width: `${card.width}px`,
-                        height: isBelow ? '84px' : '74px',
+                        height: `${targetHeight}px`,
+                        borderRadius: '28px',
+                        opacity: 0.72,
+                    },
+                    {
+                        offset: 1,
+                        left: `${card.left}px`,
+                        top: `${targetTop + (isBelow ? -18 : 26)}px`,
+                        width: `${card.width}px`,
+                        height: `${Math.max(48, targetHeight - 28)}px`,
+                        borderRadius: '28px',
                         opacity: 0,
                     },
-                ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
+                ], { duration: 420, easing: MORPH_EASE, fill: 'forwards' });
 
                 settle.onfinish = () => {
                     try { shell.remove(); } catch {}
@@ -764,43 +781,45 @@
                 const narrow = shell.animate([
                     { left: `${startRect.left}px`, width: `${startRect.width}px`, height: `${startRect.height}px`, borderRadius: '16px' },
                     { left: `${target.left}px`, width: `${target.width}px`, height: `${startRect.height}px`, borderRadius: '24px' },
-                ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
+                ], { duration: 300, easing: MORPH_EASE, fill: 'forwards' });
 
                 narrow.onfinish = () => {
                     if (!shell.isConnected) return;
                     this.diMorph.phase = 'meeting';
                     shell.classList.add('is-meeting');
-                    const meetTop = Math.min(startRect.top, Math.max(76, target.top - 22));
-                    const meetHeight = Math.max(startRect.height, 64);
+
+                    const meetTop = Math.max(64, Math.min(target.top - 12, startRect.top + (target.top - startRect.top) * 0.45));
+                    const meetHeight = Math.max(startRect.height + 28, 78);
 
                     const meet = shell.animate([
                         { top: `${startRect.top}px`, height: `${startRect.height}px`, opacity: 1 },
-                        { top: `${meetTop}px`, height: `${meetHeight}px`, opacity: 0.92 },
-                    ], { duration: 220, easing: MORPH_EASE, fill: 'forwards' });
+                        { top: `${meetTop}px`, height: `${meetHeight}px`, opacity: 0.95 },
+                    ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
 
                     meet.onfinish = () => finishToCard(target.left, meetTop, target.width, meetHeight);
                 };
             } else {
-                const tuckedHeight = 36;
-                const tuckedTop = Math.min(window.innerHeight - 104, startRect.top + 8);
+                const tuckedHeight = 38;
+                const tuckedTop = Math.min(window.innerHeight - 110, startRect.top + 6);
                 const tuck = shell.animate([
                     { left: `${startRect.left}px`, top: `${startRect.top}px`, width: `${startRect.width}px`, height: `${startRect.height}px`, borderRadius: '16px' },
                     { left: `${target.left}px`, top: `${tuckedTop}px`, width: `${target.width}px`, height: `${tuckedHeight}px`, borderRadius: '24px' },
-                ], { duration: 260, easing: MORPH_EASE, fill: 'forwards' });
+                ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
 
                 tuck.onfinish = () => {
                     if (!shell.isConnected) return;
                     this.diMorph.phase = 'meeting';
                     shell.classList.add('is-meeting');
-                    const meetBottom = Math.min(window.innerHeight - 78, target.bottom - 18);
-                    const meetTop = meetBottom - tuckedHeight;
+
+                    const meetBottom = Math.max(target.top + 120, Math.min(window.innerHeight - 48, target.bottom - 24));
+                    const meetTop = meetBottom - 74;
 
                     const meet = shell.animate([
-                        { top: `${tuckedTop}px`, opacity: 1 },
-                        { top: `${meetTop}px`, opacity: 0.92 },
-                    ], { duration: 220, easing: MORPH_EASE, fill: 'forwards' });
+                        { top: `${tuckedTop}px`, height: `${tuckedHeight}px`, opacity: 1 },
+                        { top: `${meetTop}px`, height: '74px', opacity: 0.95 },
+                    ], { duration: 280, easing: MORPH_EASE, fill: 'forwards' });
 
-                    meet.onfinish = () => finishToCard(target.left, meetTop, target.width, tuckedHeight);
+                    meet.onfinish = () => finishToCard(target.left, meetTop, target.width, 74);
                 };
             }
         },
