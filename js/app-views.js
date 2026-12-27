@@ -1940,6 +1940,92 @@ render() {
                 if (popupSub) popupSub.textContent = niceDate;
 
                 this.updateCloudPill();
+    initDynamicIslandCaptureHooks() {
+                const computeEndTime = (startHHMM, durationMin) => {
+                    if (!startHHMM || !durationMin) return '';
+                    const [h, m] = startHHMM.split(':').map(Number);
+                    if (!Number.isFinite(h) || !Number.isFinite(m)) return '';
+                    const total = (h * 60 + m + Number(durationMin)) % (24 * 60);
+                    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+                };
+
+                this.onDiCreateEntry = (payload) => {
+                    const date = this.state.selectedDate || this.getTodayISO();
+                    const durationMin = Number(payload.durationMin) || 0;
+                    const blockTime = payload.blockTime || '';
+                    const endTime = payload.endTime || (blockTime && durationMin ? computeEndTime(blockTime, durationMin) : '');
+
+                    if (typeof this.addBulletItem === 'function') {
+                        const beforeIds = new Set((this.state.bullets || []).map(b => b.id));
+                        this.addBulletItem(payload.title, payload.type || 'task', date, {
+                            blockTime,
+                            endTime,
+                            durationMin: durationMin || undefined,
+                        });
+                        const created = (this.state.bullets || []).find(b => !beforeIds.has(b.id));
+                        if (created) {
+                            if (durationMin) created.durationMin = durationMin;
+                            created.allowOverlap = Boolean(payload.allowOverlap);
+                            this.saveState?.();
+                            return created;
+                        }
+                    }
+
+                    const fallback = {
+                        id: this.uid ? this.uid() : `b_${Date.now()}`,
+                        date,
+                        type: payload.type || 'task',
+                        status: 'open',
+                        text: payload.title,
+                        priority: false,
+                        pinned: false,
+                        energy: 'med',
+                        blockTime,
+                        endTime,
+                        durationMin: durationMin || null,
+                        allowOverlap: Boolean(payload.allowOverlap),
+                        projectId: '',
+                        location: '',
+                        url: '',
+                        notes: '',
+                        subtasks: [],
+                    };
+                    this.state.bullets = this.state.bullets || [];
+                    this.state.bullets.unshift(fallback);
+                    this.saveState?.();
+                    this.render();
+                    return fallback;
+                };
+
+                this.onDiUndoEntry = (item) => {
+                    if (!item?.id) return;
+                    if (typeof this.deleteBullet === 'function') {
+                        this.deleteBullet(item.id);
+                    } else {
+                        this.state.bullets = (this.state.bullets || []).filter(b => b.id !== item.id);
+                        this.saveState?.();
+                        this.render();
+                    }
+                };
+
+                this.openTaskMorphCard = (item) => {
+                    if (!item?.id) return;
+                    if (this.state.currentView !== 'daily') {
+                        this.setView('daily', item.date || this.state.selectedDate || this.getTodayISO());
+                    }
+                    this.expandedBulletIds = this.expandedBulletIds || {};
+                    this.expandedBulletIds[item.id] = true;
+                    this.syncExpandedBulletOverlay?.();
+
+                    const target = (this.state.bullets || []).find(b => b.id === item.id) || item;
+                    const overlay = document.getElementById('expanded-bullet-overlay');
+                    if (overlay && typeof this.renderBulletRow === 'function') {
+                        overlay.innerHTML = `<div class="w-full max-w-xl" onclick="event.stopPropagation()">${this.renderBulletRow(target, true)}</div>`;
+                        overlay.classList.remove('hidden');
+                        document.getElementById('expanded-bullet-backdrop')?.classList.remove('hidden');
+                    }
+                };
+            },
                 this.renderDock();
 
                 const main = document.getElementById('main-view');
