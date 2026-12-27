@@ -223,9 +223,10 @@ init() {
                 }
             },
 
-            getDefaultPreferences() {
+      getDefaultPreferences() {
                 return {
                     theme: 'light',
+                    themePreset: 'alabaster',
                     highContrast: false,
                     wallpaper: 'sky',
                     dayStartHour: 7,
@@ -255,7 +256,7 @@ init() {
                 };
             },
 
-            applyAppearancePreferences() {
+     applyAppearancePreferences() {
                 const prefs = this.getPreferences();
                 const html = document.documentElement;
                 const body = document.body;
@@ -264,6 +265,15 @@ init() {
                 const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
                 const useDark = prefs.theme === 'dark' || (prefs.theme === 'auto' && prefersDark);
                 html.classList.toggle('dark-theme', useDark);
+
+                const rawPreset = prefs.themePreset || prefs.wallpaper || 'alabaster';
+                const validIds = (window.BuJoTheme?.THEME_PRESETS || []).map(p => p.id);
+                const resolvedPreset = validIds.includes(rawPreset) ? rawPreset : 'alabaster';
+                html.dataset.themePreset = resolvedPreset;
+
+                if (window.BuJoTheme?.applyThemeSettings) {
+                    window.BuJoTheme.applyThemeSettings({ preset: resolvedPreset, dark: useDark });
+                }
 
                 body.classList.toggle('high-contrast', !!prefs.highContrast);
                 body.classList.remove('wallpaper-sand', 'wallpaper-lavender', 'wallpaper-slate');
@@ -317,17 +327,23 @@ init() {
                                             ${t.label}
                                         </button>`).join('')}
                                 </div>
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5">
-                                    ${[
-                                        { id: 'sky', label: 'Sky Frost' },
-                                        { id: 'sand', label: 'Warm Sand' },
-                                        { id: 'lavender', label: 'Lavender Dusk' },
-                                        { id: 'slate', label: 'Minimal Slate' }
-                                    ].map(w => `
-                                        <button type="button" onclick="app.updatePreferenceInstant('wallpaper', '${w.id}')"
-                                            class="py-1.5 px-2 rounded-xl font-semibold transition ${prefs.wallpaper === w.id ? 'liquid-accent text-white' : 'liquid-pill text-slate-700'}">
-                                            ${w.label}
-                                        </button>`).join('')}
+                   <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-0.5">
+                                    ${(window.BuJoTheme?.THEME_PRESETS || [
+                                        { id: 'alabaster', label: 'Alabaster', swatch: '#F6F5F2', accent: '#E11D48' },
+                                        { id: 'sky-frost', label: 'Sky Frost', swatch: '#F0F5FA', accent: '#0284C7' },
+                                        { id: 'sand-linen', label: 'Sand Linen', swatch: '#F5EFE6', accent: '#D97706' },
+                                        { id: 'sage', label: 'Sage', swatch: '#EEF3EE', accent: '#059669' },
+                                        { id: 'high-contrast', label: 'High Contrast', swatch: '#FFFFFF', accent: '#09090B' },
+                                        { id: 'aurora', label: 'Aurora Drift', swatch: '#090E1A', accent: '#4BA5FF' }
+                                    ]).map(p => {
+                                        const active = (prefs.themePreset || prefs.wallpaper || 'alabaster') === p.id;
+                                        return `
+                                            <button type="button" onclick="app.updatePreferenceInstant('themePreset', '${p.id}')"
+                                                class="py-1.5 px-2.5 rounded-xl font-semibold transition flex items-center gap-2 ${active ? 'liquid-accent text-white' : 'liquid-pill text-slate-700'}">
+                                                <span class="w-3 h-3 rounded-full shrink-0 border border-white/50" style="background: linear-gradient(135deg, ${p.swatch}, ${p.accent});"></span>
+                                                <span class="truncate">${p.label}</span>
+                                            </button>`;
+                                    }).join('')}
                                 </div>
                                 <label class="flex items-center justify-between pt-1 cursor-pointer">
                                     <span class="font-semibold text-slate-800">High Legibility / Contrast Boost</span>
@@ -421,9 +437,12 @@ init() {
                 `);
             },
 
-            updatePreferenceInstant(key, value) {
+updatePreferenceInstant(key, value) {
                 if (!this.state.preferences) this.state.preferences = this.getDefaultPreferences();
                 this.state.preferences[key] = value;
+                if (key === 'themePreset') {
+                    this.state.preferences.wallpaper = value;
+                }
                 this.applyAppearancePreferences();
                 this.saveState();
                 this.openPreferencesModal();
