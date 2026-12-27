@@ -1,23 +1,30 @@
 /* =====================================================================
-   DYNAMIC ISLAND — GLASS DROPLET + TODOIST-STYLE BASELINE
+   DYNAMIC ISLAND — LIQUID GLASS + TODOIST-STYLE BASELINE
    ===================================================================== */
 :root {
     --di-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --island-accent: rgba(2, 132, 199, 0.16);
     --menu-opacity: 0.78;
 
-    /* Droplet glass tokens (light — crisp edge, legible over bright spreads) */
+    /* Liquid Glass reference tokens (light — clear center, crisp rim) */
+    --glass-tint: rgba(255, 255, 255, 0.09);
+    --glass-border: rgba(255, 255, 255, 0.45);
+    --glass-highlight: rgba(255, 255, 255, 0.65);
+    --glass-shadow: rgba(20, 40, 80, 0.22);
+    --glass-blue: rgba(75, 165, 255, 0.65);
+
+    /* Droplet glass tokens (light — legible over bright spreads) */
     --droplet-rim: rgba(255, 255, 255, 0.92);
-    --droplet-rim-outer: rgba(15, 23, 42, 0.14);
+    --droplet-rim-outer: rgba(15, 23, 42, 0.16);
     --droplet-caustic-top: rgba(255, 255, 255, 0.85);
     --droplet-caustic-bot: rgba(255, 255, 255, 0.36);
-    --droplet-fill-top: rgba(255, 255, 255, 0.78);
-    --droplet-fill-mid: rgba(248, 250, 252, 0.56);
-    --droplet-fill-bot: rgba(226, 232, 240, 0.44);
-    --droplet-shadow: 0 22px 48px -14px rgba(15, 23, 42, 0.28);
-    --droplet-row-hover: rgba(15, 23, 42, 0.06);
-    --droplet-row-active: rgba(15, 23, 42, 0.12);
-    --droplet-divider: rgba(15, 23, 42, 0.11);
+    --droplet-fill-top: rgba(255, 255, 255, 0.28);
+    --droplet-fill-mid: rgba(248, 250, 252, 0.14);
+    --droplet-fill-bot: rgba(226, 232, 240, 0.18);
+    --droplet-shadow: 0 12px 35px var(--glass-shadow);
+    --droplet-row-hover: rgba(255, 255, 255, 0.18);
+    --droplet-row-active: rgba(75, 165, 255, 0.20);
+    --droplet-divider: rgba(15, 23, 42, 0.12);
     --droplet-wave: #0F172A;
 
     /* Progress fill tokens */
@@ -26,17 +33,22 @@
 }
 
 html.dark-theme {
-    --droplet-rim: rgba(255, 255, 255, 0.30);
+    --glass-tint: rgba(15, 23, 42, 0.28);
+    --glass-border: rgba(255, 255, 255, 0.28);
+    --glass-highlight: rgba(255, 255, 255, 0.24);
+    --glass-shadow: rgba(2, 6, 23, 0.62);
+
+    --droplet-rim: rgba(255, 255, 255, 0.34);
     --droplet-rim-outer: rgba(0, 0, 0, 0.45);
     --droplet-caustic-top: rgba(255, 255, 255, 0.26);
     --droplet-caustic-bot: rgba(148, 163, 184, 0.12);
-    --droplet-fill-top: rgba(30, 41, 59, 0.74);
-    --droplet-fill-mid: rgba(15, 23, 42, 0.56);
-    --droplet-fill-bot: rgba(2, 6, 23, 0.48);
-    --droplet-shadow: 0 24px 58px -14px rgba(0, 0, 0, 0.68);
-    --droplet-row-hover: rgba(255, 255, 255, 0.10);
-    --droplet-row-active: rgba(255, 255, 255, 0.18);
-    --droplet-divider: rgba(255, 255, 255, 0.12);
+    --droplet-fill-top: rgba(30, 41, 59, 0.42);
+    --droplet-fill-mid: rgba(15, 23, 42, 0.26);
+    --droplet-fill-bot: rgba(2, 6, 23, 0.32);
+    --droplet-shadow: 0 14px 40px var(--glass-shadow);
+    --droplet-row-hover: rgba(255, 255, 255, 0.12);
+    --droplet-row-active: rgba(75, 165, 255, 0.24);
+    --droplet-divider: rgba(255, 255, 255, 0.14);
     --droplet-wave: #F8FAFC;
 }
 
@@ -44,9 +56,9 @@ html.dark-theme {
     position: fixed;
     inset: 0;
     z-index: 9990;
-    background: rgba(15, 23, 42, 0.24);
-    backdrop-filter: blur(2px) saturate(100%);
-    -webkit-backdrop-filter: blur(2px) saturate(100%);
+    background: rgba(15, 23, 42, 0.16);
+    backdrop-filter: blur(4px) saturate(125%);
+    -webkit-backdrop-filter: blur(4px) saturate(125%);
     opacity: 1;
     pointer-events: auto;
     transition: opacity 0.22s ease;
@@ -75,19 +87,25 @@ html.dark-theme {
     isolation: isolate;
     width: 64px;
     max-width: min(400px, calc(100vw - 24px));
-    border-radius: 9999px;
+    border-radius: 40px;
     color: #0F172A;
     background:
+        linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.24) 0%,
+            rgba(255, 255, 255, 0.05) 30%,
+            transparent 55%,
+            rgba(255, 255, 255, 0.12) 100%
+        ),
         radial-gradient(120% 85% at 50% 0%, var(--droplet-caustic-top), transparent 62%),
         linear-gradient(180deg, var(--droplet-fill-top) 0%, var(--droplet-fill-mid) 52%, var(--droplet-fill-bot) 100%);
-    backdrop-filter: blur(26px) saturate(215%) contrast(1.04);
-    -webkit-backdrop-filter: blur(26px) saturate(215%) contrast(1.04);
-    border: 1px solid var(--droplet-rim-outer);
+    backdrop-filter: blur(12px) saturate(195%) contrast(1.04);
+    -webkit-backdrop-filter: blur(12px) saturate(195%) contrast(1.04);
+    border: 1px solid var(--glass-border);
     box-shadow:
-        var(--droplet-shadow),
-        0 0 0 1px var(--droplet-rim) inset,
-        inset 0 2px 3px var(--droplet-caustic-top),
-        inset 0 -6px 14px var(--droplet-caustic-bot);
+        0 8px 30px var(--glass-shadow),
+        inset 0 1px 2px var(--glass-highlight),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.15);
     overflow: hidden;
     transition:
         width 0.34s var(--di-ease),
@@ -99,19 +117,25 @@ html.dark-theme :is(#dynamic-island, .dynamic-island) {
     color: #F8FAFC;
 }
 
-/* Top meniscus catchlight (never blocks pointer events) */
+/* Reflective glass surface sheen (never blocks pointer events) */
 :is(#dynamic-island, .dynamic-island)::before {
     content: "";
     position: absolute;
-    inset: 1px;
+    inset: 0;
     border-radius: inherit;
     pointer-events: none;
     z-index: 0;
     background:
-        radial-gradient(90% 45% at 50% 2%, var(--droplet-caustic-top), transparent 70%),
-        radial-gradient(65% 35% at 50% 98%, rgba(255, 255, 255, 0.22), transparent 75%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.22) 45%, #000 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.22) 45%, #000 100%);
+        linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.24) 0%,
+            rgba(255, 255, 255, 0.05) 30%,
+            transparent 55%,
+            rgba(255, 255, 255, 0.12) 100%
+        ),
+        radial-gradient(90% 45% at 50% 2%, var(--droplet-caustic-top), transparent 70%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.28) 48%, #000 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.28) 48%, #000 100%);
 }
 
 /* Progress fill bar inside the droplet */
@@ -132,71 +156,7 @@ html.dark-theme :is(#dynamic-island, .dynamic-island) {
     z-index: 1;
 }
 
-:is(#dynamic-island, .dynamic-island).surface-frosted {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(32px) saturate(130%);
-    -webkit-backdrop-filter: blur(32px) saturate(130%);
-}
-html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
-    background: rgba(15, 23, 42, 0.94);
-}
-
-/* Light glass surface driven by --menu-opacity */
-:is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
-    --_op: var(--menu-opacity, 0.78);
-    backdrop-filter: blur(8px) saturate(145%) contrast(1.06);
-    -webkit-backdrop-filter: blur(8px) saturate(145%) contrast(1.06);
-    background:
-        radial-gradient(130% 60% at 50% 0%, rgba(255, 255, 255, calc(var(--_op) * 0.65)), transparent 55%),
-        linear-gradient(
-            180deg,
-            rgba(255, 255, 255, calc(var(--_op) * 0.28)) 0%,
-            rgba(255, 255, 255, calc(var(--_op) * 0.08)) 48%,
-            rgba(226, 232, 240, calc(var(--_op) * 0.22)) 100%
-        );
-    box-shadow:
-        0 18px 40px -16px rgba(15, 23, 42, 0.26),
-        inset 0 1px 0 rgba(255, 255, 255, 0.85),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.35);
-}
-
-html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
-    --_op: var(--menu-opacity, 0.78);
-    background:
-        radial-gradient(130% 60% at 50% 0%, rgba(255, 255, 255, calc(var(--_op) * 0.24)), transparent 55%),
-        linear-gradient(
-            180deg,
-            rgba(30, 41, 59, calc(var(--_op) * 0.34)) 0%,
-            rgba(15, 23, 42, calc(var(--_op) * 0.14)) 50%,
-            rgba(2, 6, 23, calc(var(--_op) * 0.30)) 100%
-        );
-}
-
-/* Frost mode tracks --menu-opacity while staying more opaque */
-:is(#dynamic-island, .dynamic-island).surface-frosted {
-    background: color-mix(in srgb, #ffffff calc(min(0.98, var(--menu-opacity, 0.78) + 0.14) * 100%), transparent);
-    backdrop-filter: blur(32px) saturate(130%);
-    -webkit-backdrop-filter: blur(32px) saturate(130%);
-}
-
-html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
-    background: color-mix(in srgb, #0f172a calc(min(0.98, var(--menu-opacity, 0.78) + 0.16) * 100%), transparent);
-}
-:root {
-    --glass-tint: rgba(255, 255, 255, 0.09);
-    --glass-border: rgba(255, 255, 255, 0.42);
-    --glass-highlight: rgba(255, 255, 255, 0.65);
-    --glass-shadow: rgba(20, 40, 80, 0.18);
-    --glass-blue: rgba(75, 165, 255, 0.65);
-}
-
-html.dark-theme {
-    --glass-tint: rgba(15, 23, 42, 0.28);
-    --glass-border: rgba(255, 255, 255, 0.26);
-    --glass-highlight: rgba(255, 255, 255, 0.24);
-    --glass-shadow: rgba(2, 6, 23, 0.58);
-}
-
+/* Light glass surface driven by --menu-opacity (clear center, liquid sheen) */
 :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
     --_op: var(--menu-opacity, 0.78);
     --_scale: calc(var(--_op) / 0.78);
@@ -208,29 +168,32 @@ html.dark-theme {
             transparent 55%,
             rgba(255, 255, 255, calc(0.12 * var(--_scale))) 100%
         ),
-        color-mix(in srgb, #ffffff calc(var(--_op) * 18%), transparent);
+        color-mix(in srgb, #ffffff calc(var(--_op) * 20%), transparent);
     backdrop-filter: blur(12px) saturate(195%);
     -webkit-backdrop-filter: blur(12px) saturate(195%);
-    border: 1px solid var(--glass-border);
+    border-color: var(--glass-border);
     box-shadow:
-        0 10px 32px var(--glass-shadow),
+        0 8px 30px var(--glass-shadow),
         inset 0 1px 2px var(--glass-highlight),
         inset 0 -1px 2px rgba(255, 255, 255, 0.15);
 }
 
+/* Dark glass surface driven by --menu-opacity */
 html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
     --_op: var(--menu-opacity, 0.78);
+    --_scale: calc(var(--_op) / 0.78);
     background:
         linear-gradient(
             145deg,
             rgba(255, 255, 255, calc(0.14 * var(--_scale))) 0%,
             rgba(255, 255, 255, calc(0.03 * var(--_scale))) 35%,
             transparent 60%,
-            rgba(75, 165, 255, calc(0.08 * var(--_scale))) 100%
+            rgba(75, 165, 255, calc(0.09 * var(--_scale))) 100%
         ),
         color-mix(in srgb, #0f172a calc(var(--_op) * 52%), transparent);
 }
 
+/* Dock resting/live pill uses slightly higher saturation like .glass-dock */
 :is(#dynamic-island, .dynamic-island):not(.mode-menu):not(.mode-timer-card).optical-glass-surface:not(.surface-frosted) {
     backdrop-filter: blur(10px) saturate(200%);
     -webkit-backdrop-filter: blur(10px) saturate(200%);
@@ -239,16 +202,14 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(
         inset 0 1px 2px rgba(255, 255, 255, 0.6);
 }
 
-:is(#dynamic-island, .dynamic-island) :is(.dock-tab-btn.is-active, .menu-item-row.is-active) {
-    background: rgba(75, 165, 255, 0.20);
-    border-color: rgba(160, 215, 255, 0.85);
-    box-shadow:
-        0 0 18px rgba(75, 165, 255, 0.35),
-        inset 0 1px 4px rgba(255, 255, 255, 0.6);
+/* Frost mode tracks --menu-opacity while staying more opaque */
+:is(#dynamic-island, .dynamic-island).surface-frosted {
+    background: color-mix(in srgb, #ffffff calc(min(0.98, var(--menu-opacity, 0.78) + 0.14) * 100%), transparent);
+    backdrop-filter: blur(32px) saturate(130%);
+    -webkit-backdrop-filter: blur(32px) saturate(130%);
 }
-
-:is(#dynamic-island, .dynamic-island) :is(.dock-tab-btn, .menu-item-row):hover {
-    background: rgba(255, 255, 255, 0.16);
+html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
+    background: color-mix(in srgb, #0f172a calc(min(0.98, var(--menu-opacity, 0.78) + 0.16) * 100%), transparent);
 }
 
 :is(#dynamic-island, .dynamic-island).is-fill-undo {
@@ -275,7 +236,7 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(
 
 :is(#dynamic-island, .dynamic-island):is(.mode-menu, .mode-timer-card) {
     width: min(360px, calc(100vw - 24px));
-    border-radius: 28px;
+    border-radius: 26px;
 }
 :is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-context-bar) {
     width: min(360px, calc(100vw - 24px));
@@ -394,23 +355,31 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(
 .dock-tab-btn {
     width: 44px;
     height: 44px;
-    border-radius: 9999px;
+    border-radius: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: inherit;
-    background: transparent;
+    background: rgba(255, 255, 255, 0.025);
     border: 1px solid transparent;
     cursor: pointer;
-    transition: background-color 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+    transition:
+        background 250ms ease,
+        border 250ms ease,
+        transform 250ms ease,
+        box-shadow 250ms ease;
 }
 .dock-tab-btn:hover {
-    background: var(--droplet-row-hover);
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.35);
+    transform: translateY(-2px);
 }
 .dock-tab-btn.is-active {
-    background: var(--droplet-row-active);
-    border-color: var(--droplet-rim);
-    box-shadow: inset 0 1px 0 var(--droplet-caustic-top), 0 4px 12px rgba(15, 23, 42, 0.12);
+    background: rgba(75, 165, 255, 0.20);
+    border-color: rgba(160, 215, 255, 0.85);
+    box-shadow:
+        0 0 18px rgba(75, 165, 255, 0.35),
+        inset 0 1px 4px rgba(255, 255, 255, 0.6);
 }
 
 .bare-icon {
@@ -420,34 +389,45 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(
     stroke-width: 1.9;
 }
 .bare-icon-sm {
-    width: 18px;
-    height: 18px;
+    width: 19px;
+    height: 19px;
     flex-shrink: 0;
     stroke-width: 1.9;
 }
 
-/* Todoist-style calm menu hierarchy */
+/* Top-level menu items (slightly bumped text size + liquid pill hover/active) */
 .menu-item-row {
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 12px;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 16px;
     color: inherit;
     background: transparent;
     border: 1px solid transparent;
     text-align: left;
+    font-size: 14px;
+    line-height: 1.25;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition:
+        background 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease;
+}
+.menu-item-row span {
+    font-size: inherit;
 }
 .menu-item-row:hover {
-    background: var(--droplet-row-hover);
+    background: rgba(255, 255, 255, 0.18);
 }
 .menu-item-row.is-active {
-    background: var(--droplet-row-active);
-    border-color: var(--droplet-rim);
+    background: rgba(75, 165, 255, 0.20);
+    border-color: rgba(160, 215, 255, 0.85);
+    box-shadow:
+        0 0 16px rgba(75, 165, 255, 0.28),
+        inset 0 1px 3px rgba(255, 255, 255, 0.55);
 }
 
 /* =====================================================================
@@ -631,16 +611,16 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 7px 10px;
+    padding: 8px 10px;
     border-radius: 12px;
     border: none;
     background: transparent;
     color: inherit;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    opacity: 0.72;
+    opacity: 0.76;
     cursor: pointer;
     transition: opacity 0.16s ease, background-color 0.16s ease;
 }
@@ -1083,5 +1063,9 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-
     :is(#dynamic-island, .dynamic-island) :is(.wave-bar, .wave-bar-sm) {
         animation: none;
         transform: scaleY(0.6);
+    }
+    .dock-tab-btn,
+    .menu-item-row {
+        transition: none;
     }
 }
