@@ -144,26 +144,31 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
 /* Light glass surface driven by --menu-opacity */
 :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
     --_op: var(--menu-opacity, 0.78);
+    backdrop-filter: blur(8px) saturate(145%) contrast(1.06);
+    -webkit-backdrop-filter: blur(8px) saturate(145%) contrast(1.06);
     background:
-        radial-gradient(120% 85% at 50% 0%, var(--droplet-caustic-top), transparent 62%),
+        radial-gradient(130% 60% at 50% 0%, rgba(255, 255, 255, calc(var(--_op) * 0.65)), transparent 55%),
         linear-gradient(
             180deg,
-            color-mix(in srgb, #ffffff calc(var(--_op) * 100%), transparent) 0%,
-            color-mix(in srgb, #f8fafc calc(var(--_op) * 72%), transparent) 52%,
-            color-mix(in srgb, #e2e8f0 calc(var(--_op) * 56%), transparent) 100%
+            rgba(255, 255, 255, calc(var(--_op) * 0.28)) 0%,
+            rgba(255, 255, 255, calc(var(--_op) * 0.08)) 48%,
+            rgba(226, 232, 240, calc(var(--_op) * 0.22)) 100%
         );
+    box-shadow:
+        0 18px 40px -16px rgba(15, 23, 42, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.35);
 }
 
-/* Dark glass surface driven by --menu-opacity */
 html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
     --_op: var(--menu-opacity, 0.78);
     background:
-        radial-gradient(120% 85% at 50% 0%, var(--droplet-caustic-top), transparent 62%),
+        radial-gradient(130% 60% at 50% 0%, rgba(255, 255, 255, calc(var(--_op) * 0.24)), transparent 55%),
         linear-gradient(
             180deg,
-            color-mix(in srgb, #1e293b calc(var(--_op) * 100%), transparent) 0%,
-            color-mix(in srgb, #0f172a calc(var(--_op) * 76%), transparent) 52%,
-            color-mix(in srgb, #020617 calc(var(--_op) * 65%), transparent) 100%
+            rgba(30, 41, 59, calc(var(--_op) * 0.34)) 0%,
+            rgba(15, 23, 42, calc(var(--_op) * 0.14)) 50%,
+            rgba(2, 6, 23, calc(var(--_op) * 0.30)) 100%
         );
 }
 
