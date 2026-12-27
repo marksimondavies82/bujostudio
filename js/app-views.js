@@ -14,7 +14,7 @@ Object.assign(app, {
             deleteHabit(habitId) {
                 this.state.habits = this.state.habits.filter(h => h.id !== habitId);
                 this.saveState();
-                this.render();
+                this.;
                 this.showToast('Habit deleted');
             },
 
@@ -1943,7 +1943,7 @@ initDynamicIslandCaptureHooks() {
                     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
                 };
     
-render() {
+render() 
 
     this.updateCloudPill();
 this.initDynamicIslandCaptureHooks?.();
