@@ -961,3 +961,14 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-
         transform: scaleY(0.6);
     }
 }
+:is(#dynamic-island, .dynamic-island).is-extending-x .island-expand-drawer {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: none;
+}
+
+:is(#dynamic-island, .dynamic-island).is-extending-y .island-expand-drawer {
+    transition:
+        grid-template-rows 340ms cubic-bezier(0.22, 1.35, 0.36, 1),
+        opacity 220ms ease 40ms;
+}
