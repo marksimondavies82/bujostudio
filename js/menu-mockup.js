@@ -719,7 +719,7 @@ revealDiTimerCard({ fromMorph = false } = {}) {
         }, 760);
     }
 }
-        },
+        
 
         updateDiTimerDom() {
             const t = this.diTimer;
