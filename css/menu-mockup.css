@@ -954,3 +954,13 @@ html.dark-theme .di-undo-slot {
     box-shadow: none;
     padding: 0 2px;
 }
+
+#dynamic-island.is-morph-entering .island-expand-drawer {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 26%, #000 52%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 26%, #000 52%);
+    transition:
+        grid-template-rows 360ms var(--di-ease),
+        opacity 240ms var(--di-ease),
+        -webkit-mask-image 280ms ease,
+        mask-image 280ms ease;
+}
