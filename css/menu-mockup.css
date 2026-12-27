@@ -1,41 +1,963 @@
-/* Liquid-glass lens layer for the Dynamic Island */
-#dynamic-island.optical-glass-surface:not(.surface-frosted) {
-    position: relative;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.10) 42%, rgba(255, 255, 255, 0.04) 100%);
-    backdrop-filter: blur(22px) saturate(165%) contrast(1.04);
-    -webkit-backdrop-filter: blur(22px) saturate(165%) contrast(1.04);
-    border: 1px solid rgba(255, 255, 255, 0.42);
-    box-shadow:
-        0 18px 42px -14px rgba(15, 23, 42, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.65),
-        inset 0 -1px 0 rgba(15, 23, 42, 0.08);
+/* =====================================================================
+   DYNAMIC ISLAND — GLASS DROPLET + TODOIST-STYLE BASELINE
+   ===================================================================== */
+:root {
+    --di-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --island-accent: rgba(2, 132, 199, 0.16);
+
+    /* Droplet glass tokens (light — crisp edge, legible over bright spreads) */
+    --droplet-rim: rgba(255, 255, 255, 0.92);
+    --droplet-rim-outer: rgba(15, 23, 42, 0.14);
+    --droplet-caustic-top: rgba(255, 255, 255, 0.85);
+    --droplet-caustic-bot: rgba(255, 255, 255, 0.36);
+    --droplet-fill-top: rgba(255, 255, 255, 0.78);
+    --droplet-fill-mid: rgba(248, 250, 252, 0.56);
+    --droplet-fill-bot: rgba(226, 232, 240, 0.44);
+    --droplet-shadow: 0 22px 48px -14px rgba(15, 23, 42, 0.28);
+    --droplet-row-hover: rgba(15, 23, 42, 0.06);
+    --droplet-row-active: rgba(15, 23, 42, 0.12);
+    --droplet-divider: rgba(15, 23, 42, 0.11);
+    --droplet-wave: #0F172A;
+
+    /* Progress fill tokens */
+    --di-fill: 0%;
+    --di-fill-bg: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.20));
 }
 
-/* Top specular sheen (keeps clicks passing straight through) */
-#dynamic-island.optical-glass-surface:not(.surface-frosted)::before {
+html.dark-theme {
+    --droplet-rim: rgba(255, 255, 255, 0.30);
+    --droplet-rim-outer: rgba(0, 0, 0, 0.45);
+    --droplet-caustic-top: rgba(255, 255, 255, 0.26);
+    --droplet-caustic-bot: rgba(148, 163, 184, 0.12);
+    --droplet-fill-top: rgba(30, 41, 59, 0.74);
+    --droplet-fill-mid: rgba(15, 23, 42, 0.56);
+    --droplet-fill-bot: rgba(2, 6, 23, 0.48);
+    --droplet-shadow: 0 24px 58px -14px rgba(0, 0, 0, 0.68);
+    --droplet-row-hover: rgba(255, 255, 255, 0.10);
+    --droplet-row-active: rgba(255, 255, 255, 0.18);
+    --droplet-divider: rgba(255, 255, 255, 0.12);
+    --droplet-wave: #F8FAFC;
+}
+
+#menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9990;
+    background: rgba(15, 23, 42, 0.24);
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.22s ease;
+}
+#menu-backdrop.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#di-nav-wrapper {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    padding: 0 12px;
+}
+
+/* Selector-safe droplet shell (handles class, ID, and optional .optical-glass-surface) */
+:is(#dynamic-island, .dynamic-island) {
+    pointer-events: auto;
+    position: relative;
+    isolation: isolate;
+    width: 64px;
+    max-width: min(400px, calc(100vw - 24px));
+    border-radius: 9999px;
+    color: #0F172A;
+    background:
+        radial-gradient(120% 85% at 50% 0%, var(--droplet-caustic-top), transparent 62%),
+        linear-gradient(180deg, var(--droplet-fill-top) 0%, var(--droplet-fill-mid) 52%, var(--droplet-fill-bot) 100%);
+    backdrop-filter: blur(26px) saturate(215%) contrast(1.04);
+    -webkit-backdrop-filter: blur(26px) saturate(215%) contrast(1.04);
+    border: 1px solid var(--droplet-rim-outer);
+    box-shadow:
+        var(--droplet-shadow),
+        0 0 0 1px var(--droplet-rim) inset,
+        inset 0 2px 3px var(--droplet-caustic-top),
+        inset 0 -6px 14px var(--droplet-caustic-bot);
+    overflow: hidden;
+    transition:
+        width 0.34s var(--di-ease),
+        border-radius 0.34s var(--di-ease),
+        box-shadow 0.24s ease;
+}
+
+html.dark-theme :is(#dynamic-island, .dynamic-island) {
+    color: #F8FAFC;
+}
+
+/* Top meniscus catchlight (never blocks pointer events) */
+:is(#dynamic-island, .dynamic-island)::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: 1px;
     border-radius: inherit;
     pointer-events: none;
-    background: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.45), transparent 62%);
-    mask-image: linear-gradient(to bottom, #000 0%, transparent 55%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 55%);
+    z-index: 0;
+    background:
+        radial-gradient(90% 45% at 50% 2%, var(--droplet-caustic-top), transparent 70%),
+        radial-gradient(65% 35% at 50% 98%, rgba(255, 255, 255, 0.22), transparent 75%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.22) 45%, #000 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.22) 45%, #000 100%);
 }
 
-/* Todoist-like calm row hierarchy inside the expanded menu */
-#dynamic-island .menu-item-row {
-    border-radius: 12px;
+/* Progress fill bar inside the droplet */
+:is(#dynamic-island, .dynamic-island).has-progress-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--di-fill);
+    background: var(--di-fill-bg);
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    transition: width 90ms linear, background 220ms ease;
+}
+
+:is(#dynamic-island, .dynamic-island) > :is(.island-expand-drawer, .island-divider, .island-bar-stage) {
+    position: relative;
+    z-index: 1;
+}
+
+:is(#dynamic-island, .dynamic-island).surface-frosted {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(32px) saturate(130%);
+    -webkit-backdrop-filter: blur(32px) saturate(130%);
+}
+html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
+    background: rgba(15, 23, 42, 0.94);
+}
+
+:is(#dynamic-island, .dynamic-island).is-fill-undo {
+    --di-fill-bg: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.20));
+}
+:is(#dynamic-island, .dynamic-island).is-fill-celebrate {
+    --di-fill-bg: linear-gradient(90deg, rgba(16, 185, 129, 0.30), rgba(245, 158, 11, 0.22));
+}
+:is(#dynamic-island, .dynamic-island).is-fill-focus {
+    --di-fill-bg: linear-gradient(90deg, rgba(245, 158, 11, 0.28), rgba(251, 191, 36, 0.18));
+}
+:is(#dynamic-island, .dynamic-island).is-fill-focus.is-paused {
+    --di-fill-bg: rgba(100, 116, 139, 0.24);
+}
+:is(#dynamic-island, .dynamic-island):is(.is-fill-undo, .is-fill-celebrate, .is-fill-focus) :is(.di-undo-slot, .di-live-row.is-celebrate) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding: 0 2px;
+}
+:is(#dynamic-island, .dynamic-island).is-fill-undo .di-undo-fill {
+    display: none;
+}
+
+:is(#dynamic-island, .dynamic-island):is(.mode-menu, .mode-timer-card) {
+    width: min(360px, calc(100vw - 24px));
+    border-radius: 28px;
+}
+:is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-context-bar) {
+    width: min(360px, calc(100vw - 24px));
+}
+
+/* =====================================================================
+   EXPANDABLE DRAWER & PANEL BODY
+   ===================================================================== */
+.island-expand-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+    will-change: height, transform;
+    transition:
+        grid-template-rows 440ms cubic-bezier(0.22, 1.48, 0.36, 1),
+        height 440ms cubic-bezier(0.22, 1.48, 0.36, 1),
+        opacity 0.24s var(--di-ease) 0.05s,
+        transform 340ms cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+:is(#dynamic-island, .dynamic-island):is(.mode-menu, .mode-timer-card) .island-expand-drawer {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+}
+.island-expand-drawer.is-switching {
+    transform: scale(0.985);
+}
+.island-expand-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+.island-panel-body {
+    padding: 14px 14px 10px;
+    max-height: min(72dvh, 540px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#island-panel-body {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 130ms ease, transform 150ms var(--di-ease);
+}
+#island-panel-body.is-exiting {
+    opacity: 0;
+    transform: translateY(-4px);
+    pointer-events: none;
+}
+#island-panel-body.is-entering {
+    opacity: 0;
+    transform: translateY(5px);
+}
+
+.island-divider {
+    height: 1px;
+    background: var(--droplet-divider);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+:is(#dynamic-island, .dynamic-island):is(.mode-menu, .mode-timer-card) .island-divider {
+    opacity: 1;
+}
+
+/* =====================================================================
+   BOTTOM BAR STAGE, RESTING ORB & DOCK CONTROLS
+   ===================================================================== */
+.island-bar-stage {
+    position: relative;
+    height: 60px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.island-rest-btn {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: inherit;
+    background: transparent;
+    border: none;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.16s ease, transform 0.18s var(--di-ease);
+}
+.island-rest-btn:active {
+    transform: scale(0.93);
+}
+
+.island-five-icons {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    width: 100%;
+    padding: 0 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+}
+:is(#dynamic-island, .dynamic-island).mode-menu:not(.mode-context-bar):not(.is-reopening-from-live-prep):not(.is-reopening-from-live) .island-five-icons {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.2s ease 0.02s;
+}
+:is(#dynamic-island, .dynamic-island).mode-menu .island-rest-btn {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.dock-tab-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+}
+.dock-tab-btn:hover {
+    background: var(--droplet-row-hover);
+}
+.dock-tab-btn.is-active {
+    background: var(--droplet-row-active);
+    border-color: var(--droplet-rim);
+    box-shadow: inset 0 1px 0 var(--droplet-caustic-top), 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+.bare-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    stroke-width: 1.9;
+}
+.bare-icon-sm {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    stroke-width: 1.9;
+}
+
+/* Todoist-style calm menu hierarchy */
+.menu-item-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     padding: 8px 10px;
-    transition: background-color 140ms ease, transform 140ms ease;
+    border-radius: 12px;
+    color: inherit;
+    background: transparent;
+    border: 1px solid transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.menu-item-row:hover {
+    background: var(--droplet-row-hover);
+}
+.menu-item-row.is-active {
+    background: var(--droplet-row-active);
+    border-color: var(--droplet-rim);
 }
 
-#dynamic-island .menu-item-row:hover {
-    background: rgba(255, 255, 255, 0.22);
+/* =====================================================================
+   LEFT MENU BUTTON & LIVE SLOT
+   ===================================================================== */
+.island-left-menu-btn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: inherit;
+    background: var(--droplet-row-active);
+    border: 1px solid var(--droplet-rim);
+    box-shadow: inset 0 1px 0 var(--droplet-caustic-top);
+    opacity: 0;
+    pointer-events: none;
+    will-change: left, transform, opacity;
+    transition:
+        left 0.24s var(--di-ease) 0s,
+        transform 0.24s var(--di-ease) 0s,
+        opacity 0.14s ease 0s,
+        background-color 0.18s ease;
+}
+.island-left-menu-btn:hover {
+    background: var(--droplet-row-hover);
+    transform: translate(-50%, -50%) scale(0.96);
+}
+.island-left-menu-btn.is-selected {
+    background: var(--droplet-row-active);
+    border-color: var(--droplet-rim);
+    box-shadow: inset 0 1px 0 var(--droplet-caustic-top), 0 4px 12px rgba(15, 23, 42, 0.12);
 }
 
-#dynamic-island .menu-item-row.is-active {
-    background: rgba(255, 255, 255, 0.34);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.38);
+:is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-timer-card, .mode-context-bar) :is(.island-rest-btn, .island-five-icons) {
+    opacity: 0;
+    pointer-events: none;
+}
+:is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn {
+    left: 9px;
+    transform: translate(0, -50%) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+    transition:
+        left 0.28s var(--di-ease) 0s,
+        transform 0.28s var(--di-ease) 0s,
+        opacity 0.14s ease 0s,
+        background-color 0.18s ease;
+}
+:is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn:hover {
+    transform: translate(0, -50%) scale(1.04);
+}
+
+:is(#dynamic-island, .dynamic-island).mode-menu:is(.is-reopening-from-live-prep, .is-reopening-from-live) .island-left-menu-btn,
+:is(#dynamic-island, .dynamic-island).mode-menu:is(.is-reopening-from-live-prep, .is-reopening-from-live) .island-left-menu-btn.is-selected {
+    left: 9px;
+    transform: translate(0, -50%) scale(1);
+    opacity: 1;
+    pointer-events: none;
+    transition: none;
+}
+:is(#dynamic-island, .dynamic-island).mode-menu:is(.is-reopening-from-live-prep, .is-reopening-from-live) .island-five-icons {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.1s ease;
+}
+:is(#dynamic-island, .dynamic-island).mode-menu.is-reopening-from-live :is(.island-left-menu-btn, .island-left-menu-btn.is-selected) {
+    left: 50%;
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+    pointer-events: none;
+    transition:
+        left 0.34s var(--di-ease),
+        transform 0.34s var(--di-ease),
+        opacity 0.16s ease 0.22s;
+}
+
+.island-live-slot {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 65px;
+    right: 12px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    opacity: 0;
+    transform: translateX(10px);
+    pointer-events: none;
+    overflow: hidden;
+    will-change: opacity, transform;
+    transition: opacity 0.16s ease 0s, transform 0.18s var(--di-ease) 0s;
+}
+:is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-timer-card, .mode-context-bar) .island-live-slot {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+    transition: opacity 0.22s var(--di-ease) 0.15s, transform 0.22s var(--di-ease) 0.15s;
+}
+
+.routine-hairline-track {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.24);
+}
+.routine-hairline-fill {
+    height: 100%;
+    background: #F43F5E;
+    transition: width 0.3s linear;
+}
+
+/* =====================================================================
+   VOICE WAVEFORMS (REST / LIVE / EXPANDED)
+   ===================================================================== */
+:is(#dynamic-island, .dynamic-island) :is(.wave-bar, .wave-bar-sm) {
+    display: inline-block;
+    border-radius: 9999px;
+    background: var(--droplet-wave);
+    transform-origin: center;
+    animation: di-wave-pulse 0.9s ease-in-out infinite alternate;
+}
+:is(#dynamic-island, .dynamic-island) .wave-bar {
+    width: 4px;
+    height: 26px;
+}
+:is(#dynamic-island, .dynamic-island) .wave-bar-sm {
+    width: 3px;
+    height: 14px;
+}
+:is(#dynamic-island, .dynamic-island) :is(.wave-bar, .wave-bar-sm).is-thinking {
+    opacity: 0.65;
+    animation-duration: 0.5s;
+}
+:is(#dynamic-island, .dynamic-island) :is(.wave-bar, .wave-bar-sm).is-speaking {
+    animation-duration: 0.36s;
+}
+:is(#dynamic-island, .dynamic-island) :is(.wave-bar, .wave-bar-sm).is-muted {
+    opacity: 0.3;
+    animation: none;
+    transform: scaleY(0.28);
+}
+
+@keyframes di-wave-pulse {
+    0%   { transform: scaleY(0.32); }
+    100% { transform: scaleY(1); }
+}
+
+/* =====================================================================
+   INDEX, ACCORDIONS & QUICK TOOLS SHEETS
+   ===================================================================== */
+.di-index-layout {
+    display: flex;
+    flex-direction: column;
+    max-height: min(72dvh, 540px);
+}
+.di-index-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 10px;
+    padding-bottom: 48px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+
+.di-accordion-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 12px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.72;
+    cursor: pointer;
+    transition: opacity 0.16s ease, background-color 0.16s ease;
+}
+.di-accordion-trigger:hover,
+.di-accordion-item.is-open .di-accordion-trigger {
+    opacity: 1;
+    background: var(--droplet-row-hover);
+}
+.di-accordion-chevron {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    transform: rotate(-90deg);
+    transition: transform 0.28s var(--di-ease);
+}
+.di-accordion-item.is-open .di-accordion-chevron {
+    transform: rotate(0deg);
+}
+.di-accordion-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.32s var(--di-ease), opacity 0.22s ease;
+}
+.di-accordion-item.is-open .di-accordion-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+.di-accordion-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.di-tools-stack {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 220px;
+    transition: min-height 0.30s var(--di-ease);
+}
+.di-tools-stack.is-sheet-open {
+    min-height: min(64dvh, 480px);
+}
+.di-tools-base {
+    transform-origin: center top;
+    will-change: opacity, transform, filter;
+    transition: opacity 0.18s ease, transform 0.28s var(--di-ease), filter 0.22s ease;
+}
+.di-tools-stack.is-sheet-open .di-tools-base {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+    filter: blur(4px);
+    pointer-events: none;
+}
+.di-tool-sheet {
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    border-radius: inherit;
+    transform: translateY(28px) scale(0.985);
+    opacity: 0;
+    filter: blur(3px);
+    pointer-events: none;
+    will-change: opacity, transform, filter;
+    transition: opacity 0.22s ease 0.04s, transform 0.30s var(--di-ease), filter 0.24s ease 0.02s;
+    z-index: 2;
+}
+.di-tools-stack.is-sheet-open .di-tool-sheet {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    filter: blur(0);
+    pointer-events: auto;
+}
+.di-sheet-close-btn,
+.di-api-plus {
+    border-radius: 999px;
+    border: none;
+    background: var(--droplet-row-hover);
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.16s ease, transform 0.24s var(--di-ease);
+}
+.di-sheet-close-btn {
+    width: 28px;
+    height: 28px;
+}
+.di-api-plus {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+}
+.di-sheet-close-btn:hover,
+.di-api-plus:hover {
+    background: var(--droplet-row-active);
+}
+.di-api-row {
+    border-radius: 12px;
+    padding: 6px 8px;
+    background: var(--droplet-row-hover);
+}
+.di-api-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.di-api-row.is-open .di-api-plus {
+    transform: rotate(45deg);
+}
+.di-api-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.26s var(--di-ease), opacity 0.18s ease;
+}
+.di-api-row.is-open .di-api-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+.di-api-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* =====================================================================
+   LIVE / CONTEXT DOCK SLIDERS & FOCUS TIMER CONTROLS
+   ===================================================================== */
+.di-dock-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.di-dock-controls::-webkit-scrollbar {
+    display: none;
+}
+.di-dock-slider {
+    position: relative;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 3px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.08);
+    border: 1px solid var(--droplet-rim);
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.14);
+    isolation: isolate;
+}
+html.dark-theme .di-dock-slider {
+    background: rgba(2, 6, 23, 0.42);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.di-dock-slider-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 0;
+    width: 0;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+    transform: translate3d(3px, 0, 0);
+    transition: transform 0.26s var(--di-ease), width 0.26s var(--di-ease);
+    z-index: 0;
+    pointer-events: none;
+}
+html.dark-theme .di-dock-slider-thumb {
+    background: rgba(248, 250, 252, 0.22);
+    border-color: rgba(255, 255, 255, 0.28);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.di-dock-slider.is-second .di-dock-slider-thumb {
+    transform: translateX(100%);
+}
+.di-dock-slider button {
+    position: relative;
+    z-index: 1;
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: inherit;
+    padding: 5px 8px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0.68;
+    transition: opacity 0.18s ease, color 0.18s ease;
+}
+.di-dock-slider button.is-active {
+    opacity: 1;
+}
+
+.di-dock-icon-btn,
+.di-card-collapse-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 9999px;
+    border: 1px solid var(--droplet-rim);
+    background: var(--droplet-row-hover);
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.18s ease, transform 0.16s ease;
+}
+.di-dock-icon-btn:hover,
+.di-card-collapse-btn:hover {
+    background: var(--droplet-row-active);
+}
+.di-dock-icon-btn:active,
+.di-card-collapse-btn:active {
+    transform: scale(0.94);
+}
+.di-dock-icon-btn.is-stop {
+    color: #E11D48;
+}
+html.dark-theme .di-dock-icon-btn.is-stop {
+    color: #FB7185;
+}
+
+.di-timer-round-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 9999px;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.32);
+    transition: transform 0.16s ease, filter 0.16s ease;
+}
+.di-timer-round-btn:active {
+    transform: scale(0.93);
+}
+.di-timer-round-btn.is-amber {
+    background: #F59E0B;
+    color: #0F172A;
+}
+.di-timer-round-btn.is-red {
+    background: #E11D48;
+    color: #FFFFFF;
+}
+
+/* =====================================================================
+   LIVE ROWS, UNDO & CELEBRATION
+   ===================================================================== */
+.di-live-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+.di-undo-slot {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 5px 11px;
+    border-radius: 9999px;
+    overflow: hidden;
+    background: rgba(15, 23, 42, 0.08);
+    border: 1px solid var(--droplet-rim);
+}
+html.dark-theme .di-undo-slot {
+    background: rgba(255, 255, 255, 0.12);
+}
+.di-undo-fill {
+    position: absolute;
+    inset: 0;
+    transform-origin: left center;
+    transform: scaleX(1);
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.22));
+    pointer-events: none;
+    will-change: transform;
+}
+.di-undo-label {
+    position: relative;
+    z-index: 1;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.di-undo-btn {
+    position: relative;
+    z-index: 1;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border: none;
+    background: var(--text-primary, #0f172a);
+    color: var(--bg-base, #ffffff);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.di-live-row.is-celebrate {
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.28), rgba(245, 158, 11, 0.22));
+    border: 1px solid rgba(110, 231, 183, 0.55);
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.28);
+    animation: diCelebratePop 320ms var(--di-ease);
+}
+.di-celebrate-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #34d399;
+    flex-shrink: 0;
+}
+.di-celebrate-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.di-celebrate-pill {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    background: rgba(16, 185, 129, 0.35);
+    flex-shrink: 0;
+}
+:is(#dynamic-island, .dynamic-island).glow-emerald {
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(52, 211, 153, 0.45), 0 0 24px rgba(16, 185, 129, 0.32);
+}
+@keyframes diCelebratePop {
+    0% { transform: scale(0.95); opacity: 0.4; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* =====================================================================
+   TASK-TO-TIMER MORPH SHELL & SEAM FEATHERING
+   ===================================================================== */
+.di-task-morph-shell {
+    position: fixed;
+    z-index: 9998;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px;
+    border-radius: 16px;
+    color: #0F172A;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(254, 243, 199, 0.88) 100%);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.22);
+    will-change: left, top, width, height, opacity;
+}
+html.dark-theme .di-task-morph-shell {
+    color: #F8FAFC;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.88) 100%);
+    border-color: rgba(255, 255, 255, 0.24);
+}
+.di-task-morph-title {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity 160ms ease;
+}
+.di-task-morph-meta {
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.72;
+    flex-shrink: 0;
+    transition: opacity 160ms ease;
+}
+.di-task-morph-shell.is-meeting :is(.di-task-morph-title, .di-task-morph-meta) {
+    opacity: 0;
+}
+.di-task-morph-shell.is-above.is-meeting {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
+}
+.di-task-morph-shell.is-below.is-meeting {
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
+}
+
+:is(#dynamic-island, .dynamic-island).is-morph-entering .island-panel-body::before {
+    content: "";
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 28px;
+    margin: -14px -14px 0;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.9), transparent);
+}
+html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-panel-body::before {
+    background: linear-gradient(to bottom, rgba(15, 23, 42, 0.9), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(#dynamic-island, .dynamic-island) :is(.wave-bar, .wave-bar-sm) {
+        animation: none;
+        transform: scaleY(0.6);
+    }
 }
