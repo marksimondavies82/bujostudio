@@ -32,3 +32,9 @@ export function applyThemeSettings({ preset, dark } = readThemeSettings()) {
     } catch {}
     window.dispatchEvent(new CustomEvent('bujo:theme-change', { detail: { preset: validPreset, dark: Boolean(dark) } }));
 }
+
+window.BuJoTheme = {
+    THEME_PRESETS,
+    readThemeSettings,
+    applyThemeSettings,
+};
