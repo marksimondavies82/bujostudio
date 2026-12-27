@@ -169,6 +169,7 @@ const app = {
                     this.bindGlobalShortcuts();
                     this.bindDailyBannerScroll();
                     this.render();
+            app.initDynamicIslandCaptureHooks?.();
                     if (this.getSavedGithubToken()) {
                         this.syncWithGithubGist('pull');
                     }
