@@ -773,7 +773,7 @@
             this.syncDynamicIsland(false);
         },
 
-  setDiThemePreset(preset) {
+ setDiThemePreset(preset) {
     const valid = ['alabaster', 'sky-frost', 'sand-linen', 'sage', 'high-contrast', 'aurora'];
     const next = valid.includes(preset) ? preset : 'alabaster';
     this.diThemePreset = next;
@@ -1482,7 +1482,7 @@
                                     </div>
                                     <div class="pt-1">
                                         <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1.5">Theme Preset</span>
-                           <div class="grid grid-cols-3 gap-1.5">
+<div class="grid grid-cols-3 gap-1.5">
     ${[
         { id: 'alabaster', label: 'Alabaster', dot: '#E11D48' },
         { id: 'sky-frost', label: 'Sky Frost', dot: '#0284C7' },
@@ -1842,19 +1842,17 @@
                 btn.classList.toggle('is-active', mode === 'menu' && btn.dataset.tab === this.diTab);
             });
 
-            if (mode === 'menu' || mode === 'timer-card') {
-                panel.innerHTML = this.renderDiPanelHtml();
-                if (animate) {
-                    panel.classList.remove('is-animating');
-                    void panel.offsetWidth;
-                    panel.classList.add('is-animating');
-                }
-                backdrop.classList.remove('is-hidden');
-                document.body.classList.add('overflow-hidden');
-            } else {
-                backdrop.classList.add('is-hidden');
-                document.body.classList.remove('overflow-hidden');
-            }
+    if (mode === 'menu' || mode === 'timer-card') {
+    panel.innerHTML = this.renderDiPanelHtml();
+    if (animate) {
+        panel.classList.remove('is-animating');
+        void panel.offsetWidth;
+        panel.classList.add('is-animating');
+    }
+    backdrop.classList.remove('is-hidden');
+} else {
+    backdrop.classList.add('is-hidden');
+}
 
             liveSlot.innerHTML = this.renderDiLiveSlotHtml();
 
