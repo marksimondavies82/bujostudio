@@ -1490,6 +1490,11 @@ window.BuJoFilmDiary = (function () {
     if (typeof cleanupCardHeaderFade === 'function') cleanupCardHeaderFade();
     cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
   }
+function closeWatchlistMenu() {
+  state.watchlistMenu = null;
+  renderWatchlistMenuPortal();
+}
+  
 
   function renderWatchlistMenuPortal() {
     const existing = document.getElementById('bujo-watchlist-menu-portal');
