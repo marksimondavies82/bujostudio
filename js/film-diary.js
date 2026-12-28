@@ -1484,21 +1484,21 @@ function clearWatchlistSchedule(filmId, entryId) {
               const monthsHtml = monthsSorted.map((ym, mIdx) => {
                 const mExpanded = Boolean(state.expandedMonths[ym]);
                 const monthFilms = grouped[yr][ym];
-                const filmCardsHtml = monthFilms.map((f, idx) => `
-                  <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')"
-                    style="display:flex;align-items:center;gap:12px;padding:10px 4px;${idx > 0 ? 'border-top:1px solid rgba(15,23,42,0.08);' : ''}cursor:pointer;">
-                    ${f.posterUrl
-                      ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:42px;height:60px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
-                      : `<div style="width:42px;height:60px;border-radius:10px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎬</div>`}
-                    <div style="flex:1;min-width:0;">
-                      <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</div>
-                      <div style="font-size:12px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                        ${escapeHtml(f.director || 'Unknown Director')}${f.year ? ` (${escapeHtml(f.year)})` : ''} • ${escapeHtml(f.watchDate || '')}
-                      </div>
-                    </div>
-                    <div style="font-size:12px;font-weight:800;color:#d97706;flex-shrink:0;">★ ${Number(f.rating || 0).toFixed(1)}</div>
-                  </div>`).join('');
-
+               const filmCardsHtml = monthFilms.map((f) => `
+  <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')"
+    class="bujo-checklist-row"
+    style="cursor:pointer;">
+    ${f.posterUrl
+      ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:42px;height:60px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
+      : `<div style="width:42px;height:60px;border-radius:10px;background:var(--surface-pill);border:1px solid var(--surface-pill-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎬</div>`}
+    <div style="flex:1;min-width:0;">
+      <div style="font-weight:700;font-size:14px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</div>
+      <div style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+        ${escapeHtml(f.director || 'Unknown Director')}${f.year ? ` (${escapeHtml(f.year)})` : ''} • ${escapeHtml(f.watchDate || '')}
+      </div>
+    </div>
+    <div style="font-size:12px;font-weight:800;color:#d97706;flex-shrink:0;">★ ${Number(f.rating || 0).toFixed(1)}</div>
+  </div>`).join(''); 
                 return `
                   <div style="${mIdx > 0 ? 'margin-top:8px;padding-top:8px;border-top:1px solid rgba(15,23,42,0.10);' : ''}">
                     <button type="button" onclick="BuJoFilmDiary.toggleMonth('${ym}')"
@@ -1506,7 +1506,7 @@ function clearWatchlistSchedule(filmId, entryId) {
                       <span style="font-size:13px;font-weight:700;">${ym} <span style="opacity:0.65;font-weight:600;">(${monthFilms.length})</span></span>
                       <span style="width:30px;height:30px;border-radius:999px;background:rgba(255,255,255,0.92);border:1px solid rgba(255,255,255,0.98);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;transform:rotate(${mExpanded ? 180 : 0}deg);transition:transform 0.22s ease;">▾</span>
                     </button>
-                    ${mExpanded ? `<div>${filmCardsHtml}</div>` : ''}
+                    ${mExpanded ? `<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">${filmCardsHtml}</div>` : ''}
                   </div>`;
               }).join('');
 
@@ -1515,27 +1515,27 @@ function clearWatchlistSchedule(filmId, entryId) {
                   <button type="button" onclick="BuJoFilmDiary.toggleYear('${yr}')"
                     style="width:100%;display:flex;align-items:center;justify-content:space-between;background:none;border:none;cursor:pointer;padding:2px 0;color:inherit;">
                     <span style="font-size:16px;font-weight:800;">${yr}</span>
-                    <span style="width:32px;height:32px;border-radius:999px;background:rgba(255,255,255,0.94);border:1px solid rgba(255,255,255,0.98);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;transform:rotate(${yExpanded ? 180 : 0}deg);transition:transform 0.22s ease;">▾</span>
+                    <span style="width:32px;height:32px;border-radius:999px;background:var(--surface-pill);border:1px solid var(--surface-pill-border);color:var(--text-primary);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;transform:rotate(${yExpanded ? 180 : 0}deg);transition:transform 0.22s ease;">▾</span>
                   </button>
                   ${yExpanded ? `<div style="margin-top:6px;">${monthsHtml}</div>` : ''}
                 </div>`;
             }).join('');         
 
-const watchlistCardsHtml = watchlist.map((f, idx) => `
-  <div style="position:relative;display:flex;align-items:center;gap:12px;padding:10px 4px;${idx > 0 ? 'border-top:1px solid rgba(15,23,42,0.08);' : ''}">
+const watchlistCardsHtml = watchlist.map((f) => `
+  <div class="bujo-checklist-row">
     <div onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(f.id)}')" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
       ${f.posterUrl
         ? `<img src="${escapeHtml(f.posterUrl)}" alt="" style="width:44px;height:62px;object-fit:cover;border-radius:10px;flex-shrink:0;">`
-        : `<div style="width:44px;height:62px;border-radius:10px;background:rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎞️</div>`}
+        : `<div style="width:44px;height:62px;border-radius:10px;background:var(--surface-pill);border:1px solid var(--surface-pill-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">🎞️</div>`}
       <div style="flex:1;min-width:0;">
-        <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</div>
-        <div style="font-size:12px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+        <div style="font-weight:700;font-size:14px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</div>
+        <div style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
           ${escapeHtml(f.director || '')}${f.year ? ` • ${escapeHtml(f.year)}` : ''}${f.runtime ? ` • ${f.runtime}m` : ''}
         </div>
       </div>
     </div>
 
-${f.scheduledDate ? `
+    ${f.scheduledDate ? `
       <button type="button"
         title="Scheduled for ${escapeHtml(f.scheduledDate)}"
         onclick="event.stopPropagation(); BuJoFilmDiary.openFutureLogEntry('${escapeHtml(f.futureLogEntryId || '')}');"
@@ -1548,7 +1548,7 @@ ${f.scheduledDate ? `
     <button type="button"
       aria-label="More options for ${escapeHtml(f.title)}"
       onclick="event.stopPropagation(); BuJoFilmDiary.toggleWatchlistMenu('${escapeHtml(f.id)}', this)"
-      style="width:34px;height:34px;border-radius:999px;border:1px solid rgba(15,23,42,0.14);background:rgba(255,255,255,0.86);color:#0f172a;font-size:14px;font-weight:800;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
+      style="width:34px;height:34px;border-radius:999px;border:1px solid var(--surface-pill-border);background:var(--surface-pill);color:var(--text-primary);font-size:14px;font-weight:800;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
       •••
     </button>
   </div>`).join('');
@@ -2002,10 +2002,10 @@ const gridHtml = watchlist.length
           </div> 
           <div style="display:flex;gap:8px;margin-bottom:14px;">
             <input id="bujo-film-search-input" type="text" value="${escapeHtml(state.searchQuery)}"
-              placeholder="Search title, director, or cast..."
-              oninput="BuJoFilmDiary.handleSearchInput(this)"
-              onfocus="BuJoFilmDiary.setSearchFocus(true)"
-              style="flex:1;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.92);background:rgba(255,255,255,0.78);font-size:13px;outline:none;color:#0f172a;box-sizing:border-box;" />
+  placeholder="Search title, director, or cast..."
+  oninput="BuJoFilmDiary.handleSearchInput(this)"
+  onfocus="BuJoFilmDiary.setSearchFocus(true)"
+  style="flex:1;padding:10px 14px;border-radius:999px;border:1px solid var(--surface-pill-border);background:var(--surface-input);font-size:13px;outline:none;color:var(--text-primary);box-sizing:border-box;" />
             ${state.searchQuery
               ? `<button type="button" onclick="BuJoFilmDiary.clearSearchQuery()" style="border:none;border-radius:999px;padding:0 14px;background:rgba(255,255,255,0.85);font-size:12px;font-weight:700;cursor:pointer;">Clear</button>`
               : ''}
