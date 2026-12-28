@@ -350,68 +350,74 @@ export function mount(el, ctx = {}) {
         .fd-edge-glow.is-active {
             opacity: 1;
         }
-        .fd-migrate-tray {
-            position: fixed;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            z-index: 2147483030;
-            width: 210px;
-            padding: 10px;
-            border-radius: 22px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            background: var(--surface-modal, rgba(15, 23, 42, 0.92));
-            color: #f8fafc;
-            border: 1px solid rgba(255, 255, 255, 0.24);
-            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35);
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
-        }
+.fd-migrate-tray {
+    position: fixed !important;
+    left: 14px !important;
+    top: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translateY(-50%) !important;
+    z-index: 2147483045 !important;
+    width: 228px !important;
+    max-width: calc(100vw - 28px) !important;
+    padding: 10px !important;
+    border-radius: 22px !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    background: var(--surface-modal, rgba(15, 23, 42, 0.94)) !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.36) !important;
+    backdrop-filter: blur(22px) !important;
+    -webkit-backdrop-filter: blur(22px) !important;
+}
 .fd-migrate-slot {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            width: 100%;
-            min-height: 76px;
-            padding: 10px 8px;
-            border-radius: 16px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            background: rgba(255, 255, 255, 0.08);
-            color: #f8fafc;
-            font-size: 11px;
-            font-weight: 700;
-            text-align: center;
-            line-height: 1.2;
-            cursor: pointer;
-        }
-        .fd-migrate-slot.is-hover,
-        .fd-migrate-slot:hover {
-            border-color: rgba(255, 255, 255, 0.65);
-            background: rgba(2, 132, 199, 0.42);
-        }
-        .fd-migrate-slot.is-danger.is-hover {
-            background: rgba(225, 29, 72, 0.46);
-        }
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-height: 76px !important;
+    padding: 10px 8px !important;
+    border-radius: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #f8fafc !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+    line-height: 1.2 !important;
+    cursor: pointer !important;
+}
+.fd-migrate-slot.is-hover,
+.fd-migrate-slot:hover {
+    border-color: rgba(255, 255, 255, 0.65) !important;
+    background: rgba(2, 132, 199, 0.42) !important;
+}
+.fd-migrate-slot.is-danger.is-hover {
+    background: rgba(225, 29, 72, 0.46) !important;
+}
 
-        /* Floating drag ghost */
-        .fd-ghost-card {
-            position: fixed;
-            z-index: 2147483025;
-            pointer-events: none;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 14px;
-            border-radius: 16px;
-            background: var(--surface-modal, rgba(15, 23, 42, 0.94));
-            color: #f8fafc;
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.34);
-        }
+/* Floating drag ghost */
+.fd-ghost-card {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 2147483035;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--surface-modal, rgba(15, 23, 42, 0.96));
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.38);
+    will-change: transform;
+}
         .fd-ghost-badge {
             margin-left: auto;
             padding: 2px 8px;
