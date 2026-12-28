@@ -44,7 +44,10 @@ window.BuJoFilmDiary = (function () {
   let trayOpen = false;
   let trayHoverAction = null;
   let trayFilmIds = [];
+  let trayScheduleDate = todayIso();
+  let trayCollectionName = '';
   let queueDropping = false;
+  let queueCommitting = false;
   let queueDropTimer = null;
 
   const state = {
@@ -508,34 +511,18 @@ window.BuJoFilmDiary = (function () {
     render();
   }
 
-  function openCollectionCreateDraft(filmIds) {
+  function createCollectionWithIds(name, filmIds) {
+    const trimmed = String(name || '').trim();
     const ids = [...new Set((filmIds || []).map(String))];
-    if (!ids.length) return;
-    state.collectionDraft = { name: '', filmIds: ids };
-    render();
-    setTimeout(() => document.getElementById('fd-collection-name-input')?.focus(), 20);
-  }
-
-  function confirmCollectionCreate() {
-    if (!state.collectionDraft) return;
-    const name = String(state.collectionDraft.name || '').trim();
-    if (!name) return;
-    const col = {
-      id: uid('col_'),
-      name,
-      filmIds: [...new Set(state.collectionDraft.filmIds.map(String))],
-    };
+    if (!trimmed || !ids.length) return;
+    const col = { id: uid('col_'), name: trimmed, filmIds: ids };
     state.collections.unshift(col);
     state.collectionsDrawerOpen = true;
     state.expandedCollections[col.id] = true;
-    state.selectedIds = state.selectedIds.filter(id => !col.filmIds.includes(id));
-    state.collectionDraft = null;
+    state.selectedIds = state.selectedIds.filter(id => !ids.includes(id));
+    trayCollectionName = '';
+    closeMigrationTray();
     saveCollections();
-    render();
-  }
-
-  function cancelCollectionCreate() {
-    state.collectionDraft = null;
     render();
   }
 
@@ -543,6 +530,7 @@ window.BuJoFilmDiary = (function () {
   function startLogQueue(filmIds) {
     clearTimeout(queueDropTimer);
     queueDropping = false;
+    queueCommitting = false;
     const uniqueIds = [...new Set((filmIds || []).map(String))];
     const films = uniqueIds
       .map(id => state.films.find(f => String(f.id) === id))
@@ -581,7 +569,7 @@ window.BuJoFilmDiary = (function () {
   }
 
   function confirmCurrentLogItem() {
-    if (queueDropping) return;
+    if (queueDropping || queueCommitting) return;
     const draft = state.logDraft;
     if (!draft) return;
     const film = state.films.find(f => String(f.id) === String(draft.filmId));
@@ -622,20 +610,18 @@ window.BuJoFilmDiary = (function () {
       }
     }, 620);
 
-    if (hasMoreInStack) {
-      queueDropping = true;
-      render();
-      queueDropTimer = window.setTimeout(() => {
-        queueDropping = false;
-        advanceLogQueue();
-      }, 380);
-    } else {
+    queueCommitting = true;
+    queueDropping = hasMoreInStack;
+    render();
+    queueDropTimer = window.setTimeout(() => {
+      queueCommitting = false;
+      queueDropping = false;
       advanceLogQueue();
-    }
+    }, 340);
   }
 
   function cancelCurrentLogItem() {
-    if (queueDropping) return;
+    if (queueDropping || queueCommitting) return;
     const draft = state.logDraft;
     if (draft) {
       const film = state.films.find(f => String(f.id) === String(draft.filmId));
@@ -648,17 +634,41 @@ window.BuJoFilmDiary = (function () {
     advanceLogQueue();
   }
 
-  // Left-edge migration tray actions
+  // Left-edge migration tray actions (inline schedule & collection controls inside squares)
+  function applyScheduleToIds(ids, dateStr) {
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(dateStr || '') ? dateStr : todayIso();
+    const idSet = new Set((ids || []).map(String));
+    state.films.forEach(f => {
+      if (idSet.has(String(f.id))) {
+        f.scheduledDate = validDate;
+        f.futureLogEntryId = f.futureLogEntryId || uid('fl_');
+      }
+    });
+    saveData();
+    closeMigrationTray();
+    render();
+  }
+
   function executeTrayAction(action) {
     const ids = [...trayFilmIds];
-    closeMigrationTray();
-    if (!ids.length) return;
+    if (!ids.length) {
+      closeMigrationTray();
+      return;
+    }
 
     if (action === 'create-collection') {
-      openCollectionCreateDraft(ids);
-    } else if (action === 'schedule') {
-      openScheduleFutureLogModal(ids[0]);
-    } else if (action === 'move-top') {
+      trayHoverAction = 'create-collection';
+      renderMigrationTrayPortal();
+      setTimeout(() => document.getElementById('fd-tray-collection-input')?.focus(), 20);
+      return;
+    }
+    if (action === 'schedule') {
+      trayHoverAction = 'schedule';
+      renderMigrationTrayPortal();
+      return;
+    }
+    if (action === 'move-top') {
+      closeMigrationTray();
       const idSet = new Set(ids);
       const picked = state.films.filter(f => idSet.has(String(f.id)));
       const rest = state.films.filter(f => !idSet.has(String(f.id)));
@@ -666,6 +676,7 @@ window.BuJoFilmDiary = (function () {
       saveData();
       render();
     } else if (action === 'remove') {
+      closeMigrationTray();
       const idSet = new Set(ids);
       state.films = state.films.filter(f => !idSet.has(String(f.id)));
       state.collections.forEach(c => {
@@ -682,6 +693,7 @@ window.BuJoFilmDiary = (function () {
     trayOpen = false;
     trayHoverAction = null;
     trayFilmIds = [];
+    trayCollectionName = '';
     renderMigrationTrayPortal();
   }
 
@@ -701,22 +713,46 @@ window.BuJoFilmDiary = (function () {
     const el = existing || document.createElement('div');
     el.id = 'fd-migrate-tray-portal';
     const count = trayFilmIds.length;
+    const showCollectionInput = trayHoverAction === 'create-collection';
+    const showScheduleInput = trayHoverAction === 'schedule';
+
     el.innerHTML = `
       <div class="fd-migrate-backdrop" onclick="BuJoFilmDiary.closeMigrationTray()"></div>
       <div class="fd-migrate-tray" role="menu">
         <div class="fd-migrate-tray-header">${count} ${count === 1 ? 'Film' : 'Films'}</div>
-        <button type="button" data-tray-action="create-collection" class="fd-migrate-slot ${trayHoverAction === 'create-collection' ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('create-collection')">
-          <span>📁</span><span>Create Collection</span>
-        </button>
-        <button type="button" data-tray-action="schedule" class="fd-migrate-slot ${trayHoverAction === 'schedule' ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('schedule')">
+
+        <div data-tray-action="create-collection" class="fd-migrate-slot ${showCollectionInput ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('create-collection')">
+          <span>📁</span><span>${count > 1 ? 'Create Stack' : 'Create Collection'}</span>
+          ${showCollectionInput ? `
+            <div class="fd-migrate-inline-panel" onclick="event.stopPropagation()">
+              <input id="fd-tray-collection-input" class="fd-migrate-inline-input" type="text" value="${escapeHtml(trayCollectionName)}" placeholder="Stack name..." oninput="BuJoFilmDiary.setTrayCollectionName(this.value)" />
+              <div class="fd-migrate-inline-actions">
+                <button type="button" class="fd-migrate-inline-btn is-cancel" onclick="BuJoFilmDiary.clearTrayInline()">Cancel</button>
+                <button type="button" class="fd-migrate-inline-btn is-confirm" onclick="BuJoFilmDiary.confirmTrayCollection()">OK</button>
+              </div>
+            </div>` : ''}
+        </div>
+
+        <div data-tray-action="schedule" class="fd-migrate-slot ${showScheduleInput ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('schedule')">
           <span>📅</span><span>Schedule</span>
-        </button>
+          ${showScheduleInput ? `
+            <div class="fd-migrate-inline-panel" onclick="event.stopPropagation()">
+              <input id="fd-tray-schedule-input" class="fd-migrate-inline-input" type="date" value="${escapeHtml(trayScheduleDate)}" onchange="BuJoFilmDiary.setTrayScheduleDate(this.value)" />
+              <div class="fd-migrate-inline-actions">
+                <button type="button" class="fd-migrate-inline-btn is-cancel" onclick="BuJoFilmDiary.clearTrayInline()">Cancel</button>
+                <button type="button" class="fd-migrate-inline-btn is-confirm" onclick="BuJoFilmDiary.confirmTraySchedule()">Set</button>
+              </div>
+            </div>` : ''}
+        </div>
+
         <button type="button" data-tray-action="move-top" class="fd-migrate-slot ${trayHoverAction === 'move-top' ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('move-top')">
           <span>⬆</span><span>Move to Top</span>
         </button>
+
         <button type="button" data-tray-action="remove" class="fd-migrate-slot is-danger ${trayHoverAction === 'remove' ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('remove')">
           <span>🗑</span><span>Remove</span>
         </button>
+
         <div class="fd-migrate-footer">
           <button type="button" class="fd-migrate-cancel" onclick="BuJoFilmDiary.closeMigrationTray()">Cancel</button>
         </div>
@@ -884,7 +920,8 @@ window.BuJoFilmDiary = (function () {
 
         const onMove = (ev) => {
           if (!dragSession) return;
-          dragSession.ghost.style.transform = `translate3d(${ev.clientX - dragSession.offsetX}px, ${ev.clientY - dragSession.offsetY}px, 0) scale(1.03)`;
+          const x = ev.clientX - dragSession.offsetX;
+          const y = ev.clientY - dragSession.offsetY;
 
           const w = window.innerWidth;
           const inLeft = ev.clientX <= EDGE_PX;
@@ -896,21 +933,36 @@ window.BuJoFilmDiary = (function () {
           if (trayOpen) {
             const slots = document.querySelectorAll('[data-tray-action]');
             let matched = null;
+            let hitRect = null;
             slots.forEach((slot) => {
               const r = slot.getBoundingClientRect();
               const hit = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
               slot.classList.toggle('is-hover', hit);
-              if (hit) matched = slot.dataset.trayAction;
+              if (hit) { matched = slot.dataset.trayAction; hitRect = r; }
             });
             trayHoverAction = matched;
+            if (hitRect) {
+              const cx = hitRect.left + hitRect.width / 2 - rect.width / 2;
+              const cy = hitRect.top + hitRect.height / 2 - 26;
+              dragSession.ghost.classList.add('is-sinking');
+              dragSession.ghost.style.transform = `translate3d(${cx}px, ${cy}px, 0) scale(0.72)`;
+            } else {
+              dragSession.ghost.classList.remove('is-sinking');
+              dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`;
+            }
             return;
           }
+
+          dragSession.ghost.classList.remove('is-sinking');
+          dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`;
 
           if (inLeft && !trayOpen) {
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
             renderWatchedDropOverlayPortal(false);
             trayFilmIds = getSessionFilmIds();
+            trayScheduleDate = todayIso();
+            trayCollectionName = '';
             trayOpen = true;
             renderMigrationTrayPortal();
             return;
@@ -959,7 +1011,10 @@ window.BuJoFilmDiary = (function () {
           window.removeEventListener('pointercancel', onUp);
 
           if (trayOpen) {
-            if (trayHoverAction) {
+            if (trayHoverAction === 'create-collection' || trayHoverAction === 'schedule') {
+              trayFilmIds = ids;
+              renderMigrationTrayPortal();
+            } else if (trayHoverAction) {
               trayFilmIds = ids;
               executeTrayAction(trayHoverAction);
             }
@@ -1110,8 +1165,8 @@ window.BuJoFilmDiary = (function () {
       if (val >= i) fill = '#f59e0b';
       else if (val >= i - 0.5) fill = `url(#${gradId})`;
       html += `
-        <span style="position:relative;display:inline-flex;width:28px;height:28px;cursor:pointer;user-select:none;">
-          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+        <span style="position:relative;display:inline-flex;width:26px;height:26px;cursor:pointer;user-select:none;">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
             <defs><linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="50%" stop-color="#f59e0b"/><stop offset="50%" stop-color="rgba(148,163,184,0.35)"/></linearGradient></defs>
             <path fill="${fill}" d="M12 2.2l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.2z"/>
           </svg>
@@ -1119,15 +1174,15 @@ window.BuJoFilmDiary = (function () {
           <span onclick="${clickCallPrefix}(${i})" style="position:absolute;right:0;top:0;width:50%;height:100%;"></span>
         </span>`;
     }
-    return html + `<span style="margin-left:8px;font-size:12px;font-weight:700;opacity:0.85;">${val.toFixed(1)} / 5</span></div>`;
+    return html + `<span style="margin-left:6px;font-size:12px;font-weight:700;opacity:0.85;">${val.toFixed(1)}</span></div>`;
   }
 
   function renderContextPillsRow(currentContext, onSelectCallPrefix) {
     const curLower = String(currentContext || '').toLowerCase();
-    return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${
+    return `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">${
       CONTEXT_PILLS.map(pill => {
         const active = curLower.includes(pill.toLowerCase());
-        return `<button type="button" onclick="${onSelectCallPrefix}('${escapeHtml(pill)}')" style="border:1px solid ${active ? '#0f172a' : 'rgba(15,23,42,0.12)'};border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;background:${active ? '#0f172a' : 'rgba(255,255,255,0.85)'};color:${active ? '#fff' : '#334155'};">${escapeHtml(pill)}</button>`;
+        return `<button type="button" onclick="${onSelectCallPrefix}('${escapeHtml(pill)}')" style="border:1px solid ${active ? '#0f172a' : 'rgba(15,23,42,0.12)'};border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;background:${active ? '#0f172a' : 'rgba(255,255,255,0.85)'};color:${active ? '#fff' : '#334155'};">${escapeHtml(pill)}</button>`;
       }).join('')
     }</div>`;
   }
@@ -1445,78 +1500,42 @@ window.BuJoFilmDiary = (function () {
       const hasUnderCard = total > 1 && nextItem && nextItem.filmId !== ld.filmId;
 
       logQueueModalHtml = `
-        <div onclick="if(event.target===this) BuJoFilmDiary.cancelCurrentLogItem()" style="position:fixed;inset:0;z-index:2147483060;background:rgba(15,23,42,0.28);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
-          <div onclick="event.stopPropagation()" style="width:100%;max-width:420px;border-radius:28px;padding:22px;background:linear-gradient(155deg,rgba(255,255,255,0.94) 0%,rgba(241,245,249,0.88) 100%);border:1px solid rgba(255,255,255,0.95);box-shadow:0 28px 70px rgba(15,23,42,0.32);color:#0f172a;">
+        <div onclick="if(event.target===this) BuJoFilmDiary.cancelCurrentLogItem()" style="position:fixed;inset:0;z-index:2147483060;background:rgba(241,245,249,0.28);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+          <div onclick="event.stopPropagation()" class="fd-rating-morph-card ${queueCommitting ? 'is-committing' : ''}">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#0284c7;">Log Queue · ${pos} of ${total}</span>
-              <span style="font-size:11px;font-weight:700;opacity:0.65;">${total > 1 ? `${total - 1} more after this` : 'Last film'}</span>
+              <span style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#0284c7;">Log Queue · ${pos} of ${total}</span>
+              <span style="font-size:10px;font-weight:700;opacity:0.65;">${total > 1 ? `${total - 1} left` : 'Last'}</span>
             </div>
 
             <div class="fd-stack-deck">
               ${hasUnderCard ? `
                 <div class="fd-stack-card is-under">
-                  <div style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(nextItem.title)}</div>
-                  <div style="font-size:11px;opacity:0.68;">Up next in stack</div>
+                  <div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(nextItem.title)}</div>
                 </div>` : ''}
               <div class="fd-stack-card is-top ${queueDropping ? 'is-dropping' : ''}">
                 <div style="display:flex;align-items:center;gap:10px;">
                   ${ld.posterUrl
-                    ? `<img src="${escapeHtml(ld.posterUrl)}" alt="" style="width:36px;height:52px;object-fit:cover;border-radius:8px;flex-shrink:0;">`
-                    : `<span style="font-size:20px;flex-shrink:0;">🎬</span>`}
+                    ? `<img src="${escapeHtml(ld.posterUrl)}" alt="" style="width:32px;height:46px;object-fit:cover;border-radius:8px;flex-shrink:0;">`
+                    : `<span style="font-size:18px;flex-shrink:0;">🎬</span>`}
                   <div style="min-width:0;flex:1;">
-                    <h3 style="margin:0;font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ld.title)}</h3>
-                    <div style="font-size:11px;opacity:0.7;">${[ld.director, ld.year].filter(Boolean).map(escapeHtml).join(' • ') || 'Ready to log'}</div>
+                    <div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ld.title)}</div>
+                    <div style="font-size:11px;opacity:0.68;">${[ld.director, ld.year].filter(Boolean).map(escapeHtml).join(' • ') || 'Ready to log'}</div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;opacity:0.7;margin-bottom:4px;">Watch Date</label>
-            <input type="date" value="${escapeHtml(ld.watchDate || todayIso())}" onchange="BuJoFilmDiary.setLogDraftField('watchDate', this.value)" style="width:100%;padding:9px 12px;border-radius:14px;border:1px solid rgba(15,23,42,0.14);background:#fff;color:#0f172a;font-size:14px;font-weight:600;box-sizing:border-box;margin-bottom:12px;" />
-            <div style="margin-bottom:12px;">${renderHalfStarPicker(ld.rating, 'BuJoFilmDiary.setLogDraftRating', 'queue_picker')}</div>
-            <div style="display:flex;gap:8px;margin-bottom:10px;">
-              <button type="button" onclick="BuJoFilmDiary.toggleLogDraftFlag('liked')" style="flex:1;border:1px solid rgba(15,23,42,0.14);border-radius:14px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;background:${ld.liked ? '#ffe4e6' : '#fff'};color:${ld.liked ? '#e11d48' : '#0f172a'};">♥ Like</button>
-              <button type="button" onclick="BuJoFilmDiary.toggleLogDraftFlag('rewatch')" style="flex:1;border:1px solid rgba(15,23,42,0.14);border-radius:14px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;background:${ld.rewatch ? '#e0f2fe' : '#fff'};color:${ld.rewatch ? '#0284c7' : '#0f172a'};">↻ Rewatch</button>
+            <input type="date" value="${escapeHtml(ld.watchDate || todayIso())}" onchange="BuJoFilmDiary.setLogDraftField('watchDate', this.value)" style="width:100%;padding:7px 10px;border-radius:12px;border:1px solid rgba(15,23,42,0.14);background:#fff;color:#0f172a;font-size:13px;font-weight:600;box-sizing:border-box;margin-bottom:8px;" />
+            <div style="margin-bottom:8px;">${renderHalfStarPicker(ld.rating, 'BuJoFilmDiary.setLogDraftRating', 'queue_picker')}</div>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <button type="button" onclick="BuJoFilmDiary.toggleLogDraftFlag('liked')" style="flex:1;border:1px solid rgba(15,23,42,0.14);border-radius:12px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;background:${ld.liked ? '#ffe4e6' : '#fff'};color:${ld.liked ? '#e11d48' : '#0f172a'};">♥ Like</button>
+              <button type="button" onclick="BuJoFilmDiary.toggleLogDraftFlag('rewatch')" style="flex:1;border:1px solid rgba(15,23,42,0.14);border-radius:12px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;background:${ld.rewatch ? '#e0f2fe' : '#fff'};color:${ld.rewatch ? '#0284c7' : '#0f172a'};">↻ Rewatch</button>
             </div>
             ${renderContextPillsRow(ld.context, 'BuJoFilmDiary.toggleLogDraftContextPill')}
-            <input type="text" value="${escapeHtml(ld.context || '')}" placeholder="Quick note or context..." oninput="BuJoFilmDiary.setLogDraftField('context', this.value)" style="width:100%;margin-top:10px;margin-bottom:14px;padding:9px 12px;border-radius:14px;border:1px solid rgba(15,23,42,0.14);background:#fff;color:#0f172a;font-size:12px;box-sizing:border-box;" />
+            <input type="text" value="${escapeHtml(ld.context || '')}" placeholder="Quick note..." oninput="BuJoFilmDiary.setLogDraftField('context', this.value)" style="width:100%;margin-top:8px;margin-bottom:12px;padding:7px 10px;border-radius:12px;border:1px solid rgba(15,23,42,0.14);background:#fff;color:#0f172a;font-size:12px;box-sizing:border-box;" />
             <div style="display:flex;justify-content:flex-end;gap:8px;">
-              <button type="button" onclick="BuJoFilmDiary.cancelCurrentLogItem()" style="border:1px solid rgba(15,23,42,0.18);border-radius:999px;padding:8px 14px;background:#fff;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">Cancel</button>
-              <button type="button" onclick="BuJoFilmDiary.confirmCurrentLogItem()" style="border:none;border-radius:999px;padding:8px 18px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Add to Watched</button>
-            </div>
-          </div>
-        </div>`;
-    }
-
-    let collectionModalHtml = '';
-    if (state.collectionDraft) {
-      const count = state.collectionDraft.filmIds.length;
-      collectionModalHtml = `
-        <div onclick="if(event.target===this) BuJoFilmDiary.cancelCollectionCreate()" style="position:fixed;inset:0;z-index:2147483065;background:rgba(15,23,42,0.34);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
-          <div onclick="event.stopPropagation()" style="width:100%;max-width:360px;border-radius:26px;padding:20px;background:rgba(255,255,255,0.96);border:1px solid rgba(255,255,255,0.98);box-shadow:0 24px 60px rgba(15,23,42,0.28);color:#0f172a;">
-            <h3 style="margin:0 0 4px;font-size:17px;font-weight:800;">Create Collection</h3>
-            <div style="font-size:12px;opacity:0.72;margin-bottom:12px;">${count} ${count === 1 ? 'film' : 'films'} selected</div>
-            <input id="fd-collection-name-input" type="text" value="${escapeHtml(state.collectionDraft.name)}" placeholder="e.g. Mission: Impossible" oninput="BuJoFilmDiary.setCollectionDraftName(this.value)" style="width:100%;padding:10px 12px;border-radius:14px;border:1px solid rgba(15,23,42,0.18);font-size:13px;box-sizing:border-box;margin-bottom:14px;" />
-            <div style="display:flex;justify-content:flex-end;gap:8px;">
-              <button type="button" onclick="BuJoFilmDiary.cancelCollectionCreate()" style="border:1px solid rgba(15,23,42,0.18);border-radius:999px;padding:8px 14px;background:#fff;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">Cancel</button>
-              <button type="button" onclick="BuJoFilmDiary.confirmCollectionCreate()" style="border:none;border-radius:999px;padding:8px 16px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Confirm</button>
-            </div>
-          </div>
-        </div>`;
-    }
-
-    let futureLogModalHtml = '';
-    if (state.futureLogDraft) {
-      const fl = state.futureLogDraft;
-      futureLogModalHtml = `
-        <div onclick="if(event.target===this) BuJoFilmDiary.closeScheduleFutureLogModal()" style="position:fixed;inset:0;z-index:2147483055;background:rgba(15,23,42,0.34);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
-          <div onclick="event.stopPropagation()" style="width:100%;max-width:360px;border-radius:26px;padding:20px;background:rgba(255,255,255,0.96);border:1px solid rgba(255,255,255,0.98);box-shadow:0 24px 60px rgba(15,23,42,0.28);color:#0f172a;">
-            <h3 style="margin:0 0 4px;font-size:17px;font-weight:800;">Schedule in Future Log</h3>
-            <div style="font-size:12px;opacity:0.72;margin-bottom:12px;">${escapeHtml(fl.title)}${fl.year ? ` (${escapeHtml(fl.year)})` : ''}</div>
-            <input id="bujo-futurelog-date-input" type="date" value="${escapeHtml(fl.date)}" onchange="BuJoFilmDiary.setFutureLogDraftDate(this.value)" style="width:100%;padding:10px 12px;border-radius:14px;border:1px solid rgba(15,23,42,0.18);font-size:14px;box-sizing:border-box;margin-bottom:14px;" />
-            <div style="display:flex;justify-content:flex-end;gap:8px;">
-              <button type="button" onclick="BuJoFilmDiary.closeScheduleFutureLogModal()" style="border:1px solid rgba(15,23,42,0.18);border-radius:999px;padding:8px 14px;background:#fff;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">Cancel</button>
-              <button type="button" onclick="BuJoFilmDiary.confirmScheduleFutureLog()" style="border:none;border-radius:999px;padding:8px 16px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Add to Future Log</button>
+              <button type="button" onclick="BuJoFilmDiary.cancelCurrentLogItem()" style="border:1px solid rgba(15,23,42,0.18);border-radius:999px;padding:7px 13px;background:#fff;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">Cancel</button>
+              <button type="button" onclick="BuJoFilmDiary.confirmCurrentLogItem()" style="border:none;border-radius:999px;padding:7px 16px;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Add to Watched</button>
             </div>
           </div>
         </div>`;
@@ -1572,7 +1591,7 @@ window.BuJoFilmDiary = (function () {
       </div>
     `;
 
-    syncModalPortal(renderDetailModalHtml() + logQueueModalHtml + collectionModalHtml + futureLogModalHtml);
+    syncModalPortal(renderDetailModalHtml() + logQueueModalHtml);
     bindDeckSwipe();
     bindWatchlistDragTriggers();
 
@@ -1622,9 +1641,11 @@ window.BuJoFilmDiary = (function () {
     clearSelection,
     toggleCollectionsDrawer,
     toggleCollectionExpand,
-    setCollectionDraftName(v) { if (state.collectionDraft) state.collectionDraft.name = v; },
-    confirmCollectionCreate,
-    cancelCollectionCreate,
+    setTrayCollectionName(v) { trayCollectionName = v; },
+    setTrayScheduleDate(v) { trayScheduleDate = v; },
+    clearTrayInline() { trayHoverAction = null; renderMigrationTrayPortal(); },
+    confirmTrayCollection() { createCollectionWithIds(trayCollectionName, trayFilmIds); },
+    confirmTraySchedule() { applyScheduleToIds(trayFilmIds, trayScheduleDate); },
     executeTrayAction,
     executeTrayActionFromId(id, action) { trayFilmIds = [String(id)]; executeTrayAction(action); },
     closeMigrationTray,
@@ -1767,24 +1788,11 @@ window.BuJoFilmDiary = (function () {
     },
     closeWatchlistMenu() { state.watchlistMenu = null; renderWatchlistMenuPortal(); },
     openScheduleFutureLogModal(filmId) {
-      const film = state.films.find(f => String(f.id) === String(filmId));
-      if (!film) return;
-      state.futureLogDraft = { filmId: film.id, title: film.title, year: film.year || '', date: film.scheduledDate || todayIso() };
-      render();
-    },
-    closeScheduleFutureLogModal() { state.futureLogDraft = null; render(); },
-    setFutureLogDraftDate(v) { if (state.futureLogDraft) state.futureLogDraft.date = v; },
-    confirmScheduleFutureLog() {
-      const fl = state.futureLogDraft;
-      if (!fl) return;
-      const f = state.films.find(x => String(x.id) === String(fl.filmId));
-      if (f) {
-        f.scheduledDate = fl.date || todayIso();
-        f.futureLogEntryId = f.futureLogEntryId || uid('fl_');
-        saveData();
-      }
-      state.futureLogDraft = null;
-      render();
+      trayFilmIds = [String(filmId)];
+      trayScheduleDate = todayIso();
+      trayHoverAction = 'schedule';
+      trayOpen = true;
+      renderMigrationTrayPortal();
     },
     openFutureLogEntry(entryId) {
       if (window.FutureLogModule?.jumpToEntry) window.FutureLogModule.jumpToEntry(entryId);
