@@ -1069,3 +1069,11 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-
         transition: none;
     }
 }
+/* Theme preset buttons inside the island panel */
+#island-panel-body [onclick*="themePreset"] {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
