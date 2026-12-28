@@ -44,6 +44,8 @@ window.BuJoFilmDiary = (function () {
   let trayOpen = false;
   let trayHoverAction = null;
   let trayFilmIds = [];
+  let queueDropping = false;
+  let queueDropTimer = null;
 
   const state = {
     films: [],
@@ -539,6 +541,8 @@ window.BuJoFilmDiary = (function () {
 
   // Sequential log queue (right-edge / cross-deck drag to Watched)
   function startLogQueue(filmIds) {
+    clearTimeout(queueDropTimer);
+    queueDropping = false;
     const uniqueIds = [...new Set((filmIds || []).map(String))];
     const films = uniqueIds
       .map(id => state.films.find(f => String(f.id) === id))
@@ -548,6 +552,9 @@ window.BuJoFilmDiary = (function () {
     state.logQueue = films.map(f => ({
       filmId: f.id,
       title: f.title,
+      posterUrl: f.posterUrl || '',
+      year: f.year || '',
+      director: f.director || '',
       watchDate: todayIso(),
       rating: Number(f.rating) || 0,
       liked: Boolean(f.liked),
@@ -574,6 +581,7 @@ window.BuJoFilmDiary = (function () {
   }
 
   function confirmCurrentLogItem() {
+    if (queueDropping) return;
     const draft = state.logDraft;
     if (!draft) return;
     const film = state.films.find(f => String(f.id) === String(draft.filmId));
@@ -605,16 +613,29 @@ window.BuJoFilmDiary = (function () {
       };
       saveData();
     }
-    advanceLogQueue();
+
+    const hasMoreInStack = state.logQueue.length > 1;
     window.setTimeout(() => {
       if (state.pendingInsertAnim && state.pendingInsertAnim.filmId === String(draft.filmId)) {
         state.pendingInsertAnim = null;
         render();
       }
     }, 620);
+
+    if (hasMoreInStack) {
+      queueDropping = true;
+      render();
+      queueDropTimer = window.setTimeout(() => {
+        queueDropping = false;
+        advanceLogQueue();
+      }, 380);
+    } else {
+      advanceLogQueue();
+    }
   }
 
   function cancelCurrentLogItem() {
+    if (queueDropping) return;
     const draft = state.logDraft;
     if (draft) {
       const film = state.films.find(f => String(f.id) === String(draft.filmId));
@@ -664,7 +685,7 @@ window.BuJoFilmDiary = (function () {
     renderMigrationTrayPortal();
   }
 
-function renderMigrationTrayPortal() {
+  function renderMigrationTrayPortal() {
     const existing = document.getElementById('fd-migrate-tray-portal');
     if (!trayOpen || !trayFilmIds.length) {
       if (existing) existing.remove();
@@ -680,8 +701,8 @@ function renderMigrationTrayPortal() {
     const el = existing || document.createElement('div');
     el.id = 'fd-migrate-tray-portal';
     const count = trayFilmIds.length;
-el.innerHTML = `
-      <div onclick="BuJoFilmDiary.closeMigrationTray()" style="position:fixed;inset:0;z-index:2147483050;background:rgba(15,23,42,0.12);backdrop-filter:blur(4px);"></div>
+    el.innerHTML = `
+      <div class="fd-migrate-backdrop" onclick="BuJoFilmDiary.closeMigrationTray()"></div>
       <div class="fd-migrate-tray" role="menu">
         <div class="fd-migrate-tray-header">${count} ${count === 1 ? 'Film' : 'Films'}</div>
         <button type="button" data-tray-action="create-collection" class="fd-migrate-slot ${trayHoverAction === 'create-collection' ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('create-collection')">
@@ -698,6 +719,28 @@ el.innerHTML = `
         </button>
         <div class="fd-migrate-footer">
           <button type="button" class="fd-migrate-cancel" onclick="BuJoFilmDiary.closeMigrationTray()">Cancel</button>
+        </div>
+      </div>
+    `;
+    if (!existing) document.body.appendChild(el);
+  }
+
+  function renderWatchedDropOverlayPortal(armed = false) {
+    const existing = document.getElementById('fd-watched-drop-portal');
+    const show = Boolean(dragSession && (dragSession.overRightEdge || state.tab === 'watched') && !trayOpen);
+    if (!show) {
+      if (existing) existing.remove();
+      return;
+    }
+    const count = getSessionFilmIds().length;
+    const el = existing || document.createElement('div');
+    el.id = 'fd-watched-drop-portal';
+    el.innerHTML = `
+      <div class="fd-watched-drop-overlay">
+        <div class="fd-watched-drop-square ${armed ? 'is-armed' : ''}">
+          <span style="font-size:26px;">✓</span>
+          <span>Move to Watched</span>
+          <span style="font-size:11px;font-weight:700;opacity:0.7;">${count} ${count === 1 ? 'film' : 'films'}</span>
         </div>
       </div>
     `;
@@ -768,6 +811,8 @@ el.innerHTML = `
     const count = getSessionFilmIds().length;
     const badge = dragSession.ghost.querySelector('.fd-ghost-badge');
     if (badge) badge.textContent = count > 1 ? `×${count}` : 'Watchlist';
+    dragSession.ghost.classList.toggle('is-stacked', count > 1);
+    dragSession.ghost.style.setProperty('--stack-extra', count >= 3 ? '1' : '0.45');
   }
 
   function ensureEdgeGlows() {
@@ -803,27 +848,24 @@ el.innerHTML = `
 
         const sourceCard = btn.closest('.fd-entry-panel, .fd-grid-tile');
         const rect = sourceCard ? sourceCard.getBoundingClientRect() : btn.getBoundingClientRect();
-       const ghost = document.createElement('div');
+        const metaLine = [film.director, film.year, film.runtime ? `${film.runtime}m` : ''].filter(Boolean).join(' • ');
+
+        const ghost = document.createElement('div');
         ghost.className = 'fd-ghost-card';
         ghost.style.width = `${Math.min(340, Math.max(220, rect.width))}px`;
+        ghost.style.transform = `translate3d(${e.clientX - 28}px, ${e.clientY - 22}px, 0) scale(1.03)`;
         ghost.innerHTML = `
-          <span style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(film.title)}</span>
+          ${film.posterUrl
+            ? `<img src="${escapeHtml(film.posterUrl)}" alt="" style="width:32px;height:46px;object-fit:cover;border-radius:8px;flex-shrink:0;">`
+            : `<span style="font-size:18px;flex-shrink:0;">🎬</span>`}
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:13px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(film.title)}</div>
+            ${metaLine ? `<div style="font-size:11px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(metaLine)}</div>` : ''}
+          </div>
           <span class="fd-ghost-badge">Watchlist</span>
         `;
         document.body.appendChild(ghost);
         sourceCard?.classList.add('is-dragging');
-
-        ghost.style.cssText = `
-  position:fixed;left:0;top:0;margin:0;
-  width:${Math.min(340, Math.max(220, rect.width))}px;
-  z-index:2147483050;pointer-events:none;
-  background:rgba(15,23,42,0.95);color:#f8fafc;
-  border:1px solid rgba(255,255,255,0.28);
-  border-radius:16px;padding:10px 14px;
-  box-shadow:0 20px 44px rgba(0,0,0,0.38);
-  transform:translate3d(${e.clientX - 28}px,${e.clientY - 22}px,0) scale(1.03);
-  will-change:transform;
-`;
 
         const selectedIds = state.selectedIds.includes(primaryId) ? [...state.selectedIds] : [];
         dragSession = {
@@ -842,7 +884,7 @@ el.innerHTML = `
 
         const onMove = (ev) => {
           if (!dragSession) return;
-          dragSession.ghost.style.transform = `translate3d(${ev.clientX - dragSession.offsetX}px, ${ev.clientY - dragSession.offsetY}px, 0)`;
+          dragSession.ghost.style.transform = `translate3d(${ev.clientX - dragSession.offsetX}px, ${ev.clientY - dragSession.offsetY}px, 0) scale(1.03)`;
 
           const w = window.innerWidth;
           const inLeft = ev.clientX <= EDGE_PX;
@@ -867,6 +909,7 @@ el.innerHTML = `
           if (inLeft && !trayOpen) {
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
+            renderWatchedDropOverlayPortal(false);
             trayFilmIds = getSessionFilmIds();
             trayOpen = true;
             renderMigrationTrayPortal();
@@ -875,11 +918,13 @@ el.innerHTML = `
 
           if (inRight) {
             dragSession.overRightEdge = true;
+            renderWatchedDropOverlayPortal(true);
             if (!edgeRightTimer) {
               edgeRightTimer = setTimeout(() => {
                 if (dragSession && state.tab !== 'watched') {
                   state.tab = 'watched';
                   render();
+                  renderWatchedDropOverlayPortal(true);
                 }
               }, EDGE_DWELL_MS);
             }
@@ -887,6 +932,7 @@ el.innerHTML = `
             dragSession.overRightEdge = false;
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
+            renderWatchedDropOverlayPortal(state.tab === 'watched');
           }
 
           updateHoverScoop(ev.clientX, ev.clientY);
@@ -906,6 +952,7 @@ el.innerHTML = `
           dragSession.ghost?.remove();
           dragSession.sourceCard?.classList.remove('is-dragging');
           dragSession = null;
+          renderWatchedDropOverlayPortal(false);
 
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
@@ -1394,14 +1441,36 @@ el.innerHTML = `
       const ld = state.logDraft;
       const total = state.logQueue.length;
       const pos = state.logQueueIndex + 1;
+      const nextItem = state.logQueue[(state.logQueueIndex + 1) % total];
+      const hasUnderCard = total > 1 && nextItem && nextItem.filmId !== ld.filmId;
+
       logQueueModalHtml = `
-        <div onclick="if(event.target===this) BuJoFilmDiary.cancelCurrentLogItem()" style="position:fixed;inset:0;z-index:2147483060;background:rgba(15,23,42,0.34);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+        <div onclick="if(event.target===this) BuJoFilmDiary.cancelCurrentLogItem()" style="position:fixed;inset:0;z-index:2147483060;background:rgba(15,23,42,0.28);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
           <div onclick="event.stopPropagation()" style="width:100%;max-width:420px;border-radius:28px;padding:22px;background:linear-gradient(155deg,rgba(255,255,255,0.94) 0%,rgba(241,245,249,0.88) 100%);border:1px solid rgba(255,255,255,0.95);box-shadow:0 28px 70px rgba(15,23,42,0.32);color:#0f172a;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
               <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#0284c7;">Log Queue · ${pos} of ${total}</span>
               <span style="font-size:11px;font-weight:700;opacity:0.65;">${total > 1 ? `${total - 1} more after this` : 'Last film'}</span>
             </div>
-            <h3 style="margin:0 0 12px;font-size:19px;font-weight:800;">${escapeHtml(ld.title)}</h3>
+
+            <div class="fd-stack-deck">
+              ${hasUnderCard ? `
+                <div class="fd-stack-card is-under">
+                  <div style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(nextItem.title)}</div>
+                  <div style="font-size:11px;opacity:0.68;">Up next in stack</div>
+                </div>` : ''}
+              <div class="fd-stack-card is-top ${queueDropping ? 'is-dropping' : ''}">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  ${ld.posterUrl
+                    ? `<img src="${escapeHtml(ld.posterUrl)}" alt="" style="width:36px;height:52px;object-fit:cover;border-radius:8px;flex-shrink:0;">`
+                    : `<span style="font-size:20px;flex-shrink:0;">🎬</span>`}
+                  <div style="min-width:0;flex:1;">
+                    <h3 style="margin:0;font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ld.title)}</h3>
+                    <div style="font-size:11px;opacity:0.7;">${[ld.director, ld.year].filter(Boolean).map(escapeHtml).join(' • ') || 'Ready to log'}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;opacity:0.7;margin-bottom:4px;">Watch Date</label>
             <input type="date" value="${escapeHtml(ld.watchDate || todayIso())}" onchange="BuJoFilmDiary.setLogDraftField('watchDate', this.value)" style="width:100%;padding:9px 12px;border-radius:14px;border:1px solid rgba(15,23,42,0.14);background:#fff;color:#0f172a;font-size:14px;font-weight:600;box-sizing:border-box;margin-bottom:12px;" />
             <div style="margin-bottom:12px;">${renderHalfStarPicker(ld.rating, 'BuJoFilmDiary.setLogDraftRating', 'queue_picker')}</div>
@@ -1510,11 +1579,11 @@ el.innerHTML = `
     if (typeof cleanupCardHeaderFade === 'function') cleanupCardHeaderFade();
     cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
   }
-function closeWatchlistMenu() {
-  state.watchlistMenu = null;
-  renderWatchlistMenuPortal();
-}
-  
+
+  function closeWatchlistMenu() {
+    state.watchlistMenu = null;
+    renderWatchlistMenuPortal();
+  }
 
   function renderWatchlistMenuPortal() {
     const existing = document.getElementById('bujo-watchlist-menu-portal');
