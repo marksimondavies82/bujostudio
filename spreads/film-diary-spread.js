@@ -11,7 +11,6 @@ export function mount(el, ctx = {}) {
 
     body.classList.add('bujo-film-collection');
 
-    // Dedicated host inside the spread body so BuJoFilmDiary.mount() never wipes the header
     const host = document.createElement('div');
     host.id = 'bujo-film-diary-host';
     body.appendChild(host);
@@ -451,31 +450,21 @@ export function mount(el, ctx = {}) {
             gap: 8px;
             margin-top: 4px;
         }
-        .fd-migrate-more,
         .fd-migrate-cancel {
             border: 1px solid rgba(255, 255, 255, 0.85);
             border-radius: 999px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-        .fd-migrate-more {
-            padding: 10px 22px;
-            font-size: 13px;
-            background: rgba(255, 255, 255, 0.94);
-            color: #0f172a;
-            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
-        }
-        .fd-migrate-cancel {
             padding: 8px 18px;
             font-size: 12px;
+            font-weight: 700;
             background: rgba(255, 255, 255, 0.86);
             color: #0f172a;
             box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
+            cursor: pointer;
         }
 
-        /* Floating drag ghost: sits ABOVE menu tiles so it can sink into them */
+        /* Floating drag ghost: stays solid while dragging, sinks only on drop */
         .fd-ghost-card {
             position: fixed;
             left: 0;
@@ -494,12 +483,13 @@ export function mount(el, ctx = {}) {
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
             transform-style: preserve-3d;
-            transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+            opacity: 1;
             will-change: transform, opacity;
         }
-        .fd-ghost-card.is-sinking {
-            opacity: 0.48;
-            filter: saturate(0.85);
+        .fd-ghost-card.is-sinking-drop {
+            transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+            transform: var(--drop-transform, translate3d(0, 0, 0) scale(0.55)) !important;
+            opacity: 0;
         }
         .fd-ghost-card.is-stacked::before,
         .fd-ghost-card.is-stacked::after {
@@ -570,68 +560,79 @@ export function mount(el, ctx = {}) {
             box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.24), 0 26px 60px rgba(15, 23, 42, 0.25);
         }
 
-        /* Compact rating card morph + shrink-back toward Watched diary */
-        .fd-rating-morph-card {
-            width: 100%;
-            max-width: 340px;
-            border-radius: 24px;
-            padding: 16px;
-            background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(241, 245, 249, 0.9));
-            border: 1.5px solid rgba(255, 255, 255, 0.96);
-            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
-            color: #0f172a;
-            transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+        /* Unified morphing rating card (extends down on open, closes drawer, peels & drops behind square) */
+        @keyframes fdCardExtendOpen {
+            0% {
+                opacity: 0.92;
+                transform: translate3d(0, 18px, 0) scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) scale(1);
+            }
         }
-        .fd-rating-morph-card.is-committing {
-            transform: translate3d(42px, 52px, 0) scale(0.42);
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        /* Sequential stack slide-and-drop animation when adding >1 film to Watched */
-        @keyframes fdStackSlideDrop {
+        @keyframes fdCardPeelDrop {
             0% {
                 opacity: 1;
                 transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
             }
-            45% {
+            42% {
                 opacity: 1;
-                transform: translate3d(26px, 28px, 0) rotate(3.2deg) scale(0.98);
+                transform: translate3d(28px, 24px, 0) rotate(3.5deg) scale(0.96);
             }
             100% {
                 opacity: 0;
-                transform: translate3d(0, 120px, 0) rotate(0deg) scale(0.86);
+                transform: translate3d(0, 150px, 0) rotate(0deg) scale(0.76);
             }
         }
-        .fd-stack-deck {
+        .fd-stack-stage {
             position: relative;
             width: 100%;
-            max-width: 420px;
-            min-height: 64px;
-            margin-bottom: 10px;
+            max-width: 360px;
         }
-        .fd-stack-card {
-            border-radius: 18px;
-            padding: 10px 12px;
-            background: rgba(255, 255, 255, 0.96);
+        .fd-stack-underlay {
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            bottom: -10px;
+            z-index: 1;
+            border-radius: 24px;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.88);
             border: 1px solid rgba(15, 23, 42, 0.12);
             box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
             color: #0f172a;
-        }
-        .fd-stack-card.is-under {
-            position: absolute;
-            inset: auto 8px -7px 8px;
-            z-index: 0;
-            opacity: 0.72;
             transform: scale(0.96);
+            opacity: 0.78;
             pointer-events: none;
         }
-        .fd-stack-card.is-top {
+        .fd-rating-morph-card {
             position: relative;
-            z-index: 2;
+            z-index: 3;
+            width: 100%;
+            border-radius: 24px;
+            padding: 14px 16px;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.97), rgba(241, 245, 249, 0.92));
+            border: 1.5px solid rgba(255, 255, 255, 0.98);
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
+            color: #0f172a;
+            animation: fdCardExtendOpen 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
-        .fd-stack-card.is-dropping {
-            animation: fdStackSlideDrop 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        .fd-rating-drawer {
+            overflow: hidden;
+            max-height: 420px;
+            opacity: 1;
+            transition: max-height 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, margin-top 240ms ease;
+        }
+        .fd-rating-morph-card.is-collapsing .fd-rating-drawer {
+            max-height: 0;
+            opacity: 0;
+            margin-top: 0;
+            pointer-events: none;
+        }
+        .fd-rating-morph-card.is-dropping {
+            z-index: 2;
+            animation: fdCardPeelDrop 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
             pointer-events: none;
         }
 
@@ -652,7 +653,6 @@ export function mount(el, ctx = {}) {
             animation: fdSettleIn 440ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
-        /* Keep the existing dark poster detail modal isolated from light/dark page tokens */
         #bujo-film-modal-portal {
             color-scheme: dark;
         }
