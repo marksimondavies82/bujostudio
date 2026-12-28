@@ -117,33 +117,6 @@ export function mount(el, ctx = {}) {
         .fd-grid-wrap {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-            .fd-migrate-slot {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            width: 100%;
-            min-height: 76px;
-            padding: 10px 8px;
-            border-radius: 16px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            background: rgba(255, 255, 255, 0.08);
-            color: #f8fafc;
-            font-size: 11px;
-            font-weight: 700;
-            text-align: center;
-            line-height: 1.2;
-            cursor: pointer;
-        }
-        .fd-migrate-slot.is-hover,
-        .fd-migrate-slot:hover {
-            border-color: rgba(255, 255, 255, 0.65);
-            background: rgba(2, 132, 199, 0.42);
-        }
-        .fd-migrate-slot.is-danger.is-hover {
-            background: rgba(225, 29, 72, 0.46);
-        }
             gap: 10px;
         }
         .fd-grid-tile {
@@ -328,7 +301,7 @@ export function mount(el, ctx = {}) {
             gap: 6px;
         }
 
-        /* Edge glows & left migration tray */
+        /* Edge glows & migration tray */
         .fd-edge-glow {
             position: fixed;
             top: 0;
@@ -350,121 +323,252 @@ export function mount(el, ctx = {}) {
         .fd-edge-glow.is-active {
             opacity: 1;
         }
-.fd-migrate-tray {
-    position: fixed !important;
-    left: 50% !important;
-    top: 50% !important;
-    right: auto !important;
-    bottom: auto !important;
-    transform: translate(-50%, -50%) !important;
-    z-index: 2147483060 !important;
-    width: min(320px, calc(100vw - 32px)) !important;
-    padding: 0 !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
-}
-.fd-migrate-tray-header {
-    grid-column: 1 / -1;
-    text-align: center;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-secondary, #475569);
-    margin-bottom: -2px;
-}
-.fd-migrate-slot {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    min-height: 112px !important;
-    padding: 14px 10px !important;
-    border-radius: 24px !important;
-    border: 1px solid rgba(255, 255, 255, 0.9) !important;
-    background: rgba(255, 255, 255, 0.94) !important;
-    color: #0f172a !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    text-align: center !important;
-    line-height: 1.2 !important;
-    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16) !important;
-    backdrop-filter: blur(18px) !important;
-    -webkit-backdrop-filter: blur(18px) !important;
-    cursor: pointer !important;
-}
-.fd-migrate-slot.is-hover,
-.fd-migrate-slot:hover {
-    border-color: var(--accent, #0284c7) !important;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0284c7) 26%, transparent), 0 18px 40px rgba(15, 23, 42, 0.2) !important;
-}
-.fd-migrate-slot.is-danger.is-hover {
-    border-color: #e11d48 !important;
-    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.24), 0 18px 40px rgba(15, 23, 42, 0.2) !important;
-}
-.fd-migrate-footer {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    margin-top: 2px;
-}
-.fd-migrate-more,
-.fd-migrate-cancel {
-    border: 1px solid rgba(255, 255, 255, 0.85);
-    border-radius: 999px;
-    font-weight: 700;
-    cursor: pointer;
-}
-.fd-migrate-more {
-    padding: 10px 22px;
-    font-size: 13px;
-    background: rgba(255, 255, 255, 0.94);
-    color: #0f172a;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
-}
-.fd-migrate-cancel {
-    padding: 6px 14px;
-    font-size: 12px;
-    background: rgba(148, 163, 184, 0.55);
-    color: #0f172a;
-}
+        #fd-migrate-tray-portal {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483060;
+            pointer-events: none;
+        }
+        .fd-migrate-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(241, 245, 249, 0.36);
+            backdrop-filter: blur(8px) saturate(140%);
+            -webkit-backdrop-filter: blur(8px) saturate(140%);
+            pointer-events: auto;
+        }
+        .fd-migrate-tray {
+            position: fixed !important;
+            left: 50% !important;
+            top: 50% !important;
+            right: auto !important;
+            bottom: auto !important;
+            transform: translate(-50%, -50%) !important;
+            z-index: 2147483065 !important;
+            width: min(320px, calc(100vw - 32px)) !important;
+            padding: 0 !important;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 12px !important;
+            pointer-events: auto;
+        }
+        .fd-migrate-tray-header {
+            grid-column: 1 / -1;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #0f172a;
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 999px;
+            padding: 5px 12px;
+            justify-self: center;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+        }
+        .fd-migrate-slot {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 8px !important;
+            min-height: 112px !important;
+            padding: 14px 10px !important;
+            border-radius: 24px !important;
+            border: 1px solid rgba(255, 255, 255, 0.9) !important;
+            background: rgba(255, 255, 255, 0.94) !important;
+            color: #0f172a !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            text-align: center !important;
+            line-height: 1.2 !important;
+            box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16) !important;
+            backdrop-filter: blur(18px) !important;
+            -webkit-backdrop-filter: blur(18px) !important;
+            cursor: pointer !important;
+        }
+        .fd-migrate-slot.is-hover,
+        .fd-migrate-slot:hover {
+            border-color: var(--accent, #0284c7) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0284c7) 26%, transparent), 0 18px 40px rgba(15, 23, 42, 0.2) !important;
+        }
+        .fd-migrate-slot.is-danger.is-hover {
+            border-color: #e11d48 !important;
+            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.24), 0 18px 40px rgba(15, 23, 42, 0.2) !important;
+        }
+        .fd-migrate-footer {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .fd-migrate-more,
+        .fd-migrate-cancel {
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 999px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .fd-migrate-more {
+            padding: 10px 22px;
+            font-size: 13px;
+            background: rgba(255, 255, 255, 0.94);
+            color: #0f172a;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+        }
+        .fd-migrate-cancel {
+            padding: 8px 18px;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.86);
+            color: #0f172a;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
 
-/* Floating drag ghost (matches Daily Log's frosted card + stack feel) */
-.fd-ghost-card {
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 2147483040;
-    pointer-events: none;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.96);
-    color: #0f172a;
-    border: 1.5px solid rgba(56, 189, 248, 0.75);
-    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
-    will-change: transform;
-}
+        /* Floating drag ghost (frosted Daily Log card + multi-item stack layers) */
+        .fd-ghost-card {
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 2147483040;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 18px;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.88));
+            color: #0f172a;
+            border: 1.5px solid rgba(56, 189, 248, 0.75);
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+        .fd-ghost-card.is-stacked::before,
+        .fd-ghost-card.is-stacked::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.82), rgba(241, 245, 249, 0.72));
+            border: 1px solid rgba(255, 255, 255, 0.82);
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+            z-index: -1;
+            pointer-events: none;
+        }
+        .fd-ghost-card.is-stacked::before {
+            transform: translate(5px, 6px) rotate(1.4deg);
+        }
+        .fd-ghost-card.is-stacked::after {
+            transform: translate(10px, 12px) rotate(2.8deg);
+            opacity: calc(min(1, var(--stack-extra, 1)));
+        }
         .fd-ghost-badge {
             margin-left: auto;
-            padding: 2px 8px;
+            padding: 3px 9px;
             border-radius: 999px;
             font-size: 11px;
             font-weight: 800;
-            background: rgba(2, 132, 199, 0.85);
-            color: #fff;
+            background: rgba(2, 132, 199, 0.14);
+            color: #0369a1;
+            border: 1px solid rgba(2, 132, 199, 0.28);
             flex-shrink: 0;
+        }
+
+        /* Drag-to-Watched square overlay over open Watched spread */
+        .fd-watched-drop-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483055;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            background: rgba(241, 245, 249, 0.24);
+            backdrop-filter: blur(5px) saturate(130%);
+            -webkit-backdrop-filter: blur(5px) saturate(130%);
+            pointer-events: none;
+        }
+        .fd-watched-drop-square {
+            width: 168px;
+            height: 168px;
+            border-radius: 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.92);
+            color: #0f172a;
+            border: 2px solid rgba(16, 185, 129, 0.65);
+            box-shadow: 0 22px 54px rgba(15, 23, 42, 0.2);
+            font-size: 14px;
+            font-weight: 800;
+            text-align: center;
+            transition: transform 180ms ease, box-shadow 180ms ease;
+        }
+        .fd-watched-drop-square.is-armed {
+            transform: scale(1.06);
+            box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.24), 0 26px 60px rgba(15, 23, 42, 0.25);
+        }
+
+        /* Sequential stack slide-and-drop animation when adding >1 film to Watched */
+        @keyframes fdStackSlideDrop {
+            0% {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+            }
+            45% {
+                opacity: 1;
+                transform: translate3d(26px, 28px, 0) rotate(3.2deg) scale(0.98);
+            }
+            100% {
+                opacity: 0;
+                transform: translate3d(0, 120px, 0) rotate(0deg) scale(0.86);
+            }
+        }
+        .fd-stack-deck {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            min-height: 112px;
+            margin-bottom: 12px;
+        }
+        .fd-stack-card {
+            border-radius: 20px;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16);
+            color: #0f172a;
+        }
+        .fd-stack-card.is-under {
+            position: absolute;
+            inset: auto 8px -8px 8px;
+            z-index: 0;
+            opacity: 0.72;
+            transform: scale(0.96);
+            pointer-events: none;
+        }
+        .fd-stack-card.is-top {
+            position: relative;
+            z-index: 2;
+        }
+        .fd-stack-card.is-dropping {
+            animation: fdStackSlideDrop 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            pointer-events: none;
         }
 
         /* Chronological insert & parting animations */
