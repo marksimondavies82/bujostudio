@@ -523,20 +523,25 @@ export function mount(el, ctx = {}) {
         }
 
         /* Drag-to-Watched square overlay over open Watched spread */
-        .fd-watched-drop-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 2147483055;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 14px;
-            background: rgba(241, 245, 249, 0.24);
-            backdrop-filter: blur(5px) saturate(130%);
-            -webkit-backdrop-filter: blur(5px) saturate(130%);
-            pointer-events: none;
-        }
+       @keyframes fdDropFadeIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: scale(1); }
+}
+.fd-watched-drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483055;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(241, 245, 249, 0.24);
+    backdrop-filter: blur(5px) saturate(130%);
+    -webkit-backdrop-filter: blur(5px) saturate(130%);
+    pointer-events: none;
+    animation: fdDropFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
         .fd-watched-drop-square {
             width: 168px;
             height: 168px;
