@@ -812,6 +812,18 @@ function renderMigrationTrayPortal() {
         document.body.appendChild(ghost);
         sourceCard?.classList.add('is-dragging');
 
+        ghost.style.cssText = `
+  position:fixed;left:0;top:0;margin:0;
+  width:${Math.min(340, Math.max(220, rect.width))}px;
+  z-index:2147483050;pointer-events:none;
+  background:rgba(15,23,42,0.95);color:#f8fafc;
+  border:1px solid rgba(255,255,255,0.28);
+  border-radius:16px;padding:10px 14px;
+  box-shadow:0 20px 44px rgba(0,0,0,0.38);
+  transform:translate3d(${e.clientX - 28}px,${e.clientY - 22}px,0) scale(1.03);
+  will-change:transform;
+`;
+
         const selectedIds = state.selectedIds.includes(primaryId) ? [...state.selectedIds] : [];
         dragSession = {
           primaryId,
