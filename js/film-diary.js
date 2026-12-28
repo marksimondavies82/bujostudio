@@ -721,7 +721,7 @@ function formatShortScheduledDate(rawDate) {
               director: '',
               year: '',
               runtime: '',
-             state.tab = tabName === 'watched' ? 'watched' : 'watchlist';
+             
               genres: '',
               cast: '',
               streaming: '',
@@ -1100,10 +1100,7 @@ function bindDeckSwipe() {
   let lockedHorizontal = false;
   let settleTimer = null;
 
-  const basePct = () => (state.tab === 'watched' ? -50 : 0);
-        const isEdgeBounce =
-  (state.tab === 'watchlist' && dx > 0) || (state.tab === 'watched' && dx < 0);
-
+ 
   const resetTrack = () => {
     window.clearTimeout(settleTimer);
     track.classList.remove('is-dragging');
@@ -1186,7 +1183,7 @@ function bindDeckSwipe() {
     const width = viewport.clientWidth || 1;
     const threshold = Math.min(72, width * 0.18);
 
-    let targetTab = state.tab;
+    
     let targetTab = state.tab;
     if (state.tab === 'watchlist' && dx < -threshold) targetTab = 'watched';
     if (state.tab === 'watched' && dx > threshold) targetTab = 'watchlist';
@@ -1906,7 +1903,7 @@ let futureLogModalHtml = '';
                       <input id="bujo-add-title-input" type="text" value="${escapeHtml(ad.title)}" placeholder="Type movie title..."
                         oninput="BuJoFilmDiary.scheduleTmdbAddSearch(this.value)"
                         style="display:block;width:100%;min-width:0;max-width:100%;padding:9px 12px;border:none;background:transparent;color:#0f172a;font-size:13px;box-sizing:border-box;" />
-                    </div>
+                
                     <div id="bujo-add-tmdb-dropdown" style="display:none;margin-bottom:10px;border-radius:14px;border:1px solid rgba(255,255,255,0.72);background:rgba(255,255,255,0.42);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);overflow:hidden;"></div>
 
                    
@@ -2167,7 +2164,7 @@ cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
             },
             setTab(tabName) {
                 closeWatchlistMenu();
-              state.tab = tabName === 'watchlist' ? 'watchlist' : 'watched';
+              state.tab = tabName === 'watched' ? 'watched' : 'watchlist';
               state.searchInputFocused = false;
                 if (state.tab === 'watched') ensureCurrentMonthExpanded();
               render();
