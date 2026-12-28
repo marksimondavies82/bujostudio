@@ -16,15 +16,23 @@ export function mount(el, ctx = {}) {
     host.id = 'bujo-film-diary-host';
     body.appendChild(host);
 
-    // Hide Film Diary's old internal header while keeping its TMDb/deck/modals intact
     const style = document.createElement('style');
     style.textContent = `
         .bujo-film-collection {
+            position: relative;
             display: flex;
             flex-direction: column;
             height: 100%;
             min-height: 0;
             overflow: hidden;
+        }
+        .bujo-film-collection::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background: var(--bg-canvas, var(--bg-base, transparent));
         }
         .bujo-film-collection #bujo-film-diary-host > .bujo-card-header {
             display: none;
@@ -62,12 +70,15 @@ export function mount(el, ctx = {}) {
             overscroll-behavior: contain;
             box-sizing: border-box;
         }
+
+        /* Panel lists & rows */
         .fd-panel-list {
             display: flex;
             flex-direction: column;
             gap: 8px;
         }
         .fd-entry-panel {
+            position: relative;
             display: flex;
             align-items: center;
             gap: 10px;
@@ -77,16 +88,93 @@ export function mount(el, ctx = {}) {
             border: 1px solid var(--row-border);
             box-shadow: var(--row-shadow);
             color: var(--text-primary);
-            transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), margin 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+        }
+        .fd-entry-panel.is-selected {
+            border-color: var(--accent, #0284c7);
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #0284c7) 32%, transparent), var(--row-shadow);
         }
         .fd-entry-panel.is-dragging {
-            opacity: 0.45;
+            opacity: 0.35;
             transform: scale(0.98);
         }
         .fd-entry-panel.is-drag-over {
             border-color: var(--accent, #0284c7);
-            box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #0284c7) 28%, transparent);
         }
+        .fd-entry-panel.is-scoop-hover {
+            border-color: var(--accent, #0284c7);
+            background:
+                linear-gradient(90deg, color-mix(in srgb, var(--accent, #0284c7) 26%, transparent) var(--scoop-progress, 0%), transparent var(--scoop-progress, 0%)),
+                var(--row-sheen),
+                var(--row-base);
+        }
+        .fd-entry-panel.is-scooped {
+            border-color: var(--accent, #0284c7);
+            opacity: 0.72;
+        }
+
+        /* Grid tiles with drag support */
+        .fd-grid-wrap {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+            gap: 10px;
+        }
+        .fd-grid-tile {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            cursor: pointer;
+            aspect-ratio: 2 / 3;
+            border: 1px solid var(--row-border);
+            background: var(--row-base);
+        }
+        .fd-grid-tile.is-selected {
+            box-shadow: 0 0 0 2px var(--accent, #0284c7);
+        }
+        .fd-grid-drag-btn {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            z-index: 2;
+            width: 26px;
+            height: 26px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(15, 23, 42, 0.72);
+            color: #f8fafc;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            cursor: grab;
+            touch-action: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .fd-grid-select-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            z-index: 2;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            background: rgba(15, 23, 42, 0.65);
+            color: #f8fafc;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .fd-grid-select-btn.is-selected {
+            background: var(--accent, #0284c7);
+            border-color: #fff;
+        }
+
+        /* Drag handle & selection toggle */
         .fd-drag-handle {
             display: inline-flex;
             align-items: center;
@@ -106,21 +194,221 @@ export function mount(el, ctx = {}) {
         .fd-drag-handle:active {
             cursor: grabbing;
         }
+        .fd-select-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            border: 1px solid var(--surface-pill-border);
+            background: var(--surface-pill);
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .fd-select-btn.is-selected {
+            background: var(--accent, #0284c7);
+            color: #fff;
+            border-color: transparent;
+        }
+
+        /* Collections drawer & poster strip rows */
+        .fd-collections-box {
+            margin-bottom: 12px;
+            border-radius: 18px;
+            border: 1px solid var(--row-border);
+            background: var(--row-sheen), var(--row-base);
+            box-shadow: var(--row-shadow);
+            overflow: hidden;
+        }
+        .fd-collections-toggle {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .fd-collections-body {
+            padding: 0 10px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .fd-collection-row {
+            border-radius: 16px;
+            border: 1px solid var(--row-border);
+            background: var(--surface-pill);
+            overflow: hidden;
+        }
+        .fd-collection-summary {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 11px 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            text-align: left;
+            cursor: pointer;
+        }
+        .fd-collection-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+        }
+        .fd-collection-posters {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+        .fd-collection-poster {
+            width: 34px;
+            height: 50px;
+            border-radius: 7px;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+        .fd-collection-poster-fallback {
+            width: 34px;
+            height: 50px;
+            border-radius: 7px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            background: rgba(15, 23, 42, 0.16);
+        }
+        .fd-collection-items {
+            padding: 0 8px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        /* Edge glows & left migration tray */
+        .fd-edge-glow {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 44px;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 2147482950;
+            transition: opacity 160ms ease;
+        }
+        .fd-edge-glow.is-left {
+            left: 0;
+            background: linear-gradient(90deg, color-mix(in srgb, var(--accent, #0284c7) 42%, transparent), transparent);
+        }
+        .fd-edge-glow.is-right {
+            right: 0;
+            background: linear-gradient(270deg, rgba(16, 185, 129, 0.42), transparent);
+        }
+        .fd-edge-glow.is-active {
+            opacity: 1;
+        }
+        .fd-migrate-tray {
+            position: fixed;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 2147483030;
+            width: 210px;
+            padding: 10px;
+            border-radius: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: var(--surface-modal, rgba(15, 23, 42, 0.92));
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+        }
+        .fd-migrate-slot {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 9px 11px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            font-size: 12px;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+        }
+        .fd-migrate-slot.is-hover,
+        .fd-migrate-slot:hover {
+            border-color: rgba(255, 255, 255, 0.65);
+            background: rgba(2, 132, 199, 0.42);
+        }
+        .fd-migrate-slot.is-danger.is-hover {
+            background: rgba(225, 29, 72, 0.46);
+        }
+
+        /* Floating drag ghost */
         .fd-ghost-card {
             position: fixed;
-            z-index: 2147483020;
+            z-index: 2147483025;
             pointer-events: none;
             display: flex;
             align-items: center;
             gap: 10px;
             padding: 10px 14px;
             border-radius: 16px;
-            background: var(--surface-modal, rgba(15, 23, 42, 0.92));
-            color: var(--text-primary, #f8fafc);
-            border: 1px solid var(--row-border);
-            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
-            transform: translate3d(0, 0, 0) scale(1.03);
+            background: var(--surface-modal, rgba(15, 23, 42, 0.94));
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.34);
         }
+        .fd-ghost-badge {
+            margin-left: auto;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            background: rgba(2, 132, 199, 0.85);
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        /* Chronological insert & parting animations */
+        @keyframes fdPartAbove {
+            0% { margin-top: 0; }
+            45% { margin-top: 18px; }
+            100% { margin-top: 0; }
+        }
+        @keyframes fdSettleIn {
+            0% { opacity: 0; transform: translateY(-14px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .fd-anim-part {
+            animation: fdPartAbove 460ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .fd-anim-arrive {
+            animation: fdSettleIn 440ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
         /* Keep the existing dark poster detail modal isolated from light/dark page tokens */
         #bujo-film-modal-portal {
             color-scheme: dark;
