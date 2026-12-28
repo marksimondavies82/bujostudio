@@ -527,6 +527,26 @@ export function mount(el, ctx = {}) {
     from { opacity: 0; transform: scale(0.96); }
     to   { opacity: 1; transform: scale(1); }
 }
+
+@keyframes fdBackdropFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+.fd-watched-drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483055;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(241, 245, 249, 0.34);
+    backdrop-filter: blur(7px) saturate(135%);
+    -webkit-backdrop-filter: blur(7px) saturate(130%);
+    pointer-events: none;
+    animation: fdBackdropFadeIn 260ms ease forwards;
+}
 .fd-watched-drop-overlay {
     position: fixed;
     inset: 0;
