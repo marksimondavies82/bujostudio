@@ -685,12 +685,10 @@ window.BuJoFilmDiary = (function () {
       closeMigrationTray();
       const idSet = new Set(ids);
       state.films = state.films.filter(f => !idSet.has(String(f.id)));
-      state.collections.forEach(c => {
-        c.filmIds = c.filmIds.filter(id => !idSet.has(String(id)));
-      });
-      state.selectedIds = state.selectedIds.filter(id => !idSet.has(String(id)));
-      saveData();
-      saveCollections();
+state.collections.forEach(c => {
+  c.filmIds = c.filmIds.filter(id => String(id) !== String(film.id));
+});
+saveCollections();
       render();
     }
   }
@@ -925,7 +923,7 @@ window.BuJoFilmDiary = (function () {
 
         const { left: leftGlow, right: rightGlow } = ensureEdgeGlows();
 
-        const onMove = (ev) => {
+const onMove = (ev) => {
           if (!dragSession) return;
           const x = ev.clientX - dragSession.offsetX;
           const y = ev.clientY - dragSession.offsetY;
@@ -959,6 +957,8 @@ window.BuJoFilmDiary = (function () {
           if (inLeft && !trayOpen) {
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
+            clearTimeout(watchedOverlayTimer);
+            watchedOverlayTimer = null;
             renderWatchedDropOverlayPortal(false);
             trayFilmIds = getSessionFilmIds();
             trayScheduleDate = todayIso();
@@ -970,21 +970,38 @@ window.BuJoFilmDiary = (function () {
 
           if (inRight) {
             dragSession.overRightEdge = true;
-            renderWatchedDropOverlayPortal(true);
             if (!edgeRightTimer) {
               edgeRightTimer = setTimeout(() => {
-                if (dragSession && state.tab !== 'watched') {
+                edgeRightTimer = null;
+                if (!dragSession || trayOpen) return;
+                if (state.tab !== 'watched') {
                   state.tab = 'watched';
                   render();
-                  renderWatchedDropOverlayPortal(true);
+                }
+                if (!document.getElementById('fd-watched-drop-portal') && !watchedOverlayTimer) {
+                  watchedOverlayTimer = setTimeout(() => {
+                    watchedOverlayTimer = null;
+                    if (dragSession && state.tab === 'watched' && !trayOpen) {
+                      renderWatchedDropOverlayPortal(true);
+                    }
+                  }, WATCHED_OVERLAY_DELAY_MS);
                 }
               }, EDGE_DWELL_MS);
+            } else if (state.tab === 'watched' && !document.getElementById('fd-watched-drop-portal') && !watchedOverlayTimer) {
+              watchedOverlayTimer = setTimeout(() => {
+                watchedOverlayTimer = null;
+                if (dragSession && state.tab === 'watched' && !trayOpen) {
+                  renderWatchedDropOverlayPortal(true);
+                }
+              }, WATCHED_OVERLAY_DELAY_MS);
             }
           } else {
             dragSession.overRightEdge = false;
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
-            renderWatchedDropOverlayPortal(state.tab === 'watched');
+            clearTimeout(watchedOverlayTimer);
+            watchedOverlayTimer = null;
+            renderWatchedDropOverlayPortal(false);
           }
 
           updateHoverScoop(ev.clientX, ev.clientY);
@@ -994,6 +1011,8 @@ window.BuJoFilmDiary = (function () {
           if (!dragSession) return;
           clearTimeout(edgeRightTimer);
           edgeRightTimer = null;
+          clearTimeout(watchedOverlayTimer);
+          watchedOverlayTimer = null;
           stopScoopDwell();
           leftGlow.classList.remove('is-active');
           rightGlow.classList.remove('is-active');
@@ -1042,7 +1061,6 @@ window.BuJoFilmDiary = (function () {
             startLogQueue(ids);
           }
         };
-
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', onUp);
@@ -1373,7 +1391,9 @@ window.BuJoFilmDiary = (function () {
     const expanded = state.collectionsDrawerOpen;
     const rowsHtml = state.collections.map((col) => {
       const isOpen = Boolean(state.expandedCollections[col.id]);
-      const members = col.filmIds.map(id => state.films.find(f => String(f.id) === String(id))).filter(Boolean);
+      const members = col.filmIds
+  .map(id => state.films.find(f => String(f.id) === String(id)))
+  .filter(f => f && f.status === 'watchlist');
       const stripHtml = members.map(m => m.posterUrl
         ? `<img class="fd-collection-poster" src="${escapeHtml(m.posterUrl)}" alt="">`
         : `<span class="fd-collection-poster-fallback">🎬</span>`
