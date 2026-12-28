@@ -12,6 +12,100 @@
           let mountEl = null;
           let tmdbSearchTimeout = null;
           let deckSwipe = { startX: 0, startY: 0, tracking: false, locked: null };
+                let rowDrag = null;
+
+function reorderFilmById(draggedId, targetId, targetStatus) {
+  if (!draggedId || draggedId === targetId) return;
+  const fromIdx = state.films.findIndex(f => String(f.id) === String(draggedId));
+  if (fromIdx === -1) return;
+
+  const [moved] = state.films.splice(fromIdx, 1);
+  if (targetStatus === 'watchlist' || targetStatus === 'watched') {
+    moved.status = targetStatus;
+    if (targetStatus === 'watched' && !moved.watchDate) {
+      moved.watchDate = todayIso();
+    }
+  }
+
+  const toIdx = targetId
+    ? state.films.findIndex(f => String(f.id) === String(targetId))
+    : -1;
+
+  if (toIdx >= 0) state.films.splice(toIdx, 0, moved);
+  else state.films.unshift(moved);
+
+  saveData();
+  render();
+}
+
+function bindEntryDragHandles() {
+  const handles = mountEl?.querySelectorAll('[data-fd-drag-id]');
+  if (!handles || !handles.length) return;
+
+  handles.forEach((handle) => {
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const id = handle.dataset.fdDragId;
+      const status = handle.dataset.fdDragStatus || state.tab;
+      const panel = handle.closest('.fd-entry-panel');
+      if (!panel) return;
+
+      const rect = panel.getBoundingClientRect();
+      const ghost = panel.cloneNode(true);
+      ghost.classList.add('fd-ghost-card');
+      ghost.style.width = `${rect.width}px`;
+      ghost.style.left = `${rect.left}px`;
+      ghost.style.top = `${rect.top}px`;
+      document.body.appendChild(ghost);
+
+      panel.classList.add('is-dragging');
+      rowDrag = {
+        id,
+        status,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        ghost,
+        overId: null,
+      };
+
+      const onMove = (ev) => {
+        if (!rowDrag) return;
+        const x = ev.clientX - rowDrag.offsetX;
+        const y = ev.clientY - rowDrag.offsetY;
+        rowDrag.ghost.style.transform = `translate3d(${x - rect.left}px, ${y - rect.top}px, 0) scale(1.03)`;
+
+        mountEl.querySelectorAll('.fd-entry-panel.is-drag-over').forEach(n => n.classList.remove('is-drag-over'));
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.fd-entry-panel');
+        const overId = hit?.dataset.fdId || null;
+        rowDrag.overId = overId;
+        if (hit && overId !== rowDrag.id) hit.classList.add('is-drag-over');
+      };
+
+      const onUp = () => {
+        if (!rowDrag) return;
+        const { id: draggedId, status: targetStatus, overId, ghost: g } = rowDrag;
+        rowDrag = null;
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        g?.remove();
+        panel.classList.remove('is-dragging');
+        mountEl.querySelectorAll('.fd-entry-panel.is-drag-over').forEach(n => n.classList.remove('is-drag-over'));
+
+        if (overId && overId !== draggedId) {
+          reorderFilmById(draggedId, overId, targetStatus);
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+  });
+}
 
           const CONTEXT_PILLS = ['Solo', 'With Partner', 'With Kids', 'Cinema', 'Cozy Night', 'Rewatch'];
 
@@ -627,7 +721,7 @@ function formatShortScheduledDate(rawDate) {
               director: '',
               year: '',
               runtime: '',
-              status: state.tab === 'watchlist' ? 'watchlist' : 'watched',
+             state.tab = tabName === 'watched' ? 'watched' : 'watchlist';
               genres: '',
               cast: '',
               streaming: '',
@@ -1006,7 +1100,9 @@ function bindDeckSwipe() {
   let lockedHorizontal = false;
   let settleTimer = null;
 
-  const basePct = () => (state.tab === 'watchlist' ? -50 : 0);
+  const basePct = () => (state.tab === 'watched' ? -50 : 0);
+        const isEdgeBounce =
+  (state.tab === 'watchlist' && dx > 0) || (state.tab === 'watched' && dx < 0);
 
   const resetTrack = () => {
     window.clearTimeout(settleTimer);
@@ -1091,9 +1187,9 @@ function bindDeckSwipe() {
     const threshold = Math.min(72, width * 0.18);
 
     let targetTab = state.tab;
-    if (state.tab === 'watched' && dx < -threshold) targetTab = 'watchlist';
-    if (state.tab === 'watchlist' && dx > threshold) targetTab = 'watched';
-
+    let targetTab = state.tab;
+    if (state.tab === 'watchlist' && dx < -threshold) targetTab = 'watched';
+    if (state.tab === 'watched' && dx > threshold) targetTab = 'watchlist';
     const targetPct = targetTab === 'watchlist' ? -50 : 0;
     track.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
     track.style.transform = `translate3d(${targetPct}%, 0, 0)`;
