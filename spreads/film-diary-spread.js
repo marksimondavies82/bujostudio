@@ -342,19 +342,23 @@ export function mount(el, ctx = {}) {
             backdrop-filter: blur(22px);
             -webkit-backdrop-filter: blur(22px);
         }
-        .fd-migrate-slot {
+.fd-migrate-slot {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 8px;
+            justify-content: center;
+            gap: 6px;
             width: 100%;
-            padding: 9px 11px;
-            border-radius: 14px;
+            min-height: 76px;
+            padding: 10px 8px;
+            border-radius: 16px;
             border: 1px solid rgba(255, 255, 255, 0.14);
             background: rgba(255, 255, 255, 0.08);
             color: #f8fafc;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 700;
-            text-align: left;
+            text-align: center;
+            line-height: 1.2;
             cursor: pointer;
         }
         .fd-migrate-slot.is-hover,
