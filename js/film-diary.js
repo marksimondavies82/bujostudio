@@ -122,7 +122,7 @@ function bindEntryDragHandles() {
                 
           const state = {
             films: [],
-            tab: 'watched',
+            tab: 'watchlist',
             searchQuery: '',
             searchInputFocused: false,
             searchCursorPos: 0,
@@ -1118,7 +1118,8 @@ function bindDeckSwipe() {
     if (nextTab === 'watched') ensureCurrentMonthExpanded();
     render();
   };
-
+const isEdgeBounce =
+  (state.tab === 'watchlist' && dx > 0) || (state.tab === 'watched' && dx < 0);
   resetTrack();
 
   deck.addEventListener('pointerdown', (e) => {
@@ -2012,7 +2013,7 @@ let futureLogModalHtml = '';
                   </div>
                 </div>`;
             }
-              const carouselOffsetPct = state.tab === 'watchlist' ? -50 : 0;
+              const carouselOffsetPct = state.tab === 'watched' ? -50 : 0;
 
 const watchlistBodyHtml = (() => {
   const isGrid = state.watchlistView === 'grid';
@@ -2081,7 +2082,7 @@ const gridHtml = watchlist.length
 <div id="bujo-film-deck-swipe" style="touch-action:pan-y;">
   <div id="bujo-carousel-viewport" class="bujo-carousel-viewport">
     <div id="bujo-carousel-track" class="bujo-carousel-track" style="transform:translate3d(${carouselOffsetPct}%,0,0);">
-      <section class="bujo-carousel-panel" data-tab="watched">
+      <section class="bujo-carousel-panel" data-tab="watchlist">
         <div class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-3.5">
          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
             <button type="button" onclick="BuJoFilmDiary.openAddModal()" class="fd-btn-glass fd-btn-primary">
@@ -2106,7 +2107,7 @@ const gridHtml = watchlist.length
           ${watchedSectionsHtml || `<div style="padding:28px;text-align:center;font-size:13px;opacity:0.7;">No watched films match your search.</div>`}
         </div>
       </section>
-
+<section class="bujo-carousel-panel" data-tab="watched">
       <section class="bujo-carousel-panel" data-tab="watchlist">
         <div class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-3.5">
          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
@@ -2139,6 +2140,7 @@ const gridHtml = watchlist.length
             `;
 syncModalPortal(detailModalHtml);
             bindDeckSwipe();
+                  bindEntryDragHandles();
             
 if (typeof cleanupCardHeaderFade === 'function') cleanupCardHeaderFade();
 cleanupCardHeaderFade = bindCardHeaderScrollFade(window);
