@@ -47,3 +47,27 @@ export function mount(el, ctx = {}) {
         destroy();
     };
 }
+/* Fix hardcoded header colors for dark-theme compatibility */
+.bujo-card-title {
+    color: var(--text-primary);
+}
+.bujo-card-subtitle {
+    color: var(--text-secondary);
+}
+
+/* Match Film Diary entries to Daily Log rows */
+#bujo-film-diary-host :is(.fd-entry, .fd-row, .fd-card, .film-entry, .film-row, [data-film-entry]) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: var(--row-sheen), var(--row-base);
+    border: 1px solid var(--row-border);
+    box-shadow: var(--row-shadow);
+    color: var(--text-primary);
+}
+
+#bujo-film-diary-host :is(.fd-entry, .fd-row, .fd-card, .film-entry, .film-row, [data-film-entry]):hover {
+    background: var(--row-sheen), color-mix(in srgb, var(--surface-pill-hover) 65%, var(--row-base));
+}
