@@ -664,19 +664,26 @@ window.BuJoFilmDiary = (function () {
     renderMigrationTrayPortal();
   }
 
-  function renderMigrationTrayPortal() {
+function renderMigrationTrayPortal() {
     const existing = document.getElementById('fd-migrate-tray-portal');
     if (!trayOpen || !trayFilmIds.length) {
       if (existing) existing.remove();
       return;
     }
+
+    if (state.watchlistMenu) {
+      state.watchlistMenu = null;
+      const menuEl = document.getElementById('bujo-watchlist-menu-portal');
+      if (menuEl) menuEl.remove();
+    }
+
     const el = existing || document.createElement('div');
     el.id = 'fd-migrate-tray-portal';
     const count = trayFilmIds.length;
     el.innerHTML = `
       <div onclick="BuJoFilmDiary.closeMigrationTray()" style="position:fixed;inset:0;z-index:2147483028;"></div>
       <div class="fd-migrate-tray" role="menu">
-        <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;opacity:0.7;padding:2px 6px;">
+        <div style="grid-column:1 / -1;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;opacity:0.7;padding:2px 6px;">
           ${count} ${count === 1 ? 'Film' : 'Films'}
         </div>
         <button type="button" data-tray-action="create-collection" class="fd-migrate-slot ${trayHoverAction === 'create-collection' ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('create-collection')">
