@@ -47,11 +47,5 @@ export function mount(el, ctx = {}) {
         destroy();
     };
 }
-/* Fix hardcoded header colors for dark-theme compatibility */
-.bujo-card-title {
-    color: var(--text-primary);
-}
-.bujo-card-subtitle {
-    color: var(--text-secondary);
-}
+
 
