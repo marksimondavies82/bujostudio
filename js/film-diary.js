@@ -11,6 +11,7 @@ window.BuJoFilmDiary = (function () {
 
   const EDGE_PX = 48;
   const EDGE_DWELL_MS = 220;
+  const WATCHED_OVERLAY_DELAY_MS = 320;
   const SCOOP_SETTLE_MS = 180;
   const SCOOP_DWELL_MS = 550;
   const CONTEXT_PILLS = ['Solo', 'With Partner', 'With Kids', 'Cinema', 'Cozy Night', 'Rewatch'];
@@ -41,6 +42,7 @@ window.BuJoFilmDiary = (function () {
   let scoopHoverId = null;
   let scoopHoverStart = 0;
   let edgeRightTimer = null;
+  let watchedOverlayTimer = null;
   let trayOpen = false;
   let trayHoverAction = null;
   let trayFilmIds = [];
@@ -156,6 +158,7 @@ window.BuJoFilmDiary = (function () {
       runtime: Number(f.runtime) || 0,
       status,
       watchDate: status === 'watched' ? (watchDate || todayIso()) : '',
+      loggedAt: Number(f.loggedAt) || 0,
       rating: Number(f.rating) || 0,
       liked: Boolean(f.liked),
       rewatch: Boolean(f.rewatch),
@@ -170,6 +173,12 @@ window.BuJoFilmDiary = (function () {
       scheduledDate: f.scheduledDate || '',
       futureLogEntryId: f.futureLogEntryId || '',
     };
+  }
+
+  function sortWatchedDesc(a, b) {
+    const byDate = String(b.watchDate || '').localeCompare(String(a.watchDate || ''));
+    if (byDate !== 0) return byDate;
+    return (Number(b.loggedAt) || 0) - (Number(a.loggedAt) || 0);
   }
 
   function loadData() {
@@ -223,7 +232,7 @@ window.BuJoFilmDiary = (function () {
     } else {
       const latest = state.films
         .filter(f => f.status === 'watched' && f.watchDate)
-        .sort((a, b) => String(b.watchDate).localeCompare(String(a.watchDate)))[0];
+        .sort(sortWatchedDesc)[0];
       if (latest) {
         state.expandedYears[latest.watchDate.slice(0, 4)] = true;
         state.expandedMonths[latest.watchDate.slice(0, 7)] = true;
@@ -480,7 +489,7 @@ window.BuJoFilmDiary = (function () {
           || String(f.director || '').toLowerCase().includes(q)
           || (Array.isArray(f.cast) && f.cast.some(c => String(c).toLowerCase().includes(q)));
       })
-      .sort((a, b) => String(b.watchDate || '').localeCompare(String(a.watchDate || '')));
+      .sort(sortWatchedDesc);
   }
 
   function getWatchlist() {
@@ -582,6 +591,7 @@ window.BuJoFilmDiary = (function () {
 
       film.status = 'watched';
       film.watchDate = watchDate;
+      film.loggedAt = Date.now();
       film.rating = Number(draft.rating) || 0;
       film.liked = Boolean(draft.liked);
       film.rewatch = Boolean(draft.rewatch);
@@ -590,9 +600,14 @@ window.BuJoFilmDiary = (function () {
       state.expandedYears[yr] = true;
       state.expandedMonths[ym] = true;
 
+      state.collections.forEach(c => {
+        c.filmIds = c.filmIds.filter(id => String(id) !== String(film.id));
+      });
+      saveCollections();
+
       const monthFilms = state.films
         .filter(f => f.status === 'watched' && String(f.watchDate || '').startsWith(ym))
-        .sort((a, b) => String(b.watchDate || '').localeCompare(String(a.watchDate || '')));
+        .sort(sortWatchedDesc);
       const idx = monthFilms.findIndex(f => String(f.id) === String(film.id));
       const neighbor = monthFilms[idx + 1] || monthFilms[idx - 1] || null;
       state.pendingInsertAnim = {
@@ -604,17 +619,14 @@ window.BuJoFilmDiary = (function () {
       saveData();
     }
 
-    // 1. Animate the ratings drawer closed on the card
     queuePhase = 'collapsing';
     render();
 
-    // 2. Peel & drop the compact card over the square into the Watched slot
     queueTimerA = window.setTimeout(() => {
       queuePhase = 'dropping';
       render();
     }, 220);
 
-    // 3. Reveal next card in stack & trigger chronological parting animation
     queueTimerB = window.setTimeout(() => {
       advanceLogQueue();
       window.setTimeout(() => {
@@ -685,10 +697,12 @@ window.BuJoFilmDiary = (function () {
       closeMigrationTray();
       const idSet = new Set(ids);
       state.films = state.films.filter(f => !idSet.has(String(f.id)));
-state.collections.forEach(c => {
-  c.filmIds = c.filmIds.filter(id => String(id) !== String(film.id));
-});
-saveCollections();
+      state.collections.forEach(c => {
+        c.filmIds = c.filmIds.filter(id => !idSet.has(String(id)));
+      });
+      state.selectedIds = state.selectedIds.filter(id => !idSet.has(String(id)));
+      saveData();
+      saveCollections();
       render();
     }
   }
@@ -765,16 +779,25 @@ saveCollections();
     if (!existing) document.body.appendChild(el);
   }
 
+  function clearWatchedDropOverlay() {
+    clearTimeout(watchedOverlayTimer);
+    watchedOverlayTimer = null;
+    document.getElementById('fd-watched-drop-portal')?.remove();
+  }
+
   function renderWatchedDropOverlayPortal(armed = false) {
-    const existing = document.getElementById('fd-watched-drop-portal');
-    const show = Boolean(dragSession && (dragSession.overRightEdge || state.tab === 'watched') && !trayOpen);
+    const show = Boolean(dragSession && dragSession.overRightEdge && !trayOpen);
     if (!show) {
-      if (existing) existing.remove();
+      clearWatchedDropOverlay();
       return;
     }
     const count = getSessionFilmIds().length;
-    const el = existing || document.createElement('div');
-    el.id = 'fd-watched-drop-portal';
+    let el = document.getElementById('fd-watched-drop-portal');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'fd-watched-drop-portal';
+      document.body.appendChild(el);
+    }
     el.innerHTML = `
       <div class="fd-watched-drop-overlay">
         <div class="fd-watched-drop-square ${armed ? 'is-armed' : ''}">
@@ -784,7 +807,6 @@ saveCollections();
         </div>
       </div>
     `;
-    if (!existing) document.body.appendChild(el);
   }
 
   // Scoop & drag-to-edge engine (list & grid parity)
@@ -850,7 +872,7 @@ saveCollections();
     if (!dragSession?.ghost) return;
     const count = getSessionFilmIds().length;
     const badge = dragSession.ghost.querySelector('.fd-ghost-badge');
-    if (badge) badge.textContent = count > 1 ? `×${count}` : 'Watchlist';
+    if (badge) badge.textContent = count > 1 ? `→ Watched · ${count}` : '→ Watched';
     dragSession.ghost.classList.toggle('is-stacked', count > 1);
     dragSession.ghost.style.setProperty('--stack-extra', count >= 3 ? '1' : '0.45');
   }
@@ -902,7 +924,7 @@ saveCollections();
             <div style="font-size:13px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(film.title)}</div>
             ${metaLine ? `<div style="font-size:11px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(metaLine)}</div>` : ''}
           </div>
-          <span class="fd-ghost-badge">Watchlist</span>
+          <span class="fd-ghost-badge">→ Watched</span>
         `;
         document.body.appendChild(ghost);
         sourceCard?.classList.add('is-dragging');
@@ -917,13 +939,14 @@ saveCollections();
           offsetX: 28,
           offsetY: 22,
           overRightEdge: false,
+          returningToWatchlist: false,
           hoverSlotRect: null,
         };
         updateGhostBadge();
 
         const { left: leftGlow, right: rightGlow } = ensureEdgeGlows();
 
-const onMove = (ev) => {
+        const onMove = (ev) => {
           if (!dragSession) return;
           const x = ev.clientX - dragSession.offsetX;
           const y = ev.clientY - dragSession.offsetY;
@@ -957,9 +980,17 @@ const onMove = (ev) => {
           if (inLeft && !trayOpen) {
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
-            clearTimeout(watchedOverlayTimer);
-            watchedOverlayTimer = null;
-            renderWatchedDropOverlayPortal(false);
+            clearWatchedDropOverlay();
+
+            if (state.tab === 'watched' && !dragSession.overRightEdge) {
+              if (!dragSession.returningToWatchlist) {
+                dragSession.returningToWatchlist = true;
+                state.tab = 'watchlist';
+                render();
+              }
+              return;
+            }
+
             trayFilmIds = getSessionFilmIds();
             trayScheduleDate = todayIso();
             trayCollectionName = '';
@@ -970,6 +1001,7 @@ const onMove = (ev) => {
 
           if (inRight) {
             dragSession.overRightEdge = true;
+            dragSession.returningToWatchlist = false;
             if (!edgeRightTimer) {
               edgeRightTimer = setTimeout(() => {
                 edgeRightTimer = null;
@@ -981,27 +1013,18 @@ const onMove = (ev) => {
                 if (!document.getElementById('fd-watched-drop-portal') && !watchedOverlayTimer) {
                   watchedOverlayTimer = setTimeout(() => {
                     watchedOverlayTimer = null;
-                    if (dragSession && state.tab === 'watched' && !trayOpen) {
+                    if (dragSession && dragSession.overRightEdge && !trayOpen) {
                       renderWatchedDropOverlayPortal(true);
                     }
                   }, WATCHED_OVERLAY_DELAY_MS);
                 }
               }, EDGE_DWELL_MS);
-            } else if (state.tab === 'watched' && !document.getElementById('fd-watched-drop-portal') && !watchedOverlayTimer) {
-              watchedOverlayTimer = setTimeout(() => {
-                watchedOverlayTimer = null;
-                if (dragSession && state.tab === 'watched' && !trayOpen) {
-                  renderWatchedDropOverlayPortal(true);
-                }
-              }, WATCHED_OVERLAY_DELAY_MS);
             }
           } else {
             dragSession.overRightEdge = false;
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
-            clearTimeout(watchedOverlayTimer);
-            watchedOverlayTimer = null;
-            renderWatchedDropOverlayPortal(false);
+            clearWatchedDropOverlay();
           }
 
           updateHoverScoop(ev.clientX, ev.clientY);
@@ -1011,8 +1034,7 @@ const onMove = (ev) => {
           if (!dragSession) return;
           clearTimeout(edgeRightTimer);
           edgeRightTimer = null;
-          clearTimeout(watchedOverlayTimer);
-          watchedOverlayTimer = null;
+          clearWatchedDropOverlay();
           stopScoopDwell();
           leftGlow.classList.remove('is-active');
           rightGlow.classList.remove('is-active');
@@ -1024,7 +1046,6 @@ const onMove = (ev) => {
           const hitRect = dragSession.hoverSlotRect;
 
           dragSession = null;
-          renderWatchedDropOverlayPortal(false);
 
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
@@ -1061,6 +1082,7 @@ const onMove = (ev) => {
             startLogQueue(ids);
           }
         };
+
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', onUp);
@@ -1392,8 +1414,8 @@ const onMove = (ev) => {
     const rowsHtml = state.collections.map((col) => {
       const isOpen = Boolean(state.expandedCollections[col.id]);
       const members = col.filmIds
-  .map(id => state.films.find(f => String(f.id) === String(id)))
-  .filter(f => f && f.status === 'watchlist');
+        .map(id => state.films.find(f => String(f.id) === String(id)))
+        .filter(f => f && f.status === 'watchlist');
       const stripHtml = members.map(m => m.posterUrl
         ? `<img class="fd-collection-poster" src="${escapeHtml(m.posterUrl)}" alt="">`
         : `<span class="fd-collection-poster-fallback">🎬</span>`
@@ -1405,7 +1427,7 @@ const onMove = (ev) => {
               <span style="font-size:13px;font-weight:800;">${escapeHtml(col.name)} <span style="opacity:0.65;font-weight:600;">(${members.length})</span></span>
               <span style="font-size:12px;transform:rotate(${isOpen ? 180 : 0}deg);transition:transform 180ms ease;">▾</span>
             </div>
-            <div class="fd-collection-posters">${stripHtml || '<span style="font-size:11px;opacity:0.7;">No films in collection</span>'}</div>
+            <div class="fd-collection-posters">${stripHtml || '<span style="font-size:11px;opacity:0.7;">No unwatched films in collection</span>'}</div>
           </button>
           ${isOpen ? `<div class="fd-collection-items">${members.map(renderWatchlistRow).join('')}</div>` : ''}
         </div>`;
@@ -1812,6 +1834,7 @@ const onMove = (ev) => {
       const d = todayIso();
       f.status = 'watched';
       f.watchDate = d;
+      f.loggedAt = Date.now();
       state.expandedYears[d.slice(0, 4)] = true;
       state.expandedMonths[d.slice(0, 7)] = true;
       state.tab = 'watched';
