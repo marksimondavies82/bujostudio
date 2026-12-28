@@ -795,7 +795,7 @@ window.BuJoFilmDiary = (function () {
 
         const sourceCard = btn.closest('.fd-entry-panel, .fd-grid-tile');
         const rect = sourceCard ? sourceCard.getBoundingClientRect() : btn.getBoundingClientRect();
-        const ghost = document.createElement('div');
+       const ghost = document.createElement('div');
         ghost.className = 'fd-ghost-card';
         ghost.style.width = `${Math.min(340, Math.max(220, rect.width))}px`;
         ghost.innerHTML = `
