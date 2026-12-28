@@ -326,7 +326,7 @@ export function mount(el, ctx = {}) {
         #fd-migrate-tray-portal {
             position: fixed;
             inset: 0;
-            z-index: 2147483060;
+            z-index: 2147483045;
             pointer-events: none;
         }
         .fd-migrate-backdrop {
@@ -344,8 +344,8 @@ export function mount(el, ctx = {}) {
             right: auto !important;
             bottom: auto !important;
             transform: translate(-50%, -50%) !important;
-            z-index: 2147483065 !important;
-            width: min(320px, calc(100vw - 32px)) !important;
+            z-index: 2147483048 !important;
+            width: min(340px, calc(100vw - 32px)) !important;
             padding: 0 !important;
             background: transparent !important;
             border: none !important;
@@ -378,8 +378,8 @@ export function mount(el, ctx = {}) {
             align-items: center !important;
             justify-content: center !important;
             gap: 8px !important;
-            min-height: 112px !important;
-            padding: 14px 10px !important;
+            min-height: 116px !important;
+            padding: 12px 10px !important;
             border-radius: 24px !important;
             border: 1px solid rgba(255, 255, 255, 0.9) !important;
             background: rgba(255, 255, 255, 0.94) !important;
@@ -392,15 +392,56 @@ export function mount(el, ctx = {}) {
             backdrop-filter: blur(18px) !important;
             -webkit-backdrop-filter: blur(18px) !important;
             cursor: pointer !important;
+            transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
         }
         .fd-migrate-slot.is-hover,
         .fd-migrate-slot:hover {
             border-color: var(--accent, #0284c7) !important;
+            transform: scale(1.03) !important;
             box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0284c7) 26%, transparent), 0 18px 40px rgba(15, 23, 42, 0.2) !important;
         }
         .fd-migrate-slot.is-danger.is-hover {
             border-color: #e11d48 !important;
             box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.24), 0 18px 40px rgba(15, 23, 42, 0.2) !important;
+        }
+        .fd-migrate-inline-panel {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 2px;
+        }
+        .fd-migrate-inline-input {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 10px;
+            border: 1px solid rgba(15, 23, 42, 0.18);
+            background: rgba(255, 255, 255, 0.96);
+            color: #0f172a;
+            font-size: 11px;
+            font-weight: 600;
+            box-sizing: border-box;
+        }
+        .fd-migrate-inline-actions {
+            display: flex;
+            gap: 4px;
+            justify-content: center;
+        }
+        .fd-migrate-inline-btn {
+            border: none;
+            border-radius: 999px;
+            padding: 4px 9px;
+            font-size: 10px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .fd-migrate-inline-btn.is-confirm {
+            background: #0f172a;
+            color: #fff;
+        }
+        .fd-migrate-inline-btn.is-cancel {
+            background: rgba(15, 23, 42, 0.12);
+            color: #0f172a;
         }
         .fd-migrate-footer {
             grid-column: 1 / -1;
@@ -434,26 +475,31 @@ export function mount(el, ctx = {}) {
             -webkit-backdrop-filter: blur(14px);
         }
 
-        /* Floating drag ghost (frosted Daily Log card + multi-item stack layers) */
+        /* Floating drag ghost: sits ABOVE menu tiles so it can sink into them */
         .fd-ghost-card {
             position: fixed;
             left: 0;
             top: 0;
-            z-index: 2147483040;
+            z-index: 2147483068;
             pointer-events: none;
             display: flex;
             align-items: center;
             gap: 10px;
             padding: 10px 14px;
             border-radius: 18px;
-            background: linear-gradient(155deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.88));
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.9));
             color: #0f172a;
-            border: 1.5px solid rgba(56, 189, 248, 0.75);
-            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+            border: 1.5px solid rgba(56, 189, 248, 0.8);
+            box-shadow: 0 18px 38px rgba(15, 23, 42, 0.22);
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
             transform-style: preserve-3d;
-            will-change: transform;
+            transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+            will-change: transform, opacity;
+        }
+        .fd-ghost-card.is-sinking {
+            opacity: 0.48;
+            filter: saturate(0.85);
         }
         .fd-ghost-card.is-stacked::before,
         .fd-ghost-card.is-stacked::after {
@@ -524,6 +570,24 @@ export function mount(el, ctx = {}) {
             box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.24), 0 26px 60px rgba(15, 23, 42, 0.25);
         }
 
+        /* Compact rating card morph + shrink-back toward Watched diary */
+        .fd-rating-morph-card {
+            width: 100%;
+            max-width: 340px;
+            border-radius: 24px;
+            padding: 16px;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(241, 245, 249, 0.9));
+            border: 1.5px solid rgba(255, 255, 255, 0.96);
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
+            color: #0f172a;
+            transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+        }
+        .fd-rating-morph-card.is-committing {
+            transform: translate3d(42px, 52px, 0) scale(0.42);
+            opacity: 0;
+            pointer-events: none;
+        }
+
         /* Sequential stack slide-and-drop animation when adding >1 film to Watched */
         @keyframes fdStackSlideDrop {
             0% {
@@ -543,20 +607,20 @@ export function mount(el, ctx = {}) {
             position: relative;
             width: 100%;
             max-width: 420px;
-            min-height: 112px;
-            margin-bottom: 12px;
+            min-height: 64px;
+            margin-bottom: 10px;
         }
         .fd-stack-card {
-            border-radius: 20px;
-            padding: 12px 14px;
+            border-radius: 18px;
+            padding: 10px 12px;
             background: rgba(255, 255, 255, 0.96);
             border: 1px solid rgba(15, 23, 42, 0.12);
-            box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16);
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
             color: #0f172a;
         }
         .fd-stack-card.is-under {
             position: absolute;
-            inset: auto 8px -8px 8px;
+            inset: auto 8px -7px 8px;
             z-index: 0;
             opacity: 0.72;
             transform: scale(0.96);
@@ -567,7 +631,7 @@ export function mount(el, ctx = {}) {
             z-index: 2;
         }
         .fd-stack-card.is-dropping {
-            animation: fdStackSlideDrop 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: fdStackSlideDrop 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
             pointer-events: none;
         }
 
