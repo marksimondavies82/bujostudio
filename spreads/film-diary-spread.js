@@ -117,6 +117,33 @@ export function mount(el, ctx = {}) {
         .fd-grid-wrap {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+            .fd-migrate-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            min-height: 76px;
+            padding: 10px 8px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.2;
+            cursor: pointer;
+        }
+        .fd-migrate-slot.is-hover,
+        .fd-migrate-slot:hover {
+            border-color: rgba(255, 255, 255, 0.65);
+            background: rgba(2, 132, 199, 0.42);
+        }
+        .fd-migrate-slot.is-danger.is-hover {
+            background: rgba(225, 29, 72, 0.46);
+        }
             gap: 10px;
         }
         .fd-grid-tile {
