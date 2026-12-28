@@ -773,14 +773,14 @@
             this.syncDynamicIsland(false);
         },
 
-        setDiThemePreset(preset) {
-            const valid = ['alabaster', 'sky-frost', 'sand-linen', 'sage', 'high-contrast'];
-            const next = valid.includes(preset) ? preset : 'alabaster';
-            this.diThemePreset = next;
-            document.documentElement.dataset.themePreset = next;
-            try { localStorage.setItem('bujo_theme_preset_v1', next); } catch {}
-            this.syncDynamicIsland(false);
-        },
+  setDiThemePreset(preset) {
+    const valid = ['alabaster', 'sky-frost', 'sand-linen', 'sage', 'high-contrast', 'aurora'];
+    const next = valid.includes(preset) ? preset : 'alabaster';
+    this.diThemePreset = next;
+    document.documentElement.dataset.themePreset = next;
+    try { localStorage.setItem('bujo_theme_preset_v1', next); } catch {}
+    this.syncDynamicIsland(false);
+},
 
         startDiTimer(secs, title, isRoutine = false, { deferCard = false, fromMorph = false } = {}) {
             clearInterval(this.diTimer.handle);
@@ -1482,23 +1482,24 @@
                                     </div>
                                     <div class="pt-1">
                                         <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1.5">Theme Preset</span>
-                                        <div class="grid grid-cols-2 gap-1.5">
-                                            ${[
-                                                { id: 'alabaster', label: 'Alabaster', dot: '#E11D48' },
-                                                { id: 'sky-frost', label: 'Sky Frost', dot: '#0284C7' },
-                                                { id: 'sand-linen', label: 'Sand Linen', dot: '#D97706' },
-                                                { id: 'sage', label: 'Sage', dot: '#059669' },
-                                                { id: 'high-contrast', label: 'High Contrast', dot: '#09090B' },
-                                            ].map((p) => {
-                                                const active = (this.diThemePreset || 'alabaster') === p.id;
-                                                return `
-                                                    <button type="button" onclick="app.setDiThemePreset('${p.id}')" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg ${active ? 'bg-white/35 ring-1 ring-white/50 font-bold' : 'bg-white/15 font-semibold'} text-left">
-                                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.dot};"></span>
-                                                        <span class="truncate">${p.label}</span>
-                                                    </button>
-                                                `;
-                                            }).join('')}
-                                        </div>
+                           <div class="grid grid-cols-3 gap-1.5">
+    ${[
+        { id: 'alabaster', label: 'Alabaster', dot: '#E11D48' },
+        { id: 'sky-frost', label: 'Sky Frost', dot: '#0284C7' },
+        { id: 'sand-linen', label: 'Sand Linen', dot: '#D97706' },
+        { id: 'sage', label: 'Sage', dot: '#059669' },
+        { id: 'high-contrast', label: 'High Contrast', dot: '#09090B' },
+        { id: 'aurora', label: 'Aurora Drift', dot: '#6366F1' },
+    ].map((p) => {
+        const active = (this.diThemePreset || 'alabaster') === p.id;
+        return `
+            <button type="button" onclick="app.setDiThemePreset('${p.id}')" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg ${active ? 'bg-white/35 ring-1 ring-white/50 font-bold' : 'bg-white/15 font-semibold'} text-left min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.dot};"></span>
+                <span class="truncate text-[11px]">${p.label}</span>
+            </button>
+        `;
+    }).join('')}
+</div>
                                     </div>
                                 `, 0)}
 
