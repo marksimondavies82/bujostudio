@@ -352,70 +352,108 @@ export function mount(el, ctx = {}) {
         }
 .fd-migrate-tray {
     position: fixed !important;
-    left: 14px !important;
+    left: 50% !important;
     top: 50% !important;
     right: auto !important;
     bottom: auto !important;
-    transform: translateY(-50%) !important;
-    z-index: 2147483045 !important;
-    width: 228px !important;
-    max-width: calc(100vw - 28px) !important;
-    padding: 10px !important;
-    border-radius: 22px !important;
+    transform: translate(-50%, -50%) !important;
+    z-index: 2147483060 !important;
+    width: min(320px, calc(100vw - 32px)) !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-    background: var(--surface-modal, rgba(15, 23, 42, 0.94)) !important;
-    color: #f8fafc !important;
-    border: 1px solid rgba(255, 255, 255, 0.24) !important;
-    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.36) !important;
-    backdrop-filter: blur(22px) !important;
-    -webkit-backdrop-filter: blur(22px) !important;
+    gap: 12px !important;
+}
+.fd-migrate-tray-header {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary, #475569);
+    margin-bottom: -2px;
 }
 .fd-migrate-slot {
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 6px !important;
-    width: 100% !important;
-    min-height: 76px !important;
-    padding: 10px 8px !important;
-    border-radius: 16px !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    color: #f8fafc !important;
-    font-size: 11px !important;
+    gap: 8px !important;
+    min-height: 112px !important;
+    padding: 14px 10px !important;
+    border-radius: 24px !important;
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #0f172a !important;
+    font-size: 13px !important;
     font-weight: 700 !important;
     text-align: center !important;
     line-height: 1.2 !important;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
     cursor: pointer !important;
 }
 .fd-migrate-slot.is-hover,
 .fd-migrate-slot:hover {
-    border-color: rgba(255, 255, 255, 0.65) !important;
-    background: rgba(2, 132, 199, 0.42) !important;
+    border-color: var(--accent, #0284c7) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0284c7) 26%, transparent), 0 18px 40px rgba(15, 23, 42, 0.2) !important;
 }
 .fd-migrate-slot.is-danger.is-hover {
-    background: rgba(225, 29, 72, 0.46) !important;
+    border-color: #e11d48 !important;
+    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.24), 0 18px 40px rgba(15, 23, 42, 0.2) !important;
+}
+.fd-migrate-footer {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+}
+.fd-migrate-more,
+.fd-migrate-cancel {
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 999px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.fd-migrate-more {
+    padding: 10px 22px;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #0f172a;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+.fd-migrate-cancel {
+    padding: 6px 14px;
+    font-size: 12px;
+    background: rgba(148, 163, 184, 0.55);
+    color: #0f172a;
 }
 
-/* Floating drag ghost */
+/* Floating drag ghost (matches Daily Log's frosted card + stack feel) */
 .fd-ghost-card {
     position: fixed;
     left: 0;
     top: 0;
-    z-index: 2147483035;
+    z-index: 2147483040;
     pointer-events: none;
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 10px 14px;
     border-radius: 16px;
-    background: var(--surface-modal, rgba(15, 23, 42, 0.96));
-    color: #f8fafc;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.38);
+    background: rgba(255, 255, 255, 0.96);
+    color: #0f172a;
+    border: 1.5px solid rgba(56, 189, 248, 0.75);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
     will-change: transform;
 }
         .fd-ghost-badge {
