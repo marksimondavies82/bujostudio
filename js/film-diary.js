@@ -785,8 +785,8 @@ window.BuJoFilmDiary = (function () {
     document.getElementById('fd-watched-drop-portal')?.remove();
   }
 
-  function renderWatchedDropOverlayPortal(armed = false) {
-    const show = Boolean(dragSession && dragSession.overRightEdge && !trayOpen);
+function renderWatchedDropOverlayPortal(armed = false) {
+    const show = Boolean(dragSession && dragSession.enteredWatchedDuringDrag && !trayOpen);
     if (!show) {
       clearWatchedDropOverlay();
       return;
@@ -929,7 +929,7 @@ window.BuJoFilmDiary = (function () {
         document.body.appendChild(ghost);
         sourceCard?.classList.add('is-dragging');
 
-        const selectedIds = state.selectedIds.includes(primaryId) ? [...state.selectedIds] : [];
+  const selectedIds = state.selectedIds.includes(primaryId) ? [...state.selectedIds] : [];
         dragSession = {
           primaryId,
           selectedIds,
@@ -939,6 +939,7 @@ window.BuJoFilmDiary = (function () {
           offsetX: 28,
           offsetY: 22,
           overRightEdge: false,
+          enteredWatchedDuringDrag: false,
           returningToWatchlist: false,
           hoverSlotRect: null,
         };
@@ -946,7 +947,7 @@ window.BuJoFilmDiary = (function () {
 
         const { left: leftGlow, right: rightGlow } = ensureEdgeGlows();
 
-        const onMove = (ev) => {
+const onMove = (ev) => {
           if (!dragSession) return;
           const x = ev.clientX - dragSession.offsetX;
           const y = ev.clientY - dragSession.offsetY;
@@ -980,9 +981,12 @@ window.BuJoFilmDiary = (function () {
           if (inLeft && !trayOpen) {
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
-            clearWatchedDropOverlay();
 
-            if (state.tab === 'watched' && !dragSession.overRightEdge) {
+            // Returning left after dragging into Watched goes back to Watchlist, not the tray
+            if (dragSession.enteredWatchedDuringDrag || state.tab === 'watched') {
+              clearWatchedDropOverlay();
+              dragSession.enteredWatchedDuringDrag = false;
+              dragSession.overRightEdge = false;
               if (!dragSession.returningToWatchlist) {
                 dragSession.returningToWatchlist = true;
                 state.tab = 'watchlist';
@@ -1002,29 +1006,26 @@ window.BuJoFilmDiary = (function () {
           if (inRight) {
             dragSession.overRightEdge = true;
             dragSession.returningToWatchlist = false;
-            if (!edgeRightTimer) {
+            if (!edgeRightTimer && state.tab !== 'watched') {
               edgeRightTimer = setTimeout(() => {
                 edgeRightTimer = null;
                 if (!dragSession || trayOpen) return;
-                if (state.tab !== 'watched') {
-                  state.tab = 'watched';
-                  render();
-                }
-                if (!document.getElementById('fd-watched-drop-portal') && !watchedOverlayTimer) {
-                  watchedOverlayTimer = setTimeout(() => {
-                    watchedOverlayTimer = null;
-                    if (dragSession && dragSession.overRightEdge && !trayOpen) {
-                      renderWatchedDropOverlayPortal(true);
-                    }
-                  }, WATCHED_OVERLAY_DELAY_MS);
-                }
+                state.tab = 'watched';
+                dragSession.enteredWatchedDuringDrag = true;
+                render();
+                renderWatchedDropOverlayPortal(true);
               }, EDGE_DWELL_MS);
+            } else if (state.tab === 'watched') {
+              dragSession.enteredWatchedDuringDrag = true;
+              renderWatchedDropOverlayPortal(true);
             }
           } else {
             dragSession.overRightEdge = false;
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
-            clearWatchedDropOverlay();
+            if (dragSession.enteredWatchedDuringDrag) {
+              renderWatchedDropOverlayPortal(false);
+            }
           }
 
           updateHoverScoop(ev.clientX, ev.clientY);
@@ -1039,11 +1040,19 @@ window.BuJoFilmDiary = (function () {
           leftGlow.classList.remove('is-active');
           rightGlow.classList.remove('is-active');
 
-          const ids = getSessionFilmIds();
-          const dropOnRight = ev.clientX >= window.innerWidth - EDGE_PX || state.tab === 'watched';
-          const sessionGhost = dragSession.ghost;
-          const sessionSource = dragSession.sourceCard;
-          const hitRect = dragSession.hoverSlotRect;
+     const ids = getSessionFilmIds();
+const sessionGhost = dragSession.ghost;
+const sessionSource = dragSession.sourceCard;
+const hitRect = dragSession.hoverSlotRect;
+const sessionEnteredWatched = dragSession.enteredWatchedDuringDrag;
+
+dragSession = null;
+
+const enteredWatched = Boolean(sessionEnteredWatched);
+const dropOnRight =
+  ev.clientX >= window.innerWidth - EDGE_PX ||
+  state.tab === 'watched' ||
+  enteredWatched;
 
           dragSession = null;
 
