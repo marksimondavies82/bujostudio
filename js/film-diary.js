@@ -680,24 +680,25 @@ function renderMigrationTrayPortal() {
     const el = existing || document.createElement('div');
     el.id = 'fd-migrate-tray-portal';
     const count = trayFilmIds.length;
-    el.innerHTML = `
-      <div onclick="BuJoFilmDiary.closeMigrationTray()" style="position:fixed;inset:0;z-index:2147483028;"></div>
+el.innerHTML = `
+      <div onclick="BuJoFilmDiary.closeMigrationTray()" style="position:fixed;inset:0;z-index:2147483050;background:rgba(15,23,42,0.12);backdrop-filter:blur(4px);"></div>
       <div class="fd-migrate-tray" role="menu">
-        <div style="grid-column:1 / -1;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;opacity:0.7;padding:2px 6px;">
-          ${count} ${count === 1 ? 'Film' : 'Films'}
-        </div>
+        <div class="fd-migrate-tray-header">${count} ${count === 1 ? 'Film' : 'Films'}</div>
         <button type="button" data-tray-action="create-collection" class="fd-migrate-slot ${trayHoverAction === 'create-collection' ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('create-collection')">
-          <span>📁 Create Collection</span>
+          <span>📁</span><span>Create Collection</span>
         </button>
         <button type="button" data-tray-action="schedule" class="fd-migrate-slot ${trayHoverAction === 'schedule' ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('schedule')">
-          <span>📅 Schedule Future Log</span>
+          <span>📅</span><span>Schedule</span>
         </button>
         <button type="button" data-tray-action="move-top" class="fd-migrate-slot ${trayHoverAction === 'move-top' ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('move-top')">
-          <span>⬆ Move to Top</span>
+          <span>⬆</span><span>Move to Top</span>
         </button>
         <button type="button" data-tray-action="remove" class="fd-migrate-slot is-danger ${trayHoverAction === 'remove' ? 'is-hover' : ''}" onclick="BuJoFilmDiary.executeTrayAction('remove')">
-          <span>🗑 Remove from List</span>
+          <span>🗑</span><span>Remove</span>
         </button>
+        <div class="fd-migrate-footer">
+          <button type="button" class="fd-migrate-cancel" onclick="BuJoFilmDiary.closeMigrationTray()">Cancel</button>
+        </div>
       </div>
     `;
     if (!existing) document.body.appendChild(el);
