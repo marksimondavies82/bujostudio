@@ -1210,8 +1210,8 @@ html.dark-theme .di-bento-card {
     flex-shrink: 0;
 }
 .menu-orb.is-hidden-for-glide {
-    opacity: 0;
-    pointer-events: none;
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
 
 .floating-menu-orb {
@@ -1223,7 +1223,7 @@ html.dark-theme .di-bento-card {
     opacity: 0;
     pointer-events: none;
     transform-origin: center center;
-    will-change: transform, opacity;
+    will-change: transform;
 }
 .floating-menu-orb.is-active {
     opacity: 1;
@@ -1263,25 +1263,31 @@ html.dark-theme .di-bento-card {
 .di-takeover-body {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 10px 14px 8px;
+    padding: 10px 14px 10px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 6px;
+    gap: 8px;
     overflow: hidden;
 }
+
 .di-takeover-top {
     width: 100%;
     display: flex;
     flex-direction: row;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     flex-shrink: 0;
 }
-.di-takeover-top > div {
+.di-takeover-top > div:first-child {
     min-width: 0;
     flex: 1 1 auto;
+}
+.di-takeover-top-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
 }
 .di-takeover-eyebrow {
     font-size: 9.5px;
@@ -1292,10 +1298,13 @@ html.dark-theme .di-bento-card {
 }
 .di-takeover-label {
     margin: 1px 0 0;
-    font-size: 16.5px;
+    font-size: 16px;
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .di-takeover-pill {
     display: inline-flex;
@@ -1309,29 +1318,69 @@ html.dark-theme .di-bento-card {
     white-space: nowrap;
     flex-shrink: 0;
 }
+.di-takeover-min-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.68);
+    color: var(--takeover-accent, #6d28d9);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 160ms ease, background 160ms ease;
+}
+.di-takeover-min-btn:hover {
+    background: rgba(255, 255, 255, 0.94);
+}
+.di-takeover-min-btn:active {
+    transform: scale(0.92);
+}
+
+/* Stage below the header: holds the shifting ring and the upward-expanding cards */
+.di-takeover-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
 
 .di-ring-wrap {
     position: relative;
-    width: 132px;
-    height: 132px;
-    margin: 0 auto;
+    width: 140px;
+    height: 140px;
+    margin: auto auto;
     flex-shrink: 0;
     display: grid;
     grid-template-columns: 1fr;
     grid-template-rows: 1fr;
     place-items: center;
+    transform: translateX(0) scale(1);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1) 0ms;
+    will-change: transform;
 }
+.di-takeover-stage.is-adjust-add .di-ring-wrap {
+    transform: translateX(-78px) scale(0.86);
+}
+.di-takeover-stage.is-adjust-reduce .di-ring-wrap {
+    transform: translateX(78px) scale(0.86);
+}
+
 .di-ring-wrap > * {
     grid-area: 1 / 1;
 }
 .di-ring-glass {
     position: relative;
     z-index: 0;
-    width: 108px;
-    height: 108px;
+    width: 114px;
+    height: 114px;
     border-radius: 999px;
     overflow: hidden;
-    background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.28));
+    background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.30));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -10px 24px rgba(15, 23, 42, 0.06);
 }
 .di-ring-shimmer {
@@ -1351,19 +1400,19 @@ html.dark-theme .di-bento-card {
 .di-ring-svg {
     position: relative;
     z-index: 1;
-    width: 132px;
-    height: 132px;
+    width: 140px;
+    height: 140px;
     transform: rotate(-90deg);
 }
 .di-ring-track {
     fill: none;
     stroke: rgba(255, 255, 255, 0.72);
-    stroke-width: 10;
+    stroke-width: 11;
 }
 .di-ring-fill {
     fill: none;
     stroke: var(--takeover-accent, #6d28d9);
-    stroke-width: 10;
+    stroke-width: 11;
     stroke-linecap: round;
     transition: stroke-dashoffset 220ms linear;
 }
@@ -1371,18 +1420,17 @@ html.dark-theme .di-bento-card {
     position: relative;
     z-index: 3;
     width: 100%;
-    max-width: 104px;
+    max-width: 108px;
     text-align: center;
     opacity: 1;
     color: #0f172a;
 }
 .di-ring-digits {
-    font-size: 25px;
+    font-size: 26px;
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.05;
     font-variant-numeric: tabular-nums;
-    opacity: 1;
 }
 .di-ring-state {
     margin-top: 3px;
@@ -1392,32 +1440,68 @@ html.dark-theme .di-bento-card {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    opacity: 1;
 }
 
-.di-adjust-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+/* Bottom slot holding Reduce / Add cards that expand smoothly upward to the header */
+.di-adjust-slot {
+    position: relative;
+    height: 62px;
+    width: 100%;
     flex-shrink: 0;
 }
 .di-adjust-card {
-    height: 60px;
+    position: absolute;
+    bottom: 0;
+    width: calc(50% - 4px);
+    height: 62px;
     border-radius: 15px;
     border: 1px solid rgba(255, 255, 255, 0.9);
-    background: rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.68);
     backdrop-filter: blur(14px);
-    padding: 6px 9px;
+    -webkit-backdrop-filter: blur(14px);
+    padding: 7px 10px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     cursor: pointer;
+    overflow: hidden;
+    z-index: 2;
+    transition:
+        height 320ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+        opacity 180ms ease,
+        background 220ms ease,
+        box-shadow 220ms ease;
 }
+.di-adjust-card.is-reduce { left: 0; }
+.di-adjust-card.is-add    { right: 0; }
+
+/* While open: waits 140ms so ring clears the side before the card reaches upward */
+.di-adjust-card.is-open {
+    height: calc(100% + 148px);
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.14);
+    z-index: 5;
+    transition:
+        height 360ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
+        opacity 180ms ease,
+        background 220ms ease,
+        box-shadow 220ms ease;
+}
+.di-takeover-stage.is-adjust-add .di-adjust-card.is-reduce,
+.di-takeover-stage.is-adjust-reduce .di-adjust-card.is-add {
+    opacity: 0;
+    pointer-events: none;
+}
+
 .di-adjust-main {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     height: 100%;
+    transition: opacity 150ms ease;
+}
+.di-adjust-card.is-open .di-adjust-main {
+    display: none;
 }
 .di-adjust-sign {
     width: 21px;
@@ -1443,18 +1527,13 @@ html.dark-theme .di-bento-card {
     text-align: left;
     line-height: 1.1;
 }
-.di-adjust-card.is-open {
-    background: rgba(255, 255, 255, 0.92);
-    padding: 6px 8px;
-}
-.di-adjust-card.is-open .di-adjust-main {
-    display: none;
-}
+
 .di-adjust-steps {
     display: none;
     height: 100%;
     flex-direction: column;
-    gap: 3px;
+    gap: 8px;
+    padding: 2px;
 }
 .di-adjust-card.is-open .di-adjust-steps {
     display: flex;
@@ -1463,34 +1542,49 @@ html.dark-theme .di-bento-card {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 9.5px;
+    font-size: 10.5px;
     font-weight: 800;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--takeover-accent, #6d28d9);
+    flex-shrink: 0;
 }
 .di-steps-close {
     border: none;
     background: var(--takeover-chip);
     color: var(--takeover-accent);
-    width: 17px;
-    height: 17px;
+    width: 22px;
+    height: 22px;
     border-radius: 999px;
+    font-size: 14px;
+    line-height: 1;
     cursor: pointer;
+    display: grid;
+    place-items: center;
 }
 .di-steps-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     flex: 1;
+    justify-content: center;
 }
 .di-step-btn {
     border: 1px solid rgba(15, 23, 42, 0.08);
     background: var(--takeover-chip);
     color: #0f172a;
-    border-radius: 8px;
-    font-size: 10.5px;
+    border-radius: 12px;
+    padding: 10px 8px;
+    font-size: 13px;
     font-weight: 800;
     cursor: pointer;
+    transition: transform 140ms ease, background 140ms ease;
+}
+.di-step-btn:hover {
+    background: rgba(255, 255, 255, 0.96);
+}
+.di-step-btn:active {
+    transform: scale(0.96);
 }
 
 .di-dynamic-dock {
