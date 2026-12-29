@@ -907,7 +907,7 @@ toggleDiAdjustCard(dir) {
             this.syncDynamicIsland(false);
         },
 
-        applyTakeoverDelta(deltaSec) {
+applyTakeoverDelta(deltaSec) {
             if (!this.diTimer.active) return;
             this.diTimer.sec = Math.max(0, this.diTimer.sec + deltaSec);
             this.diTimer.total = Math.max(this.diTimer.sec, Math.max(60, this.diTimer.total + deltaSec));
@@ -915,6 +915,7 @@ toggleDiAdjustCard(dir) {
             this.runDiTimerLoop();
             this.updateDiTimerDom();
             this.renderAdjustStepButtons();
+            this.toggleDiAdjustCard(null);
         },
 
         renderAdjustStepButtons() {
