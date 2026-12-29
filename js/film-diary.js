@@ -798,17 +798,21 @@ function renderWatchedDropOverlayPortal(armed = false) {
     if (!el) {
       el = document.createElement('div');
       el.id = 'fd-watched-drop-portal';
+      el.innerHTML = `
+        <div class="fd-watched-drop-overlay">
+          <div class="fd-watched-drop-square">
+            <span style="font-size:26px;">✓</span>
+            <span>Move to Watched</span>
+            <span class="fd-watched-drop-count" style="font-size:11px;font-weight:700;opacity:0.7;"></span>
+          </div>
+        </div>
+      `;
       document.body.appendChild(el);
     }
-    el.innerHTML = `
-      <div class="fd-watched-drop-overlay">
-        <div class="fd-watched-drop-square ${armed ? 'is-armed' : ''}">
-          <span style="font-size:26px;">✓</span>
-          <span>Move to Watched</span>
-          <span style="font-size:11px;font-weight:700;opacity:0.7;">${count} ${count === 1 ? 'film' : 'films'}</span>
-        </div>
-      </div>
-    `;
+    const square = el.querySelector('.fd-watched-drop-square');
+    const countEl = el.querySelector('.fd-watched-drop-count');
+    if (square) square.classList.toggle('is-armed', Boolean(armed));
+    if (countEl) countEl.textContent = `${count} ${count === 1 ? 'film' : 'films'}`;
   }
 
   // Scoop & drag-to-edge engine (list & grid parity)
@@ -829,7 +833,7 @@ function renderWatchedDropOverlayPortal(armed = false) {
   }
 
   function updateHoverScoop(clientX, clientY) {
-    if (!dragSession || trayOpen) {
+    if (!dragSession || trayOpen || dragSession.enteredWatchedDuringDrag || state.tab === 'watched') {
       stopScoopDwell();
       return;
     }
@@ -1021,7 +1025,7 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
           clearTimeout(leftTrayTimer);
           leftTrayTimer = null;
 
-          if (inRight && allowRightEdge) {
+   if (inRight && allowRightEdge) {
             dragSession.overRightEdge = true;
             dragSession.returningToWatchlist = false;
             if (!edgeRightTimer && state.tab !== 'watched') {
@@ -1030,10 +1034,13 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
                 if (!dragSession || trayOpen) return;
                 state.tab = 'watched';
                 dragSession.enteredWatchedDuringDrag = true;
+                stopScoopDwell();
                 render();
                 renderWatchedDropOverlayPortal(true);
               }, EDGE_DWELL_MS);
-            } else if (dragSession.enteredWatchedDuringDrag) {
+            } else if (state.tab === 'watched') {
+              dragSession.enteredWatchedDuringDrag = true;
+              stopScoopDwell();
               renderWatchedDropOverlayPortal(true);
             }
           } else {
