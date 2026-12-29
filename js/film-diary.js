@@ -33,8 +33,8 @@ window.BuJoFilmDiary = (function () {
   let candidateRegistry = {};
   let modalPortalEl = null;
   let cleanupCardHeaderFade = null;
-
-  // Drag / scoop / edge-tray state
+const TRAY_DWELL_MS = 420;
+// Drag / scoop / edge-tray state
   let dragSession = null;
   let scoopSettleTimer = null;
   let scoopTimer = null;
@@ -42,6 +42,8 @@ window.BuJoFilmDiary = (function () {
   let scoopHoverId = null;
   let scoopHoverStart = 0;
   let edgeRightTimer = null;
+  let leftTrayTimer = null;
+  let leftReturnCooldownUntil = 0;
   let watchedOverlayTimer = null;
   let trayOpen = false;
   let trayHoverAction = null;
@@ -976,17 +978,23 @@ const onMove = (ev) => {
             return;
           }
 
-          dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`;
+dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`;
 
-          if (inLeft && !trayOpen) {
+          const allowRightEdge = state.tab !== 'watched' || dragSession.enteredWatchedDuringDrag;
+          rightGlow.classList.toggle('is-active', inRight && allowRightEdge);
+
+          if (inLeft) {
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
 
-            // Returning left after dragging into Watched goes back to Watchlist, not the tray
+            // Dragging back from Watched returns to Watchlist first; tray requires a deliberate dwell
             if (dragSession.enteredWatchedDuringDrag || state.tab === 'watched') {
+              clearTimeout(leftTrayTimer);
+              leftTrayTimer = null;
               clearWatchedDropOverlay();
               dragSession.enteredWatchedDuringDrag = false;
               dragSession.overRightEdge = false;
+              leftReturnCooldownUntil = Date.now() + 550;
               if (!dragSession.returningToWatchlist) {
                 dragSession.returningToWatchlist = true;
                 state.tab = 'watchlist';
@@ -995,15 +1003,25 @@ const onMove = (ev) => {
               return;
             }
 
-            trayFilmIds = getSessionFilmIds();
-            trayScheduleDate = todayIso();
-            trayCollectionName = '';
-            trayOpen = true;
-            renderMigrationTrayPortal();
+            if (Date.now() < leftReturnCooldownUntil) return;
+            if (!leftTrayTimer) {
+              leftTrayTimer = setTimeout(() => {
+                leftTrayTimer = null;
+                if (!dragSession || trayOpen || state.tab === 'watched') return;
+                trayFilmIds = getSessionFilmIds();
+                trayScheduleDate = todayIso();
+                trayCollectionName = '';
+                trayOpen = true;
+                renderMigrationTrayPortal();
+              }, TRAY_DWELL_MS);
+            }
             return;
           }
 
-          if (inRight) {
+          clearTimeout(leftTrayTimer);
+          leftTrayTimer = null;
+
+          if (inRight && allowRightEdge) {
             dragSession.overRightEdge = true;
             dragSession.returningToWatchlist = false;
             if (!edgeRightTimer && state.tab !== 'watched') {
@@ -1015,8 +1033,7 @@ const onMove = (ev) => {
                 render();
                 renderWatchedDropOverlayPortal(true);
               }, EDGE_DWELL_MS);
-            } else if (state.tab === 'watched') {
-              dragSession.enteredWatchedDuringDrag = true;
+            } else if (dragSession.enteredWatchedDuringDrag) {
               renderWatchedDropOverlayPortal(true);
             }
           } else {
@@ -1033,6 +1050,8 @@ const onMove = (ev) => {
 
         const onUp = (ev) => {
           if (!dragSession) return;
+          clearTimeout(leftTrayTimer);
+          leftTrayTimer = null;
           clearTimeout(edgeRightTimer);
           edgeRightTimer = null;
           clearWatchedDropOverlay();
@@ -1040,19 +1059,14 @@ const onMove = (ev) => {
           leftGlow.classList.remove('is-active');
           rightGlow.classList.remove('is-active');
 
-     const ids = getSessionFilmIds();
-const sessionGhost = dragSession.ghost;
-const sessionSource = dragSession.sourceCard;
-const hitRect = dragSession.hoverSlotRect;
-const sessionEnteredWatched = dragSession.enteredWatchedDuringDrag;
-
-dragSession = null;
-
-const enteredWatched = Boolean(sessionEnteredWatched);
-const dropOnRight =
-  ev.clientX >= window.innerWidth - EDGE_PX ||
-  state.tab === 'watched' ||
-  enteredWatched;
+          const ids = getSessionFilmIds();
+          const sessionGhost = dragSession.ghost;
+          const sessionSource = dragSession.sourceCard;
+          const hitRect = dragSession.hoverSlotRect;
+          const sessionEnteredWatched = dragSession.enteredWatchedDuringDrag;
+          const dropOnRight =
+            Boolean(sessionEnteredWatched) ||
+            (state.tab !== 'watched' && ev.clientX >= window.innerWidth - EDGE_PX);
 
           dragSession = null;
 
