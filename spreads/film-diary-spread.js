@@ -24,6 +24,7 @@ export function mount(el, ctx = {}) {
             height: 100%;
             min-height: 0;
             overflow: hidden;
+            overscroll-behavior: none;
         }
         .bujo-film-collection::before {
             content: "";
@@ -33,7 +34,7 @@ export function mount(el, ctx = {}) {
             pointer-events: none;
             background: var(--bg-canvas, var(--bg-base, transparent));
         }
-   .bujo-film-collection #bujo-film-diary-host > .bujo-card-header {
+        .bujo-film-collection #bujo-film-diary-host > .bujo-card-header {
             position: relative;
             z-index: 20;
             display: flex !important;
@@ -80,36 +81,46 @@ export function mount(el, ctx = {}) {
         }
 
         #bujo-film-diary-host,
-        #bujo-film-deck-swipe,
-        .bujo-carousel-viewport {
+        #bujo-film-deck-swipe {
             display: flex;
             flex-direction: column;
-            flex: 1;
+            flex: 1 1 auto;
             min-height: 0;
             width: 100%;
             overflow: hidden;
         }
+        .bujo-carousel-viewport {
+            position: relative;
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            overflow-x: hidden;
+            overflow-y: hidden;
+            touch-action: pan-y pinch-zoom;
+        }
         .bujo-carousel-track {
             display: flex;
-            align-items: stretch;
-            flex: 1;
-            min-height: 0;
+            align-items: flex-start;
+            height: 100%;
             width: 200%;
+            transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
         }
         .bujo-carousel-panel {
             flex: 0 0 50%;
             width: 50%;
-            min-width: 0;
             height: 100%;
-            overflow: hidden;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
             box-sizing: border-box;
         }
         .bujo-carousel-panel > .liquid-glass {
             width: 100%;
-            height: 100%;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-            overscroll-behavior: contain;
+            min-height: 100%;
+            height: auto;
+            overflow: visible;
             box-sizing: border-box;
         }
 
