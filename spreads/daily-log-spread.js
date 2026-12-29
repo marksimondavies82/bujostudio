@@ -936,16 +936,24 @@ export function mount(el, ctx = {}) {
         }
     }
 
-    function setCol(idx) {
+function setCol(idx) {
         state.activeCol = Math.max(0, Math.min(2, idx));
         const track = q('#dlTrack');
         const pills = q('.dl-col-pills');
-        track.style.transform = window.innerWidth <= 820 ? `translateX(-${state.activeCol * 100}%)` : 'none';
+        if (track) {
+            track.dataset.activeCol = String(state.activeCol);
+            track.style.transform = 'none';
+        }
         if (pills) pills.style.setProperty('--dl-col-idx', String(state.activeCol));
         body.querySelectorAll('.dl-col-pill').forEach((b) => {
-            b.classList.toggle('is-active', Number(b.dataset.col) === state.activeCol);
+            const isActive = Number(b.dataset.col) === state.activeCol;
+            b.classList.toggle('is-active', isActive);
+            b.setAttribute('aria-selected', String(isActive));
         });
-        requestAnimationFrame(syncColThumb);
+        body.querySelectorAll('.dl-col').forEach((col, i) => {
+            const colIdx = Number(col.dataset.col ?? i);
+            col.classList.toggle('is-active', colIdx === state.activeCol);
+        });
         saveState();
     }
 
