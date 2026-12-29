@@ -1193,12 +1193,16 @@ applyTakeoverDelta(deltaSec) {
             }, 1000);
         },
 
-        toggleDiTimerPause() {
-            if (!this.diTimer.active || this.diTimer.done) return;
-            this.diTimer.paused = !this.diTimer.paused;
-            this.runDiTimerLoop();
-            this.syncDynamicIsland(false);
-        },
+   toggleDiTimerPause() {
+    if (!this.diTimer.active || this.diTimer.done) return;
+    this.diTimer.paused = !this.diTimer.paused;
+    this.runDiTimerLoop();
+    const takeoverPauseBtn = document.querySelector('#di-sheet-takeover .di-dyn-action.is-pause');
+    if (takeoverPauseBtn) {
+        takeoverPauseBtn.textContent = this.diTimer.paused ? 'Resume' : 'Pause';
+    }
+    this.syncDynamicIsland(false);
+},
 
         addDiTimerMinutes(mins) {
             if (!this.diTimer.active) return;
