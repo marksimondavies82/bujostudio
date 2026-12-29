@@ -34,8 +34,44 @@ export function mount(el, ctx = {}) {
             background: var(--bg-canvas, var(--bg-base, transparent));
         }
         .bujo-film-collection #bujo-film-diary-host > .bujo-card-header {
-            display: none;
+            display: flex !important;
+            align-items: center;
+            justify-content: flex-end;
+            margin: 0 0 8px;
         }
+        .fd-orb-plus-btn {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border-radius: 999px;
+            border: 1px solid var(--surface-pill-border, rgba(255, 255, 255, 0.75));
+            background: var(--surface-pill, rgba(255, 255, 255, 0.85));
+            color: var(--text-primary, #0f172a);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .fd-tabs-wrap {
+            display: flex;
+            justify-content: flex-start;
+            margin-bottom: 12px;
+        }
+        .fd-tabs {
+            display: inline-flex !important;
+            width: fit-content !important;
+            max-width: 100%;
+            margin: 0 !important;
+        }
+        .fd-tabs .fd-tab {
+            flex: 0 0 auto;
+            white-space: nowrap;
+        }
+
         #bujo-film-diary-host,
         #bujo-film-deck-swipe,
         .bujo-carousel-viewport {
@@ -76,22 +112,6 @@ export function mount(el, ctx = {}) {
             flex-direction: column;
             gap: 8px;
         }
-.fd-tabs-wrap {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 12px;
-}
-.fd-tabs {
-    display: inline-flex !important;
-    width: fit-content !important;
-    max-width: 100%;
-    margin: 0 !important;
-}
-.fd-tabs .fd-tab {
-    flex: 0 0 auto;
-    white-space: nowrap;
-}
-        
         .fd-entry-panel {
             position: relative;
             display: flex;
@@ -263,6 +283,10 @@ export function mount(el, ctx = {}) {
             border: 1px solid var(--row-border);
             background: var(--surface-pill);
             overflow: hidden;
+        }
+        .fd-collection-row.is-drop-target {
+            outline: 2px solid rgba(2, 132, 199, 0.75);
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22);
         }
         .fd-collection-summary {
             width: 100%;
@@ -480,7 +504,7 @@ export function mount(el, ctx = {}) {
             cursor: pointer;
         }
 
-        /* Floating drag ghost: stays solid while dragging, sinks only on drop */
+        /* Floating drag ghost */
         .fd-ghost-card {
             position: fixed;
             left: 0;
@@ -538,33 +562,26 @@ export function mount(el, ctx = {}) {
             flex-shrink: 0;
         }
 
-        /* Drag-to-Watched square overlay over open Watched spread */
-       @keyframes fdDropFadeIn {
-    from { opacity: 0; transform: scale(0.96); }
-    to   { opacity: 1; transform: scale(1); }
-}
-
-@keyframes fdBackdropFadeIn {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-}
-
-
-.fd-watched-drop-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2147483055;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    background: rgba(241, 245, 249, 0.24);
-    backdrop-filter: blur(5px) saturate(130%);
-    -webkit-backdrop-filter: blur(5px) saturate(130%);
-    pointer-events: none;
-    animation: fdDropFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
+        /* Drag-to-Watched square overlay */
+        @keyframes fdBackdropFadeIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        .fd-watched-drop-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483055;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            background: rgba(241, 245, 249, 0.34);
+            backdrop-filter: blur(7px) saturate(135%);
+            -webkit-backdrop-filter: blur(7px) saturate(130%);
+            pointer-events: none;
+            animation: fdBackdropFadeIn 260ms ease forwards;
+        }
         .fd-watched-drop-square {
             width: 168px;
             height: 168px;
@@ -588,7 +605,7 @@ export function mount(el, ctx = {}) {
             box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.24), 0 26px 60px rgba(15, 23, 42, 0.25);
         }
 
-        /* Unified morphing rating card (extends down on open, closes drawer, peels & drops behind square) */
+        /* Unified morphing rating card */
         @keyframes fdCardExtendOpen {
             0% {
                 opacity: 0.92;
