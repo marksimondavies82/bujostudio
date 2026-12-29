@@ -1929,23 +1929,7 @@ applyTakeoverDelta(deltaSec) {
                 `;
             }
 
-            if (this.diTimer.active && this.diOverlayMode !== 'menu') {
-                const pauseIcon = this.diTimer.paused ? ICONS.play : ICONS.pause;
-                return `
-                    <button type="button" onclick="app.diOverlayMode = app.diOverlayMode === 'timer-card' ? 'none' : 'timer-card'; app.syncDynamicIsland(true);" class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                        <span id="di-live-countdown" class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}</span>
-                        <span class="text-xs font-bold truncate">${escapeText(this.diTimer.title)}</span>
-                    </button>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="app.toggleDiTimerPause()" class="di-dock-icon-btn" aria-label="${this.diTimer.paused ? 'Resume timer' : 'Pause timer'}">
-                            ${pauseIcon}
-                        </button>
-                        <button type="button" onclick="app.stopDiTimer()" class="di-dock-icon-btn is-stop" aria-label="End timer">
-                            ${ICONS.stop}
-                        </button>
-                    </div>
-                `;
-            }
+
 
             return '';
         },
