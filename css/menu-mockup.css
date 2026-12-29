@@ -1785,6 +1785,24 @@ html.dark-theme .di-bento-card {
         rgba(255, 255, 255, 0.96);
 }
 
+/* Minimized dock overrides (keep these AFTER the base block above) */
+:is(#dynamic-island, .dynamic-island).mode-live .di-dyn-action.is-pause,
+:is(#dynamic-island, .dynamic-island).mode-live .di-dyn-actions .di-dyn-action:first-child {
+    background:
+        linear-gradient(rgba(245, 158, 11, 0.48), rgba(245, 158, 11, 0.48)),
+        rgba(255, 255, 255, 0.90);
+    border-color: rgba(180, 83, 9, 0.48);
+    color: #78350f;
+}
+:is(#dynamic-island, .dynamic-island).mode-live .di-dyn-action.is-stop,
+:is(#dynamic-island, .dynamic-island).mode-live .di-dyn-actions .di-dyn-action:last-child {
+    background:
+        linear-gradient(rgba(244, 63, 94, 0.44), rgba(244, 63, 94, 0.44)),
+        rgba(255, 255, 255, 0.90);
+    border-color: rgba(190, 18, 60, 0.48);
+    color: #881337;
+}
+
 /* =====================================================================
    THEME PRESETS (aurora, dotgrid, topo, dusk)
    ===================================================================== */
