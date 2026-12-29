@@ -199,12 +199,14 @@ const TRAY_DWELL_MS = 420;
       state.dismissedIds = [];
     }
     try {
+try {
       const cRaw = localStorage.getItem(cfg.collectionsKey);
       const cParsed = cRaw ? JSON.parse(cRaw) : [];
       state.collections = Array.isArray(cParsed) ? cParsed.filter(c => c && c.id && c.name) : [];
     } catch {
       state.collections = [];
     }
+    pruneEmptyCollections();
   }
 
   function saveData() {
@@ -512,6 +514,33 @@ const TRAY_DWELL_MS = 420;
   }
 
   // Collections
+  function pruneEmptyCollections() {
+    const before = state.collections.length;
+    state.collections = state.collections.filter((col) => {
+      const unwatchedIds = (col.filmIds || []).filter((id) => {
+        const f = state.films.find((film) => String(film.id) === String(id));
+        return f && f.status === 'watchlist';
+      });
+      col.filmIds = [...new Set(unwatchedIds.map(String))];
+      return col.filmIds.length > 0;
+    });
+    if (state.collections.length !== before) {
+      saveCollections();
+    }
+  }
+
+  function addFilmsToCollection(colId, filmIds) {
+    const col = state.collections.find((c) => String(c.id) === String(colId));
+    if (!col) return;
+    const ids = (filmIds || [])
+      .map(String)
+      .filter((id) => state.films.some((f) => String(f.id) === id && f.status === 'watchlist'));
+    if (!ids.length) return;
+    col.filmIds = [...new Set([...(col.filmIds || []).map(String), ...ids])];
+    state.selectedIds = state.selectedIds.filter((id) => !ids.includes(id));
+    saveCollections();
+    render();
+  }
   function toggleCollectionsDrawer() {
     state.collectionsDrawerOpen = !state.collectionsDrawerOpen;
     render();
@@ -605,6 +634,7 @@ const TRAY_DWELL_MS = 420;
       state.collections.forEach(c => {
         c.filmIds = c.filmIds.filter(id => String(id) !== String(film.id));
       });
+      pruneEmptyCollections();
       saveCollections();
 
       const monthFilms = state.films
@@ -695,7 +725,7 @@ const TRAY_DWELL_MS = 420;
       state.films = [...picked, ...rest];
       saveData();
       render();
-    } else if (action === 'remove') {
+} else if (action === 'remove') {
       closeMigrationTray();
       const idSet = new Set(ids);
       state.films = state.films.filter(f => !idSet.has(String(f.id)));
@@ -703,6 +733,7 @@ const TRAY_DWELL_MS = 420;
         c.filmIds = c.filmIds.filter(id => !idSet.has(String(id)));
       });
       state.selectedIds = state.selectedIds.filter(id => !idSet.has(String(id)));
+      pruneEmptyCollections();
       saveData();
       saveCollections();
       render();
@@ -1448,7 +1479,8 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
       </div>`;
   }
 
-  function renderCollectionsDrawerHtml() {
+function renderCollectionsDrawerHtml() {
+    pruneEmptyCollections();
     if (!state.collections.length) return '';
     const expanded = state.collectionsDrawerOpen;
     const rowsHtml = state.collections.map((col) => {
@@ -1461,7 +1493,7 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
         : `<span class="fd-collection-poster-fallback">🎬</span>`
       ).join('');
       return `
-        <div class="fd-collection-row">
+        <div class="fd-collection-row" data-collection-id="${escapeHtml(col.id)}">
           <button type="button" class="fd-collection-summary" onclick="BuJoFilmDiary.toggleCollectionExpand('${escapeHtml(col.id)}')">
             <div class="fd-collection-head">
               <span style="font-size:13px;font-weight:800;">${escapeHtml(col.name)} <span style="opacity:0.65;font-weight:600;">(${members.length})</span></span>
