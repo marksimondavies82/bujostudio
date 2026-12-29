@@ -34,7 +34,24 @@
         settings: 'rgba(99, 102, 241, 0.15)',
     };
 
-    const VALID_PRESETS = ['aurora', 'dotgrid', 'topo', 'dusk'];
+    const VALID_PRESETS = ['topo', 'dotgrid', 'cloud-mesh', 'warm-paper', 'dusk'];
+    const LEGACY_PRESET_MAP = {
+        aurora: 'cloud-mesh',
+        'sand-linen': 'warm-paper',
+        alabaster: 'topo',
+        'sky-frost': 'topo',
+        sage: 'topo',
+        'high-contrast': 'dotgrid',
+    };
+    const normalizePreset = (preset) => {
+        if (typeof window.BuJoTheme?.normalizeThemePreset === 'function') {
+            return window.BuJoTheme.normalizeThemePreset(preset);
+        }
+        const raw = String(preset || '').trim();
+        if (VALID_PRESETS.includes(raw)) return raw;
+        return LEGACY_PRESET_MAP[raw] || 'topo';
+    };
+
     const UNDO_DURATION_MS = 3000;
     const CELEBRATE_DURATION_MS = 3500;
     const MORPH_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -120,10 +137,9 @@
 
     const initialPreset = (() => {
         try {
-            const raw = localStorage.getItem('bujo_theme_preset_v1') || 'aurora';
-            return VALID_PRESETS.includes(raw) ? raw : 'aurora';
+            return normalizePreset(localStorage.getItem('bujo_theme_preset_v1') || 'topo');
         } catch {
-            return 'aurora';
+            return 'topo';
         }
     })();
 
@@ -567,7 +583,7 @@
             const legacyTrigger = document.getElementById('menu-mockup-trigger');
             if (legacyTrigger) legacyTrigger.remove();
 
-            document.documentElement.dataset.themePreset = this.diThemePreset || 'aurora';
+            document.documentElement.dataset.themePreset = normalizePreset(this.diThemePreset || 'topo');
 
             const initialAlpha = typeof this.state?.menuOpacity === 'number'
                 ? this.state.menuOpacity
@@ -612,7 +628,7 @@
                 this.toggleMenuMockup(true);
                 return;
             }
-            
+
             if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
                 clearTimeout(this._diReopenTimer);
                 this._diReopeningFromLive = false;
@@ -674,7 +690,7 @@
             this.toggleMenuMockup(true);
         },
 
-switchDiMenuTab(nextTab, onSwapped) {
+        switchDiMenuTab(nextTab, onSwapped) {
             if (this.diTab === nextTab && this.diOverlayMode === 'menu') {
                 onSwapped?.();
                 return;
@@ -715,7 +731,6 @@ switchDiMenuTab(nextTab, onSwapped) {
                 panel.classList.remove('is-exiting');
                 panel.classList.add('is-entering');
 
-                // Measure target height without a visual flash
                 const prevTransition = drawer.style.transition;
                 drawer.style.transition = 'none';
                 drawer.style.height = 'auto';
@@ -812,10 +827,19 @@ switchDiMenuTab(nextTab, onSwapped) {
         },
 
         setDiThemePreset(preset) {
-            const next = VALID_PRESETS.includes(preset) ? preset : 'aurora';
+            const next = normalizePreset(preset);
             this.diThemePreset = next;
+            const isDark = next === 'dusk' ? true : document.documentElement.classList.contains('dark-theme');
             document.documentElement.dataset.themePreset = next;
-            try { localStorage.setItem('bujo_theme_preset_v1', next); } catch {}
+            document.documentElement.classList.toggle('dark-theme', isDark);
+            try {
+                localStorage.setItem('bujo_theme_preset_v1', next);
+                localStorage.setItem('bujo_dark_theme_v1', String(isDark));
+            } catch {}
+            if (window.BuJoTheme?.applyThemeSettings) {
+                window.BuJoTheme.applyThemeSettings({ preset: next, dark: isDark });
+            }
+            this.applyMenuOpacityTokens(this.state?.menuOpacity ?? DEFAULT_MENU_OPACITY);
             this.syncDynamicIsland(false);
         },
 
@@ -1597,6 +1621,14 @@ switchDiMenuTab(nextTab, onSwapped) {
                     </div>
                 `;
 
+                const presetButtons = [
+                    { id: 'topo', label: 'Topo', dot: '#0284C7' },
+                    { id: 'dotgrid', label: 'Dot Grid', dot: '#0F172A' },
+                    { id: 'cloud-mesh', label: 'Cloud Mesh', dot: '#6366F1' },
+                    { id: 'warm-paper', label: 'Warm Paper', dot: '#B45309' },
+                    { id: 'dusk', label: 'Dusk', dot: '#8B5CF6' },
+                ];
+
                 return `
                     <div class="di-tools-stack ${activeSheet ? 'is-sheet-open' : ''}">
                         <div class="di-tools-base di-index-layout">
@@ -1653,13 +1685,8 @@ switchDiMenuTab(nextTab, onSwapped) {
                                     <div class="pt-1">
                                         <span class="block text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1.5">Theme Preset</span>
                                         <div class="grid grid-cols-2 gap-1.5">
-                                            ${[
-                                                { id: 'aurora', label: 'Aurora', dot: '#6366F1' },
-                                                { id: 'dotgrid', label: 'Dot Grid', dot: '#0F172A' },
-                                                { id: 'topo', label: 'Topo', dot: '#059669' },
-                                                { id: 'dusk', label: 'Dusk', dot: '#F97316' },
-                                            ].map((p) => {
-                                                const active = (this.diThemePreset || 'aurora') === p.id;
+                                            ${presetButtons.map((p) => {
+                                                const active = normalizePreset(this.diThemePreset || 'topo') === p.id;
                                                 return `
                                                     <button type="button" onclick="app.setDiThemePreset('${p.id}')" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg ${active ? 'bg-white/35 ring-1 ring-white/50 font-bold' : 'bg-white/15 font-semibold'} text-left min-w-0">
                                                         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.dot};"></span>
