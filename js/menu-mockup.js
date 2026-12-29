@@ -674,7 +674,7 @@
             this.toggleMenuMockup(true);
         },
 
-        switchDiMenuTab(nextTab, onSwapped) {
+switchDiMenuTab(nextTab, onSwapped) {
             if (this.diTab === nextTab && this.diOverlayMode === 'menu') {
                 onSwapped?.();
                 return;
@@ -698,38 +698,48 @@
                 return;
             }
 
-            if (this._diTabSwapTimer) clearTimeout(this._diTabSwapTimer);
-            if (this._diHeightSettleTimer) clearTimeout(this._diHeightSettleTimer);
+            clearTimeout(this._diTabSwapTimer);
+            clearTimeout(this._diHeightSettleTimer);
 
             const startHeight = drawer.getBoundingClientRect().height;
-            drawer.style.height = `${startHeight}px`;
+            drawer.style.height = `${Math.round(startHeight)}px`;
+            drawer.style.overflow = 'hidden';
             drawer.classList.add('is-switching');
+
+            panel.classList.remove('is-entering');
             panel.classList.add('is-exiting');
 
             this._diTabSwapTimer = setTimeout(() => {
-                panel.classList.remove('is-exiting');
-                panel.classList.add('is-entering');
                 applySwitch();
 
+                panel.classList.remove('is-exiting');
+                panel.classList.add('is-entering');
+
+                // Measure target height without a visual flash
+                const prevTransition = drawer.style.transition;
+                drawer.style.transition = 'none';
                 drawer.style.height = 'auto';
                 const targetHeight = drawer.getBoundingClientRect().height;
-                drawer.style.height = `${startHeight}px`;
+                drawer.style.height = `${Math.round(startHeight)}px`;
+                void drawer.offsetHeight;
+                drawer.style.transition = prevTransition || '';
 
                 requestAnimationFrame(() => {
-                    drawer.style.height = `${targetHeight}px`;
-                    drawer.classList.remove('is-switching');
-                    requestAnimationFrame(() => {
-                        panel.classList.remove('is-entering');
-                    });
+                    drawer.style.transition = 'height 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+                    drawer.style.height = `${Math.round(targetHeight)}px`;
+                    panel.classList.remove('is-entering');
                 });
 
                 this._diHeightSettleTimer = setTimeout(() => {
                     drawer.style.height = '';
+                    drawer.style.overflow = '';
+                    drawer.style.transition = '';
+                    drawer.classList.remove('is-switching');
                     this._diHeightSettleTimer = null;
-                }, 460);
+                }, 260);
 
                 this._diTabSwapTimer = null;
-            }, 115);
+            }, 120);
         },
 
         toggleDiIndexGroup(groupName) {
