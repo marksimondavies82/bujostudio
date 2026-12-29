@@ -5,14 +5,14 @@ const STORAGE_KEY = 'bujo_daily_log_v1';
 const PRESETS_STORAGE_KEY = 'bujo_daily_log_presets_v1';
 const START_HOUR = 6;
 const END_HOUR = 23;
-const HOUR_PX = 48;
+const HOUR_PX = 64; // Matches css/daily-log.css proportional timeline
 const SNAP_MIN = 30;
 const ROLLOVER_HOUR = 3;
 const EDGE_PX = 48;
-const EDGE_DWELL_MS = 240;
 const SCOOP_DWELL_MS = 600;
-const SCOOP_SETTLE_MS = 200; // brief pause before the progress bar starts
-const SCOOP_MAX_SPEED_PX_PER_MS = 0.65; // optional: ignore fast fly-bys
+const SCOOP_SETTLE_MS = 200;
+const SCOOP_MAX_SPEED_PX_PER_MS = 0.65;
+const COL_DWELL_MS = 180;
 
 const FOCUS_ICON_SVG = `
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -154,13 +154,12 @@ export function mount(el, ctx = {}) {
     let scoopHoverId = null;
     let scoopHoverStart = 0;
     let lastScoopSample = null;
+    let colHoverTimer = null;
+    let lastHoveredCol = null;
     let activeGhost = null;
     let hintEl = null;
     let scrollRaf = null;
     let lastPointer = null;
-    let swipeStartX = null;
-    let swipeStartY = null;
-    let swipeAxis = null;
     let pendingMigrationSnap = null;
     let pausedPopoverEl = null;
 
@@ -176,6 +175,42 @@ export function mount(el, ctx = {}) {
             clearTimeout(leftDwellTimer);
             leftDwellTimer = null;
         }
+    }
+
+    function clearColHoverDwell() {
+        if (colHoverTimer) {
+            clearTimeout(colHoverTimer);
+            colHoverTimer = null;
+        }
+        lastHoveredCol = null;
+        body.querySelectorAll('.dl-col-pill.is-drag-expanded').forEach((n) => n.classList.remove('is-drag-expanded'));
+    }
+
+    function handleDragColDwell(clientX, clientY) {
+        if (!drag || migrationTray.isOpen()) {
+            clearColHoverDwell();
+            return;
+        }
+        const hit = document.elementFromPoint(clientX, clientY);
+        const pill = hit?.closest?.('.dl-col-pill[data-col="1"], .dl-col-pill[data-col="2"]');
+        const col = pill ? Number(pill.dataset.col) : null;
+
+        if (col === null) {
+            clearTimeout(colHoverTimer);
+            colHoverTimer = null;
+            lastHoveredCol = null;
+            return;
+        }
+        if (col === lastHoveredCol || state.activeCol === col) return;
+
+        lastHoveredCol = col;
+        clearTimeout(colHoverTimer);
+        colHoverTimer = setTimeout(() => {
+            if (!drag || migrationTray.isOpen()) return;
+            setCol(col);
+            body.querySelectorAll('.dl-col-pill.is-drag-expanded').forEach((n) => n.classList.remove('is-drag-expanded'));
+            pill.classList.add('is-drag-expanded');
+        }, COL_DWELL_MS);
     }
 
     function clearScoopVisuals() {
@@ -307,6 +342,7 @@ export function mount(el, ctx = {}) {
     function clearGhost() {
         stopScoopDwell();
         clearScoopVisuals();
+        clearColHoverDwell();
         if (drag?.ghost) {
             try { drag.ghost.remove(); } catch {}
             drag.ghost = null;
@@ -323,6 +359,7 @@ export function mount(el, ctx = {}) {
         body.querySelectorAll('.is-source-lifted').forEach((node) => node.classList.remove('is-source-lifted'));
         body.querySelector('#dlTimelineWrap')?.classList.remove('is-drop-armed');
         body.querySelectorAll('.dl-col-pill.is-drop-target').forEach((n) => n.classList.remove('is-drop-target'));
+        body.querySelectorAll('.dl-col-pill.is-drag-over').forEach((n) => n.classList.remove('is-drag-over'));
         body.querySelectorAll('.is-drop-ring').forEach((n) => n.classList.remove('is-drop-ring'));
     }
 
@@ -637,13 +674,13 @@ export function mount(el, ctx = {}) {
     }
 
     body.innerHTML = `
-        <div class="dl-spread">
+        <div class="dl-shell">
             <div class="dl-spread-top">
-                <div class="dl-col-pills" role="tablist" aria-label="Daily Log columns">
+                <div class="dl-col-pills" role="tablist" aria-label="Daily Log pages">
                     <span class="dl-col-thumb" aria-hidden="true"></span>
-                    <button type="button" class="dl-col-pill is-active" data-col="0">Tasks</button>
-                    <button type="button" class="dl-col-pill" data-col="1">Time Blocks</button>
-                    <button type="button" class="dl-col-pill" data-col="2">Routines</button>
+                    <button type="button" class="dl-col-pill is-active" role="tab" aria-selected="true" data-col="0">Tasks</button>
+                    <button type="button" class="dl-col-pill" role="tab" aria-selected="false" data-col="1">Time Blocks</button>
+                    <button type="button" class="dl-col-pill" role="tab" aria-selected="false" data-col="2">Routines</button>
                 </div>
 
                 <div class="dl-composer" id="dlComposer">
@@ -700,9 +737,9 @@ export function mount(el, ctx = {}) {
             <div class="dl-edge-glow dl-edge-right" id="dlEdgeRight" aria-hidden="true"></div>
 
             <div class="dl-board-viewport" id="dlViewport">
-                <div class="dl-board-track" id="dlTrack">
-                    <!-- Column 0: Tasks Queue + Expandable Paused Pill + Scheduled Drawer -->
-                    <section class="bujo-card dl-col" data-col="0">
+                <div class="dl-board-track" id="dlTrack" data-active-col="0">
+                    <!-- Column 0: Tasks Queue -->
+                    <section class="dl-col is-active" data-col="0">
                         <div class="dl-tasks-sticky-top">
                             <div class="flex items-center justify-between mb-3">
                                 <span class="bujo-section-label">Tasks</span>
@@ -737,21 +774,21 @@ export function mount(el, ctx = {}) {
                         </div>
                     </section>
 
-                    <!-- Column 1: Time Blocks -->
-                    <section class="bujo-card dl-col" data-col="1">
-                        <div class="flex items-center justify-between mb-3">
+                    <!-- Column 1: Time Blocks (Borderless, Internally Scrollable Proportional Timeline) -->
+                    <section class="dl-col" data-col="1">
+                        <div class="flex items-center justify-between mb-1">
                             <span class="bujo-section-label">Time Blocks</span>
                             <span class="bujo-checklist-meta">06:00 – 23:00</span>
                         </div>
-                        <div id="dlTimelineWrap" class="dl-timeline-wrap">
-                            <div id="dlTimeline" class="dl-timeline"></div>
+                        <div id="dlTimelineWrap" class="tb-scroll">
+                            <div id="dlTimeline" class="tb-canvas"></div>
                             <div id="dlDropInd" class="dl-drop-indicator" hidden></div>
                         </div>
                     </section>
 
-                    <!-- Column 2: Routines (Non-destructive template library) -->
-                    <section class="bujo-card dl-col" data-col="2">
-                        <div class="flex items-center justify-between mb-3">
+                    <!-- Column 2: Routines -->
+                    <section class="dl-col" data-col="2">
+                        <div class="flex items-center justify-between mb-1">
                             <span class="bujo-section-label">Routines</span>
                             <span class="bujo-checklist-meta">Drag to plan</span>
                         </div>
@@ -936,7 +973,8 @@ export function mount(el, ctx = {}) {
         }
     }
 
-function setCol(idx) {
+    // Strict button-only page switching (no swipe/translateX)
+    function setCol(idx) {
         state.activeCol = Math.max(0, Math.min(2, idx));
         const track = q('#dlTrack');
         const pills = q('.dl-col-pills');
@@ -957,17 +995,6 @@ function setCol(idx) {
         saveState();
     }
 
-    function syncColThumb() {
-        const pills = q('.dl-col-pills');
-        const thumb = pills?.querySelector('.dl-col-thumb');
-        const active = pills?.querySelector('.dl-col-pill.is-active');
-        if (!pills || !thumb || !active) return;
-        if (active.offsetWidth === 0) return;
-
-        thumb.style.width = `${active.offsetWidth}px`;
-        thumb.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
-    }
-
     function renderTaskRow(t) {
         const entryType = normalizeEntryType(t.type);
         const sig = entryType === 'event' ? '○' : entryType === 'note' ? '–' : '•';
@@ -976,10 +1003,10 @@ function setCol(idx) {
             .join(' · ');
         return `
             <div class="bujo-checklist-row task-row dl-row dl-type-${entryType} ${t.status === 'done' ? 'is-done' : ''}" data-type="${entryType}">
-                <button type="button" class="dl-handle" data-drag-kind="task" data-drag-id="${t.id}" aria-label="Drag task">⋮⋮</button>
-                <button type="button" class="dl-check-btn" data-toggle-id="${t.id}" aria-label="Toggle done">${t.status === 'done' ? '✓' : ''}</button>
+                <button type="button" class="dl-drag-handle dl-handle" data-drag-kind="task" data-drag-id="${t.id}" aria-label="Drag task">⋮⋮</button>
+                <button type="button" class="dl-check-btn ${t.status === 'done' ? 'is-done' : ''}" data-toggle-id="${t.id}" aria-label="Toggle done">${t.status === 'done' ? '✓' : ''}</button>
                 <span class="bujo-sig">${sig}</span>
-                <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
+                <span class="dl-row-title task-title text-sm font-medium">${escapeHtml(t.title)}</span>
                 <button type="button" class="dl-focus-btn" data-focus-id="${t.id}" title="Start focus timer" aria-label="Start focus timer">${FOCUS_ICON_SVG}</button>
                 <span class="bujo-checklist-meta">${t.scheduledStart != null ? minToTime(t.scheduledStart) : meta}</span>
             </div>
@@ -997,11 +1024,6 @@ function setCol(idx) {
         let queue = unscheduled.filter((t) => (state.filter === 'all' ? true : t.status === state.filter));
         if (state.sort === 'duration') queue = [...queue].sort((a, b) => b.durationMin - a.durationMin);
         if (state.sort === 'newest') queue = [...queue].reverse();
-
-        const openCountEl = q('#dlOpenCount');
-        if (openCountEl) {
-            openCountEl.textContent = String(unscheduled.filter((t) => t.status === 'open').length);
-        }
 
         q('#dlTaskList').innerHTML = queue.length
             ? queue.map(renderTaskRow).join('')
@@ -1033,7 +1055,7 @@ function setCol(idx) {
                     return `
                         <div class="bujo-checklist-row task-row dl-row dl-type-${entryType} is-paused" data-type="${entryType}">
                             <span class="bujo-sig">${sig}</span>
-                            <span class="task-title text-sm font-medium">${escapeHtml(t.title)}</span>
+                            <span class="dl-row-title task-title text-sm font-medium">${escapeHtml(t.title)}</span>
                             <button type="button" class="dl-unpause-btn" data-unpause-id="${t.id}">Unpause</button>
                         </div>
                     `;
@@ -1042,61 +1064,70 @@ function setCol(idx) {
             if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
         }
 
-        const labels = [];
+        // Borderless, proportional Time Blocks timeline (64px per hour)
+        const hoursHtml = [];
         for (let h = START_HOUR; h <= END_HOUR; h++) {
-            labels.push(
-                `<div class="dl-hour-label" style="top:${(h - START_HOUR) * HOUR_PX}px">${String(h).padStart(2, '0')}:00</div>`
-            );
+            hoursHtml.push(`
+                <div class="tb-hour-row">
+                    <span class="tb-hour-label">${String(h).padStart(2, '0')}:00</span>
+                    <div class="tb-hour-line"></div>
+                </div>
+            `);
         }
+
         const blocks = [
             ...scheduled.map((t) => ({
                 id: t.id,
                 kind: 'task',
                 entryType: normalizeEntryType(t.type),
                 title: t.title,
+                done: t.status === 'done',
                 start: t.scheduledStart,
-                dur: t.durationMin,
+                dur: t.durationMin || 30,
             })),
             ...state.routineBlocks.map((b) => ({
                 id: b.id,
                 kind: 'routine',
                 entryType: 'routine',
                 title: b.title,
+                done: false,
                 start: b.start,
-                dur: b.durationMin,
+                dur: b.durationMin || 30,
             })),
         ];
+
         const blocksHtml = blocks.map((b) => {
             const top = ((b.start - START_HOUR * 60) / 60) * HOUR_PX;
-            const rawHeight = (b.dur / 60) * HOUR_PX;
-            const isCompact = b.dur <= 30;
-            const height = isCompact ? Math.max(28, rawHeight - 2) : Math.max(36, rawHeight - 2);
+            const height = Math.max(30, (b.dur / 60) * HOUR_PX - 2);
             const blockKind = b.kind === 'task' ? 'task' : 'routine-block';
 
             return `
                 <div
-                    class="dl-block is-${b.entryType} dl-type-${b.entryType} ${isCompact ? 'is-compact' : ''}"
+                    class="tb-block-card dl-block is-${b.entryType} dl-type-${b.entryType} ${b.done ? 'is-done' : ''}"
                     data-block-key="${blockKind}:${b.id}"
                     data-base-top="${top}"
                     style="top:${top}px;height:${height}px;"
                 >
-                    <div class="dl-block-head">
-                        <button type="button" class="dl-block-handle" data-drag-kind="${blockKind}" data-drag-id="${b.id}" aria-label="Move block">⋮⋮</button>
-                        <span class="dl-block-title">${escapeHtml(b.title)}</span>
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <button type="button" class="dl-drag-handle dl-block-handle" data-drag-kind="${blockKind}" data-drag-id="${b.id}" aria-label="Move block">⋮⋮</button>
+                            <span class="tb-block-title truncate">${escapeHtml(b.title)}</span>
+                        </div>
                         <button type="button" class="dl-block-remove" data-unblock-kind="${b.kind}" data-unblock-id="${b.id}" aria-label="Remove">×</button>
                     </div>
-                    <div class="dl-block-meta">${minToTime(b.start)} – ${minToTime(b.start + b.dur)}</div>
+                    <div class="tb-block-meta">${minToTime(b.start)} – ${minToTime(b.start + b.dur)} · ${formatDuration(b.dur)}</div>
                 </div>
             `;
         }).join('');
-        q('#dlTimeline').innerHTML = labels.join('') + blocksHtml;
+
+        q('#dlTimeline').innerHTML = hoursHtml.join('') + blocksHtml;
 
         q('#dlRoutineList').innerHTML = state.routines.map((r) => {
             const placed = state.routineBlocks.find((b) => b.routineId === r.id);
             return `
                 <div class="bujo-checklist-row dl-row dl-type-routine is-routine-row" data-type="routine">
-                    <button type="button" class="dl-handle" data-drag-kind="routine" data-drag-id="${r.id}" aria-label="Drag routine">⋮⋮</button>
-                    <span class="task-title text-sm font-medium">${escapeHtml(r.title)}</span>
+                    <button type="button" class="dl-drag-handle dl-handle" data-drag-kind="routine" data-drag-id="${r.id}" aria-label="Drag routine">⋮⋮</button>
+                    <span class="dl-row-title task-title text-sm font-medium">${escapeHtml(r.title)}</span>
                     <span class="bujo-checklist-meta">${placed ? minToTime(placed.start) : formatDuration(r.durationMin)}</span>
                 </div>
             `;
@@ -1150,9 +1181,9 @@ function setCol(idx) {
             return;
         }
         const tlWrap = q('#dlTimelineWrap');
-        if (tlWrap) {
+        if (tlWrap && state.activeCol === 1) {
             const rect = tlWrap.getBoundingClientRect();
-            const zone = 44;
+            const zone = 48;
             let delta = 0;
             if (lastPointer.clientY < rect.top + zone && lastPointer.clientY > rect.top - 24) {
                 delta = -8;
@@ -1198,32 +1229,23 @@ function setCol(idx) {
         }
 
         const ghost = document.createElement('div');
-        ghost.className = `dl-ghost dl-type-${entryType}`;
-        ghost.style.position = 'fixed';
+        ghost.className = `dl-drag-ghost dl-ghost dl-type-${entryType}`;
         ghost.style.left = '0';
         ghost.style.top = '0';
-        ghost.style.pointerEvents = 'none';
-        ghost.style.zIndex = '2147483646';
+        ghost.style.transform = 'none';
+        ghost.style.width = `${sourceRect && sourceRect.width >= 120 ? sourceRect.width : 220}px`;
+        ghost.style.height = `${sourceRect && sourceRect.height >= 36 ? sourceRect.height : 42}px`;
         ghost.style.display = 'flex';
         ghost.style.alignItems = 'center';
         ghost.style.justifyContent = 'space-between';
         ghost.style.gap = '8px';
-        ghost.style.padding = '0 12px';
-        ghost.style.width = `${sourceRect && sourceRect.width >= 120 ? sourceRect.width : 220}px`;
-        ghost.style.height = `${sourceRect && sourceRect.height >= 36 ? sourceRect.height : 42}px`;
-        ghost.style.background = 'var(--surface-modal, #ffffff)';
-        ghost.style.color = 'var(--text-primary, #0f172a)';
-        ghost.style.borderRadius = '10px';
-        ghost.style.boxShadow = '0 10px 25px rgba(15, 23, 42, 0.18)';
-        ghost.style.opacity = '1';
-        ghost.style.visibility = 'visible';
 
         const defaultTag = isExistingBlock
             ? '→ Tasks / Routines'
             : `${formatDuration(durationMin)} · → Time Blocks`;
 
         ghost.innerHTML = `
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;">${escapeHtml(item.title)}</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700;">${escapeHtml(item.title)}</span>
             <span class="dl-ghost-tag" style="flex-shrink:0;font-size:11px;font-weight:700;opacity:0.75;">${defaultTag}</span>
         `;
 
@@ -1252,8 +1274,6 @@ function setCol(idx) {
             sourceRect,
             offsetX,
             offsetY,
-            edgeTimer: null,
-            edgeDir: 0,
             armed: true,
             dropStartMin: null,
             dropColTarget: null,
@@ -1269,7 +1289,6 @@ function setCol(idx) {
 
     function detectColumnDropTarget(clientX, clientY) {
         if (!drag) return null;
-
         const pills = body.querySelectorAll('.dl-col-pill[data-col="0"], .dl-col-pill[data-col="2"]');
         for (const pill of pills) {
             const r = pill.getBoundingClientRect();
@@ -1278,18 +1297,6 @@ function setCol(idx) {
                 if (col !== drag.sourceCol) return col;
             }
         }
-
-        if (window.innerWidth > 820) {
-            const col0 = body.querySelector('.dl-col[data-col="0"]')?.getBoundingClientRect();
-            const col2 = body.querySelector('.dl-col[data-col="2"]')?.getBoundingClientRect();
-            if (col0 && drag.sourceCol !== 0 && clientX >= col0.left && clientX <= col0.right && clientY >= col0.top && clientY <= col0.bottom) {
-                return 0;
-            }
-            if (col2 && drag.sourceCol !== 2 && clientX >= col2.left && clientX <= col2.right && clientY >= col2.top && clientY <= col2.bottom) {
-                return 2;
-            }
-        }
-
         return null;
     }
 
@@ -1297,9 +1304,11 @@ function setCol(idx) {
         if (!drag) return;
         lastPointer = { clientX: e.clientX, clientY: e.clientY };
 
+        handleDragColDwell(e.clientX, e.clientY);
+
         const tlWrap = q('#dlTimelineWrap');
         const dropInd = q('#dlDropInd');
-        const r = tlWrap?.getBoundingClientRect();
+        const r = state.activeCol === 1 ? tlWrap?.getBoundingClientRect() : null;
         const overTimeline = Boolean(
             r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
         );
@@ -1319,14 +1328,14 @@ function setCol(idx) {
             );
         })();
         tlWrap?.classList.toggle('is-drop-armed', Boolean(drag && overTimeline));
-        timePill?.classList.toggle('is-drop-target', Boolean(drag && overTimePill));
-        body.querySelector('.dl-col-pill[data-col="0"]')?.classList.toggle('is-drop-target', colTarget === 0);
-        body.querySelector('.dl-col-pill[data-col="2"]')?.classList.toggle('is-drop-target', colTarget === 2);
+        timePill?.classList.toggle('is-drag-over', Boolean(drag && overTimePill));
+        body.querySelector('.dl-col-pill[data-col="0"]')?.classList.toggle('is-drag-over', colTarget === 0);
+        body.querySelector('.dl-col-pill[data-col="2"]')?.classList.toggle('is-drag-over', colTarget === 2);
 
         updateHoverScoop(e.clientX, e.clientY);
 
         if (overTimeline && tlWrap && dropInd) {
-            const hPx = Math.max(36, (drag.durationMin / 60) * HOUR_PX);
+            const hPx = Math.max(30, (drag.durationMin / 60) * HOUR_PX);
             const relY = e.clientY - r.top + tlWrap.scrollTop;
             const raw = START_HOUR * 60 + (relY / HOUR_PX) * 60;
             const snapped = Math.max(START_HOUR * 60, Math.min(END_HOUR * 60 - drag.durationMin, Math.round(raw / SNAP_MIN) * SNAP_MIN));
@@ -1340,10 +1349,9 @@ function setCol(idx) {
 
             if (drag.ghost) {
                 drag.ghost.classList.add('is-morphed-block');
-                drag.ghost.style.width = `${Math.max(180, r.width - 52)}px`;
+                drag.ghost.style.width = `${Math.max(180, r.width - 58)}px`;
                 drag.ghost.style.height = `${hPx}px`;
             }
-            if (hintEl) hintEl.hidden = true;
             applyLivePreview(drag.previewPlan, e.clientY);
         } else {
             drag.dropStartMin = null;
@@ -1372,7 +1380,7 @@ function setCol(idx) {
                 }
                 tagEl.textContent = batchCount > 1 ? `${baseTag} · ×${batchCount}` : baseTag;
             }
-            const x = overTimeline && r ? r.left + 42 : e.clientX - drag.offsetX;
+            const x = overTimeline && r ? r.left + 54 : e.clientX - drag.offsetX;
             const y = e.clientY - drag.offsetY;
             const liftTransform = overTimeline
                 ? 'scale(1)'
@@ -1380,17 +1388,12 @@ function setCol(idx) {
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
 
-        const w = window.innerWidth;
+        // Left-edge migration tray trigger
         const inLeft = e.clientX < EDGE_PX;
-        const inRight = e.clientX > w - EDGE_PX && w <= 820 && state.activeCol < 2;
         q('#dlEdgeLeft')?.classList.toggle('is-active', inLeft && drag.sourceCol === 0 && drag.kind === 'task');
-        q('#dlEdgeRight')?.classList.toggle('is-active', inRight);
 
         if (migrationTray.isOpen()) {
-            clearTimeout(drag.edgeTimer);
             clearLeftDwell();
-            drag.edgeTimer = null;
-            drag.edgeDir = 0;
             migrationTray.updateHover(e.clientX, e.clientY);
             return;
         }
@@ -1399,12 +1402,9 @@ function setCol(idx) {
             inLeft &&
             drag.kind === 'task' &&
             drag.sourceCol === 0 &&
-            (w > 820 || state.activeCol === 0);
+            state.activeCol === 0;
 
         if (canMigrateLeft) {
-            clearTimeout(drag.edgeTimer);
-            drag.edgeTimer = null;
-            drag.edgeDir = -1;
             const migrateDwellMs = drag.startX < EDGE_PX * 2.5 ? 700 : 320;
             if (!leftDwellTimer) {
                 leftDwellTimer = setTimeout(() => {
@@ -1425,31 +1425,6 @@ function setCol(idx) {
         }
 
         clearLeftDwell();
-
-        if (w <= 820) {
-            const canSwitchLeft = inLeft && state.activeCol > 0;
-            const dir = canSwitchLeft ? -1 : inRight ? 1 : 0;
-
-            if (dir === 0) {
-                drag.armed = true;
-                clearTimeout(drag.edgeTimer);
-                drag.edgeTimer = null;
-                drag.edgeDir = 0;
-            } else if (drag.armed && drag.edgeDir !== dir) {
-                drag.edgeDir = dir;
-                clearTimeout(drag.edgeTimer);
-                drag.edgeTimer = setTimeout(() => {
-                    if (!drag || migrationTray.isOpen()) return;
-                    setCol(state.activeCol + dir);
-                    drag.armed = false;
-                }, EDGE_DWELL_MS);
-            }
-        } else {
-            drag.armed = true;
-            clearTimeout(drag.edgeTimer);
-            drag.edgeTimer = null;
-            drag.edgeDir = 0;
-        }
     }
 
     function onDragEnd(e) {
@@ -1458,11 +1433,10 @@ function setCol(idx) {
             if (!drag) return;
             stopScoopDwell();
             stopAutoScroll();
-            clearTimeout(drag.edgeTimer);
             clearLeftDwell();
+            clearColHoverDwell();
             q('#dlEdgeLeft')?.classList.remove('is-active');
             q('#dlEdgeRight')?.classList.remove('is-active');
-            body.querySelectorAll('.is-drop-ring').forEach((n) => n.classList.remove('is-drop-ring'));
             const dropInd = q('#dlDropInd');
             if (dropInd) dropInd.hidden = true;
             clearLivePreview();
@@ -1737,40 +1711,6 @@ function setCol(idx) {
         b.onclick = () => setCol(Number(b.dataset.col));
     });
 
-    const viewport = q('#dlViewport');
-    const onTouchStart = (e) => {
-        if (drag || window.innerWidth > 820) return;
-        if (e.target.closest('.dl-handle, .dl-block-handle, #dlPausedBody, #dlPausedWrap')) return;
-        const t = e.touches[0];
-        swipeStartX = t.clientX;
-        swipeStartY = t.clientY;
-        swipeAxis = null;
-    };
-
-    const onTouchMove = (e) => {
-        if (drag || swipeStartX == null || window.innerWidth > 820) return;
-        const t = e.touches[0];
-        const dx = t.clientX - swipeStartX;
-        const dy = t.clientY - swipeStartY;
-
-        if (!swipeAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-            swipeAxis = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'x' : 'y';
-        }
-        if (swipeAxis === 'x' && e.cancelable) {
-            e.preventDefault();
-        }
-    };
-
-    const onTouchEnd = (e) => {
-        if (drag || swipeStartX == null || window.innerWidth > 820) return;
-        const dx = e.changedTouches[0].clientX - swipeStartX;
-        const shouldSwitch = swipeAxis === 'x' && Math.abs(dx) > 55;
-        swipeStartX = null;
-        swipeStartY = null;
-        swipeAxis = null;
-        if (shouldSwitch) setCol(state.activeCol + (dx < 0 ? 1 : -1));
-    };
-
     const onResize = () => {
         setCol(state.activeCol);
         if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
@@ -1784,9 +1724,6 @@ function setCol(idx) {
         }
     };
 
-    viewport?.addEventListener('touchstart', onTouchStart, { passive: true });
-    viewport?.addEventListener('touchmove', onTouchMove, { passive: false });
-    viewport?.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('click', onDocumentClick);
 
@@ -1853,25 +1790,16 @@ function setCol(idx) {
     body.addEventListener('pointerdown', onBodyPointerDown);
 
     render();
-    let fontSyncDone = false;
-    document.fonts?.ready?.then(() => {
-        if (!fontSyncDone) {
-            fontSyncDone = true;
-            syncColThumb();
-        }
-    });
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
 
     return () => {
         stopAutoScroll();
         clearLeftDwell();
+        clearColHoverDwell();
         clearTimeout(dayClearTimer);
         clearInterval(reminderInterval);
         window.app?.clearDiMorph?.();
 
-        if (drag) {
-            clearTimeout(drag.edgeTimer);
-        }
         pendingBatchIds = null;
         migrationTray.close();
         destroyPausedPopover();
@@ -1884,9 +1812,6 @@ function setCol(idx) {
         window.removeEventListener('pointermove', onDragMove);
         window.removeEventListener('pointerup', onDragEnd);
         window.removeEventListener('pointercancel', onDragEnd);
-        viewport?.removeEventListener('touchstart', onTouchStart);
-        viewport?.removeEventListener('touchmove', onTouchMove);
-        viewport?.removeEventListener('touchend', onTouchEnd);
         window.removeEventListener('resize', onResize);
         releaseScrollLock();
         destroy();
