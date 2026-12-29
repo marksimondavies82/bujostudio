@@ -384,12 +384,19 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     transform: translateY(-2px);
 }
 .dock-tab-btn.is-active {
-    background: var(--tab-accent-bg, rgba(2, 132, 199, 0.14));
-    border-color: var(--tab-accent, #0284c7);
-    color: var(--tab-accent, #0284c7);
+    position: relative;
+    background: var(--tab-accent-bg, rgba(2, 132, 199, 0.16));
+    border: 2px solid var(--tab-accent, #0284c7);
+    border-radius: 9999px;
+    color: inherit;
     box-shadow:
-        0 0 0 1px var(--tab-accent-ring, rgba(2, 132, 199, 0.25)),
-        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+        0 0 0 3px var(--tab-accent-ring, rgba(2, 132, 199, 0.18)),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.dock-tab-btn.is-active svg {
+    color: var(--tab-accent, #0284c7);
+    stroke-width: 1.9;
 }
 
 /* Per-tab ring accent colors */
@@ -1140,10 +1147,39 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-
 .di-bento-card[data-theme="mint"]   { --bento-bg: linear-gradient(155deg, #e7f9f0, #d5f3e5); --bento-chip: rgba(16,185,129,0.17); --bento-accent: #047857; --bento-item: rgba(255,255,255,0.74); }
 .di-bento-card[data-theme="sky"]    { --bento-bg: linear-gradient(155deg, #e6f2ff, #d6e9ff); --bento-chip: rgba(59,130,246,0.16); --bento-accent: #1d4ed8; --bento-item: rgba(255,255,255,0.74); }
 /* Per-menu Bento color families */
-.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="tl"] { --bento-bg: linear-gradient(155deg, #e6f3ff, #d4e9ff); --bento-chip: rgba(2,132,199,0.16);  --bento-accent: #0369a1; --bento-item: rgba(255,255,255,0.78); }
-.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="tr"] { --bento-bg: linear-gradient(155deg, #ecefff, #dce2ff); --bento-chip: rgba(79,70,229,0.15);  --bento-accent: #4338ca; --bento-item: rgba(255,255,255,0.78); }
-.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="bl"] { --bento-bg: linear-gradient(155deg, #e4f7f7, #d0efef); --bento-chip: rgba(13,148,136,0.16); --bento-accent: #0f766e; --bento-item: rgba(255,255,255,0.78); }
-.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="br"] { --bento-bg: linear-gradient(155deg, #f1eeff, #e3ddff); --bento-chip: rgba(124,58,237,0.15); --bento-accent: #6d28d9; --bento-item: rgba(255,255,255,0.78); }
+/* Cool family for Index & Spreads — slightly richer so it reads over aurora */
+/* Cool family for Index & Spreads — richer stops so they separate clearly from aurora */
+.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="tl"] {
+    --bento-bg: linear-gradient(155deg, #cfe8ff, #b6dafd);
+    --bento-chip: rgba(3, 105, 161, 0.16);
+    --bento-accent: #0369a1;
+    --bento-item: rgba(255, 255, 255, 0.82);
+}
+.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="tr"] {
+    --bento-bg: linear-gradient(155deg, #dce0ff, #c5ccff);
+    --bento-chip: rgba(67, 56, 202, 0.15);
+    --bento-accent: #4338ca;
+    --bento-item: rgba(255, 255, 255, 0.82);
+}
+.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="bl"] {
+    --bento-bg: linear-gradient(155deg, #cceeed, #b2e2e0);
+    --bento-chip: rgba(15, 118, 110, 0.16);
+    --bento-accent: #0f766e;
+    --bento-item: rgba(255, 255, 255, 0.82);
+}
+.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="br"] {
+    --bento-bg: linear-gradient(155deg, #e3dbff, #cfc3ff);
+    --bento-chip: rgba(109, 40, 217, 0.15);
+    --bento-accent: #6d28d9;
+    --bento-item: rgba(255, 255, 255, 0.82);
+}
+
+.di-bento-grid[data-bento-tab="index"] .di-bento-card {
+    border-color: rgba(255, 255, 255, 0.92);
+}
+.di-bento-grid[data-bento-tab="index"] .di-bento-card {
+    border-color: rgba(255, 255, 255, 0.92);
+}
 
 .di-bento-grid[data-bento-tab="focus"] .di-bento-card[data-slot="tl"] { --bento-bg: linear-gradient(155deg, #fff6db, #fdeab8); --bento-chip: rgba(217,119,6,0.18);  --bento-accent: #b45309; --bento-item: rgba(255,255,255,0.78); }
 .di-bento-grid[data-bento-tab="focus"] .di-bento-card[data-slot="tr"] { --bento-bg: linear-gradient(155deg, #fff0eb, #fdddcf); --bento-chip: rgba(234,88,12,0.16);  --bento-accent: #c2410c; --bento-item: rgba(255,255,255,0.78); }
