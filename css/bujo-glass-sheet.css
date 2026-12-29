@@ -226,3 +226,41 @@ html.dock-sheet-open body {
   outline: none;
 }
 
+/* Clamp all UI SVGs inside #dynamic-island so icons never blow up rows */
+#dynamic-island svg:not(.di-liquid-layer svg) {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  max-width: 22px !important;
+  flex: 0 0 20px !important;
+  display: inline-block;
+}
+
+#dynamic-island .di-accordion-chevron {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  flex: 0 0 14px !important;
+}
+
+#dynamic-island .menu-item-row > *,
+#dynamic-island .di-accordion-trigger > * {
+  min-width: 0;
+}
+
+#dynamic-island .menu-item-row :is(span, div):not(.badge):not([class*="count"]) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Keep the liquid-fill gradient strictly inside its own layer */
+#dynamic-island .island-panel-body {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+}
+
+
+
