@@ -825,12 +825,12 @@
             if (addCard) addCard.classList.toggle('is-open', this.diAdjustOpenDir === 1);
         },
 
-        glideMenuOrb(direction) {
+ glideMenuOrb(direction) {
             const island = document.getElementById('dynamic-island');
-            const fiveIcons = island?.querySelector('.island-five-icons');
-            const dockOrb = fiveIcons?.querySelector('[data-tab="index"]');
+            const barStage = island?.querySelector('.island-bar-stage');
+            const dockOrb = island?.querySelector('.island-five-icons [data-tab="index"]');
             const dynOrb = document.getElementById('di-dyn-menu-orb');
-            if (!island || !dockOrb || !dynOrb) return;
+            if (!island || !barStage || !dockOrb || !dynOrb) return;
 
             clearTimeout(this.diTakeover.orbGlideTimer);
             let floating = document.getElementById('di-floating-orb');
@@ -845,28 +845,32 @@
                 document.body.appendChild(floating);
             }
 
+            const stageRect = barStage.getBoundingClientRect();
             const dockRect = dockOrb.getBoundingClientRect();
             const dynRect = dynOrb.getBoundingClientRect();
-            const fromRect = direction === 'to-left' ? dockRect : dynRect;
-            const toRect = direction === 'to-left' ? dynRect : dockRect;
+            const orbHeight = dockRect.height || 46;
+            const lockedY = stageRect.top + (stageRect.height - orbHeight) / 2;
+
+            const fromX = direction === 'to-left' ? dockRect.left : dynRect.left;
+            const toX = direction === 'to-left' ? dynRect.left : dockRect.left;
 
             dockOrb.classList.add('is-hidden-for-glide');
             dynOrb.classList.add('is-hidden-for-glide');
 
             floating.style.transition = 'none';
-            floating.style.transform = `translate3d(${fromRect.left}px, ${fromRect.top}px, 0)`;
+            floating.style.transform = `translate3d(${fromX}px, ${lockedY}px, 0)`;
             floating.classList.add('is-active');
 
             requestAnimationFrame(() => requestAnimationFrame(() => {
-                floating.style.transition = 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)';
-                floating.style.transform = `translate3d(${toRect.left}px, ${toRect.top}px, 0)`;
+                floating.style.transition = 'transform 500ms cubic-bezier(0.22, 1, 0.36, 1)';
+                floating.style.transform = `translate3d(${toX}px, ${lockedY}px, 0)`;
             }));
 
             this.diTakeover.orbGlideTimer = setTimeout(() => {
                 floating.classList.remove('is-active');
                 if (direction === 'to-left') dynOrb.classList.remove('is-hidden-for-glide');
                 else dockOrb.classList.remove('is-hidden-for-glide');
-            }, 540);
+            }, 520);
         },
 
         launchTakeoverTimer(secs, title, { isRoutine = false, theme = 'violet', originEl = null } = {}) {
