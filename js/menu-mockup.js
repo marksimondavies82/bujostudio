@@ -1995,9 +1995,9 @@
                 takeoverEl.className = 'di-sheet-takeover';
                 island.appendChild(takeoverEl);
             }
-            if (isTakeover) {
+           if (isTakeover) {
                 const t = this.diTimer;
-                const r = 89;
+                const r = 68;
                 const c = 2 * Math.PI * r;
                 const ratio = Math.max(0, Math.min(1, t.sec / Math.max(1, t.total)));
                 const offset = c * (1 - ratio);
@@ -2017,21 +2017,66 @@
                     takeoverEl.dataset.built = '1';
                     takeoverEl.innerHTML = `
                         <div class="di-takeover-body">
-                            <div class="di-takeover-top"><div><div class="di-takeover-eyebrow">Focus Tunnel</div><div class="di-takeover-label" id="di-to-label"></div></div><span class="di-takeover-pill" id="di-to-pill"></span></div>
+                            <div class="di-takeover-top">
+                                <div>
+                                    <div class="di-takeover-eyebrow">Focus Tunnel</div>
+                                    <div class="di-takeover-label" id="di-to-label"></div>
+                                </div>
+                                <span class="di-takeover-pill" id="di-to-pill"></span>
+                            </div>
                             <div class="di-ring-wrap">
                                 <div class="di-ring-glass"><div class="di-ring-shimmer"></div></div>
-                                <svg class="di-ring-svg" viewBox="0 0 204 204"><circle class="di-ring-track" cx="102" cy="102" r="${r}"/><circle id="di-ring-fill" class="di-ring-fill" cx="102" cy="102" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/></svg>
-                                <div class="di-ring-readout"><div id="di-ring-digits" class="di-ring-digits">${fmtMMSS(t.sec)}</div><div id="di-ring-state" class="di-ring-state">In flow</div></div>
+                                <svg class="di-ring-svg" viewBox="0 0 156 156">
+                                    <circle class="di-ring-track" cx="78" cy="78" r="${r}"/>
+                                    <circle id="di-ring-fill" class="di-ring-fill" cx="78" cy="78" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
+                                </svg>
+                                <div class="di-ring-readout">
+                                    <div id="di-ring-digits" class="di-ring-digits">${fmtMMSS(t.sec)}</div>
+                                    <div id="di-ring-state" class="di-ring-state">In flow</div>
+                                </div>
                             </div>
                             <div class="di-adjust-grid">
-                                <div class="di-adjust-card ${this.diAdjustOpenDir === -1 ? 'is-open' : ''}" id="di-reduce-card" onclick="app.toggleDiAdjustCard(-1)"><div class="di-adjust-main"><span class="di-adjust-sign">&minus;</span><div><div class="di-adjust-title">Reduce Time</div><div class="di-adjust-sub">Trim session</div></div></div><div class="di-adjust-steps"><div class="di-steps-head"><span>Reduce</span><button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button></div><div class="di-steps-grid" id="di-reduce-steps"></div></div></div>
-                                <div class="di-adjust-card ${this.diAdjustOpenDir === 1 ? 'is-open' : ''}" id="di-add-card" onclick="app.toggleDiAdjustCard(1)"><div class="di-adjust-main"><span class="di-adjust-sign">+</span><div><div class="di-adjust-title">Add Time</div><div class="di-adjust-sub">Extend session</div></div></div><div class="di-adjust-steps"><div class="di-steps-head"><span>Add</span><button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button></div><div class="di-steps-grid" id="di-add-steps"></div></div></div>
+                                <div class="di-adjust-card ${this.diAdjustOpenDir === -1 ? 'is-open' : ''}" id="di-reduce-card" onclick="app.toggleDiAdjustCard(-1)">
+                                    <div class="di-adjust-main">
+                                        <span class="di-adjust-sign">&minus;</span>
+                                        <div>
+                                            <div class="di-adjust-title">Reduce Time</div>
+                                            <div class="di-adjust-sub">Trim session</div>
+                                        </div>
+                                    </div>
+                                    <div class="di-adjust-steps">
+                                        <div class="di-steps-head">
+                                            <span>Reduce</span>
+                                            <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
+                                        </div>
+                                        <div class="di-steps-grid" id="di-reduce-steps"></div>
+                                    </div>
+                                </div>
+                                <div class="di-adjust-card ${this.diAdjustOpenDir === 1 ? 'is-open' : ''}" id="di-add-card" onclick="app.toggleDiAdjustCard(1)">
+                                    <div class="di-adjust-main">
+                                        <span class="di-adjust-sign">+</span>
+                                        <div>
+                                            <div class="di-adjust-title">Add Time</div>
+                                            <div class="di-adjust-sub">Extend session</div>
+                                        </div>
+                                    </div>
+                                    <div class="di-adjust-steps">
+                                        <div class="di-steps-head">
+                                            <span>Add</span>
+                                            <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
+                                        </div>
+                                        <div class="di-steps-grid" id="di-add-steps"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div class="di-dynamic-dock">
                             <div id="di-dynamic-liquid" class="di-dynamic-liquid" style="transform:scaleX(${ratio.toFixed(4)})"></div>
                             <button type="button" id="di-dyn-menu-orb" class="menu-orb is-hidden-for-glide" aria-label="Return to menu" onclick="app.hideTakeoverToMenu()">${ICONS.menu}</button>
-                            <div class="di-dyn-meta"><div id="di-dyn-digits" class="di-dyn-digits">${fmtMMSS(t.sec)}</div><div id="di-dyn-sub" class="di-dyn-sub">${escapeText(t.title)}</div></div>
+                            <div class="di-dyn-meta">
+                                <div id="di-dyn-digits" class="di-dyn-digits">${fmtMMSS(t.sec)}</div>
+                                <div id="di-dyn-sub" class="di-dyn-sub">${escapeText(t.title)}</div>
+                            </div>
                             <button type="button" class="di-dyn-action" onclick="app.toggleDiTimerPause()">${t.paused ? 'Resume' : 'Pause'}</button>
                             <button type="button" class="di-dyn-action" onclick="app.stopDiTimer()">Stop</button>
                         </div>
