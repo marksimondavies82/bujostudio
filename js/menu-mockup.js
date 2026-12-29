@@ -1800,4 +1800,311 @@
                                 oninput="app.diVoice.draftInput = this.value"
                                 onkeydown="if(event.key==='Enter'){event.preventDefault();app.stageManualVoiceDraft();}"
                                 placeholder="Type or paste a ramble to stage…"
-                                class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-
+                                class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-white/25 border border-white/35 text-xs outline-none" />
+                            <button type="button" onclick="app.stageManualVoiceDraft()" class="px-3 py-1.5 rounded-xl bg-white/35 text-xs font-bold shrink-0">Stage</button>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 pt-1 shrink-0">
+                            <button type="button" onclick="app.commitDiVoiceDraft('today')" ${drafts.length ? '' : 'disabled'}
+                                class="flex-1 py-2 px-2.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold disabled:opacity-40">
+                                Today
+                            </button>
+                            <button type="button" onclick="app.commitDiVoiceDraft('inbox')" ${drafts.length ? '' : 'disabled'}
+                                class="flex-1 py-2 px-2.5 rounded-full bg-sky-600 text-white text-xs font-bold disabled:opacity-40">
+                                Inbox
+                            </button>
+                            <button type="button" onclick="${isLive ? 'app.endDiVoice()' : 'app.startDiVoiceSession()'}"
+                                class="py-2 px-3 rounded-full ${isLive ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'} text-xs font-bold shrink-0">
+                                ${isLive ? 'End Session' : 'Start Voice'}
+                            </button>
+                            <button type="button" onclick="app.toggleDiVoiceMute()" class="py-2 px-3 rounded-full bg-white/35 text-xs font-bold shrink-0">
+                                ${v.muted ? 'Unmute' : 'Mute'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return '';
+        },
+
+        renderDiLiveSlotHtml() {
+            const rightTimer = this.diTimer.active
+                ? `<button type="button" onclick="app.diOverlayMode='timer-card'; app.syncDynamicIsland(true);" id="di-live-countdown" class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-extrabold font-mono tabular-nums shrink-0">${fmtMMSS(this.diTimer.sec)}</button>`
+                : '';
+
+            if (this.diUndo?.active) {
+                const remaining = Math.max(0, this.diUndo.expiresAt - Date.now());
+                const ratio = Math.max(0, Math.min(1, remaining / Math.max(1, this.diUndo.durationMs)));
+                return `
+                    <div class="di-live-row is-undo" role="status" aria-live="polite">
+                        <div class="di-undo-slot">
+                            <span id="di-undo-fill" class="di-undo-fill" style="transform:scaleX(${ratio.toFixed(4)});"></span>
+                            <span class="di-undo-label">${escapeText(this.diUndo.label)}</span>
+                        </div>
+                        <button type="button" onclick="app.triggerDiUndo()" class="di-undo-btn shrink-0">Undo</button>
+                        ${rightTimer}
+                    </div>
+                `;
+            }
+            if (this.diFlash) {
+                return `
+                    <div class="di-live-row is-celebrate" role="status" aria-live="polite">
+                        <span class="di-celebrate-badge" aria-hidden="true">${ICONS.sparkle}</span>
+                        <span class="di-celebrate-label">${escapeText(this.diFlash)}</span>
+                    </div>
+                    ${rightTimer}
+                `;
+            }
+
+            const isSettingsSheetOpen = this.diOverlayMode === 'menu' &&
+                (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
+
+            if (isSettingsSheetOpen) {
+                const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+                const isDark = this.diTheme === 'dark' || (this.diTheme === 'auto' && prefersDark);
+                const isFrosted = this.diSurface === 'frosted';
+
+                return `
+                    <div class="di-dock-controls" role="group" aria-label="Theme and surface controls">
+                        <div class="di-dock-slider ${isDark ? 'is-second' : ''}" data-count="2">
+                            <span class="di-dock-slider-thumb" aria-hidden="true"></span>
+                            <button type="button" onclick="app.setDiTheme('light')" class="${!isDark ? 'is-active' : ''}">Light</button>
+                            <button type="button" onclick="app.setDiTheme('dark')" class="${isDark ? 'is-active' : ''}">Dark</button>
+                        </div>
+                        <div class="di-dock-slider ${isFrosted ? 'is-second' : ''}" data-count="2">
+                            <span class="di-dock-slider-thumb" aria-hidden="true"></span>
+                            <button type="button" onclick="app.setDiSurface('glass')" class="${!isFrosted ? 'is-active' : ''}">Glass</button>
+                            <button type="button" onclick="app.setDiSurface('frosted')" class="${isFrosted ? 'is-active' : ''}">Frost</button>
+                        </div>
+                    </div>
+                    ${rightTimer}
+                `;
+            }
+
+            if (this.diOverlayMode === 'menu' && this.diTab === 'capture') {
+                return `
+                    <div class="segmented-slider ${this.diCaptureMode === 'task' ? 'is-second' : ''} shrink-0">
+                        <div class="segmented-slider-thumb"></div>
+                        <button type="button" onclick="app.diCaptureMode='rapid'; app.syncDynamicIsland(true);">Rapid Log</button>
+                        <button type="button" onclick="app.diCaptureMode='task'; app.syncDynamicIsland(true);">Add Task</button>
+                    </div>
+                    ${rightTimer}
+                `;
+            }
+
+            if (this.diVoice.active || (this.diOverlayMode === 'menu' && this.diTab === 'voice')) {
+                const v = this.diVoice;
+                const barCls = v.muted ? 'is-muted' : (v.state === 'thinking' ? 'is-thinking' : (v.state === 'speaking' ? 'is-speaking' : ''));
+                return `
+                    <div onclick="app.openDiTab('voice')" class="flex items-center gap-1 h-5 cursor-pointer shrink-0">
+                        <span class="wave-bar-sm ${barCls}" style="animation-delay:0.05s"></span>
+                        <span class="wave-bar-sm ${barCls}" style="animation-delay:0.18s"></span>
+                        <span class="wave-bar-sm ${barCls}" style="animation-delay:0.30s"></span>
+                        <span class="wave-bar-sm ${barCls}" style="animation-delay:0.12s"></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 ml-auto shrink-0">
+                        <button type="button" onclick="app.toggleDiVoiceMute()" class="px-3 py-1.5 rounded-full bg-white/35 text-xs font-bold">${v.muted ? 'Unmute' : 'Mute'}</button>
+                        <button type="button" onclick="app.endDiVoice()" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold">End</button>
+                        ${rightTimer}
+                    </div>
+                `;
+            }
+
+            if (this.diTimer.active && this.diOverlayMode !== 'menu') {
+                const pauseIcon = this.diTimer.paused ? ICONS.play : ICONS.pause;
+                return `
+                    <button type="button" onclick="app.diOverlayMode = app.diOverlayMode === 'timer-card' ? 'none' : 'timer-card'; app.syncDynamicIsland(true);" class="flex items-center gap-2 min-w-0 flex-1 text-left">
+                        <span id="di-live-countdown" class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}</span>
+                        <span class="text-xs font-bold truncate">${escapeText(this.diTimer.title)}</span>
+                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="app.toggleDiTimerPause()" class="di-dock-icon-btn" aria-label="${this.diTimer.paused ? 'Resume timer' : 'Pause timer'}">
+                            ${pauseIcon}
+                        </button>
+                        <button type="button" onclick="app.stopDiTimer()" class="di-dock-icon-btn is-stop" aria-label="End timer">
+                            ${ICONS.stop}
+                        </button>
+                    </div>
+                `;
+            }
+
+            return '';
+        },
+
+        syncDynamicIsland(animate = false) {
+            const island = document.getElementById('dynamic-island');
+            const panel = document.getElementById('island-panel-body');
+            const liveSlot = document.getElementById('island-live-slot');
+            const backdrop = document.getElementById('menu-backdrop');
+            const hairline = document.getElementById('routine-hairline');
+            const hairlineFill = document.getElementById('routine-hairline-fill');
+            if (!island || !panel || !liveSlot || !backdrop) return;
+
+            const prevChassis = island.classList.contains('mode-menu')
+                ? 'mode-menu'
+                : (island.classList.contains('mode-timer-card')
+                    ? 'mode-timer-card'
+                    : (island.classList.contains('mode-live') ? 'mode-live' : 'mode-rest'));
+
+            const mode = this.diOverlayMode;
+            const isSettingsSheetOpen = mode === 'menu' &&
+                (this.diTab === 'settings' || (this.diTab === 'tools' && this.diActiveToolSheet === 'settings'));
+            const isContext = mode === 'menu' && (isSettingsSheetOpen || this.diTab === 'capture' || this.diTab === 'voice');
+            const hasLive =
+                this.diTimer.active ||
+                this.diVoice.active ||
+                Boolean(this.diUndo?.active) ||
+                Boolean(this.diFlash);
+            const isReopeningFromLive = mode === 'menu' && !isContext && hasLive && this._diReopeningFromLive;
+
+            const chassis = mode === 'menu'
+                ? 'mode-menu'
+                : (mode === 'timer-card' ? 'mode-timer-card' : (hasLive ? 'mode-live' : 'mode-rest'));
+
+            const voiceGlow = this.diVoice.active || (mode === 'menu' && this.diTab === 'voice');
+            const glow = this.diTimer.active
+                ? (this.diTimer.done ? 'glow-red-pulse' : 'glow-red')
+                : (this.diFlash ? 'glow-emerald' : (voiceGlow ? 'glow-green' : ''));
+
+            const keepMorphClasses = this.diMorph?.active && mode === 'timer-card';
+            const isBelowMorph = keepMorphClasses && this.diMorph.orientation === 'below';
+
+            const isTakeover = Boolean(this.diTimer.active && this.diTakeover.open && mode === 'timer-card');
+            island.className = [
+                'dynamic-island',
+                chassis,
+                isContext ? 'mode-context-bar' : '',
+                isTakeover ? 'is-dynamic-takeover' : '',
+                isReopeningFromLive ? 'is-reopening-from-live' : '',
+                keepMorphClasses ? 'is-morph-entering' : '',
+                isBelowMorph ? 'is-morph-entering-below' : '',
+                glow,
+                'optical-glass-surface',
+                this.diSurface === 'frosted' ? 'surface-frosted' : '',
+            ].filter(Boolean).join(' ');
+            document.documentElement.style.setProperty('--island-accent', TAB_ACCENTS[this.diTab] || TAB_ACCENTS.index);
+
+            this.applyMenuOpacityTokens(this.state?.menuOpacity ?? DEFAULT_MENU_OPACITY);
+            this.applyDiFill();
+
+            let takeoverEl = document.getElementById('di-sheet-takeover');
+            if (!takeoverEl) {
+                takeoverEl = document.createElement('div');
+                takeoverEl.id = 'di-sheet-takeover';
+                takeoverEl.className = 'di-sheet-takeover';
+                island.appendChild(takeoverEl);
+            }
+            if (isTakeover) {
+                const t = this.diTimer;
+                const r = 89;
+                const c = 2 * Math.PI * r;
+                const ratio = Math.max(0, Math.min(1, t.sec / Math.max(1, t.total)));
+                const offset = c * (1 - ratio);
+                const themeMap = {
+                    amber:  { bg: 'linear-gradient(155deg, #fff5d6, #fde4a6)', chip: 'rgba(245,184,65,0.26)', accent: '#b45309' },
+                    violet: { bg: 'linear-gradient(155deg, #f3efff, #dcd0ff)', chip: 'rgba(139,92,246,0.20)', accent: '#6d28d9' },
+                    mint:   { bg: 'linear-gradient(155deg, #e7f9f0, #c8eedc)', chip: 'rgba(16,185,129,0.20)', accent: '#047857' },
+                    sky:    { bg: 'linear-gradient(155deg, #e6f2ff, #c9e2ff)', chip: 'rgba(59,130,246,0.20)', accent: '#1d4ed8' },
+                };
+                const th = themeMap[this.diTakeover.theme] || themeMap.violet;
+                takeoverEl.style.setProperty('--takeover-bg', th.bg);
+                takeoverEl.style.setProperty('--takeover-chip', th.chip);
+                takeoverEl.style.setProperty('--takeover-accent', th.accent);
+                takeoverEl.style.setProperty('--ox', `${this.diTakeover.originRect?.ox ?? 50}%`);
+                takeoverEl.style.setProperty('--oy', `${this.diTakeover.originRect?.oy ?? 85}%`);
+                if (!takeoverEl.dataset.built) {
+                    takeoverEl.dataset.built = '1';
+                    takeoverEl.innerHTML = `
+                        <div class="di-takeover-body">
+                            <div class="di-takeover-top"><div><div class="di-takeover-eyebrow">Focus Tunnel</div><div class="di-takeover-label" id="di-to-label"></div></div><span class="di-takeover-pill" id="di-to-pill"></span></div>
+                            <div class="di-ring-wrap">
+                                <div class="di-ring-glass"><div class="di-ring-shimmer"></div></div>
+                                <svg class="di-ring-svg" viewBox="0 0 204 204"><circle class="di-ring-track" cx="102" cy="102" r="${r}"/><circle id="di-ring-fill" class="di-ring-fill" cx="102" cy="102" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/></svg>
+                                <div class="di-ring-readout"><div id="di-ring-digits" class="di-ring-digits">${fmtMMSS(t.sec)}</div><div id="di-ring-state" class="di-ring-state">In flow</div></div>
+                            </div>
+                            <div class="di-adjust-grid">
+                                <div class="di-adjust-card ${this.diAdjustOpenDir === -1 ? 'is-open' : ''}" id="di-reduce-card" onclick="app.toggleDiAdjustCard(-1)"><div class="di-adjust-main"><span class="di-adjust-sign">&minus;</span><div><div class="di-adjust-title">Reduce Time</div><div class="di-adjust-sub">Trim session</div></div></div><div class="di-adjust-steps"><div class="di-steps-head"><span>Reduce</span><button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button></div><div class="di-steps-grid" id="di-reduce-steps"></div></div></div>
+                                <div class="di-adjust-card ${this.diAdjustOpenDir === 1 ? 'is-open' : ''}" id="di-add-card" onclick="app.toggleDiAdjustCard(1)"><div class="di-adjust-main"><span class="di-adjust-sign">+</span><div><div class="di-adjust-title">Add Time</div><div class="di-adjust-sub">Extend session</div></div></div><div class="di-adjust-steps"><div class="di-steps-head"><span>Add</span><button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button></div><div class="di-steps-grid" id="di-add-steps"></div></div></div>
+                            </div>
+                        </div>
+                        <div class="di-dynamic-dock">
+                            <div id="di-dynamic-liquid" class="di-dynamic-liquid" style="transform:scaleX(${ratio.toFixed(4)})"></div>
+                            <button type="button" id="di-dyn-menu-orb" class="menu-orb is-hidden-for-glide" aria-label="Return to menu" onclick="app.hideTakeoverToMenu()">${ICONS.menu}</button>
+                            <div class="di-dyn-meta"><div id="di-dyn-digits" class="di-dyn-digits">${fmtMMSS(t.sec)}</div><div id="di-dyn-sub" class="di-dyn-sub">${escapeText(t.title)}</div></div>
+                            <button type="button" class="di-dyn-action" onclick="app.toggleDiTimerPause()">${t.paused ? 'Resume' : 'Pause'}</button>
+                            <button type="button" class="di-dyn-action" onclick="app.stopDiTimer()">Stop</button>
+                        </div>
+                    `;
+                }
+                const lbl = document.getElementById('di-to-label');
+                const pill = document.getElementById('di-to-pill');
+                const sub = document.getElementById('di-dyn-sub');
+                if (lbl) lbl.textContent = t.title;
+                if (pill) pill.textContent = `${Math.max(1, Math.round(t.total / 60))}m`;
+                if (sub) sub.textContent = t.title;
+                this.renderAdjustStepButtons();
+                this.updateDiTimerDom();
+            } else {
+                takeoverEl.classList.remove('is-open', 'is-running');
+            }
+
+            const leftBtn = island.querySelector('.island-left-menu-btn');
+            if (leftBtn) {
+                leftBtn.classList.toggle('is-selected', mode !== 'menu' && hasLive);
+            }
+
+            island.querySelectorAll('.dock-tab-btn').forEach((btn) => {
+                btn.classList.toggle('is-active', mode === 'menu' && btn.dataset.tab === this.diTab);
+            });
+
+            if (mode === 'menu' || mode === 'timer-card') {
+                panel.innerHTML = this.renderDiPanelHtml();
+                if (animate) {
+                    panel.classList.remove('is-animating');
+                    void panel.offsetWidth;
+                    panel.classList.add('is-animating');
+                }
+                backdrop.classList.remove('is-hidden');
+            } else {
+                backdrop.classList.add('is-hidden');
+            }
+
+            liveSlot.innerHTML = this.renderDiLiveSlotHtml();
+
+            if (animate && prevChassis === 'mode-rest' && chassis !== 'mode-rest') {
+                this.runHorizontalThenVerticalExtend(island, {
+                    isMenuOrCard: chassis === 'mode-menu' || chassis === 'mode-timer-card',
+                    isDockBar: chassis === 'mode-live',
+                });
+            }
+
+            if (hairline && hairlineFill) {
+                const show = this.diTimer.active && this.diTimer.isRoutine && mode !== 'timer-card';
+                hairline.classList.toggle('hidden', !show);
+                if (show) {
+                    const pct = Math.max(6, Math.min(100, (1 - this.diTimer.sec / Math.max(1, this.diTimer.total)) * 100));
+                    hairlineFill.style.width = `${pct.toFixed(1)}%`;
+                }
+            }
+        },
+    });
+
+    window.applyMenuOpacity = (value, persist = false) => app.applyMenuOpacity(value, persist);
+
+    if (!window._diEscapeBound) {
+        window._diEscapeBound = true;
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && app.diOverlayMode !== 'none') app.dismissDiOverlay();
+        });
+    }
+
+    if (!window._diMounted) {
+        window._diMounted = true;
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => app.mountDynamicIsland(), { once: true });
+        } else {
+            app.mountDynamicIsland();
+        }
+    }
+})();
