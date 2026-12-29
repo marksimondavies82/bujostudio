@@ -3,14 +3,23 @@
 <head>
     <script>
 (() => {
-    const VALID_PRESETS = ['alabaster', 'sky-frost', 'sand-linen', 'sage', 'high-contrast', 'aurora'];
+    const VALID_PRESETS = ['topo', 'dotgrid', 'cloud-mesh', 'warm-paper', 'dusk'];
+    const LEGACY_MAP = {
+        aurora: 'cloud-mesh',
+        'sand-linen': 'warm-paper',
+        alabaster: 'topo',
+        'sky-frost': 'topo',
+        sage: 'topo',
+        'high-contrast': 'dotgrid',
+    };
     try {
-        const preset = localStorage.getItem('bujo_theme_preset_v1') || 'alabaster';
-        const dark = localStorage.getItem('bujo_dark_theme_v1') === 'true';
-        document.documentElement.dataset.themePreset = VALID_PRESETS.includes(preset) ? preset : 'alabaster';
+        const raw = localStorage.getItem('bujo_theme_preset_v1') || 'topo';
+        const preset = VALID_PRESETS.includes(raw) ? raw : (LEGACY_MAP[raw] || 'topo');
+        const dark = preset === 'dusk' || localStorage.getItem('bujo_dark_theme_v1') === 'true';
+        document.documentElement.dataset.themePreset = preset;
         document.documentElement.classList.toggle('dark-theme', dark);
     } catch (_) {
-        document.documentElement.dataset.themePreset = 'alabaster';
+        document.documentElement.dataset.themePreset = 'topo';
     }
 })();
 </script>
@@ -20,7 +29,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BuJo Studio">
-    <meta name="theme-color" content="#E6E9EF">
+    <meta name="theme-color" content="#EFFCF6">
     <title>BuJo Studio — iOS Liquid Glass</title>
     <link rel="apple-touch-icon" id="ios-touch-icon" href="">
     <link rel="manifest" href="manifest.json">
