@@ -33,11 +33,18 @@ export function mount(el, ctx = {}) {
             pointer-events: none;
             background: var(--bg-canvas, var(--bg-base, transparent));
         }
-        .bujo-film-collection #bujo-film-diary-host > .bujo-card-header {
+   .bujo-film-collection #bujo-film-diary-host > .bujo-card-header {
+            position: relative;
+            z-index: 20;
             display: flex !important;
             align-items: center;
             justify-content: flex-end;
-            margin: 0 0 8px;
+            margin: -52px 0 12px;
+            height: 36px;
+            pointer-events: none;
+        }
+        .bujo-film-collection #bujo-film-diary-host > .bujo-card-header > * {
+            pointer-events: auto;
         }
         .fd-orb-plus-btn {
             width: 36px;
