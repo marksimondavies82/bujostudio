@@ -12,13 +12,14 @@ window.BuJoFilmDiary = (function () {
   const EDGE_PX = 48;
   const EDGE_DWELL_MS = 220;
   const WATCHED_OVERLAY_DELAY_MS = 320;
+  const TRAY_DWELL_MS = 420;
   const SCOOP_SETTLE_MS = 180;
   const SCOOP_DWELL_MS = 550;
   const CONTEXT_PILLS = ['Solo', 'With Partner', 'With Kids', 'Cinema', 'Cozy Night', 'Rewatch'];
 
   const FD_ICONS = {
     shuffle: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>',
-    plus: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+    plus: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
     collapse: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5-5 5 5"/></svg>',
     expand: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9 5 5 5-5"/></svg>',
     spark: '<svg class="fd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>',
@@ -33,8 +34,8 @@ window.BuJoFilmDiary = (function () {
   let candidateRegistry = {};
   let modalPortalEl = null;
   let cleanupCardHeaderFade = null;
-const TRAY_DWELL_MS = 420;
-// Drag / scoop / edge-tray state
+
+  // Drag / scoop / edge-tray state
   let dragSession = null;
   let scoopSettleTimer = null;
   let scoopTimer = null;
@@ -496,7 +497,12 @@ const TRAY_DWELL_MS = 420;
   }
 
   function getWatchlist() {
-    return state.films.filter(f => f.status === 'watchlist');
+    const collectedIds = new Set(
+      state.collections.flatMap(col => (col.filmIds || []).map(String))
+    );
+    return state.films.filter(
+      f => f.status === 'watchlist' && !collectedIds.has(String(f.id))
+    );
   }
 
   function toggleSelectFilm(filmId) {
@@ -540,6 +546,7 @@ const TRAY_DWELL_MS = 420;
     saveCollections();
     render();
   }
+
   function toggleCollectionsDrawer() {
     state.collectionsDrawerOpen = !state.collectionsDrawerOpen;
     render();
@@ -565,7 +572,7 @@ const TRAY_DWELL_MS = 420;
     render();
   }
 
-  // Sequential log queue (morphing card -> collapse -> peel & drop behind square)
+  // Sequential log queue
   function startLogQueue(filmIds) {
     clearTimeout(queueTimerA);
     clearTimeout(queueTimerB);
@@ -724,7 +731,7 @@ const TRAY_DWELL_MS = 420;
       state.films = [...picked, ...rest];
       saveData();
       render();
-} else if (action === 'remove') {
+    } else if (action === 'remove') {
       closeMigrationTray();
       const idSet = new Set(ids);
       state.films = state.films.filter(f => !idSet.has(String(f.id)));
@@ -817,7 +824,7 @@ const TRAY_DWELL_MS = 420;
     document.getElementById('fd-watched-drop-portal')?.remove();
   }
 
-function renderWatchedDropOverlayPortal(armed = false) {
+  function renderWatchedDropOverlayPortal(armed = false) {
     const show = Boolean(dragSession && dragSession.enteredWatchedDuringDrag && !trayOpen);
     if (!show) {
       clearWatchedDropOverlay();
@@ -845,7 +852,7 @@ function renderWatchedDropOverlayPortal(armed = false) {
     if (countEl) countEl.textContent = `${count} ${count === 1 ? 'film' : 'films'}`;
   }
 
-  // Scoop & drag-to-edge engine (list & grid parity)
+  // Scoop & drag-to-edge engine
   function stopScoopDwell() {
     clearTimeout(scoopSettleTimer);
     clearTimeout(scoopTimer);
@@ -853,10 +860,11 @@ function renderWatchedDropOverlayPortal(armed = false) {
     scoopSettleTimer = null;
     scoopTimer = null;
     scoopRaf = null;
-    if (scoopHoverId && mountEl) {
-      const prev = mountEl.querySelector(`[data-fd-id="${scoopHoverId}"]`);
-      prev?.classList.remove('is-scoop-hover');
-      prev?.style.removeProperty('--scoop-progress');
+    if (mountEl) {
+      mountEl.querySelectorAll('.is-scoop-hover').forEach((node) => {
+        node.classList.remove('is-scoop-hover');
+        node.style.removeProperty('--scoop-progress');
+      });
     }
     scoopHoverId = null;
     scoopHoverStart = 0;
@@ -965,7 +973,7 @@ function renderWatchedDropOverlayPortal(armed = false) {
         document.body.appendChild(ghost);
         sourceCard?.classList.add('is-dragging');
 
-  const selectedIds = state.selectedIds.includes(primaryId) ? [...state.selectedIds] : [];
+        const selectedIds = state.selectedIds.includes(primaryId) ? [...state.selectedIds] : [];
         dragSession = {
           primaryId,
           selectedIds,
@@ -978,12 +986,13 @@ function renderWatchedDropOverlayPortal(armed = false) {
           enteredWatchedDuringDrag: false,
           returningToWatchlist: false,
           hoverSlotRect: null,
+          hoverCollectionId: null,
         };
         updateGhostBadge();
 
         const { left: leftGlow, right: rightGlow } = ensureEdgeGlows();
 
-const onMove = (ev) => {
+        const onMove = (ev) => {
           if (!dragSession) return;
           const x = ev.clientX - dragSession.offsetX;
           const y = ev.clientY - dragSession.offsetY;
@@ -991,9 +1000,10 @@ const onMove = (ev) => {
           const w = window.innerWidth;
           const inLeft = ev.clientX <= EDGE_PX;
           const inRight = ev.clientX >= w - EDGE_PX;
+          const allowRightEdge = state.tab !== 'watched' || dragSession.enteredWatchedDuringDrag;
 
           leftGlow.classList.toggle('is-active', inLeft);
-          rightGlow.classList.toggle('is-active', inRight);
+          rightGlow.classList.toggle('is-active', inRight && allowRightEdge);
 
           if (trayOpen) {
             const slots = document.querySelectorAll('[data-tray-action]');
@@ -1007,21 +1017,16 @@ const onMove = (ev) => {
             });
             trayHoverAction = matched;
             dragSession.hoverSlotRect = hitRect;
-            // Keep the ghost solid and full-size while hovering; sinking happens on release
             dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`;
             return;
           }
 
-dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`;
-
-          const allowRightEdge = state.tab !== 'watched' || dragSession.enteredWatchedDuringDrag;
-          rightGlow.classList.toggle('is-active', inRight && allowRightEdge);
+          dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`;
 
           if (inLeft) {
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
 
-            // Dragging back from Watched returns to Watchlist first; tray requires a deliberate dwell
             if (dragSession.enteredWatchedDuringDrag || state.tab === 'watched') {
               clearTimeout(leftTrayTimer);
               leftTrayTimer = null;
@@ -1055,7 +1060,7 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
           clearTimeout(leftTrayTimer);
           leftTrayTimer = null;
 
- const squareEl = document.querySelector('#fd-watched-drop-portal .fd-watched-drop-square');
+          const squareEl = document.querySelector('#fd-watched-drop-portal .fd-watched-drop-square');
           let overWatchedSquare = false;
           if (dragSession.enteredWatchedDuringDrag && squareEl) {
             const sr = squareEl.getBoundingClientRect();
@@ -1092,11 +1097,13 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
             }
           }
 
-  const colTarget = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-collection-id]');
-document.querySelectorAll('[data-collection-id].is-drop-target').forEach((el) => {
-  el.classList.toggle('is-drop-target', el === colTarget);
-});
-dragSession.hoverCollectionId = colTarget?.dataset.collectionId || null;
+          const colTarget = (!dragSession.enteredWatchedDuringDrag && state.tab === 'watchlist')
+            ? document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-collection-id]')
+            : null;
+          document.querySelectorAll('[data-collection-id].is-drop-target').forEach((el) => {
+            el.classList.toggle('is-drop-target', el === colTarget);
+          });
+          dragSession.hoverCollectionId = colTarget?.dataset.collectionId || null;
 
           updateHoverScoop(ev.clientX, ev.clientY);
         };
@@ -1112,7 +1119,7 @@ dragSession.hoverCollectionId = colTarget?.dataset.collectionId || null;
           leftGlow.classList.remove('is-active');
           rightGlow.classList.remove('is-active');
 
-const ids = getSessionFilmIds();
+          const ids = getSessionFilmIds();
           const sessionGhost = dragSession.ghost;
           const sessionSource = dragSession.sourceCard;
           const hitRect = dragSession.hoverSlotRect;
@@ -1176,8 +1183,7 @@ const ids = getSessionFilmIds();
   }
 
   // Deck swipe (Watchlist = 0% left, Watched = -50% right)
-
-function bindDeckSwipe() {
+  function bindDeckSwipe() {
     const deck = document.getElementById('bujo-film-deck-swipe');
     const viewport = document.getElementById('bujo-carousel-viewport');
     const track = document.getElementById('bujo-carousel-track');
@@ -1262,7 +1268,11 @@ function bindDeckSwipe() {
     }
 
     deck.addEventListener('pointerdown', (e) => {
-      if (dragSession || trayOpen) return;
+      if (trayOpen) return;
+      if (dragSession && !document.querySelector('.fd-ghost-card')) {
+        dragSession = null;
+      }
+      if (dragSession) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (e.target.closest('input, textarea, select, button, [data-no-swipe], [data-fd-drag-id]')) return;
       cleanupListeners();
@@ -1276,6 +1286,7 @@ function bindDeckSwipe() {
       window.addEventListener('pointercancel', onWindowUp);
     });
   }
+
   function bindCardHeaderScrollFade(scrollRoot = window) {
     const headers = Array.from(document.querySelectorAll('[data-scroll-fade]'));
     if (!headers.length) return () => {};
@@ -1508,7 +1519,7 @@ function bindDeckSwipe() {
       </div>`;
   }
 
-function renderCollectionsDrawerHtml() {
+  function renderCollectionsDrawerHtml() {
     pruneEmptyCollections();
     if (!state.collections.length) return '';
     const expanded = state.collectionsDrawerOpen;
@@ -1625,30 +1636,32 @@ function renderCollectionsDrawerHtml() {
 
       const collectionsHtml = renderCollectionsDrawerHtml();
 
-      if (!watchlist.length) {
-        return collectionsHtml + toggleHtml + `<div style="padding:28px;text-align:center;font-size:13px;opacity:0.7;">Your Watchlist is empty — tap + Add Movie to queue one up.</div>`;
+      if (!watchlist.length && !state.collections.length) {
+        return toggleHtml + `<div style="padding:28px;text-align:center;font-size:13px;opacity:0.7;">Your Watchlist is empty — tap + in the top right to queue one up.</div>`;
       }
 
       if (isGrid) {
-        const gridHtml = `<div class="fd-grid-wrap">${watchlist.map(f => {
-          const id = String(f.id);
-          const isSelected = state.selectedIds.includes(id);
-          return `
-            <div class="fd-grid-tile ${isSelected ? 'is-selected' : ''}" data-fd-id="${escapeHtml(id)}" onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(id)}')">
-              <button type="button" class="fd-grid-drag-btn" data-fd-drag-id="${escapeHtml(id)}" data-fd-drag-status="watchlist" aria-label="Drag film">⋮⋮</button>
-              <button type="button" class="fd-grid-select-btn ${isSelected ? 'is-selected' : ''}" onclick="event.stopPropagation(); BuJoFilmDiary.toggleSelectFilm('${escapeHtml(id)}')">${isSelected ? '✓' : ''}</button>
-              ${f.posterUrl
-                ? `<img src="${escapeHtml(f.posterUrl)}" alt="${escapeHtml(f.title)}" style="width:100%;height:100%;object-fit:cover;display:block;">`
-                : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px;">🎬</div>`}
-              <div style="position:absolute;inset:auto 0 0 0;padding:18px 8px 7px;background:linear-gradient(to top,rgba(2,6,23,0.82),rgba(2,6,23,0));">
-                <div style="font-size:11px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</div>
-              </div>
-            </div>`;
-        }).join('')}</div>`;
+        const gridHtml = watchlist.length
+          ? `<div class="fd-grid-wrap">${watchlist.map(f => {
+              const id = String(f.id);
+              const isSelected = state.selectedIds.includes(id);
+              return `
+                <div class="fd-grid-tile ${isSelected ? 'is-selected' : ''}" data-fd-id="${escapeHtml(id)}" onclick="BuJoFilmDiary.openFilmModal('${escapeHtml(id)}')">
+                  <button type="button" class="fd-grid-drag-btn" data-fd-drag-id="${escapeHtml(id)}" data-fd-drag-status="watchlist" aria-label="Drag film">⋮⋮</button>
+                  <button type="button" class="fd-grid-select-btn ${isSelected ? 'is-selected' : ''}" onclick="event.stopPropagation(); BuJoFilmDiary.toggleSelectFilm('${escapeHtml(id)}')">${isSelected ? '✓' : ''}</button>
+                  ${f.posterUrl
+                    ? `<img src="${escapeHtml(f.posterUrl)}" alt="${escapeHtml(f.title)}" style="width:100%;height:100%;object-fit:cover;display:block;">`
+                    : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px;">🎬</div>`}
+                  <div style="position:absolute;inset:auto 0 0 0;padding:18px 8px 7px;background:linear-gradient(to top,rgba(2,6,23,0.82),rgba(2,6,23,0));">
+                    <div style="font-size:11px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(f.title)}</div>
+                  </div>
+                </div>`;
+            }).join('')}</div>`
+          : '';
         return collectionsHtml + toggleHtml + gridHtml;
       }
 
-      return collectionsHtml + toggleHtml + `<div class="fd-panel-list">${watchlist.map(renderWatchlistRow).join('')}</div>`;
+      return collectionsHtml + toggleHtml + (watchlist.length ? `<div class="fd-panel-list">${watchlist.map(renderWatchlistRow).join('')}</div>` : '');
     })();
 
     let logQueueModalHtml = '';
@@ -1715,19 +1728,12 @@ function renderCollectionsDrawerHtml() {
     const carouselOffsetPct = state.tab === 'watched' ? -50 : 0;
 
     mountEl.innerHTML = `
-<div class="bujo-card-header" data-scroll-fade style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
-        <div>
-          <div class="bujo-card-title-row">
-            <h2 class="bujo-card-title">Film Diary</h2>
-            ${tmdbActive() ? `<img class="bujo-tmdb-logo" src="blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB">` : ''}
-          </div>
-          <div class="bujo-card-subtitle">${state.tab === 'watched' ? 'Watched' : 'Watchlist'}</div>
-        </div>
-        <button type="button" onclick="BuJoFilmDiary.openAddModal()" class="fd-btn-glass fd-btn-primary" data-no-swipe style="flex-shrink:0;">${FD_ICONS.plus}<span>Add Movie</span></button>
+      <div class="bujo-card-header" data-scroll-fade>
+        <button type="button" onclick="BuJoFilmDiary.openAddModal()" class="fd-orb-plus-btn" aria-label="Add Movie" title="Add Movie" data-no-swipe>${FD_ICONS.plus}</button>
       </div>
 
-      <div class="fd-tabs-wrap" style="display:flex;justify-content:center;margin-bottom:12px;">
-        <div class="fd-tabs" role="tablist" style="display:inline-flex;width:fit-content;max-width:100%;margin:0;">
+      <div class="fd-tabs-wrap" role="tablist">
+        <div class="fd-tabs">
           <button type="button" role="tab" aria-selected="${state.tab === 'watchlist'}" onclick="BuJoFilmDiary.setTab('watchlist')" class="fd-tab ${state.tab === 'watchlist' ? 'is-active' : ''}">Watchlist (${watchlist.length})</button>
           <button type="button" role="tab" aria-selected="${state.tab === 'watched'}" onclick="BuJoFilmDiary.setTab('watched')" class="fd-tab ${state.tab === 'watched' ? 'is-active' : ''}">Watched (${watchedAll.length})</button>
         </div>
@@ -1738,9 +1744,6 @@ function renderCollectionsDrawerHtml() {
           <div id="bujo-carousel-track" class="bujo-carousel-track" style="transform:translate3d(${carouselOffsetPct}%,0,0);">
             <section class="bujo-carousel-panel" data-tab="watchlist">
               <div class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-3.5">
-                <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-                  <button type="button" onclick="BuJoFilmDiary.openAddModal()" class="fd-btn-glass fd-btn-primary">${FD_ICONS.plus}<span>Add Movie</span></button>
-                </div>
                 <div style="display:flex;gap:8px;margin-bottom:12px;">
                   <button type="button" onclick="BuJoFilmDiary.shuffleWatchlist()" class="fd-btn-glass" style="flex:1;justify-content:center;">${FD_ICONS.shuffle}<span>Shuffle</span></button>
                   <button type="button" onclick="BuJoFilmDiary.openSmartSuggest()" class="fd-btn-glass" style="flex:1;justify-content:center;">${FD_ICONS.spark}<span>Suggest Something</span></button>
@@ -1752,7 +1755,6 @@ function renderCollectionsDrawerHtml() {
             <section class="bujo-carousel-panel" data-tab="watched">
               <div class="liquid-glass rounded-3xl p-4 sm:p-6 space-y-3.5">
                 <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-                  <button type="button" onclick="BuJoFilmDiary.openAddModal()" class="fd-btn-glass fd-btn-primary">${FD_ICONS.plus}<span>Add Movie</span></button>
                   <button type="button" onclick="BuJoFilmDiary.toggleExpandAll()" class="fd-btn-glass">${allExpanded ? FD_ICONS.collapse : FD_ICONS.expand}<span>${allExpanded ? 'Collapse All' : 'Expand All'}</span></button>
                 </div>
                 <div style="display:flex;gap:8px;margin-bottom:12px;">
@@ -1835,6 +1837,9 @@ function renderCollectionsDrawerHtml() {
       if (idx >= 0) parts.splice(idx, 1); else parts.push(p);
       state.logDraft.context = parts.join(', ');
       render();
+    },
+    toggleLogDraftContextPill(p) {
+      this.toggleLogDraftFlag(p);
     },
     confirmCurrentLogItem,
     cancelCurrentLogItem,
