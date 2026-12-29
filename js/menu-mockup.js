@@ -2031,8 +2031,7 @@ let takeoverEl = document.getElementById('di-sheet-takeover');
                 takeoverEl.style.setProperty('--takeover-accent', th.accent);
                 takeoverEl.style.setProperty('--ox', `${this.diTakeover.originRect?.ox ?? 50}%`);
                 takeoverEl.style.setProperty('--oy', `${this.diTakeover.originRect?.oy ?? 85}%`);
-
-                if (takeoverEl.dataset.built !== '2') {
+if (takeoverEl.dataset.built !== '2') {
                     takeoverEl.dataset.built = '2';
                     takeoverEl.innerHTML = `
                         <div class="di-takeover-body">
@@ -2071,7 +2070,10 @@ let takeoverEl = document.getElementById('di-sheet-takeover');
                                         </div>
                                         <div class="di-adjust-steps">
                                             <div class="di-steps-head">
-                                                <span>Reduce</span>
+                                                <span class="inline-flex items-center gap-1.5">
+                                                    <span class="di-adjust-sign" style="width:18px;height:18px;font-size:12px;">&minus;</span>
+                                                    <span>Reduce</span>
+                                                </span>
                                                 <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
                                             </div>
                                             <div class="di-steps-grid" id="di-reduce-steps"></div>
@@ -2087,7 +2089,10 @@ let takeoverEl = document.getElementById('di-sheet-takeover');
                                         </div>
                                         <div class="di-adjust-steps">
                                             <div class="di-steps-head">
-                                                <span>Add</span>
+                                                <span class="inline-flex items-center gap-1.5">
+                                                    <span class="di-adjust-sign" style="width:18px;height:18px;font-size:12px;">+</span>
+                                                    <span>Add</span>
+                                                </span>
                                                 <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
                                             </div>
                                             <div class="di-steps-grid" id="di-add-steps"></div>
