@@ -357,20 +357,20 @@
             }
         },
 
-        applyDiFill() {
+applyDiFill() {
             const island = document.getElementById('dynamic-island');
             if (!island) return;
 
-            island.classList.remove('is-fill-undo', 'is-fill-celebrate', 'is-fill-focus', 'is-paused');
+            island.classList.remove('has-progress-fill', 'is-fill-undo', 'is-fill-celebrate', 'is-fill-focus', 'is-paused');
 
             if (this._diFillMode === 'undo') {
-                island.classList.add('is-fill-undo');
+                island.classList.add('has-progress-fill', 'is-fill-undo');
                 island.style.setProperty('--di-fill', `${Math.max(0, Math.min(100, this._diFillPct)).toFixed(2)}%`);
                 return;
             }
 
             if (this._diFillMode === 'celebrate') {
-                island.classList.add('is-fill-celebrate');
+                island.classList.add('has-progress-fill', 'is-fill-celebrate');
                 island.style.setProperty('--di-fill', `${Math.max(0, Math.min(100, this._diFillPct)).toFixed(2)}%`);
                 return;
             }
@@ -379,7 +379,7 @@
                 const ratio = Math.max(0, Math.min(1, this.diTimer.sec / Math.max(1, this.diTimer.total)));
                 this._diFillMode = 'focus';
                 this._diFillPct = ratio * 100;
-                island.classList.add('is-fill-focus');
+                island.classList.add('has-progress-fill', 'is-fill-focus');
                 island.classList.toggle('is-paused', Boolean(this.diTimer.paused));
                 island.style.setProperty('--di-fill', `${this._diFillPct.toFixed(2)}%`);
                 return;
