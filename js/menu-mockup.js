@@ -817,15 +817,20 @@ applyDiFill() {
             this.syncDynamicIsland(false);
         },
 
-        toggleDiAdjustCard(dir) {
+toggleDiAdjustCard(dir) {
             this.diAdjustOpenDir = this.diAdjustOpenDir === dir ? null : dir;
+            const stage = document.getElementById('di-takeover-stage');
             const reduceCard = document.getElementById('di-reduce-card');
             const addCard = document.getElementById('di-add-card');
+            if (stage) {
+                stage.classList.toggle('is-adjust-reduce', this.diAdjustOpenDir === -1);
+                stage.classList.toggle('is-adjust-add', this.diAdjustOpenDir === 1);
+            }
             if (reduceCard) reduceCard.classList.toggle('is-open', this.diAdjustOpenDir === -1);
             if (addCard) addCard.classList.toggle('is-open', this.diAdjustOpenDir === 1);
         },
 
- glideMenuOrb(direction) {
+        glideMenuOrb(direction) {
             const island = document.getElementById('dynamic-island');
             const barStage = island?.querySelector('.island-bar-stage');
             const dockOrb = island?.querySelector('.island-five-icons [data-tab="index"]');
@@ -833,6 +838,16 @@ applyDiFill() {
             if (!island || !barStage || !dockOrb || !dynOrb) return;
 
             clearTimeout(this.diTakeover.orbGlideTimer);
+
+            const stageRect = barStage.getBoundingClientRect();
+            const orbSize = 46;
+            const lockedY = stageRect.top + (stageRect.height - orbSize) / 2;
+            const centerX = stageRect.left + (stageRect.width - orbSize) / 2;
+            const leftX = stageRect.left + 10;
+
+            const fromX = direction === 'to-left' ? centerX : leftX;
+            const toX = direction === 'to-left' ? leftX : centerX;
+
             let floating = document.getElementById('di-floating-orb');
             if (!floating) {
                 floating = document.createElement('button');
@@ -845,32 +860,22 @@ applyDiFill() {
                 document.body.appendChild(floating);
             }
 
-            const stageRect = barStage.getBoundingClientRect();
-            const dockRect = dockOrb.getBoundingClientRect();
-            const dynRect = dynOrb.getBoundingClientRect();
-            const orbHeight = dockRect.height || 46;
-            const lockedY = stageRect.top + (stageRect.height - orbHeight) / 2;
-
-            const fromX = direction === 'to-left' ? dockRect.left : dynRect.left;
-            const toX = direction === 'to-left' ? dynRect.left : dockRect.left;
-
             dockOrb.classList.add('is-hidden-for-glide');
             dynOrb.classList.add('is-hidden-for-glide');
 
             floating.style.transition = 'none';
-            floating.style.transform = `translate3d(${fromX}px, ${lockedY}px, 0)`;
+            floating.style.transform = `translate3d(${fromX.toFixed(1)}px, ${lockedY.toFixed(1)}px, 0)`;
             floating.classList.add('is-active');
+            void floating.offsetWidth;
 
-            requestAnimationFrame(() => requestAnimationFrame(() => {
-                floating.style.transition = 'transform 500ms cubic-bezier(0.22, 1, 0.36, 1)';
-                floating.style.transform = `translate3d(${toX}px, ${lockedY}px, 0)`;
-            }));
+            floating.style.transition = 'transform 440ms cubic-bezier(0.22, 1, 0.36, 1)';
+            floating.style.transform = `translate3d(${toX.toFixed(1)}px, ${lockedY.toFixed(1)}px, 0)`;
 
             this.diTakeover.orbGlideTimer = setTimeout(() => {
                 floating.classList.remove('is-active');
                 if (direction === 'to-left') dynOrb.classList.remove('is-hidden-for-glide');
                 else dockOrb.classList.remove('is-hidden-for-glide');
-            }, 520);
+            }, 460);
         },
 
         launchTakeoverTimer(secs, title, { isRoutine = false, theme = 'violet', originEl = null } = {}) {
@@ -1992,16 +1997,16 @@ applyDiFill() {
             this.applyMenuOpacityTokens(this.state?.menuOpacity ?? DEFAULT_MENU_OPACITY);
             this.applyDiFill();
 
-            let takeoverEl = document.getElementById('di-sheet-takeover');
+let takeoverEl = document.getElementById('di-sheet-takeover');
             if (!takeoverEl) {
                 takeoverEl = document.createElement('div');
                 takeoverEl.id = 'di-sheet-takeover';
                 takeoverEl.className = 'di-sheet-takeover';
                 island.appendChild(takeoverEl);
             }
-           if (isTakeover) {
+            if (isTakeover) {
                 const t = this.diTimer;
-                const r = 68;
+                const r = 59;
                 const c = 2 * Math.PI * r;
                 const ratio = Math.max(0, Math.min(1, t.sec / Math.max(1, t.total)));
                 const offset = c * (1 - ratio);
@@ -2017,8 +2022,9 @@ applyDiFill() {
                 takeoverEl.style.setProperty('--takeover-accent', th.accent);
                 takeoverEl.style.setProperty('--ox', `${this.diTakeover.originRect?.ox ?? 50}%`);
                 takeoverEl.style.setProperty('--oy', `${this.diTakeover.originRect?.oy ?? 85}%`);
-                if (!takeoverEl.dataset.built) {
-                    takeoverEl.dataset.built = '1';
+
+                if (takeoverEl.dataset.built !== '2') {
+                    takeoverEl.dataset.built = '2';
                     takeoverEl.innerHTML = `
                         <div class="di-takeover-body">
                             <div class="di-takeover-top">
@@ -2026,63 +2032,70 @@ applyDiFill() {
                                     <div class="di-takeover-eyebrow">Focus Tunnel</div>
                                     <div class="di-takeover-label" id="di-to-label"></div>
                                 </div>
-                                <span class="di-takeover-pill" id="di-to-pill"></span>
-                            </div>
-                            <div class="di-ring-wrap">
-                                <div class="di-ring-glass"><div class="di-ring-shimmer"></div></div>
-                                <svg class="di-ring-svg" viewBox="0 0 156 156">
-                                    <circle class="di-ring-track" cx="78" cy="78" r="${r}"/>
-                                    <circle id="di-ring-fill" class="di-ring-fill" cx="78" cy="78" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
-                                </svg>
-                                <div class="di-ring-readout">
-                                    <div id="di-ring-digits" class="di-ring-digits">${fmtMMSS(t.sec)}</div>
-                                    <div id="di-ring-state" class="di-ring-state">In flow</div>
+                                <div class="di-takeover-top-actions">
+                                    <span class="di-takeover-pill" id="di-to-pill"></span>
+                                    <button type="button" class="di-takeover-min-btn" aria-label="Minimize timer to dock" onclick="event.stopPropagation(); app.hideTakeoverToMenu()">
+                                        ${ICONS.collapse}
+                                    </button>
                                 </div>
                             </div>
-                            <div class="di-adjust-grid">
-                                <div class="di-adjust-card ${this.diAdjustOpenDir === -1 ? 'is-open' : ''}" id="di-reduce-card" onclick="app.toggleDiAdjustCard(-1)">
-                                    <div class="di-adjust-main">
-                                        <span class="di-adjust-sign">&minus;</span>
-                                        <div>
-                                            <div class="di-adjust-title">Reduce Time</div>
-                                            <div class="di-adjust-sub">Trim session</div>
-                                        </div>
-                                    </div>
-                                    <div class="di-adjust-steps">
-                                        <div class="di-steps-head">
-                                            <span>Reduce</span>
-                                            <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
-                                        </div>
-                                        <div class="di-steps-grid" id="di-reduce-steps"></div>
+                            <div class="di-takeover-stage ${this.diAdjustOpenDir === -1 ? 'is-adjust-reduce' : (this.diAdjustOpenDir === 1 ? 'is-adjust-add' : '')}" id="di-takeover-stage">
+                                <div class="di-ring-wrap">
+                                    <div class="di-ring-glass"><div class="di-ring-shimmer"></div></div>
+                                    <svg class="di-ring-svg" viewBox="0 0 140 140">
+                                        <circle class="di-ring-track" cx="70" cy="70" r="${r}"/>
+                                        <circle id="di-ring-fill" class="di-ring-fill" cx="70" cy="70" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
+                                    </svg>
+                                    <div class="di-ring-readout">
+                                        <div id="di-ring-digits" class="di-ring-digits">${fmtMMSS(t.sec)}</div>
+                                        <div id="di-ring-state" class="di-ring-state">In flow</div>
                                     </div>
                                 </div>
-                                <div class="di-adjust-card ${this.diAdjustOpenDir === 1 ? 'is-open' : ''}" id="di-add-card" onclick="app.toggleDiAdjustCard(1)">
-                                    <div class="di-adjust-main">
-                                        <span class="di-adjust-sign">+</span>
-                                        <div>
-                                            <div class="di-adjust-title">Add Time</div>
-                                            <div class="di-adjust-sub">Extend session</div>
+                                <div class="di-adjust-slot">
+                                    <div class="di-adjust-card is-reduce ${this.diAdjustOpenDir === -1 ? 'is-open' : ''}" id="di-reduce-card" onclick="event.stopPropagation(); app.toggleDiAdjustCard(-1)">
+                                        <div class="di-adjust-main">
+                                            <span class="di-adjust-sign">&minus;</span>
+                                            <div>
+                                                <div class="di-adjust-title">Reduce Time</div>
+                                                <div class="di-adjust-sub">Trim session</div>
+                                            </div>
+                                        </div>
+                                        <div class="di-adjust-steps">
+                                            <div class="di-steps-head">
+                                                <span>Reduce</span>
+                                                <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
+                                            </div>
+                                            <div class="di-steps-grid" id="di-reduce-steps"></div>
                                         </div>
                                     </div>
-                                    <div class="di-adjust-steps">
-                                        <div class="di-steps-head">
-                                            <span>Add</span>
-                                            <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
+                                    <div class="di-adjust-card is-add ${this.diAdjustOpenDir === 1 ? 'is-open' : ''}" id="di-add-card" onclick="event.stopPropagation(); app.toggleDiAdjustCard(1)">
+                                        <div class="di-adjust-main">
+                                            <span class="di-adjust-sign">+</span>
+                                            <div>
+                                                <div class="di-adjust-title">Add Time</div>
+                                                <div class="di-adjust-sub">Extend session</div>
+                                            </div>
                                         </div>
-                                        <div class="di-steps-grid" id="di-add-steps"></div>
+                                        <div class="di-adjust-steps">
+                                            <div class="di-steps-head">
+                                                <span>Add</span>
+                                                <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
+                                            </div>
+                                            <div class="di-steps-grid" id="di-add-steps"></div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                         <div class="di-dynamic-dock">
                             <div id="di-dynamic-liquid" class="di-dynamic-liquid" style="transform:scaleX(${ratio.toFixed(4)})"></div>
-                            <button type="button" id="di-dyn-menu-orb" class="menu-orb is-hidden-for-glide" aria-label="Return to menu" onclick="app.hideTakeoverToMenu()">${ICONS.menu}</button>
+                            <button type="button" id="di-dyn-menu-orb" class="menu-orb is-hidden-for-glide" aria-label="Return to menu" onclick="event.stopPropagation(); app.hideTakeoverToMenu()">${ICONS.menu}</button>
                             <div class="di-dyn-meta">
                                 <div id="di-dyn-digits" class="di-dyn-digits">${fmtMMSS(t.sec)}</div>
                                 <div id="di-dyn-sub" class="di-dyn-sub">${escapeText(t.title)}</div>
                             </div>
-                            <button type="button" class="di-dyn-action" onclick="app.toggleDiTimerPause()">${t.paused ? 'Resume' : 'Pause'}</button>
-                            <button type="button" class="di-dyn-action" onclick="app.stopDiTimer()">Stop</button>
+                            <button type="button" class="di-dyn-action" onclick="event.stopPropagation(); app.toggleDiTimerPause()">${t.paused ? 'Resume' : 'Pause'}</button>
+                            <button type="button" class="di-dyn-action" onclick="event.stopPropagation(); app.stopDiTimer()">Stop</button>
                         </div>
                     `;
                 }
@@ -2094,6 +2107,7 @@ applyDiFill() {
                 if (sub) sub.textContent = t.title;
                 this.renderAdjustStepButtons();
                 this.updateDiTimerDom();
+                takeoverEl.classList.add('is-open');
             } else {
                 takeoverEl.classList.remove('is-open', 'is-running');
             }
@@ -2107,15 +2121,21 @@ applyDiFill() {
                 btn.classList.toggle('is-active', mode === 'menu' && btn.dataset.tab === this.diTab);
             });
 
-            if (mode === 'menu' || mode === 'timer-card') {
-                panel.innerHTML = this.renderDiPanelHtml();
-                if (animate) {
-                    panel.classList.remove('is-animating');
-                    void panel.offsetWidth;
-                    panel.classList.add('is-animating');
+      if (mode === 'menu' || mode === 'timer-card') {
+                panel.style.opacity = isTakeover ? '0' : '1';
+                panel.style.pointerEvents = isTakeover ? 'none' : '';
+                if (!isTakeover) {
+                    panel.innerHTML = this.renderDiPanelHtml();
+                    if (animate) {
+                        panel.classList.remove('is-animating');
+                        void panel.offsetWidth;
+                        panel.classList.add('is-animating');
+                    }
                 }
                 backdrop.classList.remove('is-hidden');
             } else {
+                panel.style.opacity = '';
+                panel.style.pointerEvents = '';
                 backdrop.classList.add('is-hidden');
             }
 
