@@ -6,6 +6,8 @@
         { id: 'dusk', label: 'Nocturne Dusk' },
     ];
 
+    const BAR_MODES = ['mode-menu', 'mode-live', 'mode-timer-card', 'mode-context-bar'];
+
     // Keep Film Diary watchlist payloads normalized across legacy/JSON strings
     const wrapFilmDiaryWatchlist = () => {
         const fdApi = window.BuJoFilmDiary;
@@ -49,7 +51,7 @@
     };
 
     const tickFocusRaf = (now) => {
-       const timer = (typeof app !== 'undefined') ? app.diTimer : null;
+        const timer = (typeof app !== 'undefined') ? app.diTimer : null;
         if (!timer || !timer.active) {
             setLiquidScale(0);
             focusRaf = null;
@@ -79,6 +81,34 @@
         layer.setAttribute('aria-hidden', 'true');
         layer.innerHTML = '<div id="di-liquid-fill" class="di-liquid-fill"></div>';
         island.prepend(layer);
+    };
+
+    const normalizeBarModes = (island, appRef) => {
+        if (!island) return;
+        const timerActive = Boolean(appRef?.diTimer?.active);
+        if (!timerActive) {
+            island.classList.remove('mode-timer-card');
+        }
+
+        // Keep at most one primary bar mode class active at a time
+        const present = BAR_MODES.filter((cls) => island.classList.contains(cls));
+        if (present.length <= 1) return;
+
+        const preferred =
+            (timerActive && present.includes('mode-timer-card') && 'mode-timer-card') ||
+            (present.includes('mode-menu') && 'mode-menu') ||
+            present[0];
+
+        present.forEach((cls) => {
+            if (cls !== preferred) island.classList.remove(cls);
+        });
+    };
+
+    const clearStalePointerLocks = (island) => {
+        if (!island) return;
+        island.style.pointerEvents = 'auto';
+        const layer = island.querySelector('.di-liquid-layer');
+        if (layer) layer.style.pointerEvents = 'none';
     };
 
     const syncDockScrollLock = () => {
@@ -132,7 +162,7 @@
         bindSliderEvents();
 
         if (typeof app === 'undefined') return;
-const appRef = app;
+        const appRef = app;
 
         if (typeof appRef.startDiTimer === 'function' && !appRef.startDiTimer._controllerWrapped) {
             const origStartTimer = appRef.startDiTimer.bind(appRef);
@@ -153,8 +183,18 @@ const appRef = app;
             const origStopTimer = appRef.stopDiTimer.bind(appRef);
             const wrappedStopTimer = (...args) => {
                 stopFocusRaf();
+                focusEndMs = 0;
+                focusTotalMs = 0;
+                focusPausedMs = 0;
                 setLiquidScale(0);
-                return origStopTimer(...args);
+
+                const res = origStopTimer(...args);
+
+                const island = document.getElementById('dynamic-island');
+                island?.classList.remove('mode-timer-card');
+                clearStalePointerLocks(island);
+                syncDockScrollLock();
+                return res;
             };
             wrappedStopTimer._controllerWrapped = true;
             appRef.stopDiTimer = wrappedStopTimer;
@@ -168,12 +208,18 @@ const appRef = app;
 
                 const res = origSync(animate);
 
+                normalizeBarModes(island, appRef);
+                clearStalePointerLocks(island);
+
                 if (appRef.diTimer?.active && appRef.diTimer.paused) {
                     focusPausedMs = Math.max(0, (Number(appRef.diTimer.sec) || 0) * 1000);
                 } else if (appRef.diTimer?.active && focusRaf === null) {
                     focusTotalMs = Math.max(1, (Number(appRef.diTimer.total) || 1) * 1000);
                     focusEndMs = performance.now() + Math.max(0, (Number(appRef.diTimer.sec) || 0) * 1000);
                     focusRaf = requestAnimationFrame(tickFocusRaf);
+                } else if (!appRef.diTimer?.active) {
+                    stopFocusRaf();
+                    setLiquidScale(0);
                 }
 
                 syncDockScrollLock();
@@ -184,14 +230,32 @@ const appRef = app;
             appRef.syncDynamicIsland = wrappedSync;
         }
 
+        // Guard accordion toggles so open/closed sets are committed before re-syncing
+        if (typeof appRef.toggleDiAccordion === 'function' && !appRef.toggleDiAccordion._controllerWrapped) {
+            const origToggle = appRef.toggleDiAccordion.bind(appRef);
+            const wrappedToggle = (groupKey, ...rest) => {
+                if (!appRef._diAccordionInitialized) {
+                    appRef._diAccordionInitialized = true;
+                }
+                const res = origToggle(groupKey, ...rest);
+                if (typeof appRef.syncDynamicIsland === 'function') {
+                    requestAnimationFrame(() => appRef.syncDynamicIsland(false));
+                }
+                return res;
+            };
+            wrappedToggle._controllerWrapped = true;
+            appRef.toggleDiAccordion = wrappedToggle;
+        }
+
         appRef.getMockupPresets = () => PRESETS;
 
-        // Ensure liquid layer & scroll lock match if Dynamic Island already mounted
-        ensureLiquidLayer(document.getElementById('dynamic-island'));
+        const island = document.getElementById('dynamic-island');
+        ensureLiquidLayer(island);
+        normalizeBarModes(island, appRef);
+        clearStalePointerLocks(island);
         syncDockScrollLock();
         syncAllSliders();
 
-        // Single guarded initialization trigger
         if (!window._bujoInitTriggered && typeof appRef.init === 'function') {
             window._bujoInitTriggered = true;
             appRef.init();
