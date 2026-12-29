@@ -1191,11 +1191,15 @@ html.dark-theme .di-bento-card {
     opacity: 0 !important;
     pointer-events: none !important;
 }
+
+
 :is(#dynamic-island, .dynamic-island).is-dynamic-takeover .island-left-menu-btn {
     opacity: 0;
     pointer-events: none;
 }
-
+:is(#dynamic-island, .dynamic-island).is-dynamic-takeover .island-expand-drawer {
+    visibility: hidden;
+}
 .menu-orb {
     width: 46px;
     height: 46px;
@@ -1242,10 +1246,15 @@ html.dark-theme .di-bento-card {
     opacity: 0;
     pointer-events: none;
     transform-origin: var(--ox, 50%) var(--oy, 50%);
-    transform: scale(0.14);
-    border-radius: 32px;
+    transform: scale(0.94);
+    border-radius: 26px;
     overflow: hidden;
-    transition: transform 520ms cubic-bezier(0.19, 1, 0.22, 1), opacity 220ms ease, border-radius 520ms cubic-bezier(0.19, 1, 0.22, 1);
+    transition: transform 260ms var(--di-ease), opacity 180ms ease;
+}
+.di-sheet-takeover.is-open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
 }
 .di-sheet-takeover.is-open {
     opacity: 1;
@@ -1339,37 +1348,33 @@ html.dark-theme .di-bento-card {
 }
 
 /* Stage below the header: holds the shifting ring and the upward-expanding cards */
+
 .di-takeover-stage {
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    overflow: hidden;
 }
 
 .di-ring-wrap {
-    position: relative;
+    position: absolute;
+    left: 50%;
+    top: 42%;
     width: 140px;
     height: 140px;
-    margin: auto auto;
-    flex-shrink: 0;
     display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr;
     place-items: center;
-    transform: translateX(0) scale(1);
-    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1) 0ms;
+    transform: translate(-50%, -50%) scale(1);
+    transition: transform 240ms var(--di-ease);
     will-change: transform;
 }
 .di-takeover-stage.is-adjust-add .di-ring-wrap {
-    transform: translateX(-78px) scale(0.86);
+    transform: translate(calc(-50% - 86px), -50%) scale(0.84);
 }
 .di-takeover-stage.is-adjust-reduce .di-ring-wrap {
-    transform: translateX(78px) scale(0.86);
+    transform: translate(calc(-50% + 86px), -50%) scale(0.84);
 }
-
 .di-ring-wrap > * {
     grid-area: 1 / 1;
 }
@@ -1444,11 +1449,13 @@ html.dark-theme .di-bento-card {
 
 /* Bottom slot holding Reduce / Add cards that expand smoothly upward to the header */
 .di-adjust-slot {
-    position: relative;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
     height: 62px;
-    width: 100%;
-    flex-shrink: 0;
 }
+
 .di-adjust-card {
     position: absolute;
     bottom: 0;
@@ -1456,7 +1463,7 @@ html.dark-theme .di-bento-card {
     height: 62px;
     border-radius: 15px;
     border: 1px solid rgba(255, 255, 255, 0.9);
-    background: rgba(255, 255, 255, 0.68);
+    background: rgba(255, 255, 255, 0.72);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     padding: 7px 10px;
@@ -1465,27 +1472,24 @@ html.dark-theme .di-bento-card {
     justify-content: space-between;
     cursor: pointer;
     overflow: hidden;
-    z-index: 2;
     transition:
-        height 320ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+        height 320ms var(--di-ease) 0ms,
+        width 260ms var(--di-ease) 0ms,
         opacity 180ms ease,
-        background 220ms ease,
-        box-shadow 220ms ease;
+        background 200ms ease;
 }
 .di-adjust-card.is-reduce { left: 0; }
 .di-adjust-card.is-add    { right: 0; }
 
-/* While open: waits 140ms so ring clears the side before the card reaches upward */
 .di-adjust-card.is-open {
-    height: calc(100% + 148px);
+    width: calc(50% - 4px);
+    height: calc(100% - 4px);
     background: rgba(255, 255, 255, 0.94);
-    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.14);
     z-index: 5;
     transition:
-        height 360ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
+        height 340ms var(--di-ease) 140ms,
         opacity 180ms ease,
-        background 220ms ease,
-        box-shadow 220ms ease;
+        background 200ms ease;
 }
 .di-takeover-stage.is-adjust-add .di-adjust-card.is-reduce,
 .di-takeover-stage.is-adjust-reduce .di-adjust-card.is-add {
