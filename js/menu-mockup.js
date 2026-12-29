@@ -357,7 +357,7 @@
             }
         },
 
-applyDiFill() {
+        applyDiFill() {
             const island = document.getElementById('dynamic-island');
             if (!island) return;
 
@@ -606,12 +606,12 @@ applyDiFill() {
             this.syncDynamicIsland(false);
         },
 
-handleDiMenuBtn() {
-    if (this.diOverlayMode === 'none' && this.diTimer.active && !this.diTakeover.open) {
-        this.diTab = 'index';
-        this.toggleMenuMockup(true);
-        return;
-    }
+        handleDiMenuBtn() {
+            if (this.diOverlayMode === 'none' && this.diTimer.active && !this.diTakeover.open) {
+                this.diTab = 'index';
+                this.toggleMenuMockup(true);
+                return;
+            }
             
             if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
                 clearTimeout(this._diReopenTimer);
@@ -823,7 +823,7 @@ handleDiMenuBtn() {
             this.syncDynamicIsland(false);
         },
 
-toggleDiAdjustCard(dir) {
+        toggleDiAdjustCard(dir) {
             this.diAdjustOpenDir = this.diAdjustOpenDir === dir ? null : dir;
             const stage = document.getElementById('di-takeover-stage');
             const reduceCard = document.getElementById('di-reduce-card');
@@ -904,7 +904,7 @@ toggleDiAdjustCard(dir) {
             }));
         },
 
-hideTakeoverToMenu() {
+        hideTakeoverToMenu() {
             this.diTakeover.open = false;
             this.diAdjustOpenDir = null;
             this.diOverlayMode = 'none';
@@ -919,6 +919,7 @@ hideTakeoverToMenu() {
             this.syncDynamicIsland(false);
             this.applyDiFill();
         },
+
         openTakeoverFromDock(originEl = null) {
             if (!this.diTimer.active) return;
             const island = document.getElementById('dynamic-island');
@@ -941,7 +942,7 @@ hideTakeoverToMenu() {
             }));
         },
 
-applyTakeoverDelta(deltaSec) {
+        applyTakeoverDelta(deltaSec) {
             if (!this.diTimer.active) return;
             this.diTimer.sec = Math.max(0, this.diTimer.sec + deltaSec);
             this.diTimer.total = Math.max(this.diTimer.sec, Math.max(60, this.diTimer.total + deltaSec));
@@ -1192,16 +1193,16 @@ applyTakeoverDelta(deltaSec) {
             }, 1000);
         },
 
-   toggleDiTimerPause() {
-    if (!this.diTimer.active || this.diTimer.done) return;
-    this.diTimer.paused = !this.diTimer.paused;
-    this.runDiTimerLoop();
-    const takeoverPauseBtn = document.querySelector('#di-sheet-takeover .di-dyn-action.is-pause');
-    if (takeoverPauseBtn) {
-        takeoverPauseBtn.textContent = this.diTimer.paused ? 'Resume' : 'Pause';
-    }
-    this.syncDynamicIsland(false);
-},
+        toggleDiTimerPause() {
+            if (!this.diTimer.active || this.diTimer.done) return;
+            this.diTimer.paused = !this.diTimer.paused;
+            this.runDiTimerLoop();
+            const takeoverPauseBtn = document.querySelector('#di-sheet-takeover .di-dyn-action.is-pause');
+            if (takeoverPauseBtn) {
+                takeoverPauseBtn.textContent = this.diTimer.paused ? 'Resume' : 'Pause';
+            }
+            this.syncDynamicIsland(false);
+        },
 
         addDiTimerMinutes(mins) {
             if (!this.diTimer.active) return;
@@ -1426,8 +1427,6 @@ applyTakeoverDelta(deltaSec) {
         },
 
         renderDiPanelHtml() {
-
-
             const tab = this.diTab || 'index';
             if (tab === 'index') {
                 const list = typeof SPREAD_REGISTRY === 'object' && SPREAD_REGISTRY ? Object.values(SPREAD_REGISTRY) : [];
@@ -1436,7 +1435,7 @@ applyTakeoverDelta(deltaSec) {
                 const scrollableList = list.filter((item) => item !== dailyItem);
 
                 const todayLabel = new Date().toLocaleDateString('en-GB', {
-                    weekday: 'long',
+                    weekday: 'short',
                     day: 'numeric',
                     month: 'short',
                 });
@@ -1457,30 +1456,29 @@ applyTakeoverDelta(deltaSec) {
                         <div class="px-1 shrink-0">
                             <span class="block text-[10px] font-bold uppercase tracking-widest opacity-60">BuJo Studio</span>
                             <span class="block text-sm font-extrabold">Index &amp; Spreads</span>
-                            <span class="block text-[11px] font-medium opacity-70">${escapeText(todayLabel)}</span>
                         </div>
-                        <div class="di-bento-grid" ${activePos ? `data-active="${activePos}"` : ''}>
-                            <div class="di-bento-card ${activePos === 'tl' ? 'is-expanded' : ''}" data-theme="amber" onclick="app.dismissDiOverlay(); app.setView?.('${dailyItem?.id || 'daily'}');">
+                        <div class="di-bento-grid" data-bento-tab="${this.diTab}" ${activePos ? `data-active="${activePos}"` : ''}>
+                            <div class="di-bento-card ${activePos === 'tl' ? 'is-expanded' : ''}" data-slot="tl" data-theme="amber" onclick="app.dismissDiOverlay(); app.setView?.('${dailyItem?.id || 'daily'}');">
                                 <div class="di-bento-main">
                                     <div class="di-bento-top"><span class="di-bento-icon">${ICONS.daily}</span><span class="di-bento-pill">Today</span></div>
-                                    <div><h2 class="di-bento-title di-bento-full">Daily Log</h2><h2 class="di-bento-title di-bento-short">Daily</h2><p class="di-bento-sub">Direct journal</p></div>
+                                    <div><h2 class="di-bento-title di-bento-full">Daily Log</h2><h2 class="di-bento-title di-bento-short">Daily</h2><p class="di-bento-sub">${escapeText(todayLabel)}</p></div>
                                 </div>
                             </div>
-                            <div class="di-bento-card ${activePos === 'tr' ? 'is-expanded' : ''}" data-theme="violet" onclick="app.toggleDiBentoCard('index','tr')">
+                            <div class="di-bento-card ${activePos === 'tr' ? 'is-expanded' : ''}" data-slot="tr" data-theme="violet" onclick="app.toggleDiBentoCard('index','tr')">
                                 <div class="di-bento-main">
                                     <div class="di-bento-top"><span class="di-bento-icon">${ICONS.projects}</span><span class="di-bento-pill">${coreItems.length || 3}</span></div>
                                     <div><h2 class="di-bento-title di-bento-full">Core Planning</h2><h2 class="di-bento-title di-bento-short">Core</h2><p class="di-bento-sub">Inbox &amp; projects</p></div>
                                 </div>
                                 <div class="di-bento-drawer"><div class="di-bento-drawer-head"><span class="di-bento-drawer-title">Core</span><button type="button" class="di-bento-close" onclick="event.stopPropagation(); app.toggleDiBentoCard('index','tr')">&times;</button></div><div class="di-bento-sublist">${renderSubRows(coreItems)}</div></div>
                             </div>
-                            <div class="di-bento-card ${activePos === 'bl' ? 'is-expanded' : ''}" data-theme="mint" onclick="app.toggleDiBentoCard('index','bl')">
+                            <div class="di-bento-card ${activePos === 'bl' ? 'is-expanded' : ''}" data-slot="bl" data-theme="mint" onclick="app.toggleDiBentoCard('index','bl')">
                                 <div class="di-bento-main">
                                     <div class="di-bento-top"><span class="di-bento-icon">${ICONS.habits}</span><span class="di-bento-pill">${habitItems.length || 3}</span></div>
                                     <div><h2 class="di-bento-title di-bento-full">Reflection</h2><h2 class="di-bento-title di-bento-short">Habits</h2><p class="di-bento-sub">Habits &amp; mood</p></div>
                                 </div>
                                 <div class="di-bento-drawer"><div class="di-bento-drawer-head"><span class="di-bento-drawer-title">Habits</span><button type="button" class="di-bento-close" onclick="event.stopPropagation(); app.toggleDiBentoCard('index','bl')">&times;</button></div><div class="di-bento-sublist">${renderSubRows(habitItems)}</div></div>
                             </div>
-                            <div class="di-bento-card ${activePos === 'br' ? 'is-expanded' : ''}" data-theme="sky" onclick="app.toggleDiBentoCard('index','br')">
+                            <div class="di-bento-card ${activePos === 'br' ? 'is-expanded' : ''}" data-slot="br" data-theme="sky" onclick="app.toggleDiBentoCard('index','br')">
                                 <div class="di-bento-main">
                                     <div class="di-bento-top"><span class="di-bento-icon">${ICONS.films}</span><span class="di-bento-pill">${mediaItems.length || 3}</span></div>
                                     <div><h2 class="di-bento-title di-bento-full">Media</h2><h2 class="di-bento-title di-bento-short">Media</h2><p class="di-bento-sub">Films &amp; lists</p></div>
@@ -1497,19 +1495,19 @@ applyTakeoverDelta(deltaSec) {
                 return `
                     <div class="di-bento-sheet">
                         <div class="px-1 shrink-0"><span class="block text-[10px] font-bold uppercase tracking-widest opacity-60">BuJo Studio</span><span class="block text-sm font-extrabold">Focus Tunnel</span></div>
-                        <div class="di-bento-grid" ${pos ? `data-active="${pos}"` : ''}>
-                            <div class="di-bento-card ${pos === 'tl' ? 'is-expanded' : ''}" data-theme="amber" onclick="app.launchTakeoverTimer(540, 'Morning Launch', { isRoutine: true, theme: 'amber', originEl: this })">
+                        <div class="di-bento-grid" data-bento-tab="${this.diTab}" ${pos ? `data-active="${pos}"` : ''}>
+                            <div class="di-bento-card ${pos === 'tl' ? 'is-expanded' : ''}" data-slot="tl" data-theme="amber" onclick="app.launchTakeoverTimer(540, 'Morning Launch', { isRoutine: true, theme: 'amber', originEl: this })">
                                 <div class="di-bento-main"><div class="di-bento-top"><span class="di-bento-icon">${ICONS.sun}</span><span class="di-bento-pill">9m</span></div><div><h2 class="di-bento-title di-bento-full">Morning Launch</h2><h2 class="di-bento-title di-bento-short">Morning</h2><p class="di-bento-sub">Routine stack</p></div></div>
                             </div>
-                            <div class="di-bento-card ${pos === 'tr' ? 'is-expanded' : ''}" data-theme="violet" onclick="app.toggleDiBentoCard('focus','tr')">
+                            <div class="di-bento-card ${pos === 'tr' ? 'is-expanded' : ''}" data-slot="tr" data-theme="violet" onclick="app.toggleDiBentoCard('focus','tr')">
                                 <div class="di-bento-main"><div class="di-bento-top"><span class="di-bento-icon">${ICONS.timer}</span><span class="di-bento-pill">3</span></div><div><h2 class="di-bento-title di-bento-full">Quick Sprints</h2><h2 class="di-bento-title di-bento-short">Sprints</h2><p class="di-bento-sub">10, 25, 45m</p></div></div>
                                 <div class="di-bento-drawer"><div class="di-bento-drawer-head"><span class="di-bento-drawer-title">Sprints</span><button type="button" class="di-bento-close" onclick="event.stopPropagation(); app.toggleDiBentoCard('focus','tr')">&times;</button></div><div class="di-bento-sublist"><button type="button" class="di-bento-subrow" onclick="event.stopPropagation(); app.launchTakeoverTimer(600,'Starter Sprint',{theme:'violet',originEl:this})">Starter <span class="di-bento-subbadge">10m</span></button><button type="button" class="di-bento-subrow" onclick="event.stopPropagation(); app.launchTakeoverTimer(1500,'Pomodoro',{theme:'violet',originEl:this})">Pomodoro <span class="di-bento-subbadge">25m</span></button><button type="button" class="di-bento-subrow" onclick="event.stopPropagation(); app.launchTakeoverTimer(2700,'Flow Block',{theme:'violet',originEl:this})">Flow <span class="di-bento-subbadge">45m</span></button></div></div>
                             </div>
-                            <div class="di-bento-card ${pos === 'bl' ? 'is-expanded' : ''}" data-theme="mint" onclick="app.toggleDiBentoCard('focus','bl')">
+                            <div class="di-bento-card ${pos === 'bl' ? 'is-expanded' : ''}" data-slot="bl" data-theme="mint" onclick="app.toggleDiBentoCard('focus','bl')">
                                 <div class="di-bento-main"><div class="di-bento-top"><span class="di-bento-icon">${ICONS.focus}</span><span class="di-bento-pill">2</span></div><div><h2 class="di-bento-title di-bento-full">Deep Work</h2><h2 class="di-bento-title di-bento-short">Deep</h2><p class="di-bento-sub">60 &amp; 90m</p></div></div>
                                 <div class="di-bento-drawer"><div class="di-bento-drawer-head"><span class="di-bento-drawer-title">Deep Work</span><button type="button" class="di-bento-close" onclick="event.stopPropagation(); app.toggleDiBentoCard('focus','bl')">&times;</button></div><div class="di-bento-sublist"><button type="button" class="di-bento-subrow" onclick="event.stopPropagation(); app.launchTakeoverTimer(3600,'Power Hour',{theme:'mint',originEl:this})">Power Hour <span class="di-bento-subbadge">60m</span></button><button type="button" class="di-bento-subrow" onclick="event.stopPropagation(); app.launchTakeoverTimer(5400,'Ultradian',{theme:'mint',originEl:this})">Ultradian <span class="di-bento-subbadge">90m</span></button></div></div>
                             </div>
-                            <div class="di-bento-card ${pos === 'br' ? 'is-expanded' : ''}" data-theme="sky" onclick="app.toggleDiBentoCard('focus','br')">
+                            <div class="di-bento-card ${pos === 'br' ? 'is-expanded' : ''}" data-slot="br" data-theme="sky" onclick="app.toggleDiBentoCard('focus','br')">
                                 <div class="di-bento-main"><div class="di-bento-top"><span class="di-bento-icon">${ICONS.moon}</span><span class="di-bento-pill">2</span></div><div><h2 class="di-bento-title di-bento-full">Wind Down</h2><h2 class="di-bento-title di-bento-short">Evening</h2><p class="di-bento-sub">15 &amp; 30m</p></div></div>
                                 <div class="di-bento-drawer"><div class="di-bento-drawer-head"><span class="di-bento-drawer-title">Wind Down</span><button type="button" class="di-bento-close" onclick="event.stopPropagation(); app.toggleDiBentoCard('focus','br')">&times;</button></div><div class="di-bento-sublist"><button type="button" class="di-bento-subrow" onclick="event.stopPropagation(); app.launchTakeoverTimer(900,'Quick Reset',{theme:'sky',originEl:this})">Reset <span class="di-bento-subbadge">15m</span></button><button type="button" class="di-bento-subrow" onclick="event.stopPropagation(); app.launchTakeoverTimer(1800,'Screen-Off',{theme:'sky',originEl:this})">Prep <span class="di-bento-subbadge">30m</span></button></div></div>
                             </div>
@@ -1837,22 +1835,22 @@ applyTakeoverDelta(deltaSec) {
         },
 
         renderDiLiveSlotHtml() {
-if (this.diTimer.active && this.diOverlayMode !== 'menu') {
-    return `
-        <button type="button" onclick="app.openTakeoverFromDock(this)" class="di-dyn-meta text-left min-w-0 flex-1">
-            <div id="di-live-countdown" class="di-dyn-digits">${fmtMMSS(this.diTimer.sec)}</div>
-            <div class="di-dyn-sub">${escapeText(this.diTimer.title)}</div>
-        </button>
-        <div class="di-dyn-actions">
-            <button type="button" onclick="event.stopPropagation(); app.toggleDiTimerPause()" class="di-dyn-action is-pause">
-                ${this.diTimer.paused ? 'Resume' : 'Pause'}
-            </button>
-            <button type="button" onclick="event.stopPropagation(); app.stopDiTimer()" class="di-dyn-action is-stop">
-                Stop
-            </button>
-        </div>
-    `;
-}
+            if (this.diTimer.active && this.diOverlayMode !== 'menu') {
+                return `
+                    <button type="button" onclick="app.openTakeoverFromDock(this)" class="di-dyn-meta text-left min-w-0 flex-1">
+                        <div id="di-live-countdown" class="di-dyn-digits">${fmtMMSS(this.diTimer.sec)}</div>
+                        <div class="di-dyn-sub">${escapeText(this.diTimer.title)}</div>
+                    </button>
+                    <div class="di-dyn-actions">
+                        <button type="button" onclick="event.stopPropagation(); app.toggleDiTimerPause()" class="di-dyn-action is-pause">
+                            ${this.diTimer.paused ? 'Resume' : 'Pause'}
+                        </button>
+                        <button type="button" onclick="event.stopPropagation(); app.stopDiTimer()" class="di-dyn-action is-stop">
+                            Stop
+                        </button>
+                    </div>
+                `;
+            }
 
             if (this.diUndo?.active) {
                 const remaining = Math.max(0, this.diUndo.expiresAt - Date.now());
@@ -1864,7 +1862,6 @@ if (this.diTimer.active && this.diOverlayMode !== 'menu') {
                             <span class="di-undo-label">${escapeText(this.diUndo.label)}</span>
                         </div>
                         <button type="button" onclick="app.triggerDiUndo()" class="di-undo-btn shrink-0">Undo</button>
-                       
                     </div>
                 `;
             }
@@ -1874,7 +1871,6 @@ if (this.diTimer.active && this.diOverlayMode !== 'menu') {
                         <span class="di-celebrate-badge" aria-hidden="true">${ICONS.sparkle}</span>
                         <span class="di-celebrate-label">${escapeText(this.diFlash)}</span>
                     </div>
-                   
                 `;
             }
 
@@ -1899,7 +1895,6 @@ if (this.diTimer.active && this.diOverlayMode !== 'menu') {
                             <button type="button" onclick="app.setDiSurface('frosted')" class="${isFrosted ? 'is-active' : ''}">Frost</button>
                         </div>
                     </div>
-                   
                 `;
             }
 
@@ -1910,7 +1905,6 @@ if (this.diTimer.active && this.diOverlayMode !== 'menu') {
                         <button type="button" onclick="app.diCaptureMode='rapid'; app.syncDynamicIsland(true);">Rapid Log</button>
                         <button type="button" onclick="app.diCaptureMode='task'; app.syncDynamicIsland(true);">Add Task</button>
                     </div>
-                   
                 `;
             }
 
@@ -1927,12 +1921,9 @@ if (this.diTimer.active && this.diOverlayMode !== 'menu') {
                     <div class="flex items-center gap-1.5 ml-auto shrink-0">
                         <button type="button" onclick="app.toggleDiVoiceMute()" class="px-3 py-1.5 rounded-full bg-white/35 text-xs font-bold">${v.muted ? 'Unmute' : 'Mute'}</button>
                         <button type="button" onclick="app.endDiVoice()" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold">End</button>
-                        
                     </div>
                 `;
             }
-
-
 
             return '';
         },
@@ -1945,6 +1936,8 @@ if (this.diTimer.active && this.diOverlayMode !== 'menu') {
             const hairline = document.getElementById('routine-hairline');
             const hairlineFill = document.getElementById('routine-hairline-fill');
             if (!island || !panel || !liveSlot || !backdrop) return;
+
+            island.dataset.tab = this.diTab || 'index';
 
             const prevChassis = island.classList.contains('mode-menu')
                 ? 'mode-menu'
@@ -1993,7 +1986,7 @@ if (this.diTimer.active && this.diOverlayMode !== 'menu') {
             this.applyMenuOpacityTokens(this.state?.menuOpacity ?? DEFAULT_MENU_OPACITY);
             this.applyDiFill();
 
-let takeoverEl = document.getElementById('di-sheet-takeover');
+            let takeoverEl = document.getElementById('di-sheet-takeover');
             if (!takeoverEl) {
                 takeoverEl = document.createElement('div');
                 takeoverEl.id = 'di-sheet-takeover';
@@ -2018,88 +2011,88 @@ let takeoverEl = document.getElementById('di-sheet-takeover');
                 takeoverEl.style.setProperty('--takeover-accent', th.accent);
                 takeoverEl.style.setProperty('--ox', `${this.diTakeover.originRect?.ox ?? 50}%`);
                 takeoverEl.style.setProperty('--oy', `${this.diTakeover.originRect?.oy ?? 85}%`);
-if (takeoverEl.dataset.built !== '3') {
-    takeoverEl.dataset.built = '3';
-    takeoverEl.innerHTML = `
-        <div class="di-takeover-body">
-            <div class="di-takeover-top">
-                <div>
-                    <div class="di-takeover-eyebrow">Focus Tunnel</div>
-                    <div class="di-takeover-label" id="di-to-label"></div>
-                </div>
-                <div class="di-takeover-top-actions">
-                    <span class="di-takeover-pill" id="di-to-pill"></span>
-                    <button type="button" class="di-takeover-min-btn" aria-label="Minimize timer to dock" onclick="event.stopPropagation(); app.hideTakeoverToMenu()">
-                        ${ICONS.collapse}
-                    </button>
-                </div>
-            </div>
-            <div class="di-takeover-stage ${this.diAdjustOpenDir === -1 ? 'is-adjust-reduce' : (this.diAdjustOpenDir === 1 ? 'is-adjust-add' : '')}" id="di-takeover-stage">
-                <div class="di-ring-wrap">
-                    <div class="di-ring-glass"><div class="di-ring-shimmer"></div></div>
-                    <svg class="di-ring-svg" viewBox="0 0 140 140">
-                        <circle class="di-ring-track" cx="70" cy="70" r="${r}"/>
-                        <circle id="di-ring-fill" class="di-ring-fill" cx="70" cy="70" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
-                    </svg>
-                    <div class="di-ring-readout">
-                        <div id="di-ring-digits" class="di-ring-digits">${fmtMMSS(t.sec)}</div>
-                        <div id="di-ring-state" class="di-ring-state">In flow</div>
-                    </div>
-                </div>
-                <div class="di-adjust-slot">
-                    <div class="di-adjust-card is-reduce ${this.diAdjustOpenDir === -1 ? 'is-open' : ''}" id="di-reduce-card" onclick="event.stopPropagation(); app.toggleDiAdjustCard(-1)">
-                        <div class="di-adjust-main">
-                            <span class="di-adjust-sign">&minus;</span>
-                            <div>
-                                <div class="di-adjust-title">Reduce Time</div>
-                                <div class="di-adjust-sub">Trim session</div>
+                if (takeoverEl.dataset.built !== '3') {
+                    takeoverEl.dataset.built = '3';
+                    takeoverEl.innerHTML = `
+                        <div class="di-takeover-body">
+                            <div class="di-takeover-top">
+                                <div>
+                                    <div class="di-takeover-eyebrow">Focus Tunnel</div>
+                                    <div class="di-takeover-label" id="di-to-label"></div>
+                                </div>
+                                <div class="di-takeover-top-actions">
+                                    <span class="di-takeover-pill" id="di-to-pill"></span>
+                                    <button type="button" class="di-takeover-min-btn" aria-label="Minimize timer to dock" onclick="event.stopPropagation(); app.hideTakeoverToMenu()">
+                                        ${ICONS.collapse}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="di-takeover-stage ${this.diAdjustOpenDir === -1 ? 'is-adjust-reduce' : (this.diAdjustOpenDir === 1 ? 'is-adjust-add' : '')}" id="di-takeover-stage">
+                                <div class="di-ring-wrap">
+                                    <div class="di-ring-glass"><div class="di-ring-shimmer"></div></div>
+                                    <svg class="di-ring-svg" viewBox="0 0 140 140">
+                                        <circle class="di-ring-track" cx="70" cy="70" r="${r}"/>
+                                        <circle id="di-ring-fill" class="di-ring-fill" cx="70" cy="70" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
+                                    </svg>
+                                    <div class="di-ring-readout">
+                                        <div id="di-ring-digits" class="di-ring-digits">${fmtMMSS(t.sec)}</div>
+                                        <div id="di-ring-state" class="di-ring-state">In flow</div>
+                                    </div>
+                                </div>
+                                <div class="di-adjust-slot">
+                                    <div class="di-adjust-card is-reduce ${this.diAdjustOpenDir === -1 ? 'is-open' : ''}" id="di-reduce-card" onclick="event.stopPropagation(); app.toggleDiAdjustCard(-1)">
+                                        <div class="di-adjust-main">
+                                            <span class="di-adjust-sign">&minus;</span>
+                                            <div>
+                                                <div class="di-adjust-title">Reduce Time</div>
+                                                <div class="di-adjust-sub">Trim session</div>
+                                            </div>
+                                        </div>
+                                        <div class="di-adjust-steps">
+                                            <div class="di-steps-head">
+                                                <span class="di-adjust-sign">&minus;</span>
+                                                <span class="di-steps-title">Reduce Time</span>
+                                                <span class="di-steps-sub">Trim session</span>
+                                                <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
+                                            </div>
+                                            <div class="di-steps-grid" id="di-reduce-steps"></div>
+                                        </div>
+                                    </div>
+                                    <div class="di-adjust-card is-add ${this.diAdjustOpenDir === 1 ? 'is-open' : ''}" id="di-add-card" onclick="event.stopPropagation(); app.toggleDiAdjustCard(1)">
+                                        <div class="di-adjust-main">
+                                            <span class="di-adjust-sign">+</span>
+                                            <div>
+                                                <div class="di-adjust-title">Add Time</div>
+                                                <div class="di-adjust-sub">Extend session</div>
+                                            </div>
+                                        </div>
+                                        <div class="di-adjust-steps">
+                                            <div class="di-steps-head">
+                                                <span class="di-adjust-sign">+</span>
+                                                <span class="di-steps-title">Add Time</span>
+                                                <span class="di-steps-sub">Extend session</span>
+                                                <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
+                                            </div>
+                                            <div class="di-steps-grid" id="di-add-steps"></div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div class="di-adjust-steps">
-                            <div class="di-steps-head">
-                                <span class="di-adjust-sign">&minus;</span>
-                                <span class="di-steps-title">Reduce Time</span>
-                                <span class="di-steps-sub">Trim session</span>
-                                <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
+                        <div class="di-dynamic-dock">
+                            <div id="di-dynamic-liquid" class="di-dynamic-liquid" style="transform:scaleX(${ratio.toFixed(4)})"></div>
+                            <button type="button" id="di-dyn-menu-orb" class="menu-orb is-hidden-for-glide" aria-label="Return to menu" onclick="event.stopPropagation(); app.hideTakeoverToMenu()">${ICONS.menu}</button>
+                            <div class="di-dyn-meta">
+                                <div id="di-dyn-digits" class="di-dyn-digits">${fmtMMSS(t.sec)}</div>
+                                <div id="di-dyn-sub" class="di-dyn-sub">${escapeText(t.title)}</div>
                             </div>
-                            <div class="di-steps-grid" id="di-reduce-steps"></div>
-                        </div>
-                    </div>
-                    <div class="di-adjust-card is-add ${this.diAdjustOpenDir === 1 ? 'is-open' : ''}" id="di-add-card" onclick="event.stopPropagation(); app.toggleDiAdjustCard(1)">
-                        <div class="di-adjust-main">
-                            <span class="di-adjust-sign">+</span>
-                            <div>
-                                <div class="di-adjust-title">Add Time</div>
-                                <div class="di-adjust-sub">Extend session</div>
+                            <div class="di-dyn-actions">
+                                <button type="button" class="di-dyn-action is-pause" onclick="event.stopPropagation(); app.toggleDiTimerPause()">${t.paused ? 'Resume' : 'Pause'}</button>
+                                <button type="button" class="di-dyn-action is-stop" onclick="event.stopPropagation(); app.stopDiTimer()">Stop</button>
                             </div>
                         </div>
-                        <div class="di-adjust-steps">
-                            <div class="di-steps-head">
-                                <span class="di-adjust-sign">+</span>
-                                <span class="di-steps-title">Add Time</span>
-                                <span class="di-steps-sub">Extend session</span>
-                                <button type="button" class="di-steps-close" onclick="event.stopPropagation(); app.toggleDiAdjustCard(null)">&times;</button>
-                            </div>
-                            <div class="di-steps-grid" id="di-add-steps"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="di-dynamic-dock">
-            <div id="di-dynamic-liquid" class="di-dynamic-liquid" style="transform:scaleX(${ratio.toFixed(4)})"></div>
-            <button type="button" id="di-dyn-menu-orb" class="menu-orb is-hidden-for-glide" aria-label="Return to menu" onclick="event.stopPropagation(); app.hideTakeoverToMenu()">${ICONS.menu}</button>
-            <div class="di-dyn-meta">
-                <div id="di-dyn-digits" class="di-dyn-digits">${fmtMMSS(t.sec)}</div>
-                <div id="di-dyn-sub" class="di-dyn-sub">${escapeText(t.title)}</div>
-            </div>
-      <div class="di-dyn-actions">
-    <button type="button" class="di-dyn-action is-pause" onclick="event.stopPropagation(); app.toggleDiTimerPause()">${t.paused ? 'Resume' : 'Pause'}</button>
-    <button type="button" class="di-dyn-action is-stop" onclick="event.stopPropagation(); app.stopDiTimer()">Stop</button>
-</div>
-        </div>
-    `;
-}
+                    `;
+                }
                 const lbl = document.getElementById('di-to-label');
                 const pill = document.getElementById('di-to-pill');
                 const sub = document.getElementById('di-dyn-sub');
@@ -2122,7 +2115,7 @@ if (takeoverEl.dataset.built !== '3') {
                 btn.classList.toggle('is-active', mode === 'menu' && btn.dataset.tab === this.diTab);
             });
 
-      if (mode === 'menu' || mode === 'timer-card') {
+            if (mode === 'menu' || mode === 'timer-card') {
                 panel.style.opacity = isTakeover ? '0' : '1';
                 panel.style.pointerEvents = isTakeover ? 'none' : '';
                 if (!isTakeover) {
