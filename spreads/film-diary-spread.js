@@ -76,6 +76,22 @@ export function mount(el, ctx = {}) {
             flex-direction: column;
             gap: 8px;
         }
+.fd-tabs-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+.fd-tabs {
+    display: inline-flex !important;
+    width: fit-content !important;
+    max-width: 100%;
+    margin: 0 !important;
+}
+.fd-tabs .fd-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+        
         .fd-entry-panel {
             position: relative;
             display: flex;
@@ -532,21 +548,8 @@ export function mount(el, ctx = {}) {
     from { opacity: 0; }
     to   { opacity: 1; }
 }
-.fd-watched-drop-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2147483055;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    background: rgba(241, 245, 249, 0.34);
-    backdrop-filter: blur(7px) saturate(135%);
-    -webkit-backdrop-filter: blur(7px) saturate(130%);
-    pointer-events: none;
-    animation: fdBackdropFadeIn 260ms ease forwards;
-}
+
+
 .fd-watched-drop-overlay {
     position: fixed;
     inset: 0;
