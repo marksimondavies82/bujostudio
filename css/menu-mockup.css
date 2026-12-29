@@ -219,7 +219,7 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     --di-fill-bg: linear-gradient(90deg, rgba(16, 185, 129, 0.30), rgba(245, 158, 11, 0.22));
 }
 :is(#dynamic-island, .dynamic-island).is-fill-focus {
-    --di-fill-bg: linear-gradient(90deg, rgba(245, 158, 11, 0.28), rgba(251, 191, 36, 0.18));
+    --di-fill-bg: linear-gradient(90deg, rgba(236, 72, 153, 0.28), rgba(109, 40, 217, 0.30), rgba(14, 165, 233, 0.30));
 }
 :is(#dynamic-island, .dynamic-island).is-fill-focus.is-paused {
     --di-fill-bg: rgba(100, 116, 139, 0.24);
@@ -1354,28 +1354,28 @@ html.dark-theme .di-bento-card {
     flex: 1 1 auto;
     min-height: 276px;
     width: 100%;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .di-ring-wrap {
     position: absolute;
     left: 50%;
-    top: 37%;
-    width: 136px;
-    height: 136px;
+    top: 34%;
+    width: 132px;
+    height: 132px;
     display: grid;
     grid-template-columns: 1fr;
     grid-template-rows: 1fr;
     place-items: center;
     transform: translate(-50%, -50%) scale(1);
-    transition: transform 240ms var(--di-ease);
+    transition: transform 260ms var(--di-ease);
     will-change: transform;
 }
 .di-takeover-stage.is-adjust-add .di-ring-wrap {
-    transform: translate(calc(-50% - 86px), -50%) scale(0.84);
+    transform: translate(calc(-50% - 88px), -50%) scale(0.82);
 }
 .di-takeover-stage.is-adjust-reduce .di-ring-wrap {
-    transform: translate(calc(-50% + 86px), -50%) scale(0.84);
+    transform: translate(calc(-50% + 88px), -50%) scale(0.82);
 }
 .di-ring-wrap > * {
     grid-area: 1 / 1;
@@ -1383,8 +1383,8 @@ html.dark-theme .di-bento-card {
 .di-ring-glass {
     position: relative;
     z-index: 0;
-    width: 112px;
-    height: 112px;
+    width: 108px;
+    height: 108px;
     border-radius: 999px;
     overflow: hidden;
     background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.30));
@@ -1407,8 +1407,8 @@ html.dark-theme .di-bento-card {
 .di-ring-svg {
     position: relative;
     z-index: 1;
-    width: 136px;
-    height: 136px;
+    width: 132px;
+    height: 132px;
     transform: rotate(-90deg);
 }
 .di-ring-track {
@@ -1427,13 +1427,13 @@ html.dark-theme .di-bento-card {
     position: relative;
     z-index: 3;
     width: 100%;
-    max-width: 106px;
+    max-width: 104px;
     text-align: center;
     opacity: 1;
     color: #0f172a;
 }
 .di-ring-digits {
-    font-size: 25px;
+    font-size: 24px;
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.05;
@@ -1456,6 +1456,7 @@ html.dark-theme .di-bento-card {
     bottom: 0;
     height: 64px;
     z-index: 3;
+    overflow: visible;
 }
 
 .di-adjust-card {
@@ -1481,8 +1482,6 @@ html.dark-theme .di-bento-card {
     overflow: hidden;
     transition:
         height 340ms var(--di-ease) 0ms,
-        width 260ms var(--di-ease) 0ms,
-        opacity 180ms ease,
         background 220ms ease,
         box-shadow 220ms ease;
 }
@@ -1497,9 +1496,7 @@ html.dark-theme .di-bento-card {
 .di-adjust-card.is-open {
     bottom: 0;
     top: auto;
-    width: calc(50% - 4px);
-    height: calc(100% - 4px);
-    max-height: 274px;
+    height: 268px;
     padding: 10px;
     border-radius: 20px;
     border-color: rgba(255, 255, 255, 0.96);
@@ -1511,15 +1508,8 @@ html.dark-theme .di-bento-card {
     z-index: 8;
     transition:
         height 360ms var(--di-ease) 140ms,
-        opacity 180ms ease,
         background 220ms ease,
         box-shadow 220ms ease;
-}
-
-.di-takeover-stage.is-adjust-add .di-adjust-card.is-reduce,
-.di-takeover-stage.is-adjust-reduce .di-adjust-card.is-add {
-    opacity: 0;
-    pointer-events: none;
 }
 
 .di-adjust-main {
@@ -1628,6 +1618,7 @@ html.dark-theme .di-bento-card {
 }
 .di-step-btn:active {
     transform: scale(0.95);
+}
 }
 .di-dynamic-dock {
     position: relative;
