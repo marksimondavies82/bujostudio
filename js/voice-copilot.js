@@ -1,388 +1,309 @@
-(() => {
-    if (typeof app === 'undefined') return;
+/* =====================================================================
+   BUJO STUDIO — SHARED THEME TOKENS & PRESETS (SINGLE SOURCE OF TRUTH)
+   Presets: topo (default) | dotgrid | cloud-mesh | warm-paper | dusk
+   ===================================================================== */
 
-    const uid = () => `draft_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+:root {
+    --di-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --accent-gradient: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+    --accent-shadow: 0 6px 16px -6px rgba(2, 132, 199, 0.38);
+    --accent-cool: #0284c7;
+    --accent-warm: #b45309;
+    --accent-botanical: #059669;
+    --blur-card: blur(18px) saturate(155%);
+    --blur-panel: blur(14px) saturate(135%);
+    --blur-modal: blur(28px) saturate(170%);
+    --empty-vignette: radial-gradient(circle at 50% 42%, transparent 45%, rgba(15, 23, 42, 0.035) 100%);
+}
 
-    const voiceCopilot = {
-        running: false,
-        muted: false,
-        busy: false,
-        recognition: null,
-        _restartTimer: null,
-        drafts: [],
-        lastUndo: null,
+html.dark-theme {
+    --accent-gradient: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    --accent-shadow: 0 6px 18px -6px rgba(56, 189, 248, 0.38);
+    --empty-vignette: radial-gradient(circle at 50% 42%, transparent 42%, rgba(2, 6, 23, 0.45) 100%);
+}
 
-        syncUi(patch = {}) {
-            const payload = {
-                draftItems: this.drafts.slice(),
-                ...patch,
-            };
-            if (typeof app.syncDiVoiceFromSession === 'function') {
-                app.syncDiVoiceFromSession(payload);
-            } else if (app.diVoice) {
-                Object.assign(app.diVoice, payload);
-                app.syncDynamicIsland?.(false);
-            }
-        },
+/* 1. TOPO (Default — light concentric rings + floating glass shadows) */
+:root,
+html[data-theme-preset="topo"] {
+    --bg-base: #effcf6;
+    --bg-mesh:
+        repeating-radial-gradient(circle at 20% 28%, rgba(16, 185, 129, 0.09) 0, rgba(16, 185, 129, 0.09) 2px, transparent 2px, transparent 28px),
+        repeating-radial-gradient(circle at 82% 72%, rgba(14, 165, 233, 0.08) 0, rgba(14, 165, 233, 0.08) 2px, transparent 2px, transparent 34px),
+        linear-gradient(160deg, #effcf6 0%, #e4f3fc 100%);
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --surface-glass: rgba(255, 255, 255, 0.80);
+    --surface-glass-border: rgba(255, 255, 255, 0.90);
+    --surface-glass-shadow: 0 10px 26px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --surface-panel: rgba(255, 255, 255, 0.68);
+    --surface-panel-border: rgba(15, 23, 42, 0.08);
+    --surface-panel-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    --surface-pill: rgba(255, 255, 255, 0.90);
+    --surface-pill-hover: #ffffff;
+    --surface-pill-border: rgba(15, 23, 42, 0.12);
+    --surface-modal: rgba(250, 252, 255, 0.95);
+    --surface-modal-border: rgba(255, 255, 255, 0.92);
+    --surface-sheet: rgba(250, 252, 255, 0.88);
+    --surface-sheet-border: rgba(255, 255, 255, 0.88);
+    --surface-input: #ffffff;
+    --surface-input-focus: #ffffff;
+}
 
-        speak(text) {
-            if (this.muted || !text || typeof window.speechSynthesis === 'undefined') return;
-            try {
-                window.speechSynthesis.cancel?.();
-                const utter = new SpeechSynthesisUtterance(text);
-                utter.lang = navigator.language || 'en-GB';
-                utter.onstart = () => this.syncUi({ active: true, sessionRunning: true, state: 'speaking' });
-                utter.onend = () => {
-                    if (this.running && !this.muted && !this.busy) {
-                        this.syncUi({ active: true, sessionRunning: true, state: 'listening' });
-                        this.scheduleRestart(120);
-                    }
-                };
-                utter.onerror = () => {
-                    if (this.running && !this.muted) this.scheduleRestart(120);
-                };
-                window.speechSynthesis.speak(utter);
-            } catch (_) {}
-        },
+/* 2. DOT GRID (Analog notebook with subtle corner wash for empty days) */
+html[data-theme-preset="dotgrid"] {
+    --bg-base: #f7f8fa;
+    --bg-mesh:
+        radial-gradient(at 15% 12%, rgba(14, 165, 233, 0.08) 0px, transparent 46%),
+        radial-gradient(at 88% 82%, rgba(16, 185, 129, 0.07) 0px, transparent 50%),
+        radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px);
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --surface-glass: rgba(255, 255, 255, 0.84);
+    --surface-glass-border: rgba(255, 255, 255, 0.92);
+    --surface-glass-shadow: 0 10px 26px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --surface-panel: rgba(255, 255, 255, 0.72);
+    --surface-panel-border: rgba(15, 23, 42, 0.08);
+    --surface-panel-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    --surface-pill: rgba(255, 255, 255, 0.92);
+    --surface-pill-hover: #ffffff;
+    --surface-pill-border: rgba(15, 23, 42, 0.12);
+    --surface-modal: rgba(255, 255, 255, 0.96);
+    --surface-modal-border: rgba(255, 255, 255, 0.92);
+    --surface-sheet: rgba(255, 255, 255, 0.90);
+    --surface-sheet-border: rgba(255, 255, 255, 0.88);
+    --surface-input: #ffffff;
+    --surface-input-focus: #ffffff;
+}
 
-        clearRestartTimer() {
-            clearTimeout(this._restartTimer);
-            this._restartTimer = null;
-        },
+/* 3. CLOUD MESH (Soft pastel aurora ribbons) */
+html[data-theme-preset="cloud-mesh"] {
+    --bg-base: #eef2ff;
+    --bg-mesh:
+        radial-gradient(ellipse at 14% 18%, rgba(215, 198, 255, 0.78) 0%, transparent 52%),
+        radial-gradient(ellipse at 86% 24%, rgba(125, 211, 252, 0.66) 0%, transparent 50%),
+        radial-gradient(ellipse at 52% 88%, rgba(167, 243, 208, 0.45) 0%, transparent 55%),
+        linear-gradient(155deg, #e0e7ff 0%, #f0f9ff 100%);
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --surface-glass: rgba(255, 255, 255, 0.76);
+    --surface-glass-border: rgba(255, 255, 255, 0.88);
+    --surface-glass-shadow: 0 12px 28px rgba(30, 41, 82, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --surface-panel: rgba(255, 255, 255, 0.64);
+    --surface-panel-border: rgba(255, 255, 255, 0.78);
+    --surface-panel-shadow: 0 4px 14px rgba(30, 41, 82, 0.05);
+    --surface-pill: rgba(255, 255, 255, 0.88);
+    --surface-pill-hover: #ffffff;
+    --surface-pill-border: rgba(15, 23, 42, 0.11);
+    --surface-modal: rgba(252, 253, 255, 0.95);
+    --surface-modal-border: rgba(255, 255, 255, 0.92);
+    --surface-sheet: rgba(252, 253, 255, 0.88);
+    --surface-sheet-border: rgba(255, 255, 255, 0.88);
+    --surface-input: #ffffff;
+    --surface-input-focus: #ffffff;
+}
 
-        scheduleRestart(delayMs = 180) {
-            this.clearRestartTimer();
-            if (!this.running || this.muted) return;
-            this._restartTimer = setTimeout(() => {
-                this._restartTimer = null;
-                if (!this.running || this.muted) return;
-                this.startRecognitionInstance();
-            }, delayMs);
-        },
+/* 4. WARM PAPER (Linen + subtle contour lines for late-day comfort) */
+html[data-theme-preset="warm-paper"] {
+    --bg-base: #f6efe4;
+    --bg-mesh:
+        repeating-radial-gradient(circle at 88% 14%, rgba(180, 83, 9, 0.06) 0, rgba(180, 83, 9, 0.06) 1.5px, transparent 1.5px, transparent 32px),
+        radial-gradient(at 15% 12%, rgba(253, 230, 138, 0.36) 0%, transparent 52%),
+        linear-gradient(160deg, #f7f1e7 0%, #efe7da 100%);
+    --text-primary: #1c1917;
+    --text-secondary: #57534e;
+    --text-muted: #78716c;
+    --surface-glass: rgba(255, 252, 247, 0.82);
+    --surface-glass-border: rgba(255, 255, 255, 0.90);
+    --surface-glass-shadow: 0 10px 26px rgba(68, 64, 60, 0.09), 0 2px 6px rgba(68, 64, 60, 0.04);
+    --surface-panel: rgba(255, 252, 247, 0.68);
+    --surface-panel-border: rgba(120, 53, 15, 0.09);
+    --surface-panel-shadow: 0 3px 12px rgba(68, 64, 60, 0.04);
+    --surface-pill: rgba(255, 252, 247, 0.90);
+    --surface-pill-hover: #fffdf9;
+    --surface-pill-border: rgba(120, 53, 15, 0.14);
+    --surface-modal: rgba(255, 252, 247, 0.96);
+    --surface-modal-border: rgba(255, 255, 255, 0.92);
+    --surface-sheet: rgba(255, 252, 247, 0.90);
+    --surface-sheet-border: rgba(120, 53, 15, 0.12);
+    --surface-input: #fffdf9;
+    --surface-input-focus: #ffffff;
+}
 
-        stageDraftItem({ title, type = 'task', durationMin = 30 }) {
-            const clean = String(title || '').trim();
-            if (!clean) return null;
-            const item = {
-                tempId: uid(),
-                title: clean,
-                type: ['task', 'event', 'note'].includes(type) ? type : 'task',
-                durationMin: Math.max(5, Math.min(240, Number(durationMin) || 30)),
-            };
-            this.drafts.push(item);
-            this.syncUi({ draftItems: this.drafts });
-            return item;
-        },
+/* 5. DUSK (Nocturne — dark mode with contour rings & horizon glow) */
+html[data-theme-preset="dusk"],
+html.dark-theme[data-theme-preset="dusk"] {
+    --bg-base: #0b1120;
+    --bg-mesh:
+        repeating-radial-gradient(circle at 22% 30%, rgba(125, 211, 252, 0.07) 0, rgba(125, 211, 252, 0.07) 1.5px, transparent 1.5px, transparent 30px),
+        radial-gradient(ellipse at 18% 14%, rgba(251, 146, 60, 0.16) 0%, transparent 50%),
+        radial-gradient(ellipse at 84% 82%, rgba(99, 102, 241, 0.24) 0%, transparent 55%),
+        linear-gradient(160deg, #161838 0%, #0b1120 100%);
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --surface-glass: rgba(15, 23, 42, 0.72);
+    --surface-glass-border: rgba(255, 255, 255, 0.18);
+    --surface-glass-shadow: 0 14px 34px rgba(2, 6, 23, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --surface-panel: rgba(30, 41, 59, 0.62);
+    --surface-panel-border: rgba(255, 255, 255, 0.12);
+    --surface-panel-shadow: 0 6px 18px rgba(2, 6, 23, 0.35);
+    --surface-pill: rgba(30, 41, 59, 0.84);
+    --surface-pill-hover: rgba(51, 65, 85, 0.94);
+    --surface-pill-border: rgba(255, 255, 255, 0.16);
+    --surface-modal: rgba(15, 23, 42, 0.94);
+    --surface-modal-border: rgba(255, 255, 255, 0.18);
+    --surface-sheet: rgba(15, 23, 42, 0.88);
+    --surface-sheet-border: rgba(255, 255, 255, 0.16);
+    --surface-input: #0b1120;
+    --surface-input-focus: #111a2e;
+}
 
-        updateDraftItem(tempId, patch = {}) {
-            const item = this.drafts.find((d) => d.tempId === tempId);
-            if (!item) return;
-            if (typeof patch.title === 'string') item.title = patch.title;
-            if (['task', 'event', 'note'].includes(patch.type)) item.type = patch.type;
-            if (patch.durationMin !== undefined) {
-                item.durationMin = Math.max(5, Math.min(240, Number(patch.durationMin) || 30));
-            }
-            this.syncUi({ draftItems: this.drafts });
-        },
+/* Dark-mode guards for light presets when user toggles Dark Glass manually */
+html.dark-theme:not([data-theme-preset="dusk"]) {
+    --bg-base: #0b1120;
+    --bg-mesh:
+        repeating-radial-gradient(circle at 78% 24%, rgba(56, 189, 248, 0.06) 0, rgba(56, 189, 248, 0.06) 1.5px, transparent 1.5px, transparent 32px),
+        radial-gradient(ellipse at 20% 80%, rgba(16, 185, 129, 0.08) 0%, transparent 55%),
+        linear-gradient(160deg, #0f172a 0%, #090d16 100%);
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --surface-glass: rgba(15, 23, 42, 0.72);
+    --surface-glass-border: rgba(255, 255, 255, 0.16);
+    --surface-glass-shadow: 0 14px 34px rgba(2, 6, 23, 0.56);
+    --surface-panel: rgba(30, 41, 59, 0.62);
+    --surface-panel-border: rgba(255, 255, 255, 0.12);
+    --surface-pill: rgba(30, 41, 59, 0.82);
+    --surface-pill-hover: rgba(51, 65, 85, 0.94);
+    --surface-pill-border: rgba(255, 255, 255, 0.16);
+    --surface-modal: rgba(15, 23, 42, 0.94);
+    --surface-modal-border: rgba(255, 255, 255, 0.18);
+    --surface-sheet: rgba(15, 23, 42, 0.88);
+    --surface-sheet-border: rgba(255, 255, 255, 0.16);
+    --surface-input: #0b1120;
+    --surface-input-focus: #111a2e;
+}
 
-        removeDraftItem(tempId) {
-            this.drafts = this.drafts.filter((d) => d.tempId !== tempId);
-            this.syncUi({ draftItems: this.drafts });
-        },
+html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+    color: var(--text-primary);
+    min-height: 100vh;
+    max-width: 100%;
+    overflow-x: clip;
+    background-color: var(--bg-base);
+    -webkit-font-smoothing: antialiased;
+}
 
-        startFocusTimer(minutes, title) {
-            const mins = Math.max(1, Math.min(180, Number(minutes) || 25));
-            const label = String(title || `${mins}m Voice Sprint`).trim();
-            app.startDiTimer?.(mins * 60, label, false);
-            return `Started a ${mins}-minute timer.`;
-        },
+/* Fixed backdrop + subtle vignette so empty spreads keep depth */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--bg-base);
+    background-image: var(--empty-vignette), var(--bg-mesh);
+    background-size: 100% 100%, 100% 100%;
+}
+html[data-theme-preset="dotgrid"] body::before {
+    background-image: var(--empty-vignette), var(--bg-mesh);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 18px 18px;
+}
 
-        undoLast() {
-            const rec = this.lastUndo;
-            if (!rec || !Array.isArray(rec.ids) || !rec.ids.length) {
-                const msg = 'Nothing to undo.';
-                this.syncUi({ aiText: msg });
-                this.speak(msg);
-                return msg;
-            }
+html[data-spread-scroll-lock="true"],
+html[data-spread-scroll-lock="true"] body {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+}
+html[data-spread-scroll-lock="true"] body {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+}
 
-            const idSet = new Set(rec.ids);
-            if (rec.dest === 'inbox' && Array.isArray(app.state?.inboxItems)) {
-                app.state.inboxItems = app.state.inboxItems.filter((x) => !idSet.has(x.id));
-            } else if (Array.isArray(app.state?.bullets)) {
-                app.state.bullets = app.state.bullets.filter((x) => !idSet.has(x.id));
-            }
+/* Shared spread primitives (kept scoped away from #dynamic-island) */
+.liquid-glass {
+    background: var(--surface-glass);
+    backdrop-filter: var(--blur-card);
+    -webkit-backdrop-filter: var(--blur-card);
+    border: 1px solid var(--surface-glass-border);
+    box-shadow: var(--surface-glass-shadow);
+}
+.liquid-panel {
+    background: var(--surface-panel);
+    backdrop-filter: var(--blur-panel);
+    -webkit-backdrop-filter: var(--blur-panel);
+    border: 1px solid var(--surface-panel-border);
+    box-shadow: var(--surface-panel-shadow);
+}
+.liquid-pill {
+    background: var(--surface-pill);
+    border: 1px solid var(--surface-pill-border);
+}
+.liquid-accent {
+    background: var(--accent-gradient);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: var(--accent-shadow);
+    color: #ffffff;
+}
+.liquid-modal {
+    background: var(--surface-modal);
+    backdrop-filter: var(--blur-modal);
+    -webkit-backdrop-filter: var(--blur-modal);
+    border: 1px solid var(--surface-modal-border);
+    color: var(--text-primary);
+}
+.liquid-input {
+    background: var(--surface-input);
+    border: 1px solid var(--surface-pill-border);
+    color: var(--text-primary);
+}
 
-            this.lastUndo = null;
-            app.saveState?.();
-            app.render?.();
-            window.dispatchEvent(new CustomEvent('bujo:voice-committed', { detail: { dest: rec.dest, count: 0, undone: true } }));
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-            const msg = `Undid last ${rec.dest} commit.`;
-            this.syncUi({ aiText: msg, lastAddedLabel: '' });
-            this.speak(msg);
-            return msg;
-        },
+.today-deck-viewport { position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; }
+.today-deck-track { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-start; width: 100%; transition: transform 0.36s var(--di-ease); will-change: transform; }
+.today-deck-slide { flex: 0 0 100%; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
 
-   runLocalRambleParse(utterance) {
-            const raw = String(utterance || '').trim();
-            const lower = raw.toLowerCase();
+.stack-drawer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.34s var(--di-ease), opacity 0.24s ease; opacity: 0; }
+.stack-drawer.is-open { grid-template-rows: 1fr; opacity: 1; }
+.stack-drawer-inner { overflow: hidden; }
 
-            if (lower === 'undo' || lower === 'undo that') {
-                return this.undoLast();
-            }
-
-            const timerMatch = lower.match(/(?:start|set)\s+(?:a\s+)?(\d+)[\s-]*(?:min|minute|minutes)[\s-]*(?:focus\s*)?(?:timer|focus)?/);
-            if (timerMatch) {
-                return this.startFocusTimer(Number(timerMatch[1]), `${timerMatch[1]}m Voice Sprint`);
-            }
-
-            const actionVerbs = [
-                'add', 'book', 'buy', 'call', 'cancel', 'check', 'clean', 'confirm',
-                'do', 'draft', 'email', 'file', 'fill', 'find', 'finish', 'fix',
-                'get', 'grab', 'log', 'make', 'message', 'order', 'pack', 'pay',
-                'pick', 'plan', 'post', 'prep', 'print', 'read', 'renew', 'reply',
-                'review', 'ring', 'schedule', 'send', 'set', 'sort', 'submit',
-                'text', 'update', 'upload', 'visit', 'wash', 'write',
-            ].join('|');
-
-            const normalized = raw
-                .replace(/\bcomma\b/gi, ',')
-                .replace(new RegExp(`\\band\\s+(?=(?:${actionVerbs})\\b)`, 'gi'), ' | ')
-                .replace(/\b(?:and then|also|plus|next|then)\b/gi, ' | ')
-                .replace(/[,;.\n]+/g, ' | ');
-
-            const stripLead = (s) => s
-                .replace(/^(?:(?:and\s+then|and|also|plus|next|then|so|um|uh|oh)\s+)+/i, '')
-                .replace(/^(?:(?:item|task|note|event)\s+\d+\s*[:\-]?\s*)/i, '')
-                .replace(/^(?:add\s+(?:a\s+)?(?:task|note|event)\s*:?\s*)/i, '')
-                .trim();
-
-            const chunks = normalized
-                .split('|')
-                .map(stripLead)
-                .filter(Boolean);
-
-            if (!chunks.length) return 'Nothing to stage.';
-
-            chunks.forEach((chunk) => {
-                const cLower = chunk.toLowerCase();
-                const type = /\bevent\b|\bmeeting\b|\bappointment\b|\bcall\b/i.test(cLower)
-                    ? 'event'
-                    : (/\bnote\b|\bremember\b|\bidea\b/i.test(cLower) ? 'note' : 'task');
-                const durMatch = cLower.match(/(\d+)\s*(?:min|mins|minute|minutes)/);
-                this.stageDraftItem({
-                    title: chunk,
-                    type,
-                    durationMin: durMatch ? Number(durMatch[1]) : 30,
-                });
-            });
-
-            return `Staged ${chunks.length} item${chunks.length === 1 ? '' : 's'}. Keep speaking or tap Today / Inbox.`;
-        },
-
-        commitDraft(destination = 'today') {
-            this.clearFlushTimer?.();
-            this.pendingBuffer = '';
-
-            const dest = destination === 'inbox' ? 'inbox' : 'today';
-            const items = this.drafts.slice();
-            if (!items.length) return;
-
-            const targetDate = app.state?.selectedDate || new Date().toISOString().slice(0, 10);
-            const createdIds = [];
-
-            if (dest === 'inbox') {
-                if (!Array.isArray(app.state.inboxItems)) app.state.inboxItems = [];
-                items.forEach((d) => {
-                    const id = `voice_inb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-                    createdIds.push(id);
-                    app.state.inboxItems.unshift({
-                        id,
-                        text: d.title,
-                        extractedType: d.type,
-                        extractedDate: targetDate,
-                        source: 'Voice Ramble',
-                        createdAt: targetDate,
-                    });
-                });
-            } else {
-                items.forEach((d) => {
-                    const beforeIds = new Set((app.state?.bullets || []).map((b) => b.id));
-                    if (typeof app.addBulletItem === 'function') {
-                        app.addBulletItem(d.title, d.type, targetDate, { duration: d.durationMin });
-                        const created = (app.state?.bullets || []).find((b) => !beforeIds.has(b.id));
-                        if (created?.id) createdIds.push(created.id);
-                    } else if (Array.isArray(app.state?.bullets)) {
-                        const id = `voice_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-                        createdIds.push(id);
-                        app.state.bullets.unshift({
-                            id,
-                            date: targetDate,
-                            type: d.type,
-                            text: d.title,
-                            status: 'open',
-                            duration: d.durationMin,
-                        });
-                    }
-                });
-            }
-            this.lastUndo = { dest, ids: createdIds, at: Date.now() };
-            this.drafts = [];
-            app.saveState?.();
-            app.render?.();
-
-            window.dispatchEvent(new CustomEvent('bujo:voice-committed', {
-                detail: { dest, count: items.length, ids: createdIds },
-            }));
-
-            const summary = `Committed ${items.length} item${items.length === 1 ? '' : 's'} to ${dest === 'inbox' ? 'Inbox' : 'Today'}.`;
-            this.syncUi({
-                draftItems: [],
-                lastAddedLabel: `${items.length} → ${dest === 'inbox' ? 'Inbox' : 'Today'}`,
-                aiText: summary,
-            });
-            this.speak(`Committed to ${dest}.`);
-        },
-
-        handleFinalUtterance(text) {
-            const phrase = String(text || '').trim();
-            if (!phrase) return;
-            this.busy = true;
-            this.syncUi({ active: true, sessionRunning: true, state: 'thinking', userText: phrase });
-
-            try {
-                const reply = this.runLocalRambleParse(phrase);
-                this.syncUi({ active: true, sessionRunning: true, state: 'listening', aiText: reply });
-                // Avoid TTS cutting off back-to-back continuous dictation unless muted is off & user pauses
-            } finally {
-                this.busy = false;
-            }
-        },
-
-        startRecognitionInstance() {
-            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) return null;
-
-            try { this.recognition?.abort?.(); } catch (_) {}
-            this.recognition = null;
-
-            const rec = new SR();
-            rec.continuous = true;
-            rec.interimResults = true;
-            rec.lang = navigator.language || 'en-GB';
-
-            rec.onresult = (ev) => {
-                if (this.muted) return;
-                let interim = '';
-                let finalChunks = [];
-                for (let i = ev.resultIndex; i < ev.results.length; i++) {
-                    const chunk = ev.results[i][0]?.transcript || '';
-                    if (ev.results[i].isFinal) finalChunks.push(chunk);
-                    else interim += chunk;
-                }
-                if (interim.trim()) {
-                    this.syncUi({ active: true, sessionRunning: true, state: 'listening', userText: interim.trim() });
-                }
-                const finalText = finalChunks.join(' ').trim();
-                if (finalText) {
-                    this.handleFinalUtterance(finalText);
-                }
-            };
-
-            rec.onerror = (ev) => {
-                if (ev.error === 'aborted' || ev.error === 'no-speech') return;
-                this.syncUi({ aiText: `Speech error: ${ev.error}` });
-                if (ev.error === 'network' || ev.error === 'audio-capture') {
-                    this.scheduleRestart(400);
-                }
-            };
-
-            rec.onend = () => {
-                this.recognition = null;
-                if (this.running && !this.muted) {
-                    this.scheduleRestart(180);
-                }
-            };
-
-            this.recognition = rec;
-            try {
-                rec.start();
-            } catch (_) {
-                this.scheduleRestart(300);
-            }
-            return rec;
-        },
-
-        ensureRecognition() {
-            return this.recognition || this.startRecognitionInstance();
-        },
-
-        start() {
-            this.clearRestartTimer();
-            this.running = true;
-            this.muted = false;
-            this.busy = false;
-            app.liveSessionActive = true;
-
-            this.syncUi({
-                active: true,
-                sessionRunning: true,
-                muted: false,
-                state: 'listening',
-                userText: 'Listening…',
-                aiText: 'Voice staging ready. Speak multiple tasks in one go or one after another.',
-            });
-
-            const rec = this.startRecognitionInstance();
-            if (!rec) {
-                this.syncUi({ aiText: 'SpeechRecognition unavailable — type a ramble below to stage.' });
-            }
-        },
-
-        setMuted(nextMuted) {
-            this.muted = Boolean(nextMuted);
-            this.clearRestartTimer();
-            if (this.muted) {
-                window.speechSynthesis?.cancel?.();
-                try { this.recognition?.stop(); } catch (_) {}
-                this.recognition = null;
-            } else if (this.running) {
-                this.startRecognitionInstance();
-            }
-            this.syncUi({ active: this.running, sessionRunning: this.running, muted: this.muted });
-        },
-
-        bargeIn() {
-            this.muted = false;
-            this.busy = false;
-            this.clearRestartTimer();
-            window.speechSynthesis?.cancel?.();
-            this.syncUi({ active: this.running, sessionRunning: this.running, muted: false, state: 'listening' });
-            if (this.running) {
-                this.startRecognitionInstance();
-            }
-        },
-
-        stop() {
-            this.running = false;
-            this.muted = false;
-            this.busy = false;
-            app.liveSessionActive = false;
-            this.clearRestartTimer();
-            window.speechSynthesis?.cancel?.();
-            try { this.recognition?.stop(); } catch (_) {}
-            this.recognition = null;
-            this.syncUi({ active: false, sessionRunning: false, muted: false, state: 'listening' });
-        },
-    };
-
-    app.voiceCopilot = voiceCopilot;
-    app.startLiveVoiceSession = () => voiceCopilot.start();
-    app.stopLiveVoiceSession = () => voiceCopilot.stop();
-    app.setLiveVoiceMuted = (m) => voiceCopilot.setMuted(m);
-
-    window.addEventListener('pagehide', () => {
-        if (voiceCopilot.running) voiceCopilot.stop();
-    });
-})();
+.bujo-spread:not(#dynamic-island *) { display: flex; flex-direction: column; gap: 14px; color: var(--text-primary); }
+.bujo-card:not(#dynamic-island *) {
+    background: var(--surface-glass);
+    backdrop-filter: var(--blur-card);
+    -webkit-backdrop-filter: var(--blur-card);
+    border: 1px solid var(--surface-glass-border);
+    box-shadow: var(--surface-glass-shadow);
+    border-radius: 22px;
+    padding: 16px 18px;
+}
+.bujo-section-label:not(#dynamic-island *) {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.bujo-checklist-row:not(#dynamic-island *) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 15px;
+    background: var(--surface-panel);
+    border: 1px solid var(--surface-panel-border);
+}
+.bujo-checklist-meta:not(#dynamic-island *) {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
