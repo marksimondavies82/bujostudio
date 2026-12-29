@@ -1683,16 +1683,18 @@ html.dark-theme .di-bento-card {
 }
 .di-dynamic-liquid {
     position: absolute !important;
-    inset: 2px;
-    border-radius: 0 0 24px 24px;
+    inset: 0;
+    border-radius: 0 0 26px 26px;
     z-index: 0 !important;
     transform-origin: left center;
-    background: var(--di-fill-bg, linear-gradient(90deg, rgba(236, 72, 153, 0.22), rgba(109, 40, 217, 0.24), rgba(14, 165, 233, 0.24)));
-    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 84%, transparent 100%);
-    mask-image: linear-gradient(to right, #000 0%, #000 84%, transparent 100%);
+    background: var(
+        --di-fill-bg,
+        linear-gradient(90deg, rgba(236, 72, 153, 0.22), rgba(109, 40, 217, 0.24), rgba(14, 165, 233, 0.24))
+    );
+    -webkit-mask-image: none;
+    mask-image: none;
     pointer-events: none;
     transition: transform 220ms linear;
-}
 }
 .di-dynamic-dock .menu-orb {
     position: relative !important;
@@ -1735,18 +1737,52 @@ html.dark-theme .di-bento-card {
     margin-left: auto;
 }
 .di-dyn-action {
+    position: relative;
+    z-index: 2;
     height: 36px;
     padding: 0 13px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.92);
-    background: rgba(255, 255, 255, 0.88);
+    background:
+        radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.25) 65%),
+        rgba(255, 255, 255, 0.82);
     color: #0f172a;
     font-size: 12px;
     font-weight: 700;
     white-space: nowrap;
     flex-shrink: 0;
     cursor: pointer;
+    box-shadow:
+        0 4px 12px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    transition: transform 150ms var(--di-ease), background 180ms ease, box-shadow 180ms ease;
 }
+.di-dyn-action:active {
+    transform: scale(0.95);
+}
+.di-dyn-action.is-pause,
+.di-dyn-actions .di-dyn-action:first-child {
+    border-color: rgba(254, 243, 199, 0.95);
+    background:
+        radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.92), rgba(254, 243, 199, 0.48) 68%),
+        linear-gradient(160deg, rgba(253, 230, 138, 0.62), rgba(245, 158, 11, 0.30));
+    color: #78350f;
+    box-shadow:
+        0 4px 12px rgba(217, 119, 6, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.di-dyn-action.is-stop,
+.di-dyn-actions .di-dyn-action:last-child {
+    border-color: rgba(254, 205, 211, 0.95);
+    background:
+        radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.92), rgba(254, 205, 211, 0.48) 68%),
+        linear-gradient(160deg, rgba(253, 164, 175, 0.60), rgba(244, 63, 94, 0.28));
+    color: #881337;
+    box-shadow:
+        0 4px 12px rgba(225, 29, 72, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
 /* =====================================================================
    THEME PRESETS (aurora, dotgrid, topo, dusk)
    ===================================================================== */
