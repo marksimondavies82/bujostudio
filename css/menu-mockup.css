@@ -1352,9 +1352,9 @@ html.dark-theme .di-bento-card {
 .di-takeover-stage {
     position: relative;
     flex: 1 1 auto;
-    min-height: 0;
+    min-height: 295px;
     width: 100%;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .di-ring-wrap {
@@ -1453,11 +1453,13 @@ html.dark-theme .di-bento-card {
     height: 64px;
     width: 100%;
     flex-shrink: 0;
+    z-index: 3;
 }
 
 .di-adjust-card {
     position: absolute;
     bottom: 0;
+    top: auto;
     width: calc(50% - 4px);
     height: 64px;
     border-radius: 18px;
@@ -1468,9 +1470,7 @@ html.dark-theme .di-bento-card {
         var(--takeover-chip, rgba(139, 92, 246, 0.16));
     backdrop-filter: blur(18px) saturate(165%);
     -webkit-backdrop-filter: blur(18px) saturate(165%);
-    box-shadow:
-        0 8px 20px rgba(15, 23, 42, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
     padding: 8px 11px;
     display: flex;
     flex-direction: column;
@@ -1478,39 +1478,36 @@ html.dark-theme .di-bento-card {
     cursor: pointer;
     overflow: hidden;
     transition:
-        height 360ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+        height 340ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
         width 260ms var(--di-ease) 0ms,
         opacity 180ms ease,
         background 220ms ease,
         box-shadow 220ms ease;
 }
-.di-adjust-card.is-reduce { left: 0; }
-.di-adjust-card.is-add    { right: 0; }
+.di-adjust-card.is-reduce { left: 0; right: auto; }
+.di-adjust-card.is-add    { right: 0; left: auto; }
 
 .di-adjust-card:hover {
     border-color: rgba(255, 255, 255, 0.98);
-    box-shadow:
-        0 12px 24px rgba(15, 23, 42, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 1);
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
-/* Expands upward to just under the header (waits 140ms so ring clears the side first) */
 .di-adjust-card.is-open {
+    bottom: 0;
+    top: auto;
     width: calc(50% - 4px);
-    height: 292px;
+    height: 295px;
     padding: 10px;
     border-radius: 20px;
     border-color: rgba(255, 255, 255, 0.96);
     background:
         radial-gradient(130% 80% at 20% 0%, rgba(255, 255, 255, 0.96), transparent 60%),
-        linear-gradient(165deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.68)),
+        linear-gradient(165deg, rgba(255, 255, 255, 0.90), rgba(255, 255, 255, 0.70)),
         var(--takeover-chip, rgba(139, 92, 246, 0.22));
-    box-shadow:
-        0 18px 34px rgba(15, 23, 42, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 1);
-    z-index: 6;
+    box-shadow: 0 18px 34px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 1);
+    z-index: 8;
     transition:
-        height 380ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
+        height 360ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
         opacity 180ms ease,
         background 220ms ease,
         box-shadow 220ms ease;
@@ -1618,9 +1615,7 @@ html.dark-theme .di-bento-card {
     font-size: 13px;
     font-weight: 800;
     letter-spacing: -0.01em;
-    box-shadow:
-        0 4px 12px rgba(15, 23, 42, 0.07),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
     cursor: pointer;
     transition: transform 140ms ease, background 160ms ease, box-shadow 160ms ease;
 }
@@ -1631,7 +1626,6 @@ html.dark-theme .di-bento-card {
 .di-step-btn:active {
     transform: scale(0.95);
 }
-
 .di-dynamic-dock {
     position: relative;
     height: 60px;
