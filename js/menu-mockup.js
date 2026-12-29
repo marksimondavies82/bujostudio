@@ -1834,22 +1834,22 @@ applyTakeoverDelta(deltaSec) {
         },
 
         renderDiLiveSlotHtml() {
-  if (this.diTimer.active && this.diOverlayMode !== 'menu') {
-                return `
-                    <button type="button" onclick="app.openTakeoverFromDock(this)" class="di-dyn-meta text-left min-w-0 flex-1">
-                        <div id="di-live-countdown" class="di-dyn-digits">${fmtMMSS(this.diTimer.sec)}</div>
-                        <div class="di-dyn-sub">${escapeText(this.diTimer.title)}</div>
-                    </button>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="event.stopPropagation(); app.toggleDiTimerPause()" class="di-dyn-action">
-                            ${this.diTimer.paused ? 'Resume' : 'Pause'}
-                        </button>
-                        <button type="button" onclick="event.stopPropagation(); app.stopDiTimer()" class="di-dyn-action">
-                            Stop
-                        </button>
-                    </div>
-                `;
-            }
+if (this.diTimer.active && this.diOverlayMode !== 'menu') {
+    return `
+        <button type="button" onclick="app.openTakeoverFromDock(this)" class="di-dyn-meta text-left min-w-0 flex-1">
+            <div id="di-live-countdown" class="di-dyn-digits">${fmtMMSS(this.diTimer.sec)}</div>
+            <div class="di-dyn-sub">${escapeText(this.diTimer.title)}</div>
+        </button>
+        <div class="di-dyn-actions">
+            <button type="button" onclick="event.stopPropagation(); app.toggleDiTimerPause()" class="di-dyn-action is-pause">
+                ${this.diTimer.paused ? 'Resume' : 'Pause'}
+            </button>
+            <button type="button" onclick="event.stopPropagation(); app.stopDiTimer()" class="di-dyn-action is-stop">
+                Stop
+            </button>
+        </div>
+    `;
+}
 
             if (this.diUndo?.active) {
                 const remaining = Math.max(0, this.diUndo.expiresAt - Date.now());
@@ -2090,10 +2090,10 @@ if (takeoverEl.dataset.built !== '3') {
                 <div id="di-dyn-digits" class="di-dyn-digits">${fmtMMSS(t.sec)}</div>
                 <div id="di-dyn-sub" class="di-dyn-sub">${escapeText(t.title)}</div>
             </div>
-            <div class="di-dyn-actions">
-                <button type="button" class="di-dyn-action" onclick="event.stopPropagation(); app.toggleDiTimerPause()">${t.paused ? 'Resume' : 'Pause'}</button>
-                <button type="button" class="di-dyn-action" onclick="event.stopPropagation(); app.stopDiTimer()">Stop</button>
-            </div>
+      <div class="di-dyn-actions">
+    <button type="button" class="di-dyn-action is-pause" onclick="event.stopPropagation(); app.toggleDiTimerPause()">${t.paused ? 'Resume' : 'Pause'}</button>
+    <button type="button" class="di-dyn-action is-stop" onclick="event.stopPropagation(); app.stopDiTimer()">Stop</button>
+</div>
         </div>
     `;
 }
