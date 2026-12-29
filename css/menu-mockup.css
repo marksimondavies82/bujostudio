@@ -288,17 +288,17 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
 
 #island-panel-body {
     opacity: 1;
-    transform: translateY(0);
-    transition: opacity 130ms ease, transform 150ms var(--di-ease);
+    transform: translateX(0);
+    transition: opacity 180ms var(--di-ease), transform 220ms var(--di-ease);
 }
 #island-panel-body.is-exiting {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateX(-8px);
     pointer-events: none;
 }
 #island-panel-body.is-entering {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateX(10px);
 }
 
 .island-divider {
@@ -384,11 +384,30 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     transform: translateY(-2px);
 }
 .dock-tab-btn.is-active {
-    background: rgba(75, 165, 255, 0.20);
-    border-color: rgba(160, 215, 255, 0.85);
+    background: var(--tab-accent-bg, rgba(2, 132, 199, 0.14));
+    border-color: var(--tab-accent, #0284c7);
+    color: var(--tab-accent, #0284c7);
     box-shadow:
-        0 0 18px rgba(75, 165, 255, 0.35),
-        inset 0 1px 4px rgba(255, 255, 255, 0.6);
+        0 0 0 1px var(--tab-accent-ring, rgba(2, 132, 199, 0.25)),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+/* Per-tab ring accent colors */
+:is(#dynamic-island, .dynamic-island)[data-tab="index"] {
+    --tab-accent: #0284c7;
+    --tab-accent-bg: rgba(2, 132, 199, 0.14);
+    --tab-accent-ring: rgba(2, 132, 199, 0.28);
+}
+:is(#dynamic-island, .dynamic-island)[data-tab="focus"] {
+    --tab-accent: #d97706;
+    --tab-accent-bg: rgba(217, 119, 6, 0.15);
+    --tab-accent-ring: rgba(217, 119, 6, 0.28);
+}
+:is(#dynamic-island, .dynamic-island)[data-tab="tools"] {
+    --tab-accent: #059669;
+    --tab-accent-bg: rgba(5, 150, 105, 0.14);
+    --tab-accent-ring: rgba(5, 150, 105, 0.28);
+}
 }
 
 .bare-icon {
@@ -1120,7 +1139,21 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-
 .di-bento-card[data-theme="violet"] { --bento-bg: linear-gradient(155deg, #f3efff, #e4d8ff); --bento-chip: rgba(139,92,246,0.18); --bento-accent: #6d28d9; --bento-item: rgba(255,255,255,0.76); }
 .di-bento-card[data-theme="mint"]   { --bento-bg: linear-gradient(155deg, #e7f9f0, #d5f3e5); --bento-chip: rgba(16,185,129,0.17); --bento-accent: #047857; --bento-item: rgba(255,255,255,0.74); }
 .di-bento-card[data-theme="sky"]    { --bento-bg: linear-gradient(155deg, #e6f2ff, #d6e9ff); --bento-chip: rgba(59,130,246,0.16); --bento-accent: #1d4ed8; --bento-item: rgba(255,255,255,0.74); }
+/* Per-menu Bento color families */
+.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="tl"] { --bento-bg: linear-gradient(155deg, #e6f3ff, #d4e9ff); --bento-chip: rgba(2,132,199,0.16);  --bento-accent: #0369a1; --bento-item: rgba(255,255,255,0.78); }
+.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="tr"] { --bento-bg: linear-gradient(155deg, #ecefff, #dce2ff); --bento-chip: rgba(79,70,229,0.15);  --bento-accent: #4338ca; --bento-item: rgba(255,255,255,0.78); }
+.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="bl"] { --bento-bg: linear-gradient(155deg, #e4f7f7, #d0efef); --bento-chip: rgba(13,148,136,0.16); --bento-accent: #0f766e; --bento-item: rgba(255,255,255,0.78); }
+.di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="br"] { --bento-bg: linear-gradient(155deg, #f1eeff, #e3ddff); --bento-chip: rgba(124,58,237,0.15); --bento-accent: #6d28d9; --bento-item: rgba(255,255,255,0.78); }
 
+.di-bento-grid[data-bento-tab="focus"] .di-bento-card[data-slot="tl"] { --bento-bg: linear-gradient(155deg, #fff6db, #fdeab8); --bento-chip: rgba(217,119,6,0.18);  --bento-accent: #b45309; --bento-item: rgba(255,255,255,0.78); }
+.di-bento-grid[data-bento-tab="focus"] .di-bento-card[data-slot="tr"] { --bento-bg: linear-gradient(155deg, #fff0eb, #fdddcf); --bento-chip: rgba(234,88,12,0.16);  --bento-accent: #c2410c; --bento-item: rgba(255,255,255,0.78); }
+.di-bento-grid[data-bento-tab="focus"] .di-bento-card[data-slot="bl"] { --bento-bg: linear-gradient(155deg, #fcecee, #f7d9de); --bento-chip: rgba(225,29,72,0.14);  --bento-accent: #be123c; --bento-item: rgba(255,255,255,0.78); }
+.di-bento-grid[data-bento-tab="focus"] .di-bento-card[data-slot="br"] { --bento-bg: linear-gradient(155deg, #fff3e0, #fde2bc); --bento-chip: rgba(245,158,11,0.18); --bento-accent: #b45309; --bento-item: rgba(255,255,255,0.78); }
+
+.di-bento-grid[data-bento-tab="tools"] .di-bento-card[data-slot="tl"] { --bento-bg: linear-gradient(155deg, #e7f9f0, #d2f2e2); --bento-chip: rgba(16,185,129,0.16); --bento-accent: #047857; --bento-item: rgba(255,255,255,0.78); }
+.di-bento-grid[data-bento-tab="tools"] .di-bento-card[data-slot="tr"] { --bento-bg: linear-gradient(155deg, #e6f6f2, #cfece5); --bento-chip: rgba(20,184,166,0.16); --bento-accent: #0f766e; --bento-item: rgba(255,255,255,0.78); }
+.di-bento-grid[data-bento-tab="tools"] .di-bento-card[data-slot="bl"] { --bento-bg: linear-gradient(155deg, #eef7e4, #deefd0); --bento-chip: rgba(101,163,13,0.16); --bento-accent: #4d7c0f; --bento-item: rgba(255,255,255,0.78); }
+.di-bento-grid[data-bento-tab="tools"] .di-bento-card[data-slot="br"] { --bento-bg: linear-gradient(155deg, #e5f5f3, #cdebe7); --bento-chip: rgba(13,148,136,0.16); --bento-accent: #0f766e; --bento-item: rgba(255,255,255,0.78); }
 html.dark-theme .di-bento-card {
     color: #0f172a;
     border-color: rgba(255, 255, 255, 0.24);
