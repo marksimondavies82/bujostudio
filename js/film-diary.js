@@ -1162,7 +1162,7 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
   }
 
   // Deck swipe (Watchlist = 0% left, Watched = -50% right)
-  function bindDeckSwipe() {
+function bindDeckSwipe() {
     const deck = document.getElementById('bujo-film-deck-swipe');
     const viewport = document.getElementById('bujo-carousel-viewport');
     const track = document.getElementById('bujo-carousel-track');
@@ -1179,12 +1179,14 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
 
     const resetTrack = () => {
       window.clearTimeout(settleTimer);
+      settleTimer = null;
       track.classList.remove('is-dragging');
       track.style.transition = '';
       track.style.transform = `translate3d(${basePct()}%, 0, 0)`;
     };
 
     const commitTab = (nextTab) => {
+      settleTimer = null;
       if (nextTab === state.tab) { resetTrack(); return; }
       state.tab = nextTab;
       state.searchInputFocused = false;
@@ -1197,8 +1199,7 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
     deck.addEventListener('pointerdown', (e) => {
       if (dragSession || trayOpen) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (e.target.closest('input, textarea, select, button, [data-no-swipe]')) return;
-      window.clearTimeout(settleTimer);
+      if (e.target.closest('input, textarea, select, button, [data-no-swipe], [data-fd-drag-id]')) return;
       activePointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
@@ -1212,8 +1213,14 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
       const dy = e.clientY - startY;
       if (!lockedHorizontal) {
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (Math.abs(dy) > Math.abs(dx) * 1.15) { dragging = false; activePointerId = null; return; }
+        if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+          dragging = false;
+          activePointerId = null;
+          return;
+        }
         lockedHorizontal = true;
+        window.clearTimeout(settleTimer);
+        settleTimer = null;
         track.classList.add('is-dragging');
         deck.setPointerCapture?.(activePointerId);
       }
@@ -1240,7 +1247,10 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
       if (state.tab === 'watched' && dx > threshold) targetTab = 'watchlist';
       track.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
       track.style.transform = `translate3d(${targetTab === 'watched' ? -50 : 0}%, 0, 0)`;
-      if (targetTab !== state.tab) settleTimer = window.setTimeout(() => commitTab(targetTab), 245);
+      if (targetTab !== state.tab) {
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(() => commitTab(targetTab), 245);
+      }
     };
 
     deck.addEventListener('pointerup', finishSwipe);
