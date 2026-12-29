@@ -607,6 +607,13 @@ applyDiFill() {
         },
 
         handleDiMenuBtn() {
+if (this.diOverlayMode === 'none' && this.diTimer.active && !this.diTakeover.open) {
+                this.diTab = 'index';
+                this.toggleMenuMockup(true);
+                this.glideMenuOrb('to-center');
+                return;
+            }
+            
             if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
                 clearTimeout(this._diReopenTimer);
                 this._diReopeningFromLive = false;
@@ -898,16 +905,21 @@ toggleDiAdjustCard(dir) {
             }));
         },
 
-  hideTakeoverToMenu() {
+hideTakeoverToMenu() {
             this.diTakeover.open = false;
             this.diAdjustOpenDir = null;
             this.diOverlayMode = 'none';
             this.menuMockupOpen = false;
-            document.getElementById('di-sheet-takeover')?.classList.remove('is-open', 'is-running');
-            this.glideMenuOrb('to-center');
+            const takeoverEl = document.getElementById('di-sheet-takeover');
+            if (takeoverEl) takeoverEl.classList.remove('is-open', 'is-running');
+            const floating = document.getElementById('di-floating-orb');
+            if (floating) floating.classList.remove('is-active');
+            const island = document.getElementById('dynamic-island');
+            island?.querySelector('.island-five-icons [data-tab="index"]')?.classList.add('is-hidden-for-glide');
+            document.getElementById('di-dyn-menu-orb')?.classList.remove('is-hidden-for-glide');
             this.syncDynamicIsland(false);
+            this.applyDiFill();
         },
-
         openTakeoverFromDock(originEl = null) {
             if (!this.diTimer.active) return;
             const island = document.getElementById('dynamic-island');
@@ -2138,6 +2150,7 @@ let takeoverEl = document.getElementById('di-sheet-takeover');
             }
 
             liveSlot.innerHTML = this.renderDiLiveSlotHtml();
+            this.applyDiFill();
 
             if (animate && prevChassis === 'mode-rest' && chassis !== 'mode-rest') {
                 this.runHorizontalThenVerticalExtend(island, {
