@@ -1,6 +1,6 @@
 /* =====================================================================
    DYNAMIC ISLAND — LIQUID GLASS + TODOIST-STYLE BASELINE
-   ===================================================================== */ 
+   ===================================================================== */
 :root {
     --di-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --island-accent: rgba(2, 132, 199, 0.16);
@@ -80,7 +80,7 @@ html.dark-theme {
     padding: 0 12px;
 }
 
-/* Selector-safe droplet shell (handles class, ID, and optional .optical-glass-surface) */
+/* Selector-safe droplet shell */
 :is(#dynamic-island, .dynamic-island) {
     pointer-events: auto;
     position: relative;
@@ -117,7 +117,6 @@ html.dark-theme :is(#dynamic-island, .dynamic-island) {
     color: #F8FAFC;
 }
 
-/* Reflective glass surface sheen (never blocks pointer events) */
 :is(#dynamic-island, .dynamic-island)::before {
     content: "";
     position: absolute;
@@ -138,7 +137,6 @@ html.dark-theme :is(#dynamic-island, .dynamic-island) {
     mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.28) 48%, #000 100%);
 }
 
-/* Progress fill bar inside the droplet */
 :is(#dynamic-island, .dynamic-island).has-progress-fill::after {
     content: "";
     position: absolute;
@@ -154,18 +152,15 @@ html.dark-theme :is(#dynamic-island, .dynamic-island) {
     transition: width 90ms linear, background 220ms ease;
 }
 
-/* Full timer takeover is open: hide the island-level bar so only .di-dynamic-dock shows it */
 :is(#dynamic-island, .dynamic-island).is-dynamic-takeover.has-progress-fill::after {
     display: none;
 }
 
-/* Minimized / resting / live dock pill: fill the full pill height */
 :is(#dynamic-island, .dynamic-island):not(.is-dynamic-takeover):is(.mode-rest, .mode-live).has-progress-fill::after {
     height: 100%;
     border-radius: 0;
 }
 
-/* Light glass surface driven by --menu-opacity (clear center, liquid sheen) */
 :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
     --_op: var(--menu-opacity, 0.78);
     --_scale: calc(var(--_op) / 0.78);
@@ -187,7 +182,6 @@ html.dark-theme :is(#dynamic-island, .dynamic-island) {
         inset 0 -1px 2px rgba(255, 255, 255, 0.15);
 }
 
-/* Dark glass surface driven by --menu-opacity */
 html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(.surface-frosted) {
     --_op: var(--menu-opacity, 0.78);
     --_scale: calc(var(--_op) / 0.78);
@@ -202,7 +196,6 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(
         color-mix(in srgb, #0f172a calc(var(--_op) * 52%), transparent);
 }
 
-/* Dock resting/live pill uses slightly higher saturation like .glass-dock */
 :is(#dynamic-island, .dynamic-island):not(.mode-menu):not(.mode-timer-card).optical-glass-surface:not(.surface-frosted) {
     backdrop-filter: blur(10px) saturate(200%);
     -webkit-backdrop-filter: blur(10px) saturate(200%);
@@ -211,7 +204,6 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).optical-glass-surface:not(
         inset 0 1px 2px rgba(255, 255, 255, 0.6);
 }
 
-/* Frost mode tracks --menu-opacity while staying more opaque */
 :is(#dynamic-island, .dynamic-island).surface-frosted {
     background: color-mix(in srgb, #ffffff calc(min(0.98, var(--menu-opacity, 0.78) + 0.14) * 100%), transparent);
     backdrop-filter: blur(32px) saturate(130%);
@@ -254,9 +246,6 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
 /* =====================================================================
    EXPANDABLE DRAWER & PANEL BODY
    ===================================================================== */
-/* =====================================================================
-   EXPANDABLE DRAWER & PANEL BODY
-   ===================================================================== */
 .island-expand-drawer {
     display: grid;
     grid-template-rows: 0fr;
@@ -275,7 +264,6 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     pointer-events: auto;
 }
 .island-expand-drawer.is-switching {
-    /* keep flat — no scale bounce on tab swap */
     transform: none;
 }
 .island-expand-inner {
@@ -307,9 +295,7 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     transform: translate3d(10px, 0, 0);
     transition: none;
 }
-#island-panel-body.is-entering .di-bento-main,
-#island-panel-body.is-entering .di-bento-drawer,
-#island-panel-body.is-entering .di-bento-card {
+#island-panel-body.is-entering :is(.di-bento-main, .di-bento-drawer, .di-bento-card) {
     transition: none !important;
 }
 
@@ -347,20 +333,7 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     border: none;
     opacity: 1;
     pointer-events: auto;
-    transition: opacity 0.16s ease, transform 0.18s var(--di-ease);
-}
-.island-rest-btn {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: inherit;
-    background: transparent;
-    border: none;
-    opacity: 1;
-    pointer-events: auto;
+    overflow: hidden;
     transition: opacity 0.16s ease, transform 0.18s var(--di-ease);
 }
 .island-rest-btn svg,
@@ -423,7 +396,6 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     color: inherit;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
-
 .dock-tab-btn svg,
 .dock-tab-btn.is-active svg,
 .dock-tab-btn .bare-icon {
@@ -446,7 +418,6 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     --tab-accent: #059669;
     --tab-accent-bg: rgba(5, 150, 105, 0.12);
 }
-
 
 .bare-icon {
     width: 22px;
@@ -500,8 +471,11 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
    LEFT MENU BUTTON & LIVE SLOT
    ===================================================================== */
 .island-left-menu-btn {
-    position: relative;
-    z-index: 2;
+    position: absolute;
+    top: 50%;
+    left: 9px;
+    transform: translateY(-50%) scale(1);
+    z-index: 4;
     width: 44px;
     height: 44px;
     border-radius: 9999px;
@@ -510,9 +484,17 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     justify-content: center;
     flex-shrink: 0;
     color: inherit;
-    background: transparent;
-    border: none;
+    background: var(--droplet-row-active);
+    border: 1px solid var(--droplet-rim);
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
     animation: none;
+    transition:
+        left 0.28s var(--di-ease) 0s,
+        transform 0.28s var(--di-ease) 0s,
+        opacity 0.14s ease 0s,
+        background-color 0.18s ease;
 }
 .island-left-menu-btn svg,
 .island-left-menu-btn .bare-icon {
@@ -526,56 +508,31 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     animation: none;
 }
 
-:is(#dynamic-island, .dynamic-island).mode-menu .island-left-menu-btn {
+:is(#dynamic-island, .dynamic-island).mode-rest :is(.island-left-menu-btn, .island-five-icons) {
+    display: none !important;
+}
+:is(#dynamic-island, .dynamic-island).mode-menu :is(.island-left-menu-btn, .island-rest-btn) {
     display: none !important;
     opacity: 0 !important;
     pointer-events: none !important;
 }
-
 :is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-timer-card, .mode-context-bar) :is(.island-rest-btn, .island-five-icons) {
-
-
-:is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-timer-card, .mode-context-bar) :is(.island-rest-btn, .island-five-icons) {
+    display: none !important;
     opacity: 0;
     pointer-events: none;
 }
 :is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn {
-    left: 9px;
-    transform: translate(0, -50%) scale(1);
     opacity: 1;
     pointer-events: auto;
-    transition:
-        left 0.28s var(--di-ease) 0s,
-        transform 0.28s var(--di-ease) 0s,
-        opacity 0.14s ease 0s,
-        background-color 0.18s ease;
 }
 :is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn:hover {
-    transform: translate(0, -50%) scale(1.04);
+    transform: translateY(-50%) scale(1.04);
 }
 
-:is(#dynamic-island, .dynamic-island).mode-menu:is(.is-reopening-from-live-prep, .is-reopening-from-live) .island-left-menu-btn,
-:is(#dynamic-island, .dynamic-island).mode-menu:is(.is-reopening-from-live-prep, .is-reopening-from-live) .island-left-menu-btn.is-selected {
-    left: 9px;
-    transform: translate(0, -50%) scale(1);
-    opacity: 1;
-    pointer-events: none;
-    transition: none;
-}
 :is(#dynamic-island, .dynamic-island).mode-menu:is(.is-reopening-from-live-prep, .is-reopening-from-live) .island-five-icons {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.1s ease;
-}
-:is(#dynamic-island, .dynamic-island).mode-menu.is-reopening-from-live :is(.island-left-menu-btn, .island-left-menu-btn.is-selected) {
-    left: 50%;
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-    pointer-events: none;
-    transition:
-        left 0.34s var(--di-ease),
-        transform 0.34s var(--di-ease),
-        opacity 0.16s ease 0.22s;
 }
 
 .island-live-slot {
@@ -618,6 +575,7 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     background: #F43F5E;
     transition: width 0.3s linear;
 }
+
 /* =====================================================================
    VOICE WAVEFORMS (REST / LIVE / EXPANDED)
    ===================================================================== */
@@ -1103,13 +1061,11 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-
     background: linear-gradient(to bottom, rgba(15, 23, 42, 0.9), transparent);
 }
 
-/* Horizontal-then-vertical dock extension staging */
 :is(#dynamic-island, .dynamic-island).is-extending-x .island-expand-drawer {
     grid-template-rows: 0fr;
     opacity: 0;
     transition: none;
 }
-
 :is(#dynamic-island, .dynamic-island).is-extending-y .island-expand-drawer {
     transition:
         grid-template-rows 340ms cubic-bezier(0.22, 1.35, 0.36, 1),
@@ -1127,13 +1083,13 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-
     }
 }
 
-/* Theme preset buttons inside the island panel */
 #island-panel-body [onclick*="themePreset"] {
     min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
 /* =====================================================================
    2x2 BENTO GRID (INDEX & FOCUS — LOCKED HEIGHT, SMOOTH MORPH)
    ===================================================================== */
@@ -1177,22 +1133,24 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).is-morph-entering .island-
 .di-bento-card[data-theme="mint"]   { --bento-bg: linear-gradient(155deg, #e7f9f0, #d5f3e5); --bento-chip: rgba(16,185,129,0.17); --bento-accent: #047857; --bento-item: rgba(255,255,255,0.74); }
 .di-bento-card[data-theme="sky"]    { --bento-bg: linear-gradient(155deg, #e6f2ff, #d6e9ff); --bento-chip: rgba(59,130,246,0.16); --bento-accent: #1d4ed8; --bento-item: rgba(255,255,255,0.74); }
 
-/* Index & Spreads — slate-teal / sea-glass (cool without blending into aurora) */
+/* Index & Spreads — clearer cool pastels */
 .di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="tl"] { --bento-bg: linear-gradient(155deg, #d5ecff, #b5dcff); --bento-chip: rgba(2, 132, 199, 0.16);  --bento-accent: #0369a1; --bento-item: rgba(255,255,255,0.84); }
 .di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="tr"] { --bento-bg: linear-gradient(155deg, #dfe3ff, #c3cbff); --bento-chip: rgba(79, 70, 229, 0.15);  --bento-accent: #4338ca; --bento-item: rgba(255,255,255,0.84); }
 .di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="bl"] { --bento-bg: linear-gradient(155deg, #d2f5f2, #aee7e2); --bento-chip: rgba(13, 148, 136, 0.16); --bento-accent: #0f766e; --bento-item: rgba(255,255,255,0.84); }
 .di-bento-grid[data-bento-tab="index"] .di-bento-card[data-slot="br"] { --bento-bg: linear-gradient(155deg, #ece0ff, #d6c2ff); --bento-chip: rgba(124, 58, 237, 0.15); --bento-accent: #6d28d9; --bento-item: rgba(255,255,255,0.84); }
+
 /* Focus Tunnel — warm sand, apricot & muted clay */
 .di-bento-grid[data-bento-tab="focus"] .di-bento-card[data-slot="tl"] { --bento-bg: linear-gradient(155deg, #faecd4, #f2d9b3); --bento-chip: rgba(180, 83, 9, 0.16);   --bento-accent: #b45309; --bento-item: rgba(255,255,255,0.82); }
 .di-bento-grid[data-bento-tab="focus"] .di-bento-card[data-slot="tr"] { --bento-bg: linear-gradient(155deg, #fae2d6, #f2cbb8); --bento-chip: rgba(194, 65, 12, 0.15);  --bento-accent: #c2410c; --bento-item: rgba(255,255,255,0.82); }
 .di-bento-grid[data-bento-tab="focus"] .di-bento-card[data-slot="bl"] { --bento-bg: linear-gradient(155deg, #f5e6dc, #ead1c2); --bento-chip: rgba(159, 18, 57, 0.14);  --bento-accent: #9f1239; --bento-item: rgba(255,255,255,0.82); }
 .di-bento-grid[data-bento-tab="focus"] .di-bento-card[data-slot="br"] { --bento-bg: linear-gradient(155deg, #f6eed8, #ecdfb9); --bento-chip: rgba(146, 64, 14, 0.15);  --bento-accent: #92400e; --bento-item: rgba(255,255,255,0.82); }
 
-/* Tools — botanical sage, fern & soft moss */
+/* Tools — botanical pastels */
 .di-bento-grid[data-bento-tab="tools"] .di-bento-card[data-slot="tl"] { --bento-bg: linear-gradient(155deg, #d6f7e6, #b3ebd0); --bento-chip: rgba(5, 150, 105, 0.16);  --bento-accent: #047857; --bento-item: rgba(255,255,255,0.84); }
 .di-bento-grid[data-bento-tab="tools"] .di-bento-card[data-slot="tr"] { --bento-bg: linear-gradient(155deg, #d4f4f0, #b0e6df); --bento-chip: rgba(13, 148, 136, 0.16); --bento-accent: #0f766e; --bento-item: rgba(255,255,255,0.84); }
 .di-bento-grid[data-bento-tab="tools"] .di-bento-card[data-slot="bl"] { --bento-bg: linear-gradient(155deg, #e7f7d4, #cfecae); --bento-chip: rgba(101, 163, 13, 0.16); --bento-accent: #4d7c0f; --bento-item: rgba(255,255,255,0.84); }
 .di-bento-grid[data-bento-tab="tools"] .di-bento-card[data-slot="br"] { --bento-bg: linear-gradient(155deg, #dcf5e8, #bae8d2); --bento-chip: rgba(16, 185, 129, 0.16); --bento-accent: #059669; --bento-item: rgba(255,255,255,0.84); }
+
 html.dark-theme .di-bento-card {
     color: #0f172a;
     border-color: rgba(255, 255, 255, 0.24);
@@ -1219,7 +1177,9 @@ html.dark-theme .di-bento-card {
     transform: translateY(10px) scale(0.97);
     pointer-events: none;
 }
-
+.di-bento-card:not(.is-expanded) .di-bento-drawer {
+    display: none;
+}
 .di-bento-card.is-expanded .di-bento-main {
     opacity: 0;
     transform: translateY(-6px) scale(0.96);
@@ -1261,11 +1221,13 @@ html.dark-theme .di-bento-card {
 }
 .di-bento-sublist { display: flex; flex-direction: column; gap: 5px; flex: 1; justify-content: center; overflow-y: auto; }
 .di-bento-subrow {
+    width: 100%;
     border: 1px solid rgba(255,255,255,0.88); background: var(--bento-item); border-radius: 11px;
     padding: 6px 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
     font-size: 11.5px; font-weight: 600; color: #0f172a; cursor: pointer; text-align: left;
 }
 .di-bento-subbadge { font-size: 10px; font-weight: 700; color: var(--bento-accent); flex-shrink: 0; }
+
 /* =====================================================================
    FULL-SHEET DYNAMIC TIMER TAKEOVER + ORB GLIDE
    ===================================================================== */
@@ -1273,8 +1235,6 @@ html.dark-theme .di-bento-card {
     opacity: 0 !important;
     pointer-events: none !important;
 }
-
-
 :is(#dynamic-island, .dynamic-island).is-dynamic-takeover .island-left-menu-btn {
     opacity: 0;
     pointer-events: none;
@@ -1335,7 +1295,6 @@ html.dark-theme .di-bento-card {
     overflow: hidden;
     transition: transform 260ms var(--di-ease), opacity 180ms ease;
 }
-
 .di-sheet-takeover.is-open {
     opacity: 1;
     pointer-events: auto;
@@ -1426,8 +1385,6 @@ html.dark-theme .di-bento-card {
 .di-takeover-min-btn:active {
     transform: scale(0.92);
 }
-
-/* Stage below the header: holds the shifting ring and the upward-expanding cards */
 
 .di-takeover-stage {
     position: relative;
@@ -1567,12 +1524,10 @@ html.dark-theme .di-bento-card {
 }
 .di-adjust-card.is-reduce { left: 0; right: auto; }
 .di-adjust-card.is-add    { right: 0; left: auto; }
-
 .di-adjust-card:hover {
     border-color: rgba(255, 255, 255, 0.98);
     box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1);
 }
-
 .di-adjust-card.is-open {
     bottom: 0;
     top: auto;
@@ -1591,12 +1546,8 @@ html.dark-theme .di-bento-card {
         background 220ms ease,
         box-shadow 220ms ease;
 }
-.di-adjust-card.is-open .di-adjust-main {
-    display: none !important;
-}
-.di-adjust-card.is-open .di-adjust-steps {
-    display: flex !important;
-}
+.di-adjust-card.is-open .di-adjust-main { display: none !important; }
+.di-adjust-card.is-open .di-adjust-steps { display: flex !important; }
 .di-adjust-card.is-open .di-steps-head {
     position: relative;
     display: flex;
@@ -1633,7 +1584,6 @@ html.dark-theme .di-bento-card {
     right: 0;
 }
 
-
 .di-adjust-main {
     display: flex;
     flex-direction: column;
@@ -1653,7 +1603,6 @@ html.dark-theme .di-bento-card {
     line-height: 1;
     box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
 }
-
 .di-adjust-title {
     font-size: 12px;
     font-weight: 800;
@@ -1662,7 +1611,6 @@ html.dark-theme .di-bento-card {
     text-align: left;
     line-height: 1.15;
 }
-
 .di-adjust-sub {
     margin-top: 1px;
     font-size: 10px;
@@ -1679,9 +1627,7 @@ html.dark-theme .di-bento-card {
     flex-direction: column;
     gap: 8px;
 }
-.di-adjust-card.is-open .di-adjust-steps {
-    display: flex;
-}
+.di-adjust-card.is-open .di-adjust-steps { display: flex; }
 
 .di-steps-head {
     display: flex;
@@ -1694,7 +1640,6 @@ html.dark-theme .di-bento-card {
     color: var(--takeover-accent, #6d28d9);
     flex-shrink: 0;
 }
-
 .di-steps-close {
     border: 1px solid rgba(255, 255, 255, 0.8);
     background: rgba(255, 255, 255, 0.72);
@@ -1708,7 +1653,6 @@ html.dark-theme .di-bento-card {
     display: grid;
     place-items: center;
 }
-
 .di-steps-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1717,7 +1661,6 @@ html.dark-theme .di-bento-card {
     flex: 1;
     min-height: 0;
 }
-
 .di-step-btn {
     border: 1px solid rgba(255, 255, 255, 0.9);
     background:
@@ -1737,9 +1680,8 @@ html.dark-theme .di-bento-card {
     background: #ffffff;
     box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
 }
-.di-step-btn:active {
-    transform: scale(0.95);
-}
+.di-step-btn:active { transform: scale(0.95); }
+
 .di-dynamic-dock {
     position: relative;
     z-index: 5;
@@ -1828,9 +1770,7 @@ html.dark-theme .di-bento-card {
     box-shadow: none;
     transition: background-color 160ms ease, border-color 160ms ease, transform 140ms var(--di-ease);
 }
-.di-dyn-action:active {
-    transform: scale(0.96);
-}
+.di-dyn-action:active { transform: scale(0.96); }
 .di-dyn-action.is-pause,
 .di-dyn-actions .di-dyn-action:first-child {
     background:
@@ -1860,7 +1800,6 @@ html.dark-theme .di-bento-card {
         rgba(255, 255, 255, 0.96);
 }
 
-/* Minimized dock overrides (keep these AFTER the base block above) */
 :is(#dynamic-island, .dynamic-island).mode-live .di-dyn-action.is-pause,
 :is(#dynamic-island, .dynamic-island).mode-live .di-dyn-actions .di-dyn-action:first-child {
     background:
