@@ -199,7 +199,6 @@ const TRAY_DWELL_MS = 420;
       state.dismissedIds = [];
     }
     try {
-try {
       const cRaw = localStorage.getItem(cfg.collectionsKey);
       const cParsed = cRaw ? JSON.parse(cRaw) : [];
       state.collections = Array.isArray(cParsed) ? cParsed.filter(c => c && c.id && c.name) : [];
@@ -1093,6 +1092,12 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
             }
           }
 
+  const colTarget = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-collection-id]');
+document.querySelectorAll('[data-collection-id].is-drop-target').forEach((el) => {
+  el.classList.toggle('is-drop-target', el === colTarget);
+});
+dragSession.hoverCollectionId = colTarget?.dataset.collectionId || null;
+
           updateHoverScoop(ev.clientX, ev.clientY);
         };
 
@@ -1107,16 +1112,21 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
           leftGlow.classList.remove('is-active');
           rightGlow.classList.remove('is-active');
 
-          const ids = getSessionFilmIds();
+const ids = getSessionFilmIds();
           const sessionGhost = dragSession.ghost;
           const sessionSource = dragSession.sourceCard;
           const hitRect = dragSession.hoverSlotRect;
           const sessionEnteredWatched = dragSession.enteredWatchedDuringDrag;
+          const targetColId = dragSession.hoverCollectionId;
           const dropOnRight =
             Boolean(sessionEnteredWatched) ||
             (state.tab !== 'watched' && ev.clientX >= window.innerWidth - EDGE_PX);
 
           dragSession = null;
+
+          document.querySelectorAll('[data-collection-id].is-drop-target').forEach((el) => {
+            el.classList.remove('is-drop-target');
+          });
 
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
@@ -1149,6 +1159,10 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
           }
 
           finishCleanup();
+          if (targetColId && !sessionEnteredWatched && state.tab === 'watchlist') {
+            addFilmsToCollection(targetColId, ids);
+            return;
+          }
           if (dropOnRight) {
             startLogQueue(ids);
           }
