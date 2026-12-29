@@ -1176,6 +1176,7 @@ const ids = getSessionFilmIds();
   }
 
   // Deck swipe (Watchlist = 0% left, Watched = -50% right)
+
 function bindDeckSwipe() {
     const deck = document.getElementById('bujo-film-deck-swipe');
     const viewport = document.getElementById('bujo-carousel-viewport');
@@ -1210,24 +1211,14 @@ function bindDeckSwipe() {
 
     resetTrack();
 
-    deck.addEventListener('pointerdown', (e) => {
-      if (dragSession || trayOpen) return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (e.target.closest('input, textarea, select, button, [data-no-swipe], [data-fd-drag-id]')) return;
-      activePointerId = e.pointerId;
-      startX = e.clientX;
-      startY = e.clientY;
-      dragging = true;
-      lockedHorizontal = false;
-    });
-
-    deck.addEventListener('pointermove', (e) => {
+    const onWindowMove = (e) => {
       if (!dragging || e.pointerId !== activePointerId) return;
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
       if (!lockedHorizontal) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
         if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+          cleanupListeners();
           dragging = false;
           activePointerId = null;
           return;
@@ -1236,23 +1227,20 @@ function bindDeckSwipe() {
         window.clearTimeout(settleTimer);
         settleTimer = null;
         track.classList.add('is-dragging');
-        deck.setPointerCapture?.(activePointerId);
       }
       if (e.cancelable) e.preventDefault();
       const width = viewport.clientWidth || 1;
       const isEdgeBounce = (state.tab === 'watchlist' && dx > 0) || (state.tab === 'watched' && dx < 0);
       const deltaPct = ((isEdgeBounce ? dx * 0.3 : dx) / width) * 50;
       track.style.transform = `translate3d(${Math.max(-56, Math.min(6, basePct() + deltaPct))}%, 0, 0)`;
-    });
+    };
 
-    const finishSwipe = (e) => {
+    const onWindowUp = (e) => {
       if (!dragging || e.pointerId !== activePointerId) return;
       const dx = e.clientX - startX;
       dragging = false;
-      if (deck.hasPointerCapture?.(activePointerId)) {
-        try { deck.releasePointerCapture(activePointerId); } catch {}
-      }
       activePointerId = null;
+      cleanupListeners();
       if (!lockedHorizontal) { resetTrack(); return; }
       track.classList.remove('is-dragging');
       const threshold = Math.min(72, (viewport.clientWidth || 1) * 0.18);
@@ -1267,10 +1255,27 @@ function bindDeckSwipe() {
       }
     };
 
-    deck.addEventListener('pointerup', finishSwipe);
-    deck.addEventListener('pointercancel', finishSwipe);
-  }
+    function cleanupListeners() {
+      window.removeEventListener('pointermove', onWindowMove);
+      window.removeEventListener('pointerup', onWindowUp);
+      window.removeEventListener('pointercancel', onWindowUp);
+    }
 
+    deck.addEventListener('pointerdown', (e) => {
+      if (dragSession || trayOpen) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target.closest('input, textarea, select, button, [data-no-swipe], [data-fd-drag-id]')) return;
+      cleanupListeners();
+      activePointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      dragging = true;
+      lockedHorizontal = false;
+      window.addEventListener('pointermove', onWindowMove, { passive: false });
+      window.addEventListener('pointerup', onWindowUp);
+      window.addEventListener('pointercancel', onWindowUp);
+    });
+  }
   function bindCardHeaderScrollFade(scrollRoot = window) {
     const headers = Array.from(document.querySelectorAll('[data-scroll-fade]'));
     if (!headers.length) return () => {};
