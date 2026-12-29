@@ -1387,6 +1387,79 @@ window.BuJoFilmDiary = (function () {
       </div>`;
   }
 
+  function saveAddDraft() {
+    const title = String(state.addDraft.title || '').trim();
+    if (!title) return;
+    const status = state.addDraft.status === 'watched' ? 'watched' : 'watchlist';
+    const watchDate = status === 'watched'
+      ? (/^\d{4}-\d{2}-\d{2}$/.test(state.addDraft.watchedDate || '') ? state.addDraft.watchedDate : todayIso())
+      : '';
+    const film = normalizeFilm({
+      id: uid(),
+      title,
+      director: state.addDraft.director,
+      year: state.addDraft.year,
+      runtime: state.addDraft.runtime,
+      status,
+      watchDate,
+      loggedAt: status === 'watched' ? Date.now() : 0,
+      rating: state.addDraft.rating,
+      liked: state.addDraft.liked,
+      rewatch: state.addDraft.rewatch,
+      context: state.addDraft.context,
+      genres: state.addDraft.genres,
+      cast: state.addDraft.cast,
+      streaming: state.addDraft.streaming,
+      posterUrl: state.addDraft.posterUrl,
+      overview: state.addDraft.overview,
+      tmdbId: state.addDraft.tmdbId,
+      collection: state.addDraft.collection,
+    });
+    state.films.unshift(film);
+    if (status === 'watched') {
+      state.expandedYears[watchDate.slice(0, 4)] = true;
+      state.expandedMonths[watchDate.slice(0, 7)] = true;
+      state.tab = 'watched';
+    } else {
+      state.tab = 'watchlist';
+    }
+    state.addModalOpen = false;
+    state.addDraft = emptyAddDraft();
+    state.tmdbSearchHits = [];
+    saveData();
+    render();
+  }
+
+  function renderAddMovieModalHtml() {
+    if (!state.addModalOpen) return '';
+    const d = state.addDraft;
+    return `
+      <div onclick="if(event.target===this) BuJoFilmDiary.closeAddModal()" style="position:fixed;inset:0;z-index:2147483070;background:rgba(2,6,23,0.55);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+        <div onclick="event.stopPropagation()" style="width:100%;max-width:430px;max-height:85dvh;overflow-y:auto;border-radius:26px;padding:18px;background:rgba(255,255,255,0.96);color:#0f172a;box-shadow:0 24px 60px rgba(0,0,0,0.35);box-sizing:border-box;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:17px;font-weight:800;">Add Movie</h3>
+            <button type="button" onclick="BuJoFilmDiary.closeAddModal()" style="border:none;border-radius:999px;width:30px;height:30px;background:rgba(15,23,42,0.08);font-weight:800;cursor:pointer;">✕</button>
+          </div>
+          <div style="position:relative;margin-bottom:10px;">
+            <input type="text" value="${escapeHtml(d.title)}" placeholder="Movie title..." oninput="BuJoFilmDiary.scheduleTmdbAddSearch(this.value)" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-size:13px;box-sizing:border-box;" />
+            <div id="bujo-add-tmdb-dropdown" style="display:none;position:relative;margin-top:4px;border-radius:12px;border:1px solid rgba(15,23,42,0.12);background:#fff;overflow:hidden;"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <input type="text" value="${escapeHtml(d.director)}" placeholder="Director" oninput="BuJoFilmDiary.setAddDraftField('director', this.value)" style="padding:9px 11px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-size:12px;" />
+            <input type="text" value="${escapeHtml(d.year)}" placeholder="Year" oninput="BuJoFilmDiary.setAddDraftField('year', this.value)" style="padding:9px 11px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-size:12px;" />
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:14px;">
+            <button type="button" onclick="BuJoFilmDiary.setAddDraftField('status','watchlist'); BuJoFilmDiary.renderNow();" style="flex:1;padding:8px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-weight:700;font-size:12px;cursor:pointer;background:${d.status === 'watchlist' ? '#0f172a' : '#fff'};color:${d.status === 'watchlist' ? '#fff' : '#0f172a'};">Watchlist</button>
+            <button type="button" onclick="BuJoFilmDiary.setAddDraftField('status','watched'); BuJoFilmDiary.renderNow();" style="flex:1;padding:8px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-weight:700;font-size:12px;cursor:pointer;background:${d.status === 'watched' ? '#0f172a' : '#fff'};color:${d.status === 'watched' ? '#fff' : '#0f172a'};">Watched</button>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" onclick="BuJoFilmDiary.closeAddModal()" style="border:1px solid rgba(15,23,42,0.16);border-radius:999px;padding:8px 14px;background:#fff;font-size:12px;font-weight:700;cursor:pointer;">Cancel</button>
+            <button type="button" onclick="BuJoFilmDiary.saveAddDraft()" style="border:none;border-radius:999px;padding:8px 18px;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Save</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
   function renderDetailModalHtml() {
     const topView = state.modalStack[state.modalStack.length - 1];
     if (!topView) return '';
@@ -1732,8 +1805,8 @@ window.BuJoFilmDiary = (function () {
         <button type="button" onclick="BuJoFilmDiary.openAddModal()" class="fd-orb-plus-btn" aria-label="Add Movie" title="Add Movie" data-no-swipe>${FD_ICONS.plus}</button>
       </div>
 
-      <div class="fd-tabs-wrap" role="tablist">
-        <div class="fd-tabs">
+      <div class="fd-tabs-wrap">
+        <div class="fd-tabs" role="tablist">
           <button type="button" role="tab" aria-selected="${state.tab === 'watchlist'}" onclick="BuJoFilmDiary.setTab('watchlist')" class="fd-tab ${state.tab === 'watchlist' ? 'is-active' : ''}">Watchlist (${watchlist.length})</button>
           <button type="button" role="tab" aria-selected="${state.tab === 'watched'}" onclick="BuJoFilmDiary.setTab('watched')" class="fd-tab ${state.tab === 'watched' ? 'is-active' : ''}">Watched (${watchedAll.length})</button>
         </div>
@@ -1769,7 +1842,7 @@ window.BuJoFilmDiary = (function () {
       </div>
     `;
 
-    syncModalPortal(renderDetailModalHtml() + logQueueModalHtml);
+syncModalPortal(renderAddMovieModalHtml() + renderDetailModalHtml() + logQueueModalHtml);
     bindDeckSwipe();
     bindWatchlistDragTriggers();
 
@@ -1800,6 +1873,7 @@ window.BuJoFilmDiary = (function () {
   }
 
   return {
+   return {
     mount(selector, options = {}) {
       cfg = { ...DEFAULTS, ...options };
       mountEl = typeof selector === 'string' ? document.querySelector(selector) : selector;
@@ -1845,6 +1919,9 @@ window.BuJoFilmDiary = (function () {
     cancelCurrentLogItem,
     openAddModal() { state.addDraft = { ...emptyAddDraft(), status: state.tab === 'watchlist' ? 'watchlist' : 'watched', watchedDate: todayIso() }; state.addModalOpen = true; render(); },
     closeAddModal() { state.addModalOpen = false; render(); },
+    setAddDraftField(k, v) { state.addDraft[k] = v; },
+    saveAddDraft,
+    renderNow: render,
     scheduleTmdbAddSearch,
     selectTmdbSearchHit,
     handleSearchInput(el) { state.searchQuery = el.value; render(); },
