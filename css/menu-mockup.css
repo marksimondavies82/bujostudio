@@ -153,7 +153,14 @@ html.dark-theme :is(#dynamic-island, .dynamic-island) {
     z-index: 0;
     transition: width 90ms linear, background 220ms ease;
 }
-:is(#dynamic-island, .dynamic-island):is(.mode-rest, .mode-live).has-progress-fill::after {
+
+/* Full timer takeover is open: hide the island-level bar so only .di-dynamic-dock shows it */
+:is(#dynamic-island, .dynamic-island).is-dynamic-takeover.has-progress-fill::after {
+    display: none;
+}
+
+/* Minimized / resting / live dock pill: fill the full pill height */
+:is(#dynamic-island, .dynamic-island):not(.is-dynamic-takeover):is(.mode-rest, .mode-live).has-progress-fill::after {
     height: 100%;
     border-radius: inherit;
 }
@@ -1527,6 +1534,35 @@ html.dark-theme .di-bento-card {
     height: 100%;
 }
 
+/* Step 1, Part C: seamless stretched-card look when open */
+.di-adjust-card.is-open {
+    height: 224px;
+    padding: 10px 11px;
+    border-radius: 18px;
+    border-color: rgba(255, 255, 255, 0.88);
+    background:
+        radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.92), transparent 65%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.44)),
+        var(--takeover-chip, rgba(139, 92, 246, 0.16));
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.di-adjust-card.is-open .di-steps-head {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: #0f172a;
+}
+.di-adjust-card.is-open .di-step-btn {
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    background: rgba(255, 255, 255, 0.62);
+    color: #0f172a;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
 .di-adjust-sign {
     width: 24px;
     height: 24px;
@@ -1634,29 +1670,34 @@ html.dark-theme .di-bento-card {
     height: 60px;
     width: 100%;
     flex-shrink: 0;
-    padding: 0 10px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    padding: 0 12px;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px;
     border-top: 1px solid rgba(15, 23, 42, 0.08);
     overflow: hidden;
-}
-.di-dynamic-dock > * {
-    position: relative;
-    z-index: 1;
 }
 .di-dynamic-liquid {
     position: absolute !important;
     inset: 0;
     z-index: 0 !important;
     transform-origin: left center;
-    background: linear-gradient(90deg, rgba(236, 72, 153, 0.28), rgba(109, 40, 217, 0.30), rgba(14, 165, 233, 0.30));
+    background: linear-gradient(90deg, rgba(236, 72, 153, 0.18), rgba(109, 40, 217, 0.20), rgba(14, 165, 233, 0.20));
     pointer-events: none;
     transition: transform 220ms linear;
 }
+.di-dynamic-dock .menu-orb {
+    position: relative !important;
+    z-index: 2;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+}
 .di-dyn-meta {
+    position: relative;
+    z-index: 2;
     flex: 1 1 auto;
     min-width: 0;
     display: flex;
@@ -1666,23 +1707,33 @@ html.dark-theme .di-bento-card {
 .di-dyn-digits {
     font-size: 13.5px;
     font-weight: 800;
-    line-height: 1.1;
+    line-height: 1.15;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 .di-dyn-sub {
     font-size: 10.5px;
-    line-height: 1.15;
+    line-height: 1.2;
     color: #475569;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.di-dyn-actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
 .di-dyn-action {
     height: 36px;
-    padding: 0 12px;
+    padding: 0 13px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.88);
-    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.88);
     color: #0f172a;
     font-size: 12px;
     font-weight: 700;
