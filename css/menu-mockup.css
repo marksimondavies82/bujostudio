@@ -526,6 +526,14 @@ html.dark-theme :is(#dynamic-island, .dynamic-island).surface-frosted {
     animation: none;
 }
 
+:is(#dynamic-island, .dynamic-island).mode-menu .island-left-menu-btn {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+:is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-timer-card, .mode-context-bar) :is(.island-rest-btn, .island-five-icons) {
+
 
 :is(#dynamic-island, .dynamic-island):is(.mode-live, .mode-timer-card, .mode-context-bar) :is(.island-rest-btn, .island-five-icons) {
     opacity: 0;
