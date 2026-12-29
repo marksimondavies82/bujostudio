@@ -1817,20 +1817,3 @@ html.dark-theme .di-bento-card {
     color: #881337;
 }
 
-/* =====================================================================
-   THEME PRESETS (aurora, dotgrid, topo, dusk)
-   ===================================================================== */
-html[data-theme-preset="aurora"] body {
-    background: radial-gradient(ellipse at 14% 18%, rgba(215,198,255,0.92) 0%, transparent 48%), radial-gradient(ellipse at 86% 22%, rgba(125,211,252,0.78) 0%, transparent 45%), linear-gradient(135deg, #c7d2fe, #a5b4fc 52%, #93c5fd);
-}
-html[data-theme-preset="dotgrid"] body {
-    background-color: #f8fafc;
-    background-image: radial-gradient(rgba(15,23,42,0.16) 1px, transparent 1px);
-    background-size: 18px 18px;
-}
-html[data-theme-preset="topo"] body {
-    background: repeating-radial-gradient(circle at 20% 30%, rgba(16,185,129,0.08) 0, rgba(16,185,129,0.08) 2px, transparent 2px, transparent 28px), linear-gradient(160deg, #ecfdf5, #e0f2fe);
-}
-html[data-theme-preset="dusk"] body {
-    background: radial-gradient(ellipse at 20% 15%, rgba(251,146,60,0.28), transparent 50%), radial-gradient(ellipse at 80% 80%, rgba(99,102,241,0.34), transparent 55%), linear-gradient(160deg, #1e1b4b, #0f172a);
-}
