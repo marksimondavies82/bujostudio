@@ -1742,45 +1742,47 @@ html.dark-theme .di-bento-card {
     height: 36px;
     padding: 0 13px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.92);
-    background:
-        radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.25) 65%),
-        rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    background: rgba(255, 255, 255, 0.92);
     color: #0f172a;
     font-size: 12px;
     font-weight: 700;
     white-space: nowrap;
     flex-shrink: 0;
     cursor: pointer;
-    box-shadow:
-        0 4px 12px rgba(15, 23, 42, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
-    transition: transform 150ms var(--di-ease), background 180ms ease, box-shadow 180ms ease;
+    box-shadow: none;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 140ms var(--di-ease);
 }
 .di-dyn-action:active {
-    transform: scale(0.95);
+    transform: scale(0.96);
 }
 .di-dyn-action.is-pause,
 .di-dyn-actions .di-dyn-action:first-child {
-    border-color: rgba(254, 243, 199, 0.95);
     background:
-        radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.92), rgba(254, 243, 199, 0.48) 68%),
-        linear-gradient(160deg, rgba(253, 230, 138, 0.62), rgba(245, 158, 11, 0.30));
+        linear-gradient(rgba(245, 158, 11, 0.28), rgba(245, 158, 11, 0.28)),
+        rgba(255, 255, 255, 0.92);
+    border-color: rgba(180, 83, 9, 0.34);
     color: #78350f;
-    box-shadow:
-        0 4px 12px rgba(217, 119, 6, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.di-dyn-action.is-pause:hover,
+.di-dyn-actions .di-dyn-action:first-child:hover {
+    background:
+        linear-gradient(rgba(245, 158, 11, 0.36), rgba(245, 158, 11, 0.36)),
+        rgba(255, 255, 255, 0.96);
 }
 .di-dyn-action.is-stop,
 .di-dyn-actions .di-dyn-action:last-child {
-    border-color: rgba(254, 205, 211, 0.95);
     background:
-        radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.92), rgba(254, 205, 211, 0.48) 68%),
-        linear-gradient(160deg, rgba(253, 164, 175, 0.60), rgba(244, 63, 94, 0.28));
+        linear-gradient(rgba(244, 63, 94, 0.26), rgba(244, 63, 94, 0.26)),
+        rgba(255, 255, 255, 0.92);
+    border-color: rgba(190, 18, 60, 0.34);
     color: #881337;
-    box-shadow:
-        0 4px 12px rgba(225, 29, 72, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.di-dyn-action.is-stop:hover,
+.di-dyn-actions .di-dyn-action:last-child:hover {
+    background:
+        linear-gradient(rgba(244, 63, 94, 0.34), rgba(244, 63, 94, 0.34)),
+        rgba(255, 255, 255, 0.96);
 }
 
 /* =====================================================================
