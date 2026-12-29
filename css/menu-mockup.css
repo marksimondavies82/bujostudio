@@ -162,7 +162,7 @@ html.dark-theme :is(#dynamic-island, .dynamic-island) {
 /* Minimized / resting / live dock pill: fill the full pill height */
 :is(#dynamic-island, .dynamic-island):not(.is-dynamic-takeover):is(.mode-rest, .mode-live).has-progress-fill::after {
     height: 100%;
-    border-radius: inherit;
+    border-radius: 0;
 }
 
 /* Light glass surface driven by --menu-opacity (clear center, liquid sheen) */
