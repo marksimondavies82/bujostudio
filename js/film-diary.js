@@ -1025,7 +1025,19 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
           clearTimeout(leftTrayTimer);
           leftTrayTimer = null;
 
-   if (inRight && allowRightEdge) {
+ const squareEl = document.querySelector('#fd-watched-drop-portal .fd-watched-drop-square');
+          let overWatchedSquare = false;
+          if (dragSession.enteredWatchedDuringDrag && squareEl) {
+            const sr = squareEl.getBoundingClientRect();
+            const pad = 16;
+            overWatchedSquare =
+              ev.clientX >= sr.left - pad &&
+              ev.clientX <= sr.right + pad &&
+              ev.clientY >= sr.top - pad &&
+              ev.clientY <= sr.bottom + pad;
+          }
+
+          if (inRight && allowRightEdge) {
             dragSession.overRightEdge = true;
             dragSession.returningToWatchlist = false;
             if (!edgeRightTimer && state.tab !== 'watched') {
@@ -1036,19 +1048,17 @@ dragSession.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`
                 dragSession.enteredWatchedDuringDrag = true;
                 stopScoopDwell();
                 render();
-                renderWatchedDropOverlayPortal(true);
+                renderWatchedDropOverlayPortal(overWatchedSquare);
               }, EDGE_DWELL_MS);
-            } else if (state.tab === 'watched') {
-              dragSession.enteredWatchedDuringDrag = true;
-              stopScoopDwell();
-              renderWatchedDropOverlayPortal(true);
+            } else if (dragSession.enteredWatchedDuringDrag) {
+              renderWatchedDropOverlayPortal(overWatchedSquare);
             }
           } else {
             dragSession.overRightEdge = false;
             clearTimeout(edgeRightTimer);
             edgeRightTimer = null;
             if (dragSession.enteredWatchedDuringDrag) {
-              renderWatchedDropOverlayPortal(false);
+              renderWatchedDropOverlayPortal(overWatchedSquare);
             }
           }
 
