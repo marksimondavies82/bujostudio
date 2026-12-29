@@ -606,13 +606,12 @@ applyDiFill() {
             this.syncDynamicIsland(false);
         },
 
-        handleDiMenuBtn() {
-if (this.diOverlayMode === 'none' && this.diTimer.active && !this.diTakeover.open) {
-                this.diTab = 'index';
-                this.toggleMenuMockup(true);
-                this.glideMenuOrb('to-center');
-                return;
-            }
+handleDiMenuBtn() {
+    if (this.diOverlayMode === 'none' && this.diTimer.active && !this.diTakeover.open) {
+        this.diTab = 'index';
+        this.toggleMenuMockup(true);
+        return;
+    }
             
             if (this.diOverlayMode === 'menu' && this.diTab === 'index') {
                 clearTimeout(this._diReopenTimer);
