@@ -49,7 +49,7 @@
     };
 
     const tickFocusRaf = (now) => {
-        const timer = window.app?.diTimer;
+       const timer = (typeof app !== 'undefined') ? app.diTimer : null;
         if (!timer || !timer.active) {
             setLiquidScale(0);
             focusRaf = null;
@@ -131,8 +131,8 @@
         wrapFilmDiaryWatchlist();
         bindSliderEvents();
 
-        if (typeof window.app === 'undefined') return;
-        const appRef = window.app;
+        if (typeof app === 'undefined') return;
+const appRef = app;
 
         if (typeof appRef.startDiTimer === 'function' && !appRef.startDiTimer._controllerWrapped) {
             const origStartTimer = appRef.startDiTimer.bind(appRef);
