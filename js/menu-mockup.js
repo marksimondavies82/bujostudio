@@ -1834,19 +1834,18 @@ applyTakeoverDelta(deltaSec) {
         },
 
         renderDiLiveSlotHtml() {
-          if (this.diTimer.active && this.diOverlayMode !== 'menu') {
-                const pauseIcon = this.diTimer.paused ? ICONS.play : ICONS.pause;
+  if (this.diTimer.active && this.diOverlayMode !== 'menu') {
                 return `
-                    <button type="button" onclick="app.openTakeoverFromDock(this)" class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                        <span id="di-live-countdown" class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}</span>
-                        <span class="text-xs font-bold truncate">${escapeText(this.diTimer.title)}</span>
+                    <button type="button" onclick="app.openTakeoverFromDock(this)" class="di-dyn-meta text-left min-w-0 flex-1">
+                        <div id="di-live-countdown" class="di-dyn-digits">${fmtMMSS(this.diTimer.sec)}</div>
+                        <div class="di-dyn-sub">${escapeText(this.diTimer.title)}</div>
                     </button>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="app.toggleDiTimerPause()" class="di-dock-icon-btn" aria-label="${this.diTimer.paused ? 'Resume timer' : 'Pause timer'}">
-                            ${pauseIcon}
+                        <button type="button" onclick="event.stopPropagation(); app.toggleDiTimerPause()" class="di-dyn-action">
+                            ${this.diTimer.paused ? 'Resume' : 'Pause'}
                         </button>
-                        <button type="button" onclick="app.stopDiTimer()" class="di-dock-icon-btn is-stop" aria-label="End timer">
-                            ${ICONS.stop}
+                        <button type="button" onclick="event.stopPropagation(); app.stopDiTimer()" class="di-dyn-action">
+                            Stop
                         </button>
                     </div>
                 `;
