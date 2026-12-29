@@ -1444,9 +1444,9 @@ window.BuJoFilmDiary = (function () {
             <input type="text" value="${escapeHtml(d.title)}" placeholder="Movie title..." oninput="BuJoFilmDiary.scheduleTmdbAddSearch(this.value)" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-size:13px;box-sizing:border-box;" />
             <div id="bujo-add-tmdb-dropdown" style="display:none;position:relative;margin-top:4px;border-radius:12px;border:1px solid rgba(15,23,42,0.12);background:#fff;overflow:hidden;"></div>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-            <input type="text" value="${escapeHtml(d.director)}" placeholder="Director" oninput="BuJoFilmDiary.setAddDraftField('director', this.value)" style="padding:9px 11px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-size:12px;" />
-            <input type="text" value="${escapeHtml(d.year)}" placeholder="Year" oninput="BuJoFilmDiary.setAddDraftField('year', this.value)" style="padding:9px 11px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-size:12px;" />
+       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <input type="text" value="${escapeHtml(d.director)}" placeholder="Director" oninput="BuJoFilmDiary.setAddDraftField('director', this.value)" style="width:100%;padding:9px 11px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-size:12px;box-sizing:border-box;" />
+            <input type="text" value="${escapeHtml(d.year)}" placeholder="Year" oninput="BuJoFilmDiary.setAddDraftField('year', this.value)" style="width:100%;padding:9px 11px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-size:12px;box-sizing:border-box;" />
           </div>
           <div style="display:flex;gap:8px;margin-bottom:14px;">
             <button type="button" onclick="BuJoFilmDiary.setAddDraftField('status','watchlist'); BuJoFilmDiary.renderNow();" style="flex:1;padding:8px;border-radius:12px;border:1px solid rgba(15,23,42,0.16);font-weight:700;font-size:12px;cursor:pointer;background:${d.status === 'watchlist' ? '#0f172a' : '#fff'};color:${d.status === 'watchlist' ? '#fff' : '#0f172a'};">Watchlist</button>
@@ -1872,7 +1872,7 @@ syncModalPortal(renderAddMovieModalHtml() + renderDetailModalHtml() + logQueueMo
     if (!existing) document.body.appendChild(el);
   }
 
-  return {
+
    return {
     mount(selector, options = {}) {
       cfg = { ...DEFAULTS, ...options };
