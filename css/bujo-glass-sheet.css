@@ -194,3 +194,35 @@ html.dock-sheet-open body {
 .island-left-menu-btn { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 999px; opacity: 0; pointer-events: none; }
 #dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn { opacity: 1; pointer-events: auto; }
 .island-live-slot { position: absolute; left: 62px; right: 12px; top: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Lock Dynamic Island Index drawer layout & SVG sizing */
+#dynamic-island .di-accordion-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#dynamic-island .menu-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#dynamic-island .di-accordion-chevron {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px;
+  flex: 0 0 14px;
+}
+
+#dynamic-island .bare-icon,
+#dynamic-island .bare-icon-sm {
+  flex: 0 0 auto;
+}
+
+#dynamic-island .di-accordion-trigger:focus:not(:focus-visible) {
+  outline: none;
+}
+
