@@ -262,5 +262,59 @@ html.dock-sheet-open body {
   background: transparent;
 }
 
+/* Strict mode gating so inactive layers never block Add / Tools / Voice */
+#dynamic-island .island-rest-btn,
+#dynamic-island .island-five-icons,
+#dynamic-island .island-left-menu-btn,
+#dynamic-island .island-live-slot {
+  pointer-events: none;
+  transition: opacity 220ms var(--di-ease), transform 320ms var(--di-ease);
+}
 
+/* Resting state */
+#dynamic-island:not(.mode-menu):not(.mode-live):not(.mode-timer-card):not(.mode-context-bar) .island-rest-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Main 5-icon menu bar */
+#dynamic-island.mode-menu:not(.mode-live):not(.mode-timer-card):not(.mode-context-bar) .island-five-icons {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Left menu button: visibly slides from center/inset to left edge */
+#dynamic-island .island-left-menu-btn {
+  left: 9px;
+  top: 50%;
+  opacity: 0;
+  transform: translate3d(28px, -50%, 0) scale(0.92);
+}
+
+#dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-bar) .island-left-menu-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(0, -50%, 0) scale(1);
+}
+
+#dynamic-island:is(.mode-live, .mode-timer-card, .mode-context-bar) .island-live-slot {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Keep the liquid layer strictly non-interactive */
+#dynamic-island .di-liquid-layer,
+#dynamic-island .di-liquid-layer * {
+  pointer-events: none !important;
+}
+
+/* Exempt timer/progress rings from small UI-icon SVG clamps */
+#dynamic-island :is(.di-timer-ring, .timer-ring, [data-timer-ring]) svg,
+#dynamic-island svg.di-progress-ring {
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: none !important;
+}
 
