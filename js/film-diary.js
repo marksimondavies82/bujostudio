@@ -1710,17 +1710,22 @@ function renderCollectionsDrawerHtml() {
     const carouselOffsetPct = state.tab === 'watched' ? -50 : 0;
 
     mountEl.innerHTML = `
-      <div class="bujo-card-header" data-scroll-fade>
-        <div class="bujo-card-title-row">
-          <h2 class="bujo-card-title">Film Diary</h2>
-          ${tmdbActive() ? `<img class="bujo-tmdb-logo" src="blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB">` : ''}
+<div class="bujo-card-header" data-scroll-fade style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+        <div>
+          <div class="bujo-card-title-row">
+            <h2 class="bujo-card-title">Film Diary</h2>
+            ${tmdbActive() ? `<img class="bujo-tmdb-logo" src="blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB">` : ''}
+          </div>
+          <div class="bujo-card-subtitle">${state.tab === 'watched' ? 'Watched' : 'Watchlist'}</div>
         </div>
-        <div class="bujo-card-subtitle">${state.tab === 'watched' ? 'Watched' : 'Watchlist'}</div>
+        <button type="button" onclick="BuJoFilmDiary.openAddModal()" class="fd-btn-glass fd-btn-primary" data-no-swipe style="flex-shrink:0;">${FD_ICONS.plus}<span>Add Movie</span></button>
       </div>
 
-      <div class="fd-tabs" role="tablist" style="margin-bottom:12px;">
-        <button type="button" role="tab" aria-selected="${state.tab === 'watchlist'}" onclick="BuJoFilmDiary.setTab('watchlist')" class="fd-tab ${state.tab === 'watchlist' ? 'is-active' : ''}">Watchlist (${watchlist.length})</button>
-        <button type="button" role="tab" aria-selected="${state.tab === 'watched'}" onclick="BuJoFilmDiary.setTab('watched')" class="fd-tab ${state.tab === 'watched' ? 'is-active' : ''}">Watched (${watchedAll.length})</button>
+      <div class="fd-tabs-wrap" style="display:flex;justify-content:center;margin-bottom:12px;">
+        <div class="fd-tabs" role="tablist" style="display:inline-flex;width:fit-content;max-width:100%;margin:0;">
+          <button type="button" role="tab" aria-selected="${state.tab === 'watchlist'}" onclick="BuJoFilmDiary.setTab('watchlist')" class="fd-tab ${state.tab === 'watchlist' ? 'is-active' : ''}">Watchlist (${watchlist.length})</button>
+          <button type="button" role="tab" aria-selected="${state.tab === 'watched'}" onclick="BuJoFilmDiary.setTab('watched')" class="fd-tab ${state.tab === 'watched' ? 'is-active' : ''}">Watched (${watchedAll.length})</button>
+        </div>
       </div>
 
       <div id="bujo-film-deck-swipe" style="touch-action:pan-y;">
