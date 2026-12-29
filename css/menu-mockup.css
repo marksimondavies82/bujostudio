@@ -1657,17 +1657,22 @@ html.dark-theme .di-bento-card {
     align-items: center !important;
     justify-content: flex-start !important;
     gap: 10px;
-    border-top: 1px solid rgba(15, 23, 42, 0.08);
+    border-top: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 0 0 26px 26px;
     overflow: hidden;
 }
 .di-dynamic-liquid {
     position: absolute !important;
-    inset: 0;
+    inset: 2px;
+    border-radius: 0 0 24px 24px;
     z-index: 0 !important;
     transform-origin: left center;
-    background: linear-gradient(90deg, rgba(236, 72, 153, 0.18), rgba(109, 40, 217, 0.20), rgba(14, 165, 233, 0.20));
+    background: var(--di-fill-bg, linear-gradient(90deg, rgba(236, 72, 153, 0.22), rgba(109, 40, 217, 0.24), rgba(14, 165, 233, 0.24)));
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 84%, transparent 100%);
     pointer-events: none;
     transition: transform 220ms linear;
+}
 }
 .di-dynamic-dock .menu-orb {
     position: relative !important;
