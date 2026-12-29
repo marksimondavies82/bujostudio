@@ -158,7 +158,7 @@ const app = {
                 } catch (e) {}
             },
 
-init() {
+            init() {
                 try {
                     this.generateAppleTouchIcon();
                     this.loadState();
@@ -223,12 +223,12 @@ init() {
                 }
             },
 
-      getDefaultPreferences() {
+            getDefaultPreferences() {
                 return {
                     theme: 'light',
-                    themePreset: 'alabaster',
+                    themePreset: 'topo',
                     highContrast: false,
-                    wallpaper: 'sky',
+                    wallpaper: 'topo',
                     dayStartHour: 7,
                     dayEndHour: 21,
                     defaultFocusMinutes: 25,
@@ -256,19 +256,34 @@ init() {
                 };
             },
 
-     applyAppearancePreferences() {
+            normalizePresetId(raw) {
+                const legacyMap = {
+                    aurora: 'cloud-mesh',
+                    'sand-linen': 'warm-paper',
+                    alabaster: 'topo',
+                    'sky-frost': 'topo',
+                    sage: 'topo',
+                    'high-contrast': 'dotgrid',
+                };
+                if (typeof window.BuJoTheme?.normalizeThemePreset === 'function') {
+                    return window.BuJoTheme.normalizeThemePreset(raw);
+                }
+                const validIds = (window.BuJoTheme?.THEME_PRESETS || []).map(p => p.id);
+                if (validIds.includes(raw)) return raw;
+                if (raw && legacyMap[raw]) return legacyMap[raw];
+                return 'topo';
+            },
+
+            applyAppearancePreferences() {
                 const prefs = this.getPreferences();
                 const html = document.documentElement;
                 const body = document.body;
                 if (!html || !body) return;
 
+                const resolvedPreset = this.normalizePresetId(prefs.themePreset || prefs.wallpaper || 'topo');
                 const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                const useDark = prefs.theme === 'dark' || (prefs.theme === 'auto' && prefersDark);
+                const useDark = resolvedPreset === 'dusk' || prefs.theme === 'dark' || (prefs.theme === 'auto' && prefersDark);
                 html.classList.toggle('dark-theme', useDark);
-
-                const rawPreset = prefs.themePreset || prefs.wallpaper || 'alabaster';
-                const validIds = (window.BuJoTheme?.THEME_PRESETS || []).map(p => p.id);
-                const resolvedPreset = validIds.includes(rawPreset) ? rawPreset : 'alabaster';
                 html.dataset.themePreset = resolvedPreset;
 
                 if (window.BuJoTheme?.applyThemeSettings) {
@@ -277,12 +292,12 @@ init() {
 
                 body.classList.toggle('high-contrast', !!prefs.highContrast);
                 body.classList.remove('wallpaper-sand', 'wallpaper-lavender', 'wallpaper-slate');
-                if (prefs.wallpaper === 'sand') body.classList.add('wallpaper-sand');
-                else if (prefs.wallpaper === 'lavender') body.classList.add('wallpaper-lavender');
-                else if (prefs.wallpaper === 'slate') body.classList.add('wallpaper-slate');
+                if (resolvedPreset === 'warm-paper') body.classList.add('wallpaper-sand');
+                else if (resolvedPreset === 'cloud-mesh') body.classList.add('wallpaper-lavender');
+                else if (resolvedPreset === 'dusk') body.classList.add('wallpaper-slate');
 
                 const metaTheme = document.querySelector('meta[name="theme-color"]');
-                if (metaTheme) metaTheme.setAttribute('content', useDark ? '#0B1120' : '#E6E9EF');
+                if (metaTheme) metaTheme.setAttribute('content', useDark ? '#0B1120' : '#EFFCF6');
             },
 
             applyLandingViewPreference() {
@@ -303,6 +318,7 @@ init() {
 
             openPreferencesModal() {
                 const prefs = this.getPreferences();
+                const activePreset = this.normalizePresetId(prefs.themePreset || prefs.wallpaper || 'topo');
                 const chipsText = (prefs.momentQuickChips || []).join(', ');
                 this.openModal(`
                     <div class="space-y-4">
@@ -327,18 +343,18 @@ init() {
                                             ${t.label}
                                         </button>`).join('')}
                                 </div>
-                   
+
                                 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:4px;">
-    ${(window.BuJoTheme?.THEME_PRESETS || []).map(p => {
-        const active = (prefs.themePreset || prefs.wallpaper || 'alabaster') === p.id;
-        return `
-            <button type="button" onclick="app.updatePreferenceInstant('themePreset', '${p.id}')"
-                style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;font-size:12px;font-weight:600;border:1px solid rgba(15,23,42,0.18);${active ? 'background:#0f172a;color:#ffffff;' : 'background:rgba(255,255,255,0.92);color:#0f172a;'}">
-                <span style="width:12px;height:12px;border-radius:9999px;flex-shrink:0;background:linear-gradient(135deg,${p.swatch},${p.accent});border:1px solid rgba(0,0,0,0.25);"></span>
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.label}</span>
-            </button>`;
-    }).join('')}
-</div>
+                                    ${(window.BuJoTheme?.THEME_PRESETS || []).map(p => {
+                                        const active = activePreset === p.id;
+                                        return `
+                                            <button type="button" onclick="app.updatePreferenceInstant('themePreset', '${p.id}')"
+                                                style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;font-size:12px;font-weight:600;border:1px solid rgba(15,23,42,0.18);${active ? 'background:#0f172a;color:#ffffff;' : 'background:rgba(255,255,255,0.92);color:#0f172a;'}">
+                                                <span style="width:12px;height:12px;border-radius:9999px;flex-shrink:0;background:linear-gradient(135deg,${p.swatch},${p.accent});border:1px solid rgba(0,0,0,0.25);"></span>
+                                                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.label}</span>
+                                            </button>`;
+                                    }).join('')}
+                                </div>
                                 <label class="flex items-center justify-between pt-1 cursor-pointer">
                                     <span class="font-semibold text-slate-800">High Legibility / Contrast Boost</span>
                                     <input id="pref-high-contrast" type="checkbox" ${prefs.highContrast ? 'checked' : ''}
@@ -431,11 +447,17 @@ init() {
                 `);
             },
 
-updatePreferenceInstant(key, value) {
+            updatePreferenceInstant(key, value) {
                 if (!this.state.preferences) this.state.preferences = this.getDefaultPreferences();
-                this.state.preferences[key] = value;
                 if (key === 'themePreset') {
-                    this.state.preferences.wallpaper = value;
+                    const normalized = this.normalizePresetId(value);
+                    this.state.preferences.themePreset = normalized;
+                    this.state.preferences.wallpaper = normalized;
+                    if (normalized === 'dusk') {
+                        this.state.preferences.theme = 'dark';
+                    }
+                } else {
+                    this.state.preferences[key] = value;
                 }
                 this.applyAppearancePreferences();
                 this.saveState();
@@ -1181,26 +1203,26 @@ Return ONLY valid JSON:
                 });
             },
 
-    animateOrbEl(el) {
-              if (!el) return;
-              if (el.classList.contains('dock-slot-v26')) {
-                  el.classList.remove('is-bouncing');
-                  void el.offsetWidth;
-                  el.classList.add('is-bouncing');
-                  clearTimeout(el._dropletTimer);
-                  el._dropletTimer = setTimeout(() => el.classList.remove('is-bouncing'), 500);
-                  return;
-              }
-              const orb = el.classList.contains('round-glass-orb') ? el : el.querySelector('.round-glass-orb');
-              if (!orb) return;
-              orb.classList.remove('animate-spring-pop');
-              void orb.offsetWidth;
-              orb.classList.add('animate-spring-pop');
-              const ripple = document.createElement('span');
-              ripple.className = 'press-ripple';
-              orb.appendChild(ripple);
-              ripple.addEventListener('animationend', () => ripple.remove());
-          },
+            animateOrbEl(el) {
+                if (!el) return;
+                if (el.classList.contains('dock-slot-v26')) {
+                    el.classList.remove('is-bouncing');
+                    void el.offsetWidth;
+                    el.classList.add('is-bouncing');
+                    clearTimeout(el._dropletTimer);
+                    el._dropletTimer = setTimeout(() => el.classList.remove('is-bouncing'), 500);
+                    return;
+                }
+                const orb = el.classList.contains('round-glass-orb') ? el : el.querySelector('.round-glass-orb');
+                if (!orb) return;
+                orb.classList.remove('animate-spring-pop');
+                void orb.offsetWidth;
+                orb.classList.add('animate-spring-pop');
+                const ripple = document.createElement('span');
+                ripple.className = 'press-ripple';
+                orb.appendChild(ripple);
+                ripple.addEventListener('animationend', () => ripple.remove());
+            },
 
             toggleDockPopup(id, btnEl = null) {
                 if (btnEl) this.animateOrbEl(btnEl);
@@ -1296,18 +1318,18 @@ Return ONLY valid JSON:
                     { id: 'tools', label: 'Tools', glow: 'rgba(245, 158, 11, 0.32)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(254,243,199,0.68) 60%, rgba(251,191,36,0.44) 100%)', svg: '<svg class="orb-icon-glyph w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.35" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"/></svg>' },
                     { id: 'voice', label: 'Microphone', glow: 'rgba(99, 102, 241, 0.34)', bg: 'linear-gradient(155deg, rgba(255,255,255,0.9) 0%, rgba(224,231,255,0.68) 60%, rgba(129,140,248,0.45) 100%)', svg: '<svg class="orb-icon-glyph w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" fill="currentColor" fill-opacity="0.14" d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2m7 9v4m-4 0h8"/></svg>' }
                 ];
-            bar.innerHTML = dockOrbs.map(orb => {
-                  const isOpen = this.activeDockPopup === orb.id;
-                  return `
-                      <button type="button" data-dock-id="${orb.id}"
-                          onclick="app.toggleDockPopup('${orb.id}', this)"
-                          aria-label="${orb.label}" title="${orb.label}"
-                          class="dock-slot-v26 ${isOpen ? 'is-open' : ''} focus:outline-none">
-                          <span class="dock-droplet-pill" aria-hidden="true"></span>
-                          ${orb.svg}
-                      </button>
-                  `;
-              }).join('');
+                bar.innerHTML = dockOrbs.map(orb => {
+                    const isOpen = this.activeDockPopup === orb.id;
+                    return `
+                        <button type="button" data-dock-id="${orb.id}"
+                            onclick="app.toggleDockPopup('${orb.id}', this)"
+                            aria-label="${orb.label}" title="${orb.label}"
+                            class="dock-slot-v26 ${isOpen ? 'is-open' : ''} focus:outline-none">
+                            <span class="dock-droplet-pill" aria-hidden="true"></span>
+                            ${orb.svg}
+                        </button>
+                    `;
+                }).join('');
                 this.renderIndexPopupSpreads();
                 this.renderFocusAndToolsPopups();
                 this.renderDockQuickAddControls();
@@ -3430,7 +3452,6 @@ User note: "${st.reflection.trim()}"`;
                 return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${dates}`;
             },
 
-            // Projects Spread Actions
             addProject(e) {
                 e.preventDefault();
                 const icon = document.getElementById('prj-icon')?.value.trim() || '🚀';
@@ -3624,9 +3645,6 @@ User note: "${st.reflection.trim()}"`;
                 `;
             },
 
-            // =====================================================================
-            // LIQUID GLASS ROUTINE STACKS ACCORDION & CIRCULAR-RING ROUTINE TUNNEL
-            // =====================================================================
             toggleNewStackForm() {
                 this.newStackFormOpen = !this.newStackFormOpen;
                 this.render();
@@ -3892,7 +3910,6 @@ User note: "${st.reflection.trim()}"`;
 
                 this.openModal(`
                     <div class="space-y-5">
-                        <!-- Unified Card Header: "Routine Tunnel" + Stack Title Underneath -->
                         <div class="flex items-start justify-between gap-2.5">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <div style="--orb-glow: ${vis.orbGlow}; background: ${vis.orbBg};"
@@ -3912,7 +3929,6 @@ User note: "${st.reflection.trim()}"`;
                             </button>
                         </div>
 
-                        <!-- Segmented Step Progress Pills -->
                         <div class="flex items-center gap-1.5">
                             ${rt.steps.map(s => `
                                 <button type="button" onclick="app.openRoutineTunnel('${rt.id}', null, '${s.id}', true)"
@@ -3926,7 +3942,6 @@ User note: "${st.reflection.trim()}"`;
                         </div>
 
                         ${step ? `
-                            <!-- Hero Active Step Card with Circular Countdown Ring -->
                             <div class="liquid-panel rounded-[28px] p-5 text-center space-y-4 border transition-all ${this.routineTimerExpired ? 'routine-overdue-flash bg-rose-50/90' : ''}">
                                 <div class="space-y-1">
                                     <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
@@ -3939,7 +3954,6 @@ User note: "${st.reflection.trim()}"`;
                                     </h3>
                                 </div>
 
-                                <!-- Circular Progress Ring -->
                                 <div class="relative w-48 h-48 mx-auto flex items-center justify-center">
                                     <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
                                         <circle cx="100" cy="100" r="${radius}" fill="none" stroke="rgba(148, 163, 184, 0.22)" stroke-width="11" />
@@ -3961,7 +3975,6 @@ User note: "${st.reflection.trim()}"`;
                                     </div>
                                 </div>
 
-                                <!-- Primary Tunnel Controls -->
                                 <div class="flex flex-wrap items-center justify-center gap-2">
                                     <button type="button" onclick="app.toggleRoutineTimer()"
                                         class="px-4 py-2.5 rounded-full liquid-pill text-xs font-bold text-slate-900">
@@ -3978,7 +3991,6 @@ User note: "${st.reflection.trim()}"`;
                                 </div>
                             </div>
                         ` : `
-                            <!-- All Steps Complete Celebration Card -->
                             <div class="liquid-panel rounded-[28px] p-6 text-center space-y-3">
                                 <div class="text-4xl">🎉</div>
                                 <h3 class="text-xl font-extrabold text-slate-900">Stack Complete!</h3>
@@ -3996,7 +4008,6 @@ User note: "${st.reflection.trim()}"`;
                             </div>
                         `}
 
-                        <!-- Up Next Step Queue -->
                         <div class="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
                             <div class="flex items-center justify-between px-1">
                                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Queue (${doneCount}/${totalSteps})</span>
@@ -4039,7 +4050,6 @@ User note: "${st.reflection.trim()}"`;
                             </button>
                         </div>
 
-                        <!-- Inline Create New Stack Form -->
                         <form id="new-stack-form" onsubmit="app.addRoutineStack(event)" class="${this.newStackFormOpen ? '' : 'hidden'} liquid-panel rounded-2xl p-3 space-y-2.5">
                             <div class="flex items-center justify-between px-1">
                                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600">New Routine Stack</span>
@@ -4061,7 +4071,6 @@ User note: "${st.reflection.trim()}"`;
                             </div>
                         </form>
 
-                        <!-- Minimized Pill-Row Stacks Inside the Card -->
                         <div class="space-y-2">
                             ${routines.length ? routines.map(rt => {
                                 const doneCount = rt.steps.filter(s => s.done).length;
@@ -4073,7 +4082,6 @@ User note: "${st.reflection.trim()}"`;
 
                                 return `
                                     <div class="liquid-panel rounded-2xl p-2 sm:p-2.5 transition-all">
-                                        <!-- MINIMIZED PILL ROW -->
                                         <div class="stack-pill-row ${rt.expanded ? 'is-expanded' : ''} p-1.5 flex items-center justify-between gap-2.5">
                                             <button type="button" onclick="app.toggleRoutineStackExpand('${rt.id}')"
                                                 class="flex items-center gap-2.5 min-w-0 flex-1 text-left focus:outline-none">
@@ -4097,7 +4105,6 @@ User note: "${st.reflection.trim()}"`;
                                                 </div>
                                             </button>
 
-                                            <!-- Duration Pill + One-Click Launch -->
                                             <div class="flex items-center gap-1.5 shrink-0 pr-0.5">
                                                 <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/75 text-slate-900 border border-white/90">
                                                     ${totalMins}m
@@ -4110,7 +4117,6 @@ User note: "${st.reflection.trim()}"`;
                                             </div>
                                         </div>
 
-                                        <!-- EXPANDABLE FULL STACK & OPTIONS DRAWER -->
                                         <div class="stack-drawer ${rt.expanded ? 'is-open mt-2.5 pt-2.5 border-t border-white/60 px-1.5 pb-1' : ''}">
                                             <div class="stack-drawer-inner space-y-2.5">
                                                 <div class="space-y-1.5">
@@ -4137,7 +4143,6 @@ User note: "${st.reflection.trim()}"`;
                                                     `).join('') : `<p class="text-xs text-slate-500 text-center py-2">No steps yet — add your first micro-step below.</p>`}
                                                 </div>
 
-                                                <!-- Add Step Row -->
                                                 <div class="bg-white/60 border border-white/85 rounded-2xl p-2.5 space-y-2">
                                                     <input id="step-inp-${rt.id}" type="text" placeholder="Add micro-step..."
                                                         onkeydown="if(event.key==='Enter'){event.preventDefault();app.addRoutineStep('${rt.id}');}"
@@ -4160,7 +4165,6 @@ User note: "${st.reflection.trim()}"`;
                                                     </div>
                                                 </div>
 
-                                                <!-- Stack Footer Options -->
                                                 <div class="flex items-center justify-between pt-0.5 text-xs">
                                                     <div class="flex items-center gap-1.5">
                                                         <button type="button" onclick="app.resetRoutine('${rt.id}')" class="px-3 py-1.5 rounded-full liquid-pill font-semibold text-slate-700 inline-flex items-center gap-1">
