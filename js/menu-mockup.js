@@ -898,13 +898,36 @@ toggleDiAdjustCard(dir) {
             }));
         },
 
-        hideTakeoverToMenu() {
+  hideTakeoverToMenu() {
             this.diTakeover.open = false;
-            this.diOverlayMode = 'menu';
-            this.menuMockupOpen = true;
-            document.getElementById('di-sheet-takeover')?.classList.remove('is-open');
+            this.diAdjustOpenDir = null;
+            this.diOverlayMode = 'none';
+            this.menuMockupOpen = false;
+            document.getElementById('di-sheet-takeover')?.classList.remove('is-open', 'is-running');
             this.glideMenuOrb('to-center');
             this.syncDynamicIsland(false);
+        },
+
+        openTakeoverFromDock(originEl = null) {
+            if (!this.diTimer.active) return;
+            const island = document.getElementById('dynamic-island');
+            if (originEl && island) {
+                const iRect = island.getBoundingClientRect();
+                const oRect = originEl.getBoundingClientRect();
+                const ox = Math.max(0, Math.min(100, ((oRect.left + oRect.width / 2 - iRect.left) / Math.max(1, iRect.width)) * 100));
+                const oy = Math.max(0, Math.min(100, ((oRect.top + oRect.height / 2 - iRect.top) / Math.max(1, iRect.height)) * 100));
+                this.diTakeover.originRect = { ox, oy };
+            }
+            this.diTakeover.open = true;
+            this.diTakeover.closing = false;
+            this.diAdjustOpenDir = null;
+            this.diOverlayMode = 'timer-card';
+            this.menuMockupOpen = false;
+            this.syncDynamicIsland(true);
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                document.getElementById('di-sheet-takeover')?.classList.add('is-open');
+                this.glideMenuOrb('to-left');
+            }));
         },
 
 applyTakeoverDelta(deltaSec) {
@@ -1388,47 +1411,7 @@ applyTakeoverDelta(deltaSec) {
         },
 
         renderDiPanelHtml() {
-            if (this.diOverlayMode === 'timer-card' && this.diTimer.active) {
-                const t = this.diTimer;
-                const r = 64;
-                const c = 2 * Math.PI * r;
-                const offset = c * (1 - Math.max(0, Math.min(1, t.sec / t.total)));
-                const isMorphSwap = this.diMorph?.active && this.diMorph.source === 'task';
-                const bodyHiddenCls = isMorphSwap && this.diMorph.phase === 'swapping' && this.diMorph.swapProgress < 0.8
-                    ? 'opacity-0 translate-y-2'
-                    : 'opacity-100 translate-y-0 transition-all duration-300';
 
-                return `
-                    <div class="space-y-3.5 text-center">
-                        <div class="flex items-center justify-between gap-2 text-left">
-                            <div class="min-w-0">
-                                <span class="block text-[10px] font-bold uppercase tracking-widest text-rose-600 dark:text-rose-400">${t.done ? 'Complete' : (t.isRoutine ? 'Routine Stack' : 'Focus Tunnel')}</span>
-                                <span class="block text-sm font-extrabold truncate">${escapeText(t.title)}</span>
-                            </div>
-                            <button type="button" onclick="app.dismissDiOverlay()" class="di-card-collapse-btn shrink-0" aria-label="Collapse Focus Card">
-                                ${ICONS.collapse}
-                            </button>
-                        </div>
-                        <div class="${bodyHiddenCls} space-y-3.5">
-                            <div class="relative w-36 h-36 mx-auto flex items-center justify-center">
-                                <svg class="w-full h-full -rotate-90" viewBox="0 0 156 156">
-                                    <circle cx="78" cy="78" r="${r}" fill="none" stroke="rgba(244,63,94,0.22)" stroke-width="10"/>
-                                    <circle id="di-card-ring" cx="78" cy="78" r="${r}" fill="none" stroke="#F43F5E" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
-                                </svg>
-                                <span id="di-card-countdown" class="absolute text-2xl font-extrabold font-mono tabular-nums">${fmtMMSS(t.sec)}</span>
-                            </div>
-                            <div class="flex items-center justify-center gap-4 pt-1">
-                                <button type="button" onclick="app.toggleDiTimerPause()" class="di-timer-round-btn is-amber" aria-label="${t.paused ? 'Resume timer' : 'Pause timer'}">
-                                    ${t.paused ? ICONS.play : ICONS.pause}
-                                </button>
-                                <button type="button" onclick="app.stopDiTimer()" class="di-timer-round-btn is-red" aria-label="End timer">
-                                    ${ICONS.stop}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }
 
             const tab = this.diTab || 'index';
             if (tab === 'index') {
@@ -1839,9 +1822,23 @@ applyTakeoverDelta(deltaSec) {
         },
 
         renderDiLiveSlotHtml() {
-            const rightTimer = this.diTimer.active
-                ? `<button type="button" onclick="app.diOverlayMode='timer-card'; app.syncDynamicIsland(true);" id="di-live-countdown" class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-extrabold font-mono tabular-nums shrink-0">${fmtMMSS(this.diTimer.sec)}</button>`
-                : '';
+          if (this.diTimer.active && this.diOverlayMode !== 'menu') {
+                const pauseIcon = this.diTimer.paused ? ICONS.play : ICONS.pause;
+                return `
+                    <button type="button" onclick="app.openTakeoverFromDock(this)" class="flex items-center gap-2 min-w-0 flex-1 text-left">
+                        <span id="di-live-countdown" class="text-xs font-extrabold font-mono tabular-nums">${fmtMMSS(this.diTimer.sec)}</span>
+                        <span class="text-xs font-bold truncate">${escapeText(this.diTimer.title)}</span>
+                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="app.toggleDiTimerPause()" class="di-dock-icon-btn" aria-label="${this.diTimer.paused ? 'Resume timer' : 'Pause timer'}">
+                            ${pauseIcon}
+                        </button>
+                        <button type="button" onclick="app.stopDiTimer()" class="di-dock-icon-btn is-stop" aria-label="End timer">
+                            ${ICONS.stop}
+                        </button>
+                    </div>
+                `;
+            }
 
             if (this.diUndo?.active) {
                 const remaining = Math.max(0, this.diUndo.expiresAt - Date.now());
