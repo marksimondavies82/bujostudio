@@ -1114,7 +1114,7 @@
 
             const ring = document.getElementById('di-card-ring') || document.getElementById('di-ring-fill');
             if (ring) {
-                const r = ring.id === 'di-ring-fill' ? 89 : 64;
+                const r = ring.id === 'di-ring-fill' ? 68 : 64;
                 const c = 2 * Math.PI * r;
                 const offset = c * (1 - ratio);
                 ring.setAttribute('stroke-dashoffset', offset.toFixed(1));
