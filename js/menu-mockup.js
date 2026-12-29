@@ -2033,7 +2033,7 @@ let takeoverEl = document.getElementById('di-sheet-takeover');
                 takeoverEl.style.setProperty('--oy', `${this.diTakeover.originRect?.oy ?? 85}%`);
 if (takeoverEl.dataset.built !== '2') {
                     takeoverEl.dataset.built = '2';
-                    takeoverEl.innerHTML = `
+       takeoverEl.innerHTML = `
                         <div class="di-takeover-body">
                             <div class="di-takeover-top">
                                 <div>
@@ -2108,8 +2108,10 @@ if (takeoverEl.dataset.built !== '2') {
                                 <div id="di-dyn-digits" class="di-dyn-digits">${fmtMMSS(t.sec)}</div>
                                 <div id="di-dyn-sub" class="di-dyn-sub">${escapeText(t.title)}</div>
                             </div>
-                            <button type="button" class="di-dyn-action" onclick="event.stopPropagation(); app.toggleDiTimerPause()">${t.paused ? 'Resume' : 'Pause'}</button>
-                            <button type="button" class="di-dyn-action" onclick="event.stopPropagation(); app.stopDiTimer()">Stop</button>
+                            <div class="di-dyn-actions">
+                                <button type="button" class="di-dyn-action" onclick="event.stopPropagation(); app.toggleDiTimerPause()">${t.paused ? 'Resume' : 'Pause'}</button>
+                                <button type="button" class="di-dyn-action" onclick="event.stopPropagation(); app.stopDiTimer()">Stop</button>
+                            </div>
                         </div>
                     `;
                 }
