@@ -1,6 +1,6 @@
 /* =====================================================================
-   DAILY LOG — FLOATING GLASS ROWS, 3-BOX BENTO & CLICK-TO-SWITCH
-   Preserves pointer drag-and-drop, hover-to-scoop & migration tray hooks.
+   DAILY LOG — CLICK-ONLY BENTO, FLOATING GLASS ROWS & PROPORTIONAL TIMELINE
+   Matches the approved Liquid Glass mockup.
    ===================================================================== */
 
 .dl-shell {
@@ -37,7 +37,7 @@
 }
 
 /* ---------------------------------------------------------------------
-   3-BOX BENTO SWITCHER (CLICK-TO-SWITCH, NO SWIPE/SCROLL)
+   3-BOX BENTO SWITCHER (CLICK-ONLY, NO SWIPE-TO-SWITCH)
    --------------------------------------------------------------------- */
 .dl-col-pills {
     display: grid;
@@ -69,14 +69,16 @@
     align-items: flex-start;
     text-align: left;
     cursor: pointer;
+    transform-origin: top center;
     box-shadow:
         0 10px 26px rgba(15, 23, 42, 0.08),
         0 2px 6px rgba(15, 23, 42, 0.04),
         inset 0 1px 0 rgba(255, 255, 255, 0.92);
     transition:
-        transform 200ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-        box-shadow 200ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+        transform 240ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+        box-shadow 220ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
         border-color 180ms ease;
+    will-change: transform;
 }
 
 .dl-col-pill:active {
@@ -111,6 +113,71 @@
 .dl-col.is-drag-over {
     outline: 2px dashed var(--rect-accent, #0284c7);
     outline-offset: 2px;
+}
+
+.dl-col-pill.is-drag-expanded {
+    min-height: 108px;
+    z-index: 25;
+    box-shadow:
+        0 20px 40px rgba(15, 23, 42, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* ---------------------------------------------------------------------
+   INLINE QUICK-ADD COMPOSER (SCOPED TO TASKS ONLY)
+   --------------------------------------------------------------------- */
+.dl-inline-composer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 18px;
+    background: var(--surface-glass);
+    border: 1px solid var(--surface-glass-border);
+    backdrop-filter: var(--blur-card);
+    -webkit-backdrop-filter: var(--blur-card);
+    box-shadow: var(--surface-glass-shadow);
+}
+
+.dl-inline-composer[hidden] {
+    display: none !important;
+}
+
+.dl-inline-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--surface-pill-border);
+    background: var(--surface-input);
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+}
+
+.dl-inline-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.dl-inline-cancel,
+.dl-inline-submit {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+}
+
+.dl-inline-cancel {
+    background: var(--surface-pill);
+    color: var(--text-secondary);
+}
+
+.dl-inline-submit {
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
 }
 
 /* ---------------------------------------------------------------------
@@ -157,7 +224,7 @@
 }
 
 /* ---------------------------------------------------------------------
-   FLOATING GLASS ROWS (NO OUTER BOARD CARD)
+   FLOATING GLASS ROWS (TASKS & ROUTINES)
    --------------------------------------------------------------------- */
 .dl-board-track .dl-row,
 .dl-board-track .dl-row.bujo-checklist-row,
@@ -181,13 +248,10 @@
         border-color 180ms ease;
 }
 
-html.dark-theme .dl-board-track .dl-row,
-html.dark-theme .dl-board-track .dl-row.bujo-checklist-row {
-    background: var(--surface-glass) !important;
-    border-color: var(--surface-glass-border) !important;
+.dl-col[data-col="2"] .dl-row {
+    border-left: 4px solid var(--accent-botanical, #059669) !important;
 }
 
-/* Multi-select scoop & drag states */
 .dl-row.is-selected,
 .dl-row.is-scooped {
     border-color: rgba(2, 132, 199, 0.65) !important;
@@ -211,7 +275,7 @@ html.dark-theme .dl-board-track .dl-row.bujo-checklist-row {
     cursor: grabbing;
 }
 
-/* Botanical green completion state */
+/* Botanical green done state */
 .dl-row.is-done .dl-row-title,
 .dl-row.is-done .task-title {
     color: var(--text-muted);
@@ -228,13 +292,95 @@ html.dark-theme .dl-board-track .dl-row.bujo-checklist-row {
     box-shadow: 0 4px 12px -3px rgba(5, 150, 105, 0.45) !important;
 }
 
-/* Time block & routine row accents */
-.dl-col[data-col="1"] .dl-row {
-    border-left: 4px solid var(--accent-warm, #b45309) !important;
+/* ---------------------------------------------------------------------
+   TIME BLOCKS — BORDERLESS, INTERNALLY SCROLLABLE PROPORTIONAL TIMELINE
+   Each hour slot is 64px tall; task cards scale to exact duration.
+   --------------------------------------------------------------------- */
+.tb-scroll {
+    position: relative;
+    height: var(--blocks-expand-h, calc(100dvh - 238px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 4px 2px 24px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
 }
 
-.dl-col[data-col="2"] .dl-row {
-    border-left: 4px solid var(--accent-botanical, #059669) !important;
+.tb-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.tb-canvas {
+    position: relative;
+    width: 100%;
+}
+
+.tb-hour-row {
+    position: relative;
+    height: 64px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.tb-hour-label {
+    width: 44px;
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    transform: translateY(-7px);
+}
+
+.tb-hour-line {
+    flex: 1;
+    height: 1px;
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+}
+
+.tb-block-card {
+    position: absolute;
+    left: 54px;
+    right: 4px;
+    border-radius: 16px;
+    padding: 8px 12px;
+    background: var(--surface-glass);
+    border: 1px solid var(--surface-glass-border);
+    border-left: 4px solid var(--accent-warm, #b45309);
+    backdrop-filter: var(--blur-card);
+    -webkit-backdrop-filter: var(--blur-card);
+    box-shadow: var(--surface-glass-shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    overflow: hidden;
+    box-sizing: border-box;
+    transition:
+        transform 180ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+        box-shadow 180ms ease;
+}
+
+.tb-block-card.is-done {
+    opacity: 0.62;
+    border-left-color: var(--accent-botanical, #059669);
+}
+
+.tb-block-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
+}
+
+.tb-block-meta {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
 }
 
 /* Floating drag ghost */
@@ -256,6 +402,7 @@ html.dark-theme .dl-board-track .dl-row.bujo-checklist-row {
 @media (prefers-reduced-motion: reduce) {
     .dl-col-pill,
     .dl-board-track .dl-row,
+    .tb-block-card,
     .dl-drag-ghost {
         transition: none !important;
         animation: none !important;
