@@ -89,40 +89,40 @@ export function mount(el, ctx = {}) {
             width: 100%;
             overflow: hidden;
         }
-        .bujo-carousel-viewport {
-            position: relative;
-            flex: 1 1 auto;
-            min-height: 0;
-            width: 100%;
-            overflow-x: hidden;
-            overflow-y: hidden;
-            touch-action: pan-y pinch-zoom;
-        }
-        .bujo-carousel-track {
-            display: flex;
-            align-items: flex-start;
-            height: 100%;
-            width: 200%;
-            transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .bujo-carousel-panel {
-            flex: 0 0 50%;
-            width: 50%;
-            height: 100%;
-            min-height: 0;
-            overflow-y: auto;
-            overflow-x: hidden;
-            -webkit-overflow-scrolling: touch;
-            overscroll-behavior: contain;
-            box-sizing: border-box;
-        }
-        .bujo-carousel-panel > .liquid-glass {
-            width: 100%;
-            min-height: 100%;
-            height: auto;
-            overflow: visible;
-            box-sizing: border-box;
-        }
+.bujo-carousel-viewport {
+    position: relative;
+    flex: 0 0 auto;
+    height: min(68dvh, calc(100dvh - 210px));
+    min-height: 360px;
+    width: 100%;
+    overflow: hidden;
+    touch-action: pan-y pinch-zoom;
+}
+.bujo-carousel-track {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    width: 200%;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bujo-carousel-panel {
+    flex: 0 0 50%;
+    width: 50%;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+}
+.bujo-carousel-panel > .liquid-glass {
+    width: 100%;
+    min-height: 100%;
+    height: auto;
+    overflow: visible;
+    box-sizing: border-box;
+}
 
         /* Panel lists & rows */
         .fd-panel-list {
