@@ -42,6 +42,8 @@ export function createSpreadContainer(el, headerOpts = {}) {
         return {
             shell: null,
             body: null,
+            header: null,
+            setHeaderValue() {},
             destroy() {},
         };
     }
@@ -69,6 +71,15 @@ export function createSpreadContainer(el, headerOpts = {}) {
     return {
         shell,
         body,
+        header,
+        setHeaderValue(nextValue) {
+            if (typeof header?.setValue === 'function') {
+                header.setValue(nextValue);
+                return;
+            }
+            const target = header?.el?.querySelector?.('.spread-header__date, .spread-header__title');
+            if (target) target.textContent = nextValue ?? '';
+        },
         destroy() {
             releaseLock?.();
             header?.destroy?.();
