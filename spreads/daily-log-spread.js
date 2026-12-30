@@ -1528,9 +1528,12 @@ export function mount(el, ctx = {}) {
         syncComposerActions();
         renderPresetsDrawer();
         syncMorphTimeline();
-        const activeDateKey = state.activeDate || logicalDateKey();
+     const activeDateKey = state.activeDate || logicalDateKey();
         const headingText = formatSpreadDateHeading(activeDateKey);
-        const spreadHeading = el.querySelector('.spread-date-title, .bujo-spread-date, [data-spread-date]');
+        const headerRoot = el.closest('.spread-shell') || el.parentElement || document;
+        const spreadHeading =
+            el.querySelector('.spread-header__date, .spread-header__title') ||
+            headerRoot.querySelector('.spread-header__date, .spread-header__title');
         if (spreadHeading) spreadHeading.textContent = headingText;
     }
 
