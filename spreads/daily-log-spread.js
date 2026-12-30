@@ -1771,18 +1771,13 @@ const blocksHtml = blocks.map((b) => {
         const root = targetTimelineEl || q('#dlTimeline');
         if (!root) return;
 
-        const isExistingBlock = drag.kind === 'routine-block' || (drag.kind === 'task' && drag.item.scheduledStart != null);
+ const isExistingBlock = drag.kind === 'routine-block' || (drag.kind === 'task' && drag.item.scheduledStart != null);
         if (isExistingBlock) {
             const movingKey = `${drag.kind}:${drag.id}`;
             const movingEl = root.querySelector(`[data-block-key="${movingKey}"]`);
             if (movingEl) {
-                const baseTop = Number(movingEl.dataset.baseTop) || 0;
-                const gridRect = root.getBoundingClientRect();
-                const desiredTop = clientY != null
-                    ? Math.max(0, Math.min((END_HOUR - START_HOUR) * HOUR_PX - 28, clientY - gridRect.top - 14))
-                    : ((plan.startMin - START_HOUR * 60) / 60) * HOUR_PX;
                 movingEl.classList.add('is-live-moving');
-                movingEl.style.transform = `translate3d(0, ${desiredTop - baseTop}px, 0)`;
+                movingEl.style.transform = '';
             }
         }
 
@@ -1795,7 +1790,7 @@ const blocksHtml = blocks.map((b) => {
         }
     }
 
-    function tickAutoScroll() {
+function tickAutoScroll() {
         if (!drag || !lastPointer) {
             scrollRaf = null;
             return;
@@ -1813,13 +1808,32 @@ const blocksHtml = blocks.map((b) => {
                 delta = 8;
             }
             if (delta !== 0) {
-                const prev = tlWrap.scrollTop;
-                tlWrap.scrollTop = prev + delta;
-                if (tlWrap.scrollTop !== prev) {
-                    onDragMove(lastPointer);
+                tlWrap.scrollTop += delta;
+            }
+        }
+
+        const tasksScroll = q('#dlTasksScroll');
+        if (tasksScroll && !morphActive && state.activeCol === 0 && drag.kind === 'task') {
+            const tr = tasksScroll.getBoundingClientRect();
+            const zone = 44;
+            let delta = 0;
+            if (lastPointer.clientY < tr.top + zone && lastPointer.clientY > tr.top - 20) {
+                delta = -9;
+            } else if (lastPointer.clientY > tr.bottom - zone && lastPointer.clientY < tr.bottom + 20) {
+                delta = 9;
+            }
+            if (delta !== 0) {
+                const prev = tasksScroll.scrollTop;
+                tasksScroll.scrollTop = prev + delta;
+                if (tasksScroll.scrollTop !== prev) {
+                    stopScoopDwell();
+                    lastScoopSample = null;
                 }
             }
         }
+
+        scrollRaf = requestAnimationFrame(tickAutoScroll);
+    }
 
         const tasksScroll = q('#dlTasksScroll');
         if (tasksScroll && !morphActive && state.activeCol === 0 && drag.kind === 'task') {
@@ -1894,6 +1908,9 @@ const blocksHtml = blocks.map((b) => {
         const sourceRect = sourceRow ? sourceRow.getBoundingClientRect() : null;
         if (sourceRow && !isExistingBlock) {
             sourceRow.classList.add('is-source-lifted');
+            if (sourceRow) {
+    sourceRow.classList.add('is-source-lifted');
+}
         }
 
         const ghost = document.createElement('div');
@@ -2044,16 +2061,24 @@ const blocksHtml = blocks.map((b) => {
 
         updateHoverScoop(e.clientX, e.clientY);
 
-        if (overTimeline && tlWrap && dropInd) {
+if (overTimeline && tlWrap && dropInd) {
             const hPx = Math.max(30, (drag.durationMin / 60) * HOUR_PX);
             const relY = e.clientY - r.top + tlWrap.scrollTop;
             const raw = START_HOUR * 60 + (relY / HOUR_PX) * 60;
-            const snapped = Math.max(
+            const clampedRaw = Math.max(
                 START_HOUR * 60,
-                Math.min(END_HOUR * 60 - drag.durationMin, Math.round(raw / SNAP_MIN) * SNAP_MIN)
+                Math.min(END_HOUR * 60 - drag.durationMin, raw)
             );
+            const candidate = Math.round(clampedRaw / SNAP_MIN) * SNAP_MIN;
+            const snapped = (
+                drag.dropStartMin != null &&
+                Math.abs(clampedRaw - drag.dropStartMin) < SNAP_MIN * 0.62
+            ) ? drag.dropStartMin : candidate;
+
             drag.dropStartMin = snapped;
-            drag.previewPlan = computePlacementPlan(drag.kind, drag.id, snapped, drag.durationMin, drag.isContainer);
+            drag.previewPlan = drag.isContainer
+                ? null
+                : computePlacementPlan(drag.kind, drag.id, snapped, drag.durationMin, drag.isContainer);
 
             dropInd.hidden = false;
             dropInd.style.top = `${((snapped - START_HOUR * 60) / 60) * HOUR_PX}px`;
@@ -2065,7 +2090,11 @@ const blocksHtml = blocks.map((b) => {
                 drag.ghost.style.width = `${Math.max(180, r.width - 58)}px`;
                 drag.ghost.style.height = `${hPx}px`;
             }
-            applyLivePreview(drag.previewPlan, e.clientY, tlCanvas);
+            if (drag.previewPlan) {
+                applyLivePreview(drag.previewPlan, e.clientY, tlCanvas);
+            } else {
+                clearLivePreview();
+            }
         } else {
             drag.dropStartMin = null;
             drag.previewPlan = null;
