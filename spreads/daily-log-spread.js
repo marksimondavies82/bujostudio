@@ -1550,11 +1550,12 @@ export function mount(el, ctx = {}) {
         }
     }
 
-    function tickAutoScroll() {
+function tickAutoScroll() {
         if (!drag || !lastPointer) {
             scrollRaf = null;
             return;
         }
+
         const morphActive = Boolean(morphCardEl && !morphCardEl.hidden && morphKind === 'blocks');
         const tlWrap = morphActive ? morphCardEl.querySelector('#dlMorphTimelineWrap') : q('#dlTimelineWrap');
         if (tlWrap && (morphActive || state.activeCol === 1)) {
@@ -1574,6 +1575,28 @@ export function mount(el, ctx = {}) {
                 }
             }
         }
+
+        const tasksScroll = q('#dlTasksScroll');
+        if (tasksScroll && !morphActive && state.activeCol === 0 && drag.kind === 'task') {
+            const tr = tasksScroll.getBoundingClientRect();
+            const zone = 44;
+            let delta = 0;
+            if (lastPointer.clientY < tr.top + zone && lastPointer.clientY > tr.top - 20) {
+                delta = -9;
+            } else if (lastPointer.clientY > tr.bottom - zone && lastPointer.clientY < tr.bottom + 20) {
+                delta = 9;
+            }
+            if (delta !== 0) {
+                const prev = tasksScroll.scrollTop;
+                tasksScroll.scrollTop = prev + delta;
+                if (tasksScroll.scrollTop !== prev) {
+                    stopScoopDwell();
+                    lastScoopSample = null;
+                    onDragMove(lastPointer);
+                }
+            }
+        }
+
         scrollRaf = requestAnimationFrame(tickAutoScroll);
     }
 
