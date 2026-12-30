@@ -1203,51 +1203,61 @@ html.dark-theme .dl-sched-card-head {
     color: #0f172a;
 }
 
-/* Normal blocks stay above container backdrops */
+/* Normal blocks stay above container backdrops and aligned to the timeline track */
 .tb-block-card:not(.is-slot-container) {
-    left: 62px;
-    right: 28px;
+    left: 54px;
+    right: 4px;
     z-index: 5;
 }
 
-/* Container backdrop spans past both the hour labels and normal cards */
-
+/* Container backdrop spans past time labels on the left and task cards on the right */
 .tb-block-card.is-slot-container {
     z-index: 1;
-    left: 2px;
-    right: 2px;
+    left: -54px;
+    right: -28px;
     min-height: 46px;
     padding: 8px 34px 8px 10px;
+    overflow: visible;
     background: linear-gradient(155deg, rgba(252, 238, 216, 0.55), rgba(244, 220, 182, 0.42));
     border: 1.5px solid rgba(180, 83, 9, 0.42);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
+
 html.dark-theme .tb-block-card.is-slot-container {
     background: linear-gradient(155deg, rgba(180, 83, 9, 0.2), rgba(146, 64, 14, 0.14));
     border-color: rgba(251, 191, 36, 0.34);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* Left-side controls only (keep × on the far right away from Move) */
+/* Dedicated top-left tab above overlapping cards so Move & drag handle always receive taps */
 .tb-block-card.is-slot-container .dl-container-left {
-    display: flex;
+    position: absolute;
+    top: -11px;
+    left: 6px;
+    z-index: 12;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    min-width: 0;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(255, 251, 235, 0.96);
+    border: 1px solid rgba(180, 83, 9, 0.45);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
     pointer-events: auto;
 }
 
 .tb-block-card.is-slot-container .dl-drag-handle {
     pointer-events: none;
-    opacity: 0.35;
+    opacity: 0.38;
     cursor: default;
+    padding: 0 2px;
 }
 
 .tb-block-card.is-slot-container.is-move-armed {
-    border-color: rgba(217, 119, 6, 0.85);
-    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+    border-color: rgba(217, 119, 6, 0.9);
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
 }
 
 .tb-block-card.is-slot-container.is-move-armed .dl-drag-handle {
@@ -1263,18 +1273,23 @@ html.dark-theme .tb-block-card.is-slot-container {
 
 .tb-block-card.is-slot-container .dl-block-remove {
     position: absolute;
-    top: 6px;
+    top: -10px;
     right: 6px;
-    z-index: 3;
+    z-index: 12;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: rgba(255, 251, 235, 0.96);
+    border: 1px solid rgba(180, 83, 9, 0.35);
 }
 
-/* Vertical title running up the right edge */
+/* Vertical title sitting in the outer right gutter, clear of task cards */
 .tb-block-card.is-slot-container .dl-container-spine-title {
     position: absolute;
-    top: 30px;
+    top: 18px;
     bottom: 8px;
-    right: 6px;
-    width: 22px;
+    right: -24px;
+    width: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1303,13 +1318,13 @@ html.dark-theme .tb-block-card.is-slot-container .dl-container-spine-title {
 
 /* Move button + left-hand 2-option popover */
 .dl-container-move-btn {
-    padding: 2px 8px;
+    padding: 1px 7px;
     border-radius: 999px;
     border: 1px solid rgba(180, 83, 9, 0.35);
-    background: rgba(255, 251, 235, 0.9);
+    background: transparent;
     color: #78350f;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 10px;
+    font-weight: 800;
     line-height: 1.3;
     cursor: pointer;
 }
