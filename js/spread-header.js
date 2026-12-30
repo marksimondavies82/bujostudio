@@ -31,8 +31,12 @@ const onScroll = () => {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    return {
+return {
         el,
+        setValue(nextValue) {
+            const target = el.querySelector('.spread-header__date, .spread-header__title');
+            if (target) target.textContent = nextValue ?? '';
+        },
         destroy() {
             window.removeEventListener('scroll', onScroll);
             scrollParent?.removeEventListener('scroll', onScroll);
