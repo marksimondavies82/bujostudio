@@ -562,32 +562,41 @@ export function mount(el, ctx = {}) {
         }
     }
 
-    function armScoopProgress(candidateId, row) {
-        scoopSettleTimer = null;
-        if (!drag || scoopHoverId !== candidateId || !row?.isConnected) return;
+function armScoopProgress(candidateId, row) {
+    scoopSettleTimer = null;
+    if (!drag || scoopHoverId !== candidateId || !row?.isConnected) return;
 
-        scoopHoverStart = performance.now();
-        row.classList.add('is-scoop-hover');
-        row.style.setProperty('--scoop-progress', '0%');
-
-        const tickProgress = (now) => {
-            if (!drag || scoopHoverId !== candidateId || !scoopHoverStart) return;
-            const pct = Math.min(100, ((now - scoopHoverStart) / SCOOP_DWELL_MS) * 100);
-            row.style.setProperty('--scoop-progress', `${pct.toFixed(1)}%`);
-            if (pct < 100) scoopRaf = requestAnimationFrame(tickProgress);
-        };
-        scoopRaf = requestAnimationFrame(tickProgress);
-
-        scoopTimer = setTimeout(() => {
-            if (!drag || scoopHoverId !== candidateId) return;
-            drag.scoopedIds.push(candidateId);
-            row.classList.remove('is-scoop-hover');
-            row.style.removeProperty('--scoop-progress');
-            row.classList.add('is-scooped');
-            syncGhostStack();
-            stopScoopDwell();
-        }, SCOOP_DWELL_MS);
+    if (scoopRaf) {
+        cancelAnimationFrame(scoopRaf);
+        scoopRaf = null;
     }
+
+    scoopHoverStart = performance.now();
+    row.classList.add('is-scoop-hover');
+    row.style.setProperty('--scoop-progress', '0%');
+
+    const tickProgress = (now) => {
+        if (!drag || scoopHoverId !== candidateId || !row.isConnected || !scoopHoverStart) return;
+        const pct = Math.min(100, Math.max(0, ((now - scoopHoverStart) / SCOOP_DWELL_MS) * 100));
+        row.style.setProperty('--scoop-progress', `${pct.toFixed(1)}%`);
+        if (pct < 100) {
+            scoopRaf = requestAnimationFrame(tickProgress);
+        }
+    };
+    scoopRaf = requestAnimationFrame(tickProgress);
+
+    scoopTimer = setTimeout(() => {
+        if (!drag || scoopHoverId !== candidateId) return;
+        if (!drag.scoopedIds.includes(candidateId)) {
+            drag.scoopedIds.push(candidateId);
+        }
+        row.classList.remove('is-scoop-hover');
+        row.style.removeProperty('--scoop-progress');
+        row.classList.add('is-scooped');
+        syncGhostStack();
+        stopScoopDwell();
+    }, SCOOP_DWELL_MS);
+}
 
     function clearGhost() {
         stopScoopDwell();
