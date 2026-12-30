@@ -5,7 +5,7 @@ const STORAGE_KEY = 'bujo_daily_log_v1';
 const PRESETS_STORAGE_KEY = 'bujo_daily_log_presets_v1';
 const START_HOUR = 6;
 const END_HOUR = 23;
-const HOUR_PX = 64; // Matches css/daily-log.css proportional timeline
+const HOUR_PX = 64;
 const SNAP_MIN = 30;
 const ROLLOVER_HOUR = 3;
 const EDGE_PX = 48;
@@ -13,6 +13,7 @@ const SCOOP_DWELL_MS = 600;
 const SCOOP_SETTLE_MS = 200;
 const SCOOP_MAX_SPEED_PX_PER_MS = 0.65;
 const COL_DWELL_MS = 180;
+const UNDO_MS = 3000;
 
 const FOCUS_ICON_SVG = `
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -84,8 +85,8 @@ function defaultState() {
             { id: 't3', title: 'Quick email sweep', type: 'note', durationMin: 30, status: 'open', scheduledStart: 600, carriedDays: 0 },
         ],
         routines: [
-            { id: 'r1', title: 'Morning Launch', durationMin: 30 },
-            { id: 'r2', title: 'Evening Wind-Down', durationMin: 60 },
+            { id: 'r1', title: 'Morning Launch', durationMin: 30, items: [] },
+            { id: 'r2', title: 'Evening Wind-Down', durationMin: 60, items: [] },
         ],
         routineBlocks: [],
     };
@@ -124,7 +125,7 @@ function savePresets(presets) {
     } catch {}
 }
 
-function showUndoBanner(label, onUndo, durationMs = 5000) {
+function showUndoBanner(label, onUndo, durationMs = UNDO_MS) {
     if (window.app && typeof window.app.setDiUndo === 'function') {
         window.app.setDiUndo({ label, onUndo, durationMs });
         return;
@@ -167,6 +168,7 @@ export function mount(el, ctx = {}) {
     let morphKind = null; // 'tasks' | 'blocks' | 'routines' | null
     let morphSourceCol = null;
     let morphCloseTimer = null;
+    let morphReturnTimer = null;
     let morphBackdropEl = null;
     let morphCardEl = null;
     let routineDropMode = null; // 'new' | 'existing' | null
@@ -179,11 +181,29 @@ export function mount(el, ctx = {}) {
         ctx.onStateChange?.(state);
     };
 
+    function clearMorphReturnTimer() {
+        if (morphReturnTimer) {
+            clearTimeout(morphReturnTimer);
+            morphReturnTimer = null;
+        }
+    }
+
+    function scheduleMorphReturnToTasks(delayMs = UNDO_MS) {
+        clearMorphReturnTimer();
+        morphReturnTimer = setTimeout(() => {
+            morphReturnTimer = null;
+            closeMorph({ returnToTasks: true });
+        }, delayMs);
+    }
+
     function ensureMorphNodes() {
         if (!morphBackdropEl) {
             morphBackdropEl = document.createElement('div');
             morphBackdropEl.className = 'dl-morph-backdrop';
-            morphBackdropEl.addEventListener('click', () => closeMorph());
+            morphBackdropEl.addEventListener('click', () => {
+                clearMorphReturnTimer();
+                closeMorph();
+            });
             document.body.appendChild(morphBackdropEl);
         }
         if (!morphCardEl) {
@@ -207,6 +227,15 @@ export function mount(el, ctx = {}) {
         if (kind === 'tasks') return { left, top, width, height: Math.min(360, maxHeight) };
         if (kind === 'blocks') return { left, top, width, height: maxHeight };
         return { left, top, width, height: Math.min(380, maxHeight) };
+    }
+
+    function syncMorphTimeline() {
+        if (!morphCardEl || morphKind !== 'blocks') return;
+        const sourceTimeline = body.querySelector('#dlTimeline');
+        const targetTimeline = morphCardEl.querySelector('#dlMorphTimeline');
+        if (sourceTimeline && targetTimeline) {
+            targetTimeline.innerHTML = sourceTimeline.innerHTML;
+        }
     }
 
     function renderMorphContent(kind) {
@@ -250,10 +279,10 @@ export function mount(el, ctx = {}) {
             morphCardEl.querySelector('#dlMorphAddBtn')?.addEventListener('click', commitMorphTask);
             inp?.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') { e.preventDefault(); commitMorphTask(); }
-                if (e.key === 'Escape') closeMorph();
+                if (e.key === 'Escape') { clearMorphReturnTimer(); closeMorph(); }
             });
             morphCardEl.querySelectorAll('[data-morph-close]').forEach((btn) => {
-                btn.addEventListener('click', () => closeMorph());
+                btn.addEventListener('click', () => { clearMorphReturnTimer(); closeMorph(); });
             });
             requestAnimationFrame(() => inp?.focus({ preventScroll: true }));
             return;
@@ -270,12 +299,11 @@ export function mount(el, ctx = {}) {
                     <div id="dlMorphDropInd" class="dl-drop-indicator" hidden></div>
                 </div>
             `;
-            const sourceTimeline = body.querySelector('#dlTimeline');
-            const targetTimeline = morphCardEl.querySelector('#dlMorphTimeline');
-            if (sourceTimeline && targetTimeline) {
-                targetTimeline.innerHTML = sourceTimeline.innerHTML;
-            }
-            morphCardEl.querySelector('[data-morph-close]')?.addEventListener('click', () => closeMorph());
+            syncMorphTimeline();
+            morphCardEl.querySelector('[data-morph-close]')?.addEventListener('click', () => {
+                clearMorphReturnTimer();
+                closeMorph();
+            });
             return;
         }
 
@@ -285,24 +313,21 @@ export function mount(el, ctx = {}) {
                     <span class="dl-morph-title">Routines</span>
                     <button type="button" class="dl-morph-close" data-morph-close>Close</button>
                 </div>
-                <div class="dl-routine-zones">
-                    <div class="dl-routine-zone" data-routine-mode="new">+ Create new routine</div>
+                <div class="dl-routine-zones dl-routine-zones--two">
+                    <div class="dl-routine-zone" data-routine-mode="new">Create new routine</div>
                     <div class="dl-routine-zone" data-routine-mode="existing">Add to existing routine</div>
                 </div>
-                <div class="dl-routine-existing-list">
-                    ${state.routines.map((r) => `
-                        <div class="dl-routine-pick" data-routine-pick-id="${r.id}">
-                            <span>${escapeHtml(r.title)}</span>
-                            <span class="bujo-checklist-meta">${formatDuration(r.durationMin || 30)}</span>
-                        </div>
-                    `).join('')}
-                </div>
+                <div id="dlRoutineMorphFollowup" class="dl-routine-followup" hidden></div>
             `;
-            morphCardEl.querySelector('[data-morph-close]')?.addEventListener('click', () => closeMorph());
+            morphCardEl.querySelector('[data-morph-close]')?.addEventListener('click', () => {
+                clearMorphReturnTimer();
+                closeMorph();
+            });
         }
     }
 
     function openMorph(kind, sourceCol, { passthrough = false } = {}) {
+        clearMorphReturnTimer();
         ensureMorphNodes();
         if (morphCloseTimer) {
             clearTimeout(morphCloseTimer);
@@ -340,6 +365,7 @@ export function mount(el, ctx = {}) {
     }
 
     function closeMorph({ returnToTasks = false } = {}) {
+        clearMorphReturnTimer();
         if (!morphCardEl || morphCardEl.hidden) return;
         const sourcePill = body.querySelector(`.dl-col-pill[data-col="${morphSourceCol ?? 0}"]`);
         const rect = sourcePill?.getBoundingClientRect();
@@ -368,6 +394,7 @@ export function mount(el, ctx = {}) {
     }
 
     function destroyMorphNodes() {
+        clearMorphReturnTimer();
         if (morphCloseTimer) {
             clearTimeout(morphCloseTimer);
             morphCloseTimer = null;
@@ -396,13 +423,11 @@ export function mount(el, ctx = {}) {
         body.querySelectorAll('.dl-col-pill.is-drag-expanded').forEach((n) => n.classList.remove('is-drag-expanded'));
     }
 
-function handleDragColDwell(clientX, clientY) {
+    function handleDragColDwell(clientX, clientY) {
         if (!drag || migrationTray.isOpen()) {
             clearColHoverDwell();
             return;
         }
-
-        // Keep the active morph open while the pointer stays inside it
         if (morphCardEl && !morphCardEl.hidden && (morphKind === 'blocks' || morphKind === 'routines')) {
             const mr = morphCardEl.getBoundingClientRect();
             if (clientX >= mr.left && clientX <= mr.right && clientY >= mr.top && clientY <= mr.bottom) {
@@ -435,6 +460,7 @@ function handleDragColDwell(clientX, clientY) {
             }
         }, COL_DWELL_MS);
     }
+
     function clearScoopVisuals() {
         body.querySelectorAll('.is-scoop-hover, .is-scooped').forEach((row) => {
             row.classList.remove('is-scoop-hover', 'is-scooped');
@@ -660,7 +686,8 @@ function handleDragColDwell(clientX, clientY) {
 
         return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
     }
-    // Automatic forward rollover at 03:00 (open & paused tasks; clears stale time slots)
+
+    // Automatic forward rollover at 03:00
     const todayKey = logicalDateKey();
     if (state.activeDate !== todayKey) {
         const carried = state.tasks
@@ -682,18 +709,44 @@ function handleDragColDwell(clientX, clientY) {
         }
     }
 
+    function snapshotState() {
+        return JSON.stringify({
+            tasks: state.tasks,
+            routines: state.routines,
+            routineBlocks: state.routineBlocks,
+            acknowledgedIds: state.acknowledgedIds,
+        });
+    }
+
+    function restoreSnapshot(snap) {
+        clearMorphReturnTimer();
+        const restored = JSON.parse(snap);
+        state.tasks = restored.tasks;
+        state.routines = restored.routines || state.routines;
+        state.routineBlocks = restored.routineBlocks;
+        state.acknowledgedIds = restored.acknowledgedIds;
+        saveState();
+        render();
+        syncMorphTimeline();
+    }
+
+    function pushUndo(label) {
+        const snap = snapshotState();
+        notifyDock('undo', label, () => restoreSnapshot(snap));
+    }
+
     function notifyDock(kind, label, onUndo, onAck) {
         if (kind === 'undo') {
-            undoExpiresAt = Date.now() + 3000;
+            undoExpiresAt = Date.now() + UNDO_MS;
             if (typeof ctx.dock?.showUndo === 'function') {
-                ctx.dock.showUndo(label, onUndo, 3000);
+                ctx.dock.showUndo(label, onUndo, UNDO_MS);
                 return;
             }
             if (typeof window.app?.setDiUndo === 'function') {
-                window.app.setDiUndo({ label, onUndo, durationMs: 3000 });
+                window.app.setDiUndo({ label, onUndo, durationMs: UNDO_MS });
                 return;
             }
-            showUndoBanner(label, onUndo, 3000);
+            showUndoBanner(label, onUndo, UNDO_MS);
             return;
         }
 
@@ -711,30 +764,6 @@ function handleDragColDwell(clientX, clientY) {
         if (kind === 'reminder' && typeof ctx.dock?.showReminder === 'function') {
             ctx.dock.showReminder(label, onAck);
         }
-    }
-
-    function snapshotState() {
-        return JSON.stringify({
-            tasks: state.tasks,
-            routines: state.routines,
-            routineBlocks: state.routineBlocks,
-            acknowledgedIds: state.acknowledgedIds,
-        });
-    }
-
-    function restoreSnapshot(snap) {
-        const restored = JSON.parse(snap);
-        state.tasks = restored.tasks;
-        state.routines = restored.routines || state.routines;
-        state.routineBlocks = restored.routineBlocks;
-        state.acknowledgedIds = restored.acknowledgedIds;
-        saveState();
-        render();
-    }
-
-    function pushUndo(label) {
-        const snap = snapshotState();
-        notifyDock('undo', label, () => restoreSnapshot(snap));
     }
 
     const migrationTray = createMigrationTray({
@@ -896,7 +925,7 @@ function handleDragColDwell(clientX, clientY) {
         notifyDock('celebrate', `Focus started · ${task.title} (${formatDuration(durationMin)})`);
     }
 
-  body.innerHTML = `
+    body.innerHTML = `
         <div class="dl-shell">
             <div class="dl-spread-top">
                 <div class="dl-col-pills" role="tablist" aria-label="Daily Log pages">
@@ -1009,7 +1038,7 @@ function handleDragColDwell(clientX, clientY) {
                         </div>
                     </section>
 
-                    <!-- Column 1: Time Blocks (Borderless, Internally Scrollable Proportional Timeline) -->
+                    <!-- Column 1: Time Blocks -->
                     <section class="dl-col" data-col="1">
                         <div class="flex items-center justify-between mb-1">
                             <span class="bujo-section-label">Time Blocks</span>
@@ -1208,7 +1237,6 @@ function handleDragColDwell(clientX, clientY) {
         }
     }
 
-    // Strict button-only page switching (no swipe/translateX)
     function setCol(idx) {
         state.activeCol = Math.max(0, Math.min(2, idx));
         const track = q('#dlTrack');
@@ -1299,7 +1327,6 @@ function handleDragColDwell(clientX, clientY) {
             if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
         }
 
-        // Borderless, proportional Time Blocks timeline (64px per hour)
         const hoursHtml = [];
         for (let h = START_HOUR; h <= END_HOUR; h++) {
             hoursHtml.push(`
@@ -1359,11 +1386,17 @@ function handleDragColDwell(clientX, clientY) {
 
         q('#dlRoutineList').innerHTML = state.routines.map((r) => {
             const placed = state.routineBlocks.find((b) => b.routineId === r.id);
+            const itemCount = Array.isArray(r.items) ? r.items.length : 0;
+            const meta = placed
+                ? minToTime(placed.start)
+                : itemCount
+                    ? `${formatDuration(r.durationMin)} · ${itemCount} items`
+                    : formatDuration(r.durationMin);
             return `
                 <div class="bujo-checklist-row dl-row dl-type-routine is-routine-row" data-type="routine">
                     <button type="button" class="dl-drag-handle dl-handle" data-drag-kind="routine" data-drag-id="${r.id}" aria-label="Drag routine">⋮⋮</button>
                     <span class="dl-row-title task-title text-sm font-medium">${escapeHtml(r.title)}</span>
-                    <span class="bujo-checklist-meta">${placed ? minToTime(placed.start) : formatDuration(r.durationMin)}</span>
+                    <span class="bujo-checklist-meta">${meta}</span>
                 </div>
             `;
         }).join('');
@@ -1371,6 +1404,7 @@ function handleDragColDwell(clientX, clientY) {
         setCol(state.activeCol);
         syncComposerActions();
         renderPresetsDrawer();
+        syncMorphTimeline();
     }
 
     function clearLivePreview() {
@@ -1415,8 +1449,9 @@ function handleDragColDwell(clientX, clientY) {
             scrollRaf = null;
             return;
         }
-        const tlWrap = q('#dlTimelineWrap');
-        if (tlWrap && state.activeCol === 1) {
+        const morphActive = Boolean(morphCardEl && !morphCardEl.hidden && morphKind === 'blocks');
+        const tlWrap = morphActive ? morphCardEl.querySelector('#dlMorphTimelineWrap') : q('#dlTimelineWrap');
+        if (tlWrap && (morphActive || state.activeCol === 1)) {
             const rect = tlWrap.getBoundingClientRect();
             const zone = 48;
             let delta = 0;
@@ -1437,14 +1472,20 @@ function handleDragColDwell(clientX, clientY) {
     }
 
     function beginDrag(e, kind, id) {
+        const handle = e.target?.closest?.('[data-drag-kind]');
+        if (!handle) return;
+
         let item = null;
         if (kind === 'task') item = state.tasks.find((t) => t.id === id);
         else if (kind === 'routine') item = state.routines.find((r) => r.id === id);
         else if (kind === 'routine-block') item = state.routineBlocks.find((b) => b.id === id);
         if (!item) return;
 
-        e.preventDefault();
+        if (e.pointerType !== 'touch' || e.cancelable) {
+            e.preventDefault();
+        }
         e.stopPropagation?.();
+        clearMorphReturnTimer();
         pendingBatchIds = null;
         clearGhost();
         clearLeftDwell();
@@ -1454,7 +1495,6 @@ function handleDragColDwell(clientX, clientY) {
         const entryType = kind === 'routine' || kind === 'routine-block' ? 'routine' : normalizeEntryType(item.type);
         const isExistingBlock = kind === 'routine-block' || (kind === 'task' && item.scheduledStart != null);
 
-        const handle = e.target.closest('[data-drag-kind]');
         const sourceRow = handle?.closest('.dl-row, .dl-block') || null;
         const sourceColAttr = handle?.closest('.dl-col')?.dataset.col;
         const sourceCol = sourceColAttr != null ? Number(sourceColAttr) : state.activeCol;
@@ -1535,7 +1575,7 @@ function handleDragColDwell(clientX, clientY) {
         return null;
     }
 
-function clearRoutineDropHighlights() {
+    function clearRoutineDropHighlights() {
         routineDropMode = null;
         routineDropTargetId = null;
         morphCardEl?.querySelectorAll('.dl-routine-zone.is-over, .dl-routine-pick.is-over')
@@ -1664,7 +1704,6 @@ function clearRoutineDropHighlights() {
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
 
-        // Left-edge migration tray trigger
         const inLeft = e.clientX < EDGE_PX;
         q('#dlEdgeLeft')?.classList.toggle('is-active', inLeft && drag.sourceCol === 0 && drag.kind === 'task');
 
@@ -1698,7 +1737,7 @@ function clearRoutineDropHighlights() {
         clearLeftDwell();
     }
 
-function onDragEnd(e) {
+    function onDragEnd(e) {
         let keepTraySession = false;
         const activeMorphKind = morphCardEl && !morphCardEl.hidden ? morphKind : null;
         const activeRoutineMode = routineDropMode;
@@ -1740,10 +1779,12 @@ function onDragEnd(e) {
                 pendingBatchIds = null;
             }
 
-            // 1. Commit onto morphed Routines zones (existing stack vs new routine)
+            // 1. Commit onto morphed Routines zones
             if (activeMorphKind === 'routines' && drag.kind === 'task' && activeRoutineMode) {
-                if (activeRoutineMode === 'existing' && activeRoutineTargetId) {
-                    const targetRoutine = state.routines.find((r) => r.id === activeRoutineTargetId);
+                if (activeRoutineMode === 'existing') {
+                    const targetRoutine = activeRoutineTargetId
+                        ? state.routines.find((r) => r.id === activeRoutineTargetId)
+                        : state.routines[0];
                     if (targetRoutine) {
                         const addedMin = batch.reduce((sum, t) => sum + (t.durationMin || 30), 0);
                         pushUndo(
@@ -1760,7 +1801,12 @@ function onDragEnd(e) {
                         saveState();
                         render();
                         checkDayClear();
-                        closeMorph({ returnToTasks: true });
+                        const followup = morphCardEl?.querySelector('#dlRoutineMorphFollowup');
+                        if (followup) {
+                            followup.hidden = false;
+                            followup.innerHTML = `<div class="bujo-checklist-meta">Added to "${escapeHtml(targetRoutine.title)}"</div>`;
+                        }
+                        scheduleMorphReturnToTasks(UNDO_MS);
                         return;
                     }
                 }
@@ -1770,11 +1816,7 @@ function onDragEnd(e) {
                     const routineTitle = isMultiTask
                         ? `${drag.item.title} +${batch.length - 1}`
                         : drag.item.title;
-                    pushUndo(
-                        isMultiTask
-                            ? `Created routine "${routineTitle}"`
-                            : `Created routine "${routineTitle}"`
-                    );
+                    pushUndo(`Created routine "${routineTitle}"`);
                     state.routines.push({
                         id: `r_${Date.now()}`,
                         title: routineTitle,
@@ -1785,7 +1827,12 @@ function onDragEnd(e) {
                     saveState();
                     render();
                     checkDayClear();
-                    closeMorph({ returnToTasks: true });
+                    const followup = morphCardEl?.querySelector('#dlRoutineMorphFollowup');
+                    if (followup) {
+                        followup.hidden = false;
+                        followup.innerHTML = `<div class="bujo-checklist-meta">Created "${escapeHtml(routineTitle)}"</div>`;
+                    }
+                    scheduleMorphReturnToTasks(UNDO_MS);
                     return;
                 }
             }
@@ -1810,6 +1857,7 @@ function onDragEnd(e) {
                                 id: `r_${Date.now()}_${idx}`,
                                 title: t.title,
                                 durationMin: t.durationMin || 30,
+                                items: [],
                             });
                         });
                     } else if (drag.kind === 'routine-block') {
@@ -1821,12 +1869,12 @@ function onDragEnd(e) {
                 render();
                 checkDayClear();
                 if (activeMorphKind === 'blocks' || activeMorphKind === 'routines') {
-                    closeMorph({ returnToTasks: true });
+                    scheduleMorphReturnToTasks(UNDO_MS);
                 }
                 return;
             }
 
-            // 3. Timeline slot drop (works for both morphed Time Blocks and direct timeline view)
+            // 3. Timeline slot drop (bumps overlapping blocks identically to Time Blocks view)
             if (drag.dropStartMin != null) {
                 const title = drag.item.title;
                 if (drag.kind === 'task') {
@@ -1882,14 +1930,21 @@ function onDragEnd(e) {
                 render();
                 if (drag.kind === 'task') checkDayClear();
 
-                if (activeMorphKind === 'blocks' || activeMorphKind === 'routines') {
-                    closeMorph({ returnToTasks: true });
+                if (activeMorphKind === 'blocks') {
+                    if (morphBackdropEl) {
+                        morphBackdropEl.classList.remove('is-passthrough');
+                        morphBackdropEl.classList.add('is-open');
+                    }
+                    scheduleMorphReturnToTasks(UNDO_MS);
+                } else if (activeMorphKind === 'routines') {
+                    scheduleMorphReturnToTasks(UNDO_MS);
                 }
                 return;
             }
 
             // 4. Missed drop while a morph card was open
             if (activeMorphKind === 'blocks' || activeMorphKind === 'routines') {
+                clearMorphReturnTimer();
                 closeMorph();
             }
         } finally {
@@ -2063,15 +2118,36 @@ function onDragEnd(e) {
         };
     }
     body.querySelectorAll('.dl-col-pill').forEach((b) => {
-        b.onclick = () => setCol(Number(b.dataset.col));
+        b.addEventListener('click', (e) => {
+            if (e.target.closest('[data-dl-task-plus]')) return;
+            setCol(Number(b.dataset.col));
+        });
     });
 
     const onResize = () => {
         setCol(state.activeCol);
         if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
+        if (morphCardEl && !morphCardEl.hidden && morphKind) {
+            const target = computeMorphBounds(morphKind);
+            morphCardEl.style.left = `${target.left}px`;
+            morphCardEl.style.top = `${target.top}px`;
+            morphCardEl.style.width = `${target.width}px`;
+            morphCardEl.style.height = `${target.height}px`;
+        }
     };
 
-const onBodyClick = (e) => {
+    const onDocumentClick = (e) => {
+        if (state.pausedOpen && !e.target.closest('#dlPausedWrap, #dlPausedBody')) {
+            state.pausedOpen = false;
+            saveState();
+            render();
+        }
+    };
+
+    window.addEventListener('resize', onResize);
+    document.addEventListener('click', onDocumentClick);
+
+    const onBodyClick = (e) => {
         const taskPlusBtn = e.target.closest('[data-dl-task-plus]');
         if (taskPlusBtn) {
             e.stopPropagation();
@@ -2132,7 +2208,7 @@ const onBodyClick = (e) => {
     };
 
     const onBodyPointerDown = (e) => {
-        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], #dlPausedWrap, #dlPausedBody')) return;
+        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], [data-dl-task-plus], #dlPausedWrap, #dlPausedBody')) return;
         const handle = e.target.closest('[data-drag-kind]');
         if (!handle) return;
         beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
@@ -2148,6 +2224,7 @@ const onBodyClick = (e) => {
         stopAutoScroll();
         clearLeftDwell();
         clearColHoverDwell();
+        clearMorphReturnTimer();
         clearTimeout(dayClearTimer);
         clearInterval(reminderInterval);
         window.app?.clearDiMorph?.();
@@ -2155,6 +2232,7 @@ const onBodyClick = (e) => {
         pendingBatchIds = null;
         migrationTray.close();
         destroyPausedPopover();
+        destroyMorphNodes();
         clearGhost();
         drag = null;
         lastPointer = null;
