@@ -537,23 +537,42 @@ export function mount(el, ctx = {}) {
         if (containerMovePopoverEl) containerMovePopoverEl.hidden = true;
     }
 
-    function positionContainerMovePopover(key) {
+function positionContainerMovePopover(key) {
         const pop = ensureContainerMovePopover();
-        const card = body.querySelector(`[data-block-key="${key}"]`) || morphCardEl?.querySelector(`[data-block-key="${key}"]`);
+        const card =
+            body.querySelector(`[data-block-key="${key}"]`) ||
+            morphCardEl?.querySelector(`[data-block-key="${key}"]`);
         if (!card) {
             hideContainerMovePopover();
             return;
         }
+
+        pop.hidden = false;
+
         const cr = card.getBoundingClientRect();
         const tlWrap = (morphCardEl && !morphCardEl.hidden && morphKind === 'blocks')
             ? morphCardEl.querySelector('#dlMorphTimelineWrap')
             : q('#dlTimelineWrap');
         const tr = tlWrap?.getBoundingClientRect();
-        const left = Math.max(10, (tr ? tr.left : cr.left) - 4);
-        const top = Math.max(76, Math.min(window.innerHeight - 120, cr.top));
+
+        // Keep clear of the spread header / sticky top bar
+        const headerEl =
+            el.closest('.spread-shell')?.querySelector('.spread-header') ||
+            document.querySelector('.spread-header');
+        const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 0;
+        const minTop = Math.max(76, headerBottom + 8);
+
+        const pad = 10;
+        const popRect = pop.getBoundingClientRect();
+        const popHeight = popRect.height || 92;
+        const popWidth = popRect.width || 156;
+
+        const baseLeft = tr ? tr.left : cr.left;
+        const left = Math.max(pad, Math.min(window.innerWidth - popWidth - pad, baseLeft - 4));
+        const top = Math.max(minTop, Math.min(window.innerHeight - popHeight - pad, cr.top));
+
         pop.style.left = `${left}px`;
         pop.style.top = `${top}px`;
-        pop.hidden = false;
     }
 
     function destroyContainerMovePopover() {
@@ -2507,24 +2526,25 @@ const blocksHtml = blocks.map((b) => {
     document.addEventListener('click', onDocumentClick);
 
     const onBodyClick = (e) => {
-        const moveBtn = e.target.closest('[data-container-move-key]');
-        if (moveBtn) {
-            e.stopPropagation();
-            const key = moveBtn.dataset.containerMoveKey;
-            if (armedContainerMove?.key === key) {
-                armedContainerMove = null;
-                hideContainerMovePopover();
-                render();
-                return;
-            }
-            if (containerMoveMenuKey === key) {
-                hideContainerMovePopover();
-                return;
-            }
-            containerMoveMenuKey = key;
-            positionContainerMovePopover(key);
-            return;
-        }
+const moveBtn = e.target.closest('[data-container-move-key]');
+if (moveBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    const key = moveBtn.dataset.containerMoveKey;
+    if (armedContainerMove?.key === key) {
+        armedContainerMove = null;
+        hideContainerMovePopover();
+        render();
+        return;
+    }
+    containerMoveMenuKey = containerMoveMenuKey === key ? null : key;
+    if (containerMoveMenuKey) {
+        positionContainerMovePopover(containerMoveMenuKey);
+    } else {
+        hideContainerMovePopover();
+    }
+    return;
+}
 
         const taskPlusBtn = e.target.closest('[data-dl-task-plus]');
         if (taskPlusBtn) {
