@@ -6,7 +6,7 @@ const PRESETS_STORAGE_KEY = 'bujo_daily_log_presets_v1';
 const START_HOUR = 6;
 const END_HOUR = 23;
 const HOUR_PX = 64;
-const SNAP_MIN = 30; 
+const SNAP_MIN = 30;
 const ROLLOVER_HOUR = 3;
 const EDGE_PX = 48;
 const SCOOP_DWELL_MS = 600;
@@ -225,9 +225,20 @@ export function mount(el, ctx = {}) {
         const dockReserve = 96;
         const maxHeight = Math.max(240, window.innerHeight - top - dockReserve);
 
-        if (kind === 'tasks') return { left, top, width, height: Math.min(380, maxHeight) };
         if (kind === 'blocks') return { left, top, width, height: maxHeight };
-        return { left, top, width, height: Math.min(380, maxHeight) };
+        return { left, top, width, height: null };
+    }
+
+    function applyMorphBounds(target) {
+        if (!morphCardEl || !target) return;
+        morphCardEl.style.left = `${target.left}px`;
+        morphCardEl.style.top = `${target.top}px`;
+        morphCardEl.style.width = `${target.width}px`;
+        if (target.height == null) {
+            morphCardEl.style.height = 'auto';
+        } else {
+            morphCardEl.style.height = `${target.height}px`;
+        }
     }
 
     function syncMorphTimeline() {
@@ -400,16 +411,12 @@ export function mount(el, ctx = {}) {
             morphCardEl.style.left = `${rect.left}px`;
             morphCardEl.style.top = `${rect.top}px`;
             morphCardEl.style.width = `${rect.width}px`;
-            morphCardEl.style.height = `${rect.height}px`;
+            morphCardEl.style.height = kind === 'blocks' ? `${rect.height}px` : 'auto';
         }
         renderMorphContent(kind);
 
         requestAnimationFrame(() => {
-            const target = computeMorphBounds(kind);
-            morphCardEl.style.left = `${target.left}px`;
-            morphCardEl.style.top = `${target.top}px`;
-            morphCardEl.style.width = `${target.width}px`;
-            morphCardEl.style.height = `${target.height}px`;
+            applyMorphBounds(computeMorphBounds(kind));
         });
     }
 
@@ -423,7 +430,9 @@ export function mount(el, ctx = {}) {
             morphCardEl.style.left = `${rect.left}px`;
             morphCardEl.style.top = `${rect.top}px`;
             morphCardEl.style.width = `${rect.width}px`;
-            morphCardEl.style.height = `${rect.height}px`;
+            if (morphKind === 'blocks') {
+                morphCardEl.style.height = `${rect.height}px`;
+            }
         }
         morphBackdropEl?.classList.remove('is-open', 'is-passthrough');
 
@@ -692,6 +701,7 @@ export function mount(el, ctx = {}) {
         document.querySelectorAll('.dl-ghost, .dl-drag-hint').forEach((node) => node.remove());
         body.querySelectorAll('.is-source-lifted').forEach((node) => node.classList.remove('is-source-lifted'));
         body.querySelector('#dlTimelineWrap')?.classList.remove('is-drop-armed');
+        morphCardEl?.querySelector('#dlMorphTimelineWrap')?.classList.remove('is-drop-armed');
         body.querySelectorAll('.dl-col-pill.is-drop-target').forEach((n) => n.classList.remove('is-drop-target'));
         body.querySelectorAll('.dl-col-pill.is-drag-over').forEach((n) => n.classList.remove('is-drag-over'));
         body.querySelectorAll('.is-drop-ring').forEach((n) => n.classList.remove('is-drop-ring'));
@@ -1083,45 +1093,45 @@ export function mount(el, ctx = {}) {
             <div class="dl-edge-glow dl-edge-left" id="dlEdgeLeft" aria-hidden="true"></div>
             <div class="dl-edge-glow dl-edge-right" id="dlEdgeRight" aria-hidden="true"></div>
 
-   
-<div class="dl-board-viewport" id="dlViewport">
-    <div class="dl-board-track" id="dlTrack" data-active-col="0">
-        <section class="dl-col is-active" data-col="0">
-            <div class="dl-tasks-sticky-top">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="bujo-section-label">Tasks</span>
-                    <div class="dl-tasks-head-actions">
-                        <div class="dl-paused-expandable" id="dlPausedWrap">
-                            <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
-                                <span id="dlPausedLabel">Paused · 0</span>
-                            </button>
+            <div class="dl-board-viewport" id="dlViewport">
+                <div class="dl-board-track" id="dlTrack" data-active-col="0">
+                    <section class="dl-col is-active" data-col="0">
+                        <div class="dl-tasks-sticky-top">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="bujo-section-label">Tasks</span>
+                                <div class="dl-tasks-head-actions">
+                                    <div class="dl-paused-expandable" id="dlPausedWrap">
+                                        <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
+                                            <span id="dlPausedLabel">Paused · 0</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="dl-controls">
+                                <div class="dl-filter-row" id="dlFilterRow">
+                                    <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
+                                    <button type="button" class="dl-chip" data-filter="all">All</button>
+                                    <button type="button" class="dl-chip" data-filter="done">Done</button>
+                                </div>
+                                <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
+                                    <option value="manual">Manual</option>
+                                    <option value="duration">Duration</option>
+                                    <option value="newest">Newest</option>
+                                </select>
+                            </div>
                         </div>
-                    </div>
-                </div>
-                <div class="dl-controls">
-                    <div class="dl-filter-row" id="dlFilterRow">
-                        <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
-                        <button type="button" class="dl-chip" data-filter="all">All</button>
-                        <button type="button" class="dl-chip" data-filter="done">Done</button>
-                    </div>
-                    <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
-                        <option value="manual">Manual</option>
-                        <option value="duration">Duration</option>
-                        <option value="newest">Newest</option>
-                    </select>
-                </div>
-            </div>
-            <div class="dl-tasks-scroll" id="dlTasksScroll">
-                <div id="dlTaskList" class="dl-list"></div>
-                <div class="dl-drawer">
-                    <button type="button" id="dlSchedToggle" class="dl-drawer-toggle" aria-expanded="false">
-                        <span id="dlSchedLabel">Scheduled (0)</span>
-                        <span class="dl-drawer-chevron">▾</span>
-                    </button>
-                    <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
-                </div>
-            </div>
-        </section>
+                        <div class="dl-tasks-scroll" id="dlTasksScroll">
+                            <div id="dlTaskList" class="dl-list"></div>
+                            <div class="dl-drawer">
+                                <button type="button" id="dlSchedToggle" class="dl-drawer-toggle" aria-expanded="false">
+                                    <span id="dlSchedLabel">Scheduled (0)</span>
+                                    <span class="dl-drawer-chevron">▾</span>
+                                </button>
+                                <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
+                            </div>
+                        </div>
+                    </section>
+
                     <section class="dl-col" data-col="1">
                         <div class="flex items-center justify-between mb-1">
                             <span class="bujo-section-label">Time Blocks</span>
@@ -1490,26 +1500,39 @@ export function mount(el, ctx = {}) {
         syncMorphTimeline();
     }
 
-    function clearLivePreview() {
-        body.querySelectorAll('.dl-block').forEach((node) => {
-            node.classList.remove('is-live-moving', 'is-preview-bumped');
-            node.style.transform = '';
-            const baseTop = Number(node.dataset.baseTop);
-            if (!Number.isNaN(baseTop)) node.style.top = `${baseTop}px`;
-        });
+    function getPreviewRoots() {
+        const roots = [body];
+        if (morphCardEl && !morphCardEl.hidden && morphKind === 'blocks') {
+            roots.push(morphCardEl);
+        }
+        return roots;
     }
 
-    function applyLivePreview(plan, clientY) {
+    function clearLivePreview() {
+        for (const root of getPreviewRoots()) {
+            root.querySelectorAll('.dl-block').forEach((node) => {
+                node.classList.remove('is-live-moving', 'is-preview-bumped');
+                node.style.transform = '';
+                const baseTop = Number(node.dataset.baseTop);
+                if (!Number.isNaN(baseTop)) node.style.top = `${baseTop}px`;
+            });
+        }
+    }
+
+    function applyLivePreview(plan, clientY, targetTimelineEl = null) {
         clearLivePreview();
         if (!drag || !plan) return;
+
+        const root = targetTimelineEl || q('#dlTimeline');
+        if (!root) return;
 
         const isExistingBlock = drag.kind === 'routine-block' || (drag.kind === 'task' && drag.item.scheduledStart != null);
         if (isExistingBlock) {
             const movingKey = `${drag.kind}:${drag.id}`;
-            const movingEl = body.querySelector(`[data-block-key="${movingKey}"]`);
+            const movingEl = root.querySelector(`[data-block-key="${movingKey}"]`);
             if (movingEl) {
                 const baseTop = Number(movingEl.dataset.baseTop) || 0;
-                const gridRect = q('#dlTimeline').getBoundingClientRect();
+                const gridRect = root.getBoundingClientRect();
                 const desiredTop = clientY != null
                     ? Math.max(0, Math.min((END_HOUR - START_HOUR) * HOUR_PX - 28, clientY - gridRect.top - 14))
                     : ((plan.startMin - START_HOUR * 60) / 60) * HOUR_PX;
@@ -1519,7 +1542,7 @@ export function mount(el, ctx = {}) {
         }
 
         for (const [key, nextStart] of plan.shifts.entries()) {
-            const node = body.querySelector(`[data-block-key="${key}"]`);
+            const node = root.querySelector(`[data-block-key="${key}"]`);
             if (!node) continue;
             const bumpedTop = ((nextStart - START_HOUR * 60) / 60) * HOUR_PX;
             node.classList.add('is-preview-bumped');
@@ -1554,7 +1577,7 @@ export function mount(el, ctx = {}) {
         scrollRaf = requestAnimationFrame(tickAutoScroll);
     }
 
-function beginDrag(e, kind, id) {
+    function beginDrag(e, kind, id) {
         const handle = e.target?.closest?.('[data-drag-kind]');
         if (!handle) return;
 
@@ -1683,6 +1706,7 @@ function beginDrag(e, kind, id) {
         const isRoutinesMorph = morphActive && morphKind === 'routines';
 
         const tlWrap = isBlocksMorph ? morphCardEl.querySelector('#dlMorphTimelineWrap') : q('#dlTimelineWrap');
+        const tlCanvas = isBlocksMorph ? morphCardEl.querySelector('#dlMorphTimeline') : q('#dlTimeline');
         const dropInd = isBlocksMorph ? morphCardEl.querySelector('#dlMorphDropInd') : q('#dlDropInd');
         const r = (isBlocksMorph || state.activeCol === 1) ? tlWrap?.getBoundingClientRect() : null;
         const overTimeline = Boolean(
@@ -1755,7 +1779,7 @@ function beginDrag(e, kind, id) {
                 drag.ghost.style.width = `${Math.max(180, r.width - 58)}px`;
                 drag.ghost.style.height = `${hPx}px`;
             }
-            applyLivePreview(drag.previewPlan, e.clientY);
+            applyLivePreview(drag.previewPlan, e.clientY, tlCanvas);
         } else {
             drag.dropStartMin = null;
             drag.previewPlan = null;
@@ -2033,7 +2057,7 @@ function beginDrag(e, kind, id) {
                 clearMorphReturnTimer();
                 closeMorph();
             }
-} finally {
+        } finally {
             q('.dl-shell')?.classList.remove('is-dragging');
             if (drag?.captureEl && drag.pointerId != null) {
                 try {
@@ -2219,11 +2243,7 @@ function beginDrag(e, kind, id) {
         setCol(state.activeCol);
         if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
         if (morphCardEl && !morphCardEl.hidden && morphKind) {
-            const target = computeMorphBounds(morphKind);
-            morphCardEl.style.left = `${target.left}px`;
-            morphCardEl.style.top = `${target.top}px`;
-            morphCardEl.style.width = `${target.width}px`;
-            morphCardEl.style.height = `${target.height}px`;
+            applyMorphBounds(computeMorphBounds(morphKind));
         }
     };
 
@@ -2310,7 +2330,8 @@ function beginDrag(e, kind, id) {
 
     render();
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
-return () => {
+
+    return () => {
         stopAutoScroll();
         clearLeftDwell();
         clearColHoverDwell();
@@ -2343,5 +2364,4 @@ return () => {
         releaseScrollLock();
         destroy();
     };
-
 }
