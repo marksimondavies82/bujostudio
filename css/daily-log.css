@@ -1179,7 +1179,7 @@ html.dark-theme .dl-tasks-scroll .dl-sched-card {
 
 html.dark-theme .dl-sched-card-head {
     color: #fde68a;
-   /* =====================================================================
+/* =====================================================================
    TIME-SLOT CONTAINER BACKDROPS & EXPANDABLE RIGHT SPINE
    ===================================================================== */
 
@@ -1224,22 +1224,21 @@ html.dark-theme .dl-sched-card-head {
     padding: 0;
     overflow: visible;
     border-radius: 14px;
-    background: linear-gradient(155deg, rgba(252, 238, 216, 0.55), rgba(244, 220, 182, 0.42));
-    border: 1.5px solid rgba(180, 83, 9, 0.45);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    background: linear-gradient(155deg, rgba(252, 238, 216, 0.55), rgba(244, 220, 182, 0.42)) !important;
+    border: 1.5px solid rgba(180, 83, 9, 0.45) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
 
-/* Lift expanded container above overlapping normal cards (z-index: 5) */
 .tb-block-card.is-slot-container.is-spine-expanded {
     z-index: 20;
 }
 
 html.dark-theme .tb-block-card.is-slot-container {
-    background: linear-gradient(155deg, rgba(180, 83, 9, 0.2), rgba(146, 64, 14, 0.14));
-    border-color: rgba(251, 191, 36, 0.34);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    background: linear-gradient(155deg, rgba(180, 83, 9, 0.2), rgba(146, 64, 14, 0.14)) !important;
+    border-color: rgba(251, 191, 36, 0.34) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
 }
 
 /* Hide legacy left/top container controls & floating popover */
@@ -1256,7 +1255,7 @@ html.dark-theme .tb-block-card.is-slot-container {
 .tb-block-card.is-slot-container .dl-container-left-grip {
     position: absolute;
     top: 50%;
-    left: 56px; /* sits at the task-card lane edge, clear of hour labels */
+    left: 56px;
     transform: translateY(-50%);
     z-index: 16;
     display: inline-flex;
@@ -1280,7 +1279,7 @@ html.dark-theme .tb-block-card.is-slot-container {
     transform: translateY(-50%) scale(0.96);
 }
 
-/* Thick colored end panel on the RIGHT side (matches normal card accent weight) */
+/* Thick colored end panel on the RIGHT side */
 .tb-block-card.is-slot-container .dl-container-spine {
     position: absolute;
     top: 0;
@@ -1305,7 +1304,6 @@ html.dark-theme .tb-block-card.is-slot-container {
                 box-shadow 160ms ease;
 }
 
-/* Center the vertical title halfway down the right spine */
 .tb-block-card.is-slot-container .dl-container-spine-head {
     width: 100%;
     flex: 1 1 auto;
@@ -1335,7 +1333,7 @@ html.dark-theme .tb-block-card.is-slot-container {
     gap: 6px;
 }
 
-/* Expanded spine command center: grows vertically if container is under ~3h */
+/* Expanded spine command center */
 .tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine {
     width: clamp(156px, 46vw, 208px);
     min-height: 100%;
@@ -1399,5 +1397,4 @@ html.dark-theme .tb-block-card.is-slot-container {
 .dl-spine-dur-row .dl-spine-btn {
     text-align: center;
     padding: 5px 4px;
-}
 }
