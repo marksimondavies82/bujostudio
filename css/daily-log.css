@@ -678,13 +678,17 @@ g .dl-tasks-scroll .dl-row {
 
 .tb-scroll {
     position: relative;
+    width: calc(100% + 24px);
+    margin-left: -12px;
+    margin-right: -12px;
     height: clamp(320px, calc(100dvh - 235px), 680px);
     overflow-y: auto;
-    overflow-x: visible;
+    overflow-x: clip;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    padding: 6px 2px 32px;
+    padding: 6px 14px 32px;
+    box-sizing: border-box;
     background: transparent;
     border: none;
     box-shadow: none;
@@ -1201,14 +1205,17 @@ html.dark-theme .dl-sched-card-head {
 
 /* Normal blocks stay above container backdrops */
 .tb-block-card:not(.is-slot-container) {
+    left: 62px;
+    right: 28px;
     z-index: 5;
 }
 
 /* Container backdrop spans past both the hour labels and normal cards */
+
 .tb-block-card.is-slot-container {
     z-index: 1;
-    left: -16px;
-    right: -16px;
+    left: 2px;
+    right: 2px;
     min-height: 46px;
     padding: 8px 34px 8px 10px;
     background: linear-gradient(155deg, rgba(252, 238, 216, 0.55), rgba(244, 220, 182, 0.42));
@@ -1217,7 +1224,6 @@ html.dark-theme .dl-sched-card-head {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
-
 html.dark-theme .tb-block-card.is-slot-container {
     background: linear-gradient(155deg, rgba(180, 83, 9, 0.2), rgba(146, 64, 14, 0.14));
     border-color: rgba(251, 191, 36, 0.34);
@@ -1267,7 +1273,7 @@ html.dark-theme .tb-block-card.is-slot-container {
     position: absolute;
     top: 30px;
     bottom: 8px;
-    right: 2px;
+    right: 6px;
     width: 22px;
     display: flex;
     align-items: center;
