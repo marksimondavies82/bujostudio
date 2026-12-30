@@ -39,8 +39,6 @@ function logicalDateKey(dateObj = new Date()) {
     return d.toISOString().slice(0, 10);
 }
 
-
-
 function addDaysToDateKey(dateKey, deltaDays) {
     const [y, m, d] = String(dateKey).split('-').map(Number);
     const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays));
@@ -101,11 +99,12 @@ function defaultState() {
         reminderLeadMin: 5,
         composerType: 'task',
         composerDuration: 30,
+        composerIsContainer: false,
         acknowledgedIds: [],
         tasks: [
-            { id: 't1', title: 'Prep morning handover notes', type: 'task', durationMin: 30, status: 'open', scheduledStart: null, carriedDays: 0 },
-            { id: 't2', title: 'Stockroom reset & rotation', type: 'task', durationMin: 240, status: 'open', scheduledStart: null, carriedDays: 1 },
-            { id: 't3', title: 'Quick email sweep', type: 'note', durationMin: 30, status: 'open', scheduledStart: 600, carriedDays: 0 },
+            { id: 't1', title: 'Prep morning handover notes', type: 'task', durationMin: 30, status: 'open', scheduledStart: null, carriedDays: 0, isContainer: false },
+            { id: 't2', title: 'Stockroom reset & rotation', type: 'task', durationMin: 240, status: 'open', scheduledStart: null, carriedDays: 1, isContainer: false },
+            { id: 't3', title: 'Quick email sweep', type: 'note', durationMin: 30, status: 'open', scheduledStart: 600, carriedDays: 0, isContainer: false },
         ],
         routines: [
             { id: 'r1', title: 'Morning Launch', durationMin: 30, items: [] },
@@ -157,10 +156,10 @@ function showUndoBanner(label, onUndo, durationMs = UNDO_MS) {
 }
 
 export function mount(el, ctx = {}) {
-const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
-    mode: 'date-only',
-    value: formatSpreadDateHeading(logicalDateKey()),
-});
+    const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
+        mode: 'date-only',
+        value: formatSpreadDateHeading(logicalDateKey()),
+    });
     const releaseScrollLock = acquireSpreadScrollLock(91);
 
     let state = loadState();
@@ -186,16 +185,19 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
     let lastPointer = null;
     let pendingMigrationSnap = null;
     let pausedPopoverEl = null;
+    let containerMovePopoverEl = null;
+    let containerMoveMenuKey = null;
+    let armedContainerMove = null; // { key, kind, id, mode: 'block' | 'with-contents' } | null
 
     // Tile-morph overlay state
-    let morphKind = null; // 'tasks' | 'blocks' | 'routines' | null
+    let morphKind = null;
     let morphSourceCol = null;
     let morphCloseTimer = null;
     let morphReturnTimer = null;
     let morphBackdropEl = null;
     let morphCardEl = null;
     let morphEntryType = null;
-    let routineDropMode = null; // 'new' | 'existing' | null
+    let routineDropMode = null;
     let routineDropTargetId = null;
 
     const saveState = () => {
@@ -296,6 +298,10 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
                         <button type="button" class="dl-chip ${state.composerDuration === d ? 'is-active' : ''}" data-morph-dur="${d}">${formatDuration(d)}</button>
                     `).join('')}
                 </div>
+                <label class="dl-chip-row" style="align-items:center;gap:8px;cursor:pointer;font-size:12px;font-weight:700;">
+                    <input id="dlMorphContainerCheck" type="checkbox" ${state.composerIsContainer ? 'checked' : ''} />
+                    <span>Time-slot backdrop (share slot with other tasks)</span>
+                </label>
                 <div class="dl-composer-foot">
                     <button type="button" class="dl-btn-secondary" data-morph-close>Cancel</button>
                     <button type="button" class="dl-btn-primary" id="dlMorphAddBtn">Add Task</button>
@@ -303,9 +309,14 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
             `;
 
             const inp = morphCardEl.querySelector('#dlMorphTaskInput');
+            const containerCheck = morphCardEl.querySelector('#dlMorphContainerCheck');
             const refocusInput = () => {
                 requestAnimationFrame(() => inp?.focus({ preventScroll: true }));
             };
+
+            containerCheck?.addEventListener('change', () => {
+                state.composerIsContainer = Boolean(containerCheck.checked);
+            });
 
             const commitMorphTask = ({ keepOpen = false } = {}) => {
                 const title = inp?.value.trim();
@@ -314,14 +325,17 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
                     return;
                 }
                 const chosenType = normalizeEntryType(morphEntryType || state.composerType);
+                const isContainer = Boolean(containerCheck?.checked ?? state.composerIsContainer);
                 state.composerType = chosenType;
+                state.composerIsContainer = false;
                 pushUndo(`Added "${title}"`);
-                createTaskEntry(title, chosenType, state.composerDuration);
+                createTaskEntry(title, chosenType, state.composerDuration, isContainer);
                 saveState();
                 render();
 
                 if (keepOpen) {
                     if (inp) inp.value = '';
+                    if (containerCheck) containerCheck.checked = false;
                     refocusInput();
                 } else {
                     closeMorph({ returnToTasks: true });
@@ -388,7 +402,6 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
             });
             return;
         }
-        
 
         if (kind === 'routines') {
             morphCardEl.innerHTML = `
@@ -487,6 +500,89 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
         morphCardEl = null;
         morphKind = null;
         morphSourceCol = null;
+    }
+
+    function ensureContainerMovePopover() {
+        if (containerMovePopoverEl) return containerMovePopoverEl;
+        containerMovePopoverEl = document.createElement('div');
+        containerMovePopoverEl.id = 'dlContainerMovePopover';
+        containerMovePopoverEl.className = 'dl-container-move-popover';
+        containerMovePopoverEl.hidden = true;
+        containerMovePopoverEl.innerHTML = `
+            <button type="button" class="dl-container-move-option" data-move-mode="block">Block only</button>
+            <button type="button" class="dl-container-move-option" data-move-mode="with-contents">Block + contents</button>
+        `;
+        containerMovePopoverEl.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        containerMovePopoverEl.addEventListener('click', (ev) => {
+            const opt = ev.target.closest('[data-move-mode]');
+            if (!opt || !containerMoveMenuKey) return;
+            ev.stopPropagation();
+            const [kind, id] = containerMoveMenuKey.split(':');
+            armedContainerMove = {
+                key: containerMoveMenuKey,
+                kind,
+                id,
+                mode: opt.dataset.moveMode === 'with-contents' ? 'with-contents' : 'block',
+            };
+            containerMoveMenuKey = null;
+            hideContainerMovePopover();
+            render();
+        });
+        document.body.appendChild(containerMovePopoverEl);
+        return containerMovePopoverEl;
+    }
+
+    function hideContainerMovePopover() {
+        containerMoveMenuKey = null;
+        if (containerMovePopoverEl) containerMovePopoverEl.hidden = true;
+    }
+
+    function positionContainerMovePopover(key) {
+        const pop = ensureContainerMovePopover();
+        const card = body.querySelector(`[data-block-key="${key}"]`) || morphCardEl?.querySelector(`[data-block-key="${key}"]`);
+        if (!card) {
+            hideContainerMovePopover();
+            return;
+        }
+        const cr = card.getBoundingClientRect();
+        const tlWrap = (morphCardEl && !morphCardEl.hidden && morphKind === 'blocks')
+            ? morphCardEl.querySelector('#dlMorphTimelineWrap')
+            : q('#dlTimelineWrap');
+        const tr = tlWrap?.getBoundingClientRect();
+        const left = Math.max(10, (tr ? tr.left : cr.left) - 4);
+        const top = Math.max(76, Math.min(window.innerHeight - 120, cr.top));
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+        pop.hidden = false;
+    }
+
+    function destroyContainerMovePopover() {
+        containerMoveMenuKey = null;
+        if (containerMovePopoverEl) {
+            try { containerMovePopoverEl.remove(); } catch {}
+            containerMovePopoverEl = null;
+        }
+    }
+
+    function collectContainedEntries(containerStart, containerEnd, excludeKey) {
+        const containedTasks = state.tasks
+            .filter((t) =>
+                t.scheduledStart != null &&
+                `task:${t.id}` !== excludeKey &&
+                t.scheduledStart >= containerStart &&
+                t.scheduledStart < containerEnd
+            )
+            .map((t) => ({ kind: 'task', id: t.id, origStart: t.scheduledStart, dur: t.durationMin || 30 }));
+
+        const containedRoutines = state.routineBlocks
+            .filter((b) =>
+                `routine-block:${b.id}` !== excludeKey &&
+                b.start >= containerStart &&
+                b.start < containerEnd
+            )
+            .map((b) => ({ kind: 'routine-block', id: b.id, origStart: b.start, dur: b.durationMin || 30 }));
+
+        return [...containedTasks, ...containedRoutines];
     }
 
     function clearLeftDwell() {
@@ -742,13 +838,19 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
         return Math.ceil(val / SNAP_MIN) * SNAP_MIN;
     }
 
-    function computePlacementPlan(placedKind, placedId, startMin, durationMin) {
+    function computePlacementPlan(placedKind, placedId, startMin, durationMin, placedIsContainer = false) {
         const maxEnd = END_HOUR * 60;
         const clampedStart = Math.max(START_HOUR * 60, Math.min(maxEnd - durationMin, startMin));
 
         const entries = [
             ...state.tasks
-                .filter((t) => t.scheduledStart != null && !(placedKind === 'task' && t.id === placedId))
+                .filter((t) => {
+                    if (t.scheduledStart == null) return false;
+                    if (placedKind === 'task' && t.id === placedId) return false;
+                    if (!placedIsContainer && t.isContainer) return false;
+                    if (placedIsContainer && !t.isContainer) return false;
+                    return true;
+                })
                 .map((t) => ({ key: `task:${t.id}`, kind: 'task', id: t.id, start: t.scheduledStart, dur: t.durationMin || 30 })),
             ...state.routineBlocks
                 .filter((b) => !(placedKind === 'routine-block' && b.id === placedId))
@@ -778,13 +880,13 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
     }
 
     function applyPlacementWithBump(placedKind, placedId, startMin, durationMin) {
-        const plan = computePlacementPlan(placedKind, placedId, startMin, durationMin);
+        const placedTask = placedKind === 'task' ? state.tasks.find((x) => x.id === placedId) : null;
+        const plan = computePlacementPlan(placedKind, placedId, startMin, durationMin, Boolean(placedTask?.isContainer));
 
         if (placedKind === 'task') {
-            const t = state.tasks.find((x) => x.id === placedId);
-            if (t) {
-                t.scheduledStart = plan.startMin;
-                state.acknowledgedIds = state.acknowledgedIds.filter((id) => id !== t.id);
+            if (placedTask) {
+                placedTask.scheduledStart = plan.startMin;
+                state.acknowledgedIds = state.acknowledgedIds.filter((id) => id !== placedTask.id);
             }
         } else if (placedKind === 'routine-block') {
             const b = state.routineBlocks.find((x) => x.id === placedId);
@@ -1105,6 +1207,10 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
                                 <button type="button" class="dl-chip" data-dur="120">2h</button>
                                 <button type="button" class="dl-chip" data-dur="240">4h</button>
                             </div>
+                            <label class="dl-chip-row" style="align-items:center;gap:8px;cursor:pointer;font-size:12px;font-weight:700;">
+                                <input id="dlContainerCheck" type="checkbox" />
+                                <span>Time-slot backdrop (share slot with other tasks)</span>
+                            </label>
                             <div class="dl-composer-foot">
                                 <button type="button" id="dlOpenTaskBtn" class="dl-btn-secondary is-disabled" disabled aria-disabled="true">Open task</button>
                                 <button type="button" id="dlCommitBtn" class="dl-btn-primary">Add</button>
@@ -1120,40 +1226,39 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
             <div class="dl-board-viewport" id="dlViewport">
                 <div class="dl-board-track" id="dlTrack" data-active-col="0">
                     <section class="dl-col is-active" data-col="0">
-<div class="dl-tasks-sticky-top">
-    <div class="dl-controls dl-controls--top">
-        <div class="dl-filter-row" id="dlFilterRow">
-            <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
-            <button type="button" class="dl-chip" data-filter="all">All</button>
-            <button type="button" class="dl-chip" data-filter="done">Done</button>
-            <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
-                <option value="manual">Manual</option>
-                <option value="duration">Duration</option>
-                <option value="newest">Newest</option>
-            </select>
-        </div>
-        <div class="dl-tasks-head-actions">
-            <div class="dl-paused-expandable" id="dlPausedWrap">
-                <button type="button" id="dlPausedToggle" class="dl-paused-pill dl-paused-pill--amber" aria-expanded="false" aria-label="Paused tasks">
-                    <span class="dl-paused-icon" aria-hidden="true">⏸</span>
-                    <span id="dlPausedLabel">Paused · 0</span>
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-  
+                        <div class="dl-tasks-sticky-top">
+                            <div class="dl-controls dl-controls--top">
+                                <div class="dl-filter-row" id="dlFilterRow">
+                                    <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
+                                    <button type="button" class="dl-chip" data-filter="all">All</button>
+                                    <button type="button" class="dl-chip" data-filter="done">Done</button>
+                                    <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
+                                        <option value="manual">Manual</option>
+                                        <option value="duration">Duration</option>
+                                        <option value="newest">Newest</option>
+                                    </select>
+                                </div>
+                                <div class="dl-tasks-head-actions">
+                                    <div class="dl-paused-expandable" id="dlPausedWrap">
+                                        <button type="button" id="dlPausedToggle" class="dl-paused-pill dl-paused-pill--amber" aria-expanded="false" aria-label="Paused tasks">
+                                            <span class="dl-paused-icon" aria-hidden="true">⏸</span>
+                                            <span id="dlPausedLabel">Paused · 0</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
-<div class="dl-tasks-scroll" id="dlTasksScroll">
-    <div id="dlTaskList" class="dl-list"></div>
-    <div class="dl-drawer dl-sched-card" id="dlSchedCard" data-collapsed="true">
-        <button type="button" id="dlSchedToggle" class="dl-sched-card-head" aria-expanded="false">
-            <span id="dlSchedLabel" class="dl-sched-card-title">Scheduled (0)</span>
-            <span class="dl-drawer-chevron" aria-hidden="true">▾</span>
-        </button>
-        <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
-    </div>
-</div>
+                        <div class="dl-tasks-scroll" id="dlTasksScroll">
+                            <div id="dlTaskList" class="dl-list"></div>
+                            <div class="dl-drawer dl-sched-card" id="dlSchedCard" data-collapsed="true">
+                                <button type="button" id="dlSchedToggle" class="dl-sched-card-head" aria-expanded="false">
+                                    <span id="dlSchedLabel" class="dl-sched-card-title">Scheduled (0)</span>
+                                    <span class="dl-drawer-chevron" aria-hidden="true">▾</span>
+                                </button>
+                                <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
+                            </div>
+                        </div>
                     </section>
 
                     <section class="dl-col" data-col="1">
@@ -1250,7 +1355,7 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
         });
     }
 
-    function createTaskEntry(title, type = state.composerType, durationMin = state.composerDuration) {
+    function createTaskEntry(title, type = state.composerType, durationMin = state.composerDuration, isContainer = false) {
         const cleanTitle = String(title || '').trim();
         if (!cleanTitle) return null;
         const entry = {
@@ -1261,6 +1366,7 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
             status: 'open',
             scheduledStart: null,
             carriedDays: 0,
+            isContainer: Boolean(isContainer),
         };
         state.tasks.unshift(entry);
         return entry;
@@ -1377,9 +1483,11 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
     function renderTaskRow(t) {
         const entryType = normalizeEntryType(t.type);
         const sig = entryType === 'event' ? '○' : entryType === 'note' ? '–' : '•';
-        const meta = [formatDuration(t.durationMin), t.carriedDays ? `↳${t.carriedDays}d` : '']
-            .filter(Boolean)
-            .join(' · ');
+        const meta = [
+            t.isContainer ? 'Backdrop' : '',
+            formatDuration(t.durationMin),
+            t.carriedDays ? `↳${t.carriedDays}d` : '',
+        ].filter(Boolean).join(' · ');
         return `
             <div class="bujo-checklist-row task-row dl-row dl-type-${entryType} ${t.status === 'done' ? 'is-done' : ''}" data-type="${entryType}">
                 <button type="button" class="dl-drag-handle dl-handle" data-drag-kind="task" data-drag-id="${t.id}" aria-label="Drag task">⋮⋮</button>
@@ -1408,13 +1516,7 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
             ? queue.map(renderTaskRow).join('')
             : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No tasks here.</div>';
 
-
-        const pausedLabel = q('#dlPausedLabel');
-        const pausedToggle = q('#dlPausedToggle');
-        const pausedBody = ensurePausedPopover();
-        const pausedWrap = q('#dlPausedWrap');
-    if (pausedLabel) pausedLabel.textContent = `Paused · ${paused.length}`;
- const schedCard = q('#dlSchedCard');
+        const schedCard = q('#dlSchedCard');
         const schedLabel = q('#dlSchedLabel');
         const schedToggle = q('#dlSchedToggle');
         const schedBody = q('#dlSchedBody');
@@ -1428,7 +1530,11 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
             schedBody.innerHTML = state.scheduledOpen ? scheduled.map(renderTaskRow).join('') : '';
         }
 
-        
+        const pausedLabel = q('#dlPausedLabel');
+        const pausedToggle = q('#dlPausedToggle');
+        const pausedBody = ensurePausedPopover();
+        const pausedWrap = q('#dlPausedWrap');
+        if (pausedLabel) pausedLabel.textContent = `Paused · ${paused.length}`;
         if (pausedToggle && pausedBody) {
             pausedToggle.setAttribute('aria-expanded', String(state.pausedOpen));
             pausedWrap?.classList.toggle('is-open', Boolean(state.pausedOpen));
@@ -1466,6 +1572,7 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
                 entryType: normalizeEntryType(t.type),
                 title: t.title,
                 done: t.status === 'done',
+                isContainer: Boolean(t.isContainer),
                 start: t.scheduledStart,
                 dur: t.durationMin || 30,
             })),
@@ -1475,6 +1582,7 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
                 entryType: 'routine',
                 title: b.title,
                 done: false,
+                isContainer: false,
                 start: b.start,
                 dur: b.durationMin || 30,
             })),
@@ -1484,11 +1592,16 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
             const top = ((b.start - START_HOUR * 60) / 60) * HOUR_PX;
             const height = Math.max(30, (b.dur / 60) * HOUR_PX - 2);
             const blockKind = b.kind === 'task' ? 'task' : 'routine-block';
+            const blockKey = `${blockKind}:${b.id}`;
+            const isArmed = Boolean(armedContainerMove && armedContainerMove.key === blockKey);
+            const moveLabel = isArmed
+                ? (armedContainerMove.mode === 'with-contents' ? 'Armed (+all)' : 'Armed')
+                : 'Move';
 
             return `
                 <div
-                    class="tb-block-card dl-block is-${b.entryType} dl-type-${b.entryType} ${b.done ? 'is-done' : ''}"
-                    data-block-key="${blockKind}:${b.id}"
+                    class="tb-block-card dl-block is-${b.entryType} dl-type-${b.entryType} ${b.done ? 'is-done' : ''} ${b.isContainer ? 'is-slot-container' : ''} ${isArmed ? 'is-move-armed' : ''}"
+                    data-block-key="${blockKey}"
                     data-base-top="${top}"
                     style="top:${top}px;height:${height}px;"
                 >
@@ -1497,7 +1610,10 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
                             <button type="button" class="dl-drag-handle dl-block-handle" data-drag-kind="${blockKind}" data-drag-id="${b.id}" aria-label="Move block">⋮⋮</button>
                             <span class="tb-block-title truncate">${escapeHtml(b.title)}</span>
                         </div>
-                        <button type="button" class="dl-block-remove" data-unblock-kind="${b.kind}" data-unblock-id="${b.id}" aria-label="Remove">×</button>
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${b.isContainer ? `<button type="button" class="dl-container-move-btn ${isArmed ? 'is-armed' : ''}" data-container-move-key="${blockKey}">${moveLabel}</button>` : ''}
+                            <button type="button" class="dl-block-remove" data-unblock-kind="${b.kind}" data-unblock-id="${b.id}" aria-label="Remove">×</button>
+                        </div>
                     </div>
                     <div class="tb-block-meta">${minToTime(b.start)} – ${minToTime(b.start + b.dur)} · ${formatDuration(b.dur)}</div>
                 </div>
@@ -1528,14 +1644,22 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
         syncComposerActions();
         renderPresetsDrawer();
         syncMorphTimeline();
-     const activeDateKey = state.activeDate || logicalDateKey();
+
+        if (containerMoveMenuKey) {
+            requestAnimationFrame(() => positionContainerMovePopover(containerMoveMenuKey));
+        }
+
+        const activeDateKey = state.activeDate || logicalDateKey();
         const headingText = formatSpreadDateHeading(activeDateKey);
-        const headerRoot = el.closest('.spread-shell') || el.parentElement || document;
-        const spreadHeading =
-  el.querySelector('.spread-header__date, .spread-header__title') ||
+        if (typeof setHeaderValue === 'function') {
+            setHeaderValue(headingText);
+        } else {
+            const headerRoot = el.closest('.spread-shell') || el.parentElement || document;
+            const spreadHeading =
+                el.querySelector('.spread-header__date, .spread-header__title') ||
                 headerRoot.querySelector('.spread-header__date, .spread-header__title');
             if (spreadHeading) spreadHeading.textContent = headingText;
-        
+        }
     }
 
     function getPreviewRoots() {
@@ -1588,7 +1712,7 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
         }
     }
 
-function tickAutoScroll() {
+    function tickAutoScroll() {
         if (!drag || !lastPointer) {
             scrollRaf = null;
             return;
@@ -1648,6 +1772,13 @@ function tickAutoScroll() {
         else if (kind === 'routine-block') item = state.routineBlocks.find((b) => b.id === id);
         if (!item) return;
 
+        const blockKey = `${kind}:${id}`;
+        if (kind === 'task' && item.isContainer && item.scheduledStart != null) {
+            if (!armedContainerMove || armedContainerMove.key !== blockKey) return;
+        }
+
+        hideContainerMovePopover();
+
         if (e.pointerType !== 'touch' || e.cancelable) {
             e.preventDefault();
         }
@@ -1666,6 +1797,13 @@ function tickAutoScroll() {
         const durationMin = item.durationMin || 30;
         const entryType = kind === 'routine' || kind === 'routine-block' ? 'routine' : normalizeEntryType(item.type);
         const isExistingBlock = kind === 'routine-block' || (kind === 'task' && item.scheduledStart != null);
+        const containerMoveMode = armedContainerMove && armedContainerMove.key === blockKey
+            ? armedContainerMove.mode
+            : null;
+        const origStart = kind === 'task' ? item.scheduledStart : item.start;
+        const containedEntries = (isExistingBlock && containerMoveMode === 'with-contents' && origStart != null)
+            ? collectContainedEntries(origStart, origStart + durationMin, blockKey)
+            : [];
 
         const sourceRow = handle?.closest('.dl-row, .dl-block') || null;
         const sourceColAttr = handle?.closest('.dl-col')?.dataset.col;
@@ -1688,7 +1826,7 @@ function tickAutoScroll() {
         ghost.style.gap = '8px';
 
         const defaultTag = isExistingBlock
-            ? '→ Tasks / Routines'
+            ? (containerMoveMode === 'with-contents' ? 'Move + contents' : '→ Tasks / Routines')
             : `${formatDuration(durationMin)} · → Time Blocks`;
 
         ghost.innerHTML = `
@@ -1713,6 +1851,10 @@ function tickAutoScroll() {
             entryType,
             durationMin,
             isExistingBlock,
+            isContainer: Boolean(kind === 'task' && item.isContainer),
+            containerMoveMode,
+            origStart,
+            containedEntries,
             startedFromBlock: isExistingBlock,
             startX: e.clientX,
             sourceCol,
@@ -1828,7 +1970,7 @@ function tickAutoScroll() {
                 Math.min(END_HOUR * 60 - drag.durationMin, Math.round(raw / SNAP_MIN) * SNAP_MIN)
             );
             drag.dropStartMin = snapped;
-            drag.previewPlan = computePlacementPlan(drag.kind, drag.id, snapped, drag.durationMin);
+            drag.previewPlan = computePlacementPlan(drag.kind, drag.id, snapped, drag.durationMin, drag.isContainer);
 
             dropInd.hidden = false;
             dropInd.style.top = `${((snapped - START_HOUR * 60) / 60) * HOUR_PX}px`;
@@ -1860,7 +2002,10 @@ function tickAutoScroll() {
             if (tagEl) {
                 let baseTag = `${formatDuration(drag.durationMin)} · → Time Blocks`;
                 if (overTimeline && drag.dropStartMin != null) {
-                    baseTag = `Slot ${minToTime(drag.dropStartMin)}`;
+                    const suffix = drag.containerMoveMode === 'with-contents'
+                        ? ` (+${drag.containedEntries?.length || 0})`
+                        : '';
+                    baseTag = `Slot ${minToTime(drag.dropStartMin)}${suffix}`;
                 } else if (isRoutinesMorph && routineDropMode === 'existing' && routineDropTargetId) {
                     const targetRoutine = state.routines.find((rt) => rt.id === routineDropTargetId);
                     baseTag = `→ ${targetRoutine?.title || 'Routine'}`;
@@ -1888,7 +2033,7 @@ function tickAutoScroll() {
             return;
         }
 
-        const canMigrateLeft = inLeft && drag.kind === 'task' && drag.sourceCol === 0 && state.activeCol === 0;
+        const canMigrateLeft = inLeft && drag.kind === 'task' && drag.sourceCol === 0 && state.activeCol === 0 && !drag.isContainer;
         if (canMigrateLeft) {
             const migrateDwellMs = drag.startX < EDGE_PX * 2.5 ? 700 : 320;
             if (!leftDwellTimer) {
@@ -1972,6 +2117,7 @@ function tickAutoScroll() {
                             ...batch.map((t) => ({ id: t.id, title: t.title, durationMin: t.durationMin || 30 })),
                         ];
                         batch.forEach((t) => { t.scheduledStart = null; });
+                        armedContainerMove = null;
                         saveState();
                         render();
                         checkDayClear();
@@ -1998,6 +2144,7 @@ function tickAutoScroll() {
                         items: batch.map((t) => ({ id: t.id, title: t.title, durationMin: t.durationMin || 30 })),
                     });
                     batch.forEach((t) => { t.scheduledStart = null; });
+                    armedContainerMove = null;
                     saveState();
                     render();
                     checkDayClear();
@@ -2038,6 +2185,7 @@ function tickAutoScroll() {
                         state.routineBlocks = state.routineBlocks.filter((b) => b.id !== drag.id);
                     }
                 }
+                armedContainerMove = null;
                 saveState();
                 render();
                 checkDayClear();
@@ -2049,6 +2197,7 @@ function tickAutoScroll() {
 
             if (drag.dropStartMin != null) {
                 const title = drag.item.title;
+                const oldStart = drag.origStart;
                 if (drag.kind === 'task') {
                     const wasScheduled = drag.item.scheduledStart != null;
                     pushUndo(
@@ -2067,6 +2216,21 @@ function tickAutoScroll() {
                         totalBumped += bumpedCount;
                         cursorMin = snapMin(startMin + dur);
                     });
+
+                    if (drag.isContainer && drag.containerMoveMode === 'with-contents' && oldStart != null && drag.containedEntries?.length) {
+                        const deltaMin = drag.item.scheduledStart - oldStart;
+                        const maxEnd = END_HOUR * 60;
+                        for (const entry of drag.containedEntries) {
+                            const nextStart = Math.max(START_HOUR * 60, Math.min(maxEnd - entry.dur, entry.origStart + deltaMin));
+                            if (entry.kind === 'task') {
+                                const t = state.tasks.find((x) => x.id === entry.id);
+                                if (t) t.scheduledStart = nextStart;
+                            } else if (entry.kind === 'routine-block') {
+                                const b = state.routineBlocks.find((x) => x.id === entry.id);
+                                if (b) b.start = nextStart;
+                            }
+                        }
+                    }
 
                     if (totalBumped > 0) {
                         notifyDock(
@@ -2098,6 +2262,7 @@ function tickAutoScroll() {
                     }
                 }
 
+                armedContainerMove = null;
                 saveState();
                 render();
                 if (drag.kind === 'task') checkDayClear();
@@ -2186,7 +2351,7 @@ function tickAutoScroll() {
             const chosen = presets.filter((p) => selectedPresetIds.has(p.id));
             if (!chosen.length) return;
             pushUndo(chosen.length === 1 ? `Added "${chosen[0].title}"` : `Added ${chosen.length} preset tasks`);
-            chosen.forEach((p) => createTaskEntry(p.title, p.type, p.durationMin));
+            chosen.forEach((p) => createTaskEntry(p.title, p.type, p.durationMin, false));
             selectedPresetIds.clear();
             presetsDrawerOpen = false;
             setComposerOpen(false);
@@ -2232,11 +2397,14 @@ function tickAutoScroll() {
     if (openTaskBtn) {
         openTaskBtn.onclick = () => {
             const input = q('#dlQuickInput');
+            const containerCheck = q('#dlContainerCheck');
             const title = input?.value.trim();
             if (!title) return;
+            const isContainer = Boolean(containerCheck?.checked);
             pushUndo(`Added "${title}"`);
-            const entry = createTaskEntry(title, state.composerType, state.composerDuration);
+            const entry = createTaskEntry(title, state.composerType, state.composerDuration, isContainer);
             if (input) input.value = '';
+            if (containerCheck) containerCheck.checked = false;
             syncComposerActions();
             setComposerOpen(false);
             saveState();
@@ -2249,11 +2417,14 @@ function tickAutoScroll() {
     if (commitBtn) {
         commitBtn.onclick = () => {
             const input = q('#dlQuickInput');
+            const containerCheck = q('#dlContainerCheck');
             const title = input?.value.trim();
             if (!title) return;
+            const isContainer = Boolean(containerCheck?.checked);
             pushUndo(`Added "${title}"`);
-            createTaskEntry(title, state.composerType, state.composerDuration);
+            createTaskEntry(title, state.composerType, state.composerDuration, isContainer);
             if (input) input.value = '';
+            if (containerCheck) containerCheck.checked = false;
             syncComposerActions();
             setComposerOpen(false);
             saveState();
@@ -2303,6 +2474,7 @@ function tickAutoScroll() {
     const onResize = () => {
         setCol(state.activeCol);
         if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
+        if (containerMoveMenuKey) requestAnimationFrame(() => positionContainerMovePopover(containerMoveMenuKey));
         if (morphCardEl && !morphCardEl.hidden && morphKind) {
             applyMorphBounds(computeMorphBounds(morphKind));
         }
@@ -2314,12 +2486,34 @@ function tickAutoScroll() {
             saveState();
             render();
         }
+        if (containerMoveMenuKey && !e.target.closest('[data-container-move-key], #dlContainerMovePopover')) {
+            hideContainerMovePopover();
+        }
     };
 
     window.addEventListener('resize', onResize);
     document.addEventListener('click', onDocumentClick);
 
     const onBodyClick = (e) => {
+        const moveBtn = e.target.closest('[data-container-move-key]');
+        if (moveBtn) {
+            e.stopPropagation();
+            const key = moveBtn.dataset.containerMoveKey;
+            if (armedContainerMove?.key === key) {
+                armedContainerMove = null;
+                hideContainerMovePopover();
+                render();
+                return;
+            }
+            if (containerMoveMenuKey === key) {
+                hideContainerMovePopover();
+                return;
+            }
+            containerMoveMenuKey = key;
+            positionContainerMovePopover(key);
+            return;
+        }
+
         const taskPlusBtn = e.target.closest('[data-dl-task-plus]');
         if (taskPlusBtn) {
             e.stopPropagation();
@@ -2367,6 +2561,9 @@ function tickAutoScroll() {
 
         const unblockBtn = e.target.closest('[data-unblock-id]');
         if (unblockBtn) {
+            const key = `${unblockBtn.dataset.unblockKind === 'task' ? 'task' : 'routine-block'}:${unblockBtn.dataset.unblockId}`;
+            if (armedContainerMove?.key === key) armedContainerMove = null;
+            if (containerMoveMenuKey === key) hideContainerMovePopover();
             pushUndo('Removed from timeline');
             if (unblockBtn.dataset.unblockKind === 'task') {
                 const t = state.tasks.find((x) => x.id === unblockBtn.dataset.unblockId);
@@ -2380,7 +2577,7 @@ function tickAutoScroll() {
     };
 
     const onBodyPointerDown = (e) => {
-        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], [data-dl-task-plus], #dlPausedWrap, #dlPausedBody')) return;
+        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], [data-dl-task-plus], [data-container-move-key], #dlContainerMovePopover, #dlPausedWrap, #dlPausedBody')) return;
         const handle = e.target.closest('[data-drag-kind]');
         if (!handle) return;
         beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
@@ -2409,8 +2606,10 @@ function tickAutoScroll() {
         }
 
         pendingBatchIds = null;
+        armedContainerMove = null;
         migrationTray.close();
         destroyPausedPopover();
+        destroyContainerMovePopover();
         destroyMorphNodes();
         clearGhost();
         drag = null;
