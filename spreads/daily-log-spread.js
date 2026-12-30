@@ -1554,7 +1554,7 @@ export function mount(el, ctx = {}) {
         scrollRaf = requestAnimationFrame(tickAutoScroll);
     }
 
-    function beginDrag(e, kind, id) {
+function beginDrag(e, kind, id) {
         const handle = e.target?.closest?.('[data-drag-kind]');
         if (!handle) return;
 
@@ -1573,6 +1573,11 @@ export function mount(el, ctx = {}) {
         clearGhost();
         clearLeftDwell();
         stopAutoScroll();
+
+        try {
+            handle.setPointerCapture?.(e.pointerId);
+        } catch {}
+        q('.dl-shell')?.classList.add('is-dragging');
 
         const durationMin = item.durationMin || 30;
         const entryType = kind === 'routine' || kind === 'routine-block' ? 'routine' : normalizeEntryType(item.type);
@@ -1627,6 +1632,8 @@ export function mount(el, ctx = {}) {
             startedFromBlock: isExistingBlock,
             startX: e.clientX,
             sourceCol,
+            pointerId: e.pointerId,
+            captureEl: handle,
             scoopedIds: [],
             ghost,
             sourceRect,
@@ -1640,7 +1647,7 @@ export function mount(el, ctx = {}) {
         lastPointer = { clientX: e.clientX, clientY: e.clientY };
         onDragMove(e);
         scrollRaf = requestAnimationFrame(tickAutoScroll);
-        window.addEventListener('pointermove', onDragMove);
+        window.addEventListener('pointermove', onDragMove, { passive: false });
         window.addEventListener('pointerup', onDragEnd);
         window.addEventListener('pointercancel', onDragEnd);
     }
