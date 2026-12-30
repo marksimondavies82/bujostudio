@@ -1405,11 +1405,7 @@ export function mount(el, ctx = {}) {
             schedBody.innerHTML = state.scheduledOpen ? scheduled.map(renderTaskRow).join('') : '';
         }
 
-        const pausedLabel = q('#dlPausedLabel');
-        const pausedToggle = q('#dlPausedToggle');
-        const pausedBody = ensurePausedPopover();
-        const pausedWrap = q('#dlPausedWrap');
-        if (pausedLabel) pausedLabel.textContent = String(paused.length);
+        
         if (pausedToggle && pausedBody) {
             pausedToggle.setAttribute('aria-expanded', String(state.pausedOpen));
             pausedWrap?.classList.toggle('is-open', Boolean(state.pausedOpen));
