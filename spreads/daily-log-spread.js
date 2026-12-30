@@ -393,6 +393,7 @@ export function mount(el, ctx = {}) {
             });
             return;
         }
+        
 
         if (kind === 'routines') {
             morphCardEl.innerHTML = `
@@ -1539,6 +1540,10 @@ export function mount(el, ctx = {}) {
         syncComposerActions();
         renderPresetsDrawer();
         syncMorphTimeline();
+        const activeDateKey = state.activeDate || logicalDateKey();
+        const headingText = formatSpreadDateHeading(activeDateKey);
+        const spreadHeading = el.querySelector('.spread-date-title, .bujo-spread-date, [data-spread-date]');
+        if (spreadHeading) spreadHeading.textContent = headingText;
     }
 
     function getPreviewRoots() {
