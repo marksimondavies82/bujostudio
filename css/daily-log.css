@@ -1252,7 +1252,57 @@ html.dark-theme .tb-block-card.is-slot-container {
 .dl-container-move-popover {
     display: none;
 }
+/* Left-hand drag grip: only shown after choosing a Move option */
+.tb-block-card.is-slot-container .dl-container-left-grip {
+    position: absolute;
+    top: 50%;
+    left: 56px; /* sits at the task-card lane edge, clear of hour labels */
+    transform: translateY(-50%);
+    z-index: 16;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1.5px solid #b45309;
+    background: #fbbf24;
+    color: #1f1300;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: grab;
+    touch-action: none;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+}
 
+.tb-block-card.is-slot-container .dl-container-left-grip:active {
+    cursor: grabbing;
+    transform: translateY(-50%) scale(0.96);
+}
+
+/* Expanded spine command center: grows vertically if container is under ~3h */
+.tb-block-card.is-slot-container.is-spine-expanded {
+    z-index: 20;
+}
+
+.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine {
+    width: clamp(156px, 46vw, 208px);
+    min-height: 100%;
+    height: auto;
+    bottom: auto;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 10px;
+    gap: 6px;
+    background: linear-gradient(165deg, #b45309 0%, #78350f 100%);
+    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.28);
+    cursor: default;
+}
+
+.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine-controls {
+    display: flex;
+    flex-shrink: 0;
+}
 /* Thick colored end panel on the RIGHT side (matches normal card accent weight) */
 .tb-block-card.is-slot-container .dl-container-spine {
     position: absolute;
