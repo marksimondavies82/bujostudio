@@ -1588,7 +1588,7 @@ export function mount(el, ctx = {}) {
             })),
         ];
 
-        const blocksHtml = blocks.map((b) => {
+const blocksHtml = blocks.map((b) => {
             const top = ((b.start - START_HOUR * 60) / 60) * HOUR_PX;
             const height = Math.max(30, (b.dur / 60) * HOUR_PX - 2);
             const blockKind = b.kind === 'task' ? 'task' : 'routine-block';
@@ -1598,6 +1598,7 @@ export function mount(el, ctx = {}) {
                 ? (armedContainerMove.mode === 'with-contents' ? 'Armed (+all)' : 'Armed')
                 : 'Move';
 
+            
             return `
                 <div
                     class="tb-block-card dl-block is-${b.entryType} dl-type-${b.entryType} ${b.done ? 'is-done' : ''} ${b.isContainer ? 'is-slot-container' : ''} ${isArmed ? 'is-move-armed' : ''}"
@@ -1605,22 +1606,33 @@ export function mount(el, ctx = {}) {
                     data-base-top="${top}"
                     style="top:${top}px;height:${height}px;"
                 >
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 min-w-0">
+                    ${b.isContainer ? `
+                        <div class="dl-container-left">
                             <button type="button" class="dl-drag-handle dl-block-handle" data-drag-kind="${blockKind}" data-drag-id="${b.id}" aria-label="Move block">⋮⋮</button>
-                            <span class="tb-block-title truncate">${escapeHtml(b.title)}</span>
+                            <button type="button" class="dl-container-move-btn ${isArmed ? 'is-armed' : ''}" data-container-move-key="${blockKey}">${moveLabel}</button>
                         </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            ${b.isContainer ? `<button type="button" class="dl-container-move-btn ${isArmed ? 'is-armed' : ''}" data-container-move-key="${blockKey}">${moveLabel}</button>` : ''}
+                        <span class="dl-container-spine-title">${escapeHtml(b.title)}</span>
+                        <button type="button" class="dl-block-remove" data-unblock-kind="${b.kind}" data-unblock-id="${b.id}" aria-label="Remove">×</button>
+                    ` : `
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <button type="button" class="dl-drag-handle dl-block-handle" data-drag-kind="${blockKind}" data-drag-id="${b.id}" aria-label="Move block">⋮⋮</button>
+                                <span class="tb-block-title truncate">${escapeHtml(b.title)}</span>
+                            </div>
                             <button type="button" class="dl-block-remove" data-unblock-kind="${b.kind}" data-unblock-id="${b.id}" aria-label="Remove">×</button>
                         </div>
-                    </div>
-                    <div class="tb-block-meta">${minToTime(b.start)} – ${minToTime(b.start + b.dur)} · ${formatDuration(b.dur)}</div>
+                        <div class="tb-block-meta">${minToTime(b.start)} – ${minToTime(b.start + b.dur)} · ${formatDuration(b.dur)}</div>
+                    `}
                 </div>
             `;
         }).join('');
 
         q('#dlTimeline').innerHTML = hoursHtml.join('') + blocksHtml;
+        const timelineEl = q('#dlTimeline');
+        if (timelineEl) {
+            timelineEl.classList.toggle('has-slot-container', blocks.some((b) => b.isContainer));
+            timelineEl.innerHTML = hoursHtml.join('') + blocksHtml;
+        }
 
         q('#dlRoutineList').innerHTML = state.routines.map((r) => {
             const placed = state.routineBlocks.find((b) => b.routineId === r.id);
