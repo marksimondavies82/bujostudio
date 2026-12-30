@@ -39,11 +39,6 @@ function logicalDateKey(dateObj = new Date()) {
     return d.toISOString().slice(0, 10);
 }
 
-function logicalDateKey(dateObj = new Date()) {
-    const d = new Date(dateObj.getTime());
-    if (d.getHours() < ROLLOVER_HOUR) d.setDate(d.getDate() - 1);
-    return d.toISOString().slice(0, 10);
-}
 
 // ── PASTE addDaysToDateKey + formatSpreadDateHeading HERE ──
 function addDaysToDateKey(dateKey, deltaDays) {
@@ -1147,14 +1142,7 @@ export function mount(el, ctx = {}) {
         </div>
     </div>
 </div>
-    <div class="dl-controls dl-controls--sub">
-        <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
-            <option value="manual">Manual</option>
-            <option value="duration">Duration</option>
-            <option value="newest">Newest</option>
-        </select>
-    </div>
-</div>
+  
 
 <div class="dl-tasks-scroll" id="dlTasksScroll">
     <div id="dlTaskList" class="dl-list"></div>
