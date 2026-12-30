@@ -680,7 +680,7 @@ g .dl-tasks-scroll .dl-row {
     position: relative;
     height: clamp(320px, calc(100dvh - 235px), 680px);
     overflow-y: auto;
-    overflow-x: hidden;
+    overflow-x: visible;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     touch-action: pan-y;
@@ -1207,8 +1207,8 @@ html.dark-theme .dl-sched-card-head {
 /* Container backdrop spans past both the hour labels and normal cards */
 .tb-block-card.is-slot-container {
     z-index: 1;
-    left: -14px;
-    right: -14px;
+    left: -16px;
+    right: -16px;
     min-height: 46px;
     padding: 8px 34px 8px 10px;
     background: linear-gradient(155deg, rgba(252, 238, 216, 0.55), rgba(244, 220, 182, 0.42));
@@ -1267,7 +1267,7 @@ html.dark-theme .tb-block-card.is-slot-container {
     position: absolute;
     top: 30px;
     bottom: 8px;
-    right: 3px;
+    right: 2px;
     width: 22px;
     display: flex;
     align-items: center;
