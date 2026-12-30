@@ -570,7 +570,7 @@ if (scoopHoverId === candidateId && !scoopHoverStart && speed > SCOOP_MAX_SPEED_
                 }
             }, SCOOP_SETTLE_MS);
         }
-
+    }
 function armScoopProgress(candidateId, row) {
     scoopSettleTimer = null;
     if (!drag || scoopHoverId !== candidateId || !row?.isConnected) return;
@@ -608,7 +608,8 @@ scoopTimer = setTimeout(() => {
             syncGhostStack();
             stopScoopDwell();
         }, SCOOP_DWELL_MS);
-
+}
+}
     function clearGhost() {
         stopScoopDwell();
         clearScoopVisuals();
