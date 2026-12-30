@@ -545,9 +545,16 @@ export function mount(el, ctx = {}) {
             return;
         }
 
-        if (scoopHoverId === candidateId && !scoopHoverStart && speed > SCOOP_MAX_SPEED_PX_PER_MS) {
+if (scoopHoverId === candidateId && !scoopHoverStart && speed > SCOOP_MAX_SPEED_PX_PER_MS) {
             clearTimeout(scoopSettleTimer);
-            scoopSettleTimer = setTimeout(() => armScoopProgress(candidateId, row), SCOOP_SETTLE_MS);
+            scoopSettleTimer = setTimeout(() => {
+                const liveRow = row?.isConnected
+                    ? row
+                    : body.querySelector(`[data-drag-id="${candidateId}"]`)?.closest('.dl-row');
+                if (drag && scoopHoverId === candidateId && liveRow?.isConnected) {
+                    armScoopProgress(candidateId, liveRow);
+                }
+            }, SCOOP_SETTLE_MS);
             return;
         }
 
@@ -555,12 +562,14 @@ export function mount(el, ctx = {}) {
             stopScoopDwell();
             scoopHoverId = candidateId;
             scoopSettleTimer = setTimeout(() => {
-                if (drag && scoopHoverId === candidateId && row?.isConnected) {
-                    armScoopProgress(candidateId, row);
+                const liveRow = row?.isConnected
+                    ? row
+                    : body.querySelector(`[data-drag-id="${candidateId}"]`)?.closest('.dl-row');
+                if (drag && scoopHoverId === candidateId && liveRow?.isConnected) {
+                    armScoopProgress(candidateId, liveRow);
                 }
             }, SCOOP_SETTLE_MS);
         }
-    }
 
 function armScoopProgress(candidateId, row) {
     scoopSettleTimer = null;
@@ -585,18 +594,20 @@ function armScoopProgress(candidateId, row) {
     };
     scoopRaf = requestAnimationFrame(tickProgress);
 
-    scoopTimer = setTimeout(() => {
-        if (!drag || scoopHoverId !== candidateId) return;
-        if (!drag.scoopedIds.includes(candidateId)) {
-            drag.scoopedIds.push(candidateId);
-        }
-        row.classList.remove('is-scoop-hover');
-        row.style.removeProperty('--scoop-progress');
-        row.classList.add('is-scooped');
-        syncGhostStack();
-        stopScoopDwell();
-    }, SCOOP_DWELL_MS);
-}
+scoopTimer = setTimeout(() => {
+            if (!drag || scoopHoverId !== candidateId) return;
+            if (!drag.scoopedIds.includes(candidateId)) {
+                drag.scoopedIds.push(candidateId);
+            }
+            const targetRow = row?.isConnected
+                ? row
+                : body.querySelector(`[data-drag-id="${candidateId}"]`)?.closest('.dl-row');
+            targetRow?.classList.remove('is-scoop-hover');
+            targetRow?.style.removeProperty('--scoop-progress');
+            targetRow?.classList.add('is-scooped');
+            syncGhostStack();
+            stopScoopDwell();
+        }, SCOOP_DWELL_MS);
 
     function clearGhost() {
         stopScoopDwell();
