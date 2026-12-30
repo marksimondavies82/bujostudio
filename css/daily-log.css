@@ -671,6 +671,9 @@ g .dl-tasks-scroll .dl-row {
     overflow: hidden !important;
     touch-action: none !important;
 }
+.dl-shell.is-dragging .tb-block-card {
+    transition: none !important;
+}
 
 /* =====================================================================
    BORDERLESS, INTERNALLY SCROLLABLE TIME BLOCKS TIMELINE
@@ -748,6 +751,13 @@ g .dl-tasks-scroll .dl-row {
 
 .tb-block-card.is-done {
     opacity: 0.62;
+}
+
+.tb-block-card.is-live-moving,
+.tb-block-card.is-source-lifted {
+    opacity: 0.18;
+    pointer-events: none;
+    transition: none !important;
 }
 
 .tb-block-card.is-preview-bumped {
