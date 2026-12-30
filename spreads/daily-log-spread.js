@@ -171,6 +171,7 @@ export function mount(el, ctx = {}) {
     let morphReturnTimer = null;
     let morphBackdropEl = null;
     let morphCardEl = null;
+    let morphEntryType = null;
     let routineDropMode = null; // 'new' | 'existing' | null
     let routineDropTargetId = null;
 
@@ -224,7 +225,7 @@ export function mount(el, ctx = {}) {
         const dockReserve = 96;
         const maxHeight = Math.max(240, window.innerHeight - top - dockReserve);
 
-        if (kind === 'tasks') return { left, top, width, height: Math.min(360, maxHeight) };
+        if (kind === 'tasks') return { left, top, width, height: Math.min(380, maxHeight) };
         if (kind === 'blocks') return { left, top, width, height: maxHeight };
         return { left, top, width, height: Math.min(380, maxHeight) };
     }
@@ -242,10 +243,18 @@ export function mount(el, ctx = {}) {
         if (!morphCardEl) return;
 
         if (kind === 'tasks') {
+            const activeType = normalizeEntryType(morphEntryType || state.composerType);
+            morphEntryType = activeType;
+
             morphCardEl.innerHTML = `
                 <div class="dl-morph-head">
                     <span class="dl-morph-title">New Task</span>
                     <button type="button" class="dl-morph-close" data-morph-close>Cancel</button>
+                </div>
+                <div class="dl-chip-row" id="dlMorphTypeRow">
+                    <button type="button" class="dl-chip ${activeType === 'task' ? 'is-active' : ''}" data-morph-type="task"><span class="bujo-sig">•</span> Task</button>
+                    <button type="button" class="dl-chip ${activeType === 'event' ? 'is-active' : ''}" data-morph-type="event"><span class="bujo-sig">○</span> Event</button>
+                    <button type="button" class="dl-chip ${activeType === 'note' ? 'is-active' : ''}" data-morph-type="note"><span class="bujo-sig">–</span> Note</button>
                 </div>
                 <input id="dlMorphTaskInput" class="dl-quick-input" type="text" placeholder="What needs doing?" autocomplete="off" />
                 <div class="dl-chip-row" id="dlMorphDurRow">
@@ -260,31 +269,70 @@ export function mount(el, ctx = {}) {
             `;
 
             const inp = morphCardEl.querySelector('#dlMorphTaskInput');
-            const commitMorphTask = () => {
+            const refocusInput = () => {
+                requestAnimationFrame(() => inp?.focus({ preventScroll: true }));
+            };
+
+            const commitMorphTask = ({ keepOpen = false } = {}) => {
                 const title = inp?.value.trim();
-                if (!title) return;
+                if (!title) {
+                    refocusInput();
+                    return;
+                }
+                const chosenType = normalizeEntryType(morphEntryType || state.composerType);
+                state.composerType = chosenType;
                 pushUndo(`Added "${title}"`);
-                createTaskEntry(title, state.composerType, state.composerDuration);
+                createTaskEntry(title, chosenType, state.composerDuration);
                 saveState();
                 render();
-                closeMorph({ returnToTasks: true });
+
+                if (keepOpen) {
+                    if (inp) inp.value = '';
+                    refocusInput();
+                } else {
+                    closeMorph({ returnToTasks: true });
+                }
             };
+
+            morphCardEl.querySelectorAll('[data-morph-type]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    morphEntryType = normalizeEntryType(btn.dataset.morphType);
+                    state.composerType = morphEntryType;
+                    morphCardEl.querySelectorAll('[data-morph-type]').forEach((b) => {
+                        b.classList.toggle('is-active', b === btn);
+                    });
+                    refocusInput();
+                });
+            });
 
             morphCardEl.querySelectorAll('[data-morph-dur]').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     state.composerDuration = Number(btn.dataset.morphDur);
-                    morphCardEl.querySelectorAll('[data-morph-dur]').forEach((b) => b.classList.toggle('is-active', b === btn));
+                    morphCardEl.querySelectorAll('[data-morph-dur]').forEach((b) => {
+                        b.classList.toggle('is-active', b === btn);
+                    });
+                    refocusInput();
                 });
             });
-            morphCardEl.querySelector('#dlMorphAddBtn')?.addEventListener('click', commitMorphTask);
+
+            morphCardEl.querySelector('#dlMorphAddBtn')?.addEventListener('click', () => commitMorphTask({ keepOpen: false }));
             inp?.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') { e.preventDefault(); commitMorphTask(); }
-                if (e.key === 'Escape') { clearMorphReturnTimer(); closeMorph(); }
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitMorphTask({ keepOpen: true });
+                }
+                if (e.key === 'Escape') {
+                    clearMorphReturnTimer();
+                    closeMorph();
+                }
             });
             morphCardEl.querySelectorAll('[data-morph-close]').forEach((btn) => {
-                btn.addEventListener('click', () => { clearMorphReturnTimer(); closeMorph(); });
+                btn.addEventListener('click', () => {
+                    clearMorphReturnTimer();
+                    closeMorph();
+                });
             });
-            requestAnimationFrame(() => inp?.focus({ preventScroll: true }));
+            refocusInput();
             return;
         }
 
@@ -337,6 +385,7 @@ export function mount(el, ctx = {}) {
         morphSourceCol = sourceCol;
         routineDropMode = null;
         routineDropTargetId = null;
+        if (kind === 'tasks') morphEntryType = normalizeEntryType(state.composerType);
 
         const sourcePill = body.querySelector(`.dl-col-pill[data-col="${sourceCol}"]`);
         const rect = sourcePill?.getBoundingClientRect();
@@ -468,6 +517,19 @@ export function mount(el, ctx = {}) {
         });
     }
 
+    function syncScoopedRowClasses() {
+        const scoopedSet = new Set(drag?.scoopedIds || []);
+        body.querySelectorAll('#dlTaskList .dl-row').forEach((row) => {
+            const id = row.querySelector('[data-drag-kind="task"]')?.dataset.dragId;
+            const isScooped = Boolean(id && scoopedSet.has(id));
+            row.classList.toggle('is-scooped', isScooped);
+            if (isScooped) {
+                row.classList.remove('is-scoop-hover');
+                row.style.removeProperty('--scoop-progress');
+            }
+        });
+    }
+
     function stopScoopDwell() {
         if (scoopSettleTimer) {
             clearTimeout(scoopSettleTimer);
@@ -545,7 +607,7 @@ export function mount(el, ctx = {}) {
             return;
         }
 
-if (scoopHoverId === candidateId && !scoopHoverStart && speed > SCOOP_MAX_SPEED_PX_PER_MS) {
+        if (scoopHoverId === candidateId && !scoopHoverStart && speed > SCOOP_MAX_SPEED_PX_PER_MS) {
             clearTimeout(scoopSettleTimer);
             scoopSettleTimer = setTimeout(() => {
                 const liveRow = row?.isConnected
@@ -571,30 +633,31 @@ if (scoopHoverId === candidateId && !scoopHoverStart && speed > SCOOP_MAX_SPEED_
             }, SCOOP_SETTLE_MS);
         }
     }
-function armScoopProgress(candidateId, row) {
-    scoopSettleTimer = null;
-    if (!drag || scoopHoverId !== candidateId || !row?.isConnected) return;
 
-    if (scoopRaf) {
-        cancelAnimationFrame(scoopRaf);
-        scoopRaf = null;
-    }
+    function armScoopProgress(candidateId, row) {
+        scoopSettleTimer = null;
+        if (!drag || scoopHoverId !== candidateId || !row?.isConnected) return;
 
-    scoopHoverStart = performance.now();
-    row.classList.add('is-scoop-hover');
-    row.style.setProperty('--scoop-progress', '0%');
-
-    const tickProgress = (now) => {
-        if (!drag || scoopHoverId !== candidateId || !row.isConnected || !scoopHoverStart) return;
-        const pct = Math.min(100, Math.max(0, ((now - scoopHoverStart) / SCOOP_DWELL_MS) * 100));
-        row.style.setProperty('--scoop-progress', `${pct.toFixed(1)}%`);
-        if (pct < 100) {
-            scoopRaf = requestAnimationFrame(tickProgress);
+        if (scoopRaf) {
+            cancelAnimationFrame(scoopRaf);
+            scoopRaf = null;
         }
-    };
-    scoopRaf = requestAnimationFrame(tickProgress);
 
-scoopTimer = setTimeout(() => {
+        scoopHoverStart = performance.now();
+        row.classList.add('is-scoop-hover');
+        row.style.setProperty('--scoop-progress', '0%');
+
+        const tickProgress = (now) => {
+            if (!drag || scoopHoverId !== candidateId || !row.isConnected || !scoopHoverStart) return;
+            const pct = Math.min(100, Math.max(0, ((now - scoopHoverStart) / SCOOP_DWELL_MS) * 100));
+            row.style.setProperty('--scoop-progress', `${pct.toFixed(1)}%`);
+            if (pct < 100) {
+                scoopRaf = requestAnimationFrame(tickProgress);
+            }
+        };
+        scoopRaf = requestAnimationFrame(tickProgress);
+
+        scoopTimer = setTimeout(() => {
             if (!drag || scoopHoverId !== candidateId) return;
             if (!drag.scoopedIds.includes(candidateId)) {
                 drag.scoopedIds.push(candidateId);
@@ -608,8 +671,8 @@ scoopTimer = setTimeout(() => {
             syncGhostStack();
             stopScoopDwell();
         }, SCOOP_DWELL_MS);
-}
-}
+    }
+
     function clearGhost() {
         stopScoopDwell();
         clearScoopVisuals();
@@ -708,7 +771,6 @@ scoopTimer = setTimeout(() => {
         return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
     }
 
-    // Automatic forward rollover at 03:00
     const todayKey = logicalDateKey();
     if (state.activeDate !== todayKey) {
         const carried = state.tasks
@@ -1023,7 +1085,6 @@ scoopTimer = setTimeout(() => {
 
             <div class="dl-board-viewport" id="dlViewport">
                 <div class="dl-board-track" id="dlTrack" data-active-col="0">
-                    <!-- Column 0: Tasks Queue -->
                     <section class="dl-col is-active" data-col="0">
                         <div class="dl-tasks-sticky-top">
                             <div class="flex items-center justify-between mb-3">
@@ -1059,7 +1120,6 @@ scoopTimer = setTimeout(() => {
                         </div>
                     </section>
 
-                    <!-- Column 1: Time Blocks -->
                     <section class="dl-col" data-col="1">
                         <div class="flex items-center justify-between mb-1">
                             <span class="bujo-section-label">Time Blocks</span>
@@ -1071,7 +1131,6 @@ scoopTimer = setTimeout(() => {
                         </div>
                     </section>
 
-                    <!-- Column 2: Routines -->
                     <section class="dl-col" data-col="2">
                         <div class="flex items-center justify-between mb-1">
                             <span class="bujo-section-label">Routines</span>
@@ -1423,6 +1482,7 @@ scoopTimer = setTimeout(() => {
         }).join('');
 
         setCol(state.activeCol);
+        syncScoopedRowClasses();
         syncComposerActions();
         renderPresetsDrawer();
         syncMorphTimeline();
@@ -1800,7 +1860,6 @@ scoopTimer = setTimeout(() => {
                 pendingBatchIds = null;
             }
 
-            // 1. Commit onto morphed Routines zones
             if (activeMorphKind === 'routines' && drag.kind === 'task' && activeRoutineMode) {
                 if (activeRoutineMode === 'existing') {
                     const targetRoutine = activeRoutineTargetId
@@ -1858,7 +1917,6 @@ scoopTimer = setTimeout(() => {
                 }
             }
 
-            // 2. Column-pill drops outside a morphed card
             if (drag.dropColTarget != null) {
                 const title = drag.item.title;
                 if (drag.dropColTarget === 0) {
@@ -1895,7 +1953,6 @@ scoopTimer = setTimeout(() => {
                 return;
             }
 
-            // 3. Timeline slot drop (bumps overlapping blocks identically to Time Blocks view)
             if (drag.dropStartMin != null) {
                 const title = drag.item.title;
                 if (drag.kind === 'task') {
@@ -1963,7 +2020,6 @@ scoopTimer = setTimeout(() => {
                 return;
             }
 
-            // 4. Missed drop while a morph card was open
             if (activeMorphKind === 'blocks' || activeMorphKind === 'routines') {
                 clearMorphReturnTimer();
                 closeMorph();
@@ -1981,7 +2037,6 @@ scoopTimer = setTimeout(() => {
         }
     }
 
-    // Composer & Controls
     const composer = q('#dlComposer');
     const addOrb = q('#dlAddOrb');
     if (addOrb && composer) {
