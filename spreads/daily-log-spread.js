@@ -1083,43 +1083,45 @@ export function mount(el, ctx = {}) {
             <div class="dl-edge-glow dl-edge-left" id="dlEdgeLeft" aria-hidden="true"></div>
             <div class="dl-edge-glow dl-edge-right" id="dlEdgeRight" aria-hidden="true"></div>
 
-            <div class="dl-board-viewport" id="dlViewport">
-                <div class="dl-board-track" id="dlTrack" data-active-col="0">
-                    <section class="dl-col is-active" data-col="0">
-                        <div class="dl-tasks-sticky-top">
-                            <div class="flex items-center justify-between mb-3">
-                                <span class="bujo-section-label">Tasks</span>
-                                <div class="dl-tasks-head-actions">
-                                    <div class="dl-paused-expandable" id="dlPausedWrap">
-                                        <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
-                                            <span id="dlPausedLabel">Paused · 0</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="dl-controls">
-                                <div class="dl-filter-row" id="dlFilterRow">
-                                    <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
-                                    <button type="button" class="dl-chip" data-filter="all">All</button>
-                                    <button type="button" class="dl-chip" data-filter="done">Done</button>
-                                </div>
-                                <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
-                                    <option value="manual">Manual</option>
-                                    <option value="duration">Duration</option>
-                                    <option value="newest">Newest</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div id="dlTaskList" class="dl-list"></div>
-                        <div class="dl-drawer">
-                            <button type="button" id="dlSchedToggle" class="dl-drawer-toggle" aria-expanded="false">
-                                <span id="dlSchedLabel">Scheduled (0)</span>
-                                <span class="dl-drawer-chevron">▾</span>
+   
+<div class="dl-board-viewport" id="dlViewport">
+    <div class="dl-board-track" id="dlTrack" data-active-col="0">
+        <section class="dl-col is-active" data-col="0">
+            <div class="dl-tasks-sticky-top">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="bujo-section-label">Tasks</span>
+                    <div class="dl-tasks-head-actions">
+                        <div class="dl-paused-expandable" id="dlPausedWrap">
+                            <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
+                                <span id="dlPausedLabel">Paused · 0</span>
                             </button>
-                            <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
                         </div>
-                    </section>
-
+                    </div>
+                </div>
+                <div class="dl-controls">
+                    <div class="dl-filter-row" id="dlFilterRow">
+                        <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
+                        <button type="button" class="dl-chip" data-filter="all">All</button>
+                        <button type="button" class="dl-chip" data-filter="done">Done</button>
+                    </div>
+                    <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
+                        <option value="manual">Manual</option>
+                        <option value="duration">Duration</option>
+                        <option value="newest">Newest</option>
+                    </select>
+                </div>
+            </div>
+            <div class="dl-tasks-scroll" id="dlTasksScroll">
+                <div id="dlTaskList" class="dl-list"></div>
+                <div class="dl-drawer">
+                    <button type="button" id="dlSchedToggle" class="dl-drawer-toggle" aria-expanded="false">
+                        <span id="dlSchedLabel">Scheduled (0)</span>
+                        <span class="dl-drawer-chevron">▾</span>
+                    </button>
+                    <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
+                </div>
+            </div>
+        </section>
                     <section class="dl-col" data-col="1">
                         <div class="flex items-center justify-between mb-1">
                             <span class="bujo-section-label">Time Blocks</span>
