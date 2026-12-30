@@ -185,9 +185,10 @@ export function mount(el, ctx = {}) {
     let lastPointer = null;
     let pendingMigrationSnap = null;
     let pausedPopoverEl = null;
-    let containerMovePopoverEl = null;
+  let containerMovePopoverEl = null;
     let containerMoveMenuKey = null;
     let armedContainerMove = null; // { key, kind, id, mode: 'block' | 'with-contents' } | null
+    let expandedContainerKey = null;
 
     // Tile-morph overlay state
     let morphKind = null;
@@ -1613,25 +1614,54 @@ const blocksHtml = blocks.map((b) => {
             const blockKind = b.kind === 'task' ? 'task' : 'routine-block';
             const blockKey = `${blockKind}:${b.id}`;
             const isArmed = Boolean(armedContainerMove && armedContainerMove.key === blockKey);
-            const moveLabel = isArmed
-                ? (armedContainerMove.mode === 'with-contents' ? 'Armed (+all)' : 'Armed')
-                : 'Move';
+            const isExpanded = Boolean(b.isContainer && expandedContainerKey === blockKey);
 
-            
             return `
                 <div
-                    class="tb-block-card dl-block is-${b.entryType} dl-type-${b.entryType} ${b.done ? 'is-done' : ''} ${b.isContainer ? 'is-slot-container' : ''} ${isArmed ? 'is-move-armed' : ''}"
+                    class="tb-block-card dl-block is-${b.entryType} dl-type-${b.entryType} ${b.done ? 'is-done' : ''} ${b.isContainer ? 'is-slot-container' : ''} ${isArmed ? 'is-move-armed' : ''} ${isExpanded ? 'is-spine-expanded' : ''}"
                     data-block-key="${blockKey}"
                     data-base-top="${top}"
+                    data-start="${b.start}"
+                    data-dur="${b.dur}"
                     style="top:${top}px;height:${height}px;"
                 >
                     ${b.isContainer ? `
-                        <div class="dl-container-left">
-                            <button type="button" class="dl-drag-handle dl-block-handle" data-drag-kind="${blockKind}" data-drag-id="${b.id}" aria-label="Move block">⋮⋮</button>
-                            <button type="button" class="dl-container-move-btn ${isArmed ? 'is-armed' : ''}" data-container-move-key="${blockKey}">${moveLabel}</button>
+                        <div
+                            class="dl-container-spine"
+                            data-container-spine-key="${blockKey}"
+                            role="button"
+                            tabindex="0"
+                            aria-expanded="${isExpanded ? 'true' : 'false'}"
+                        >
+                            <div class="dl-container-spine-head">
+                                <span class="dl-container-spine-title">${escapeHtml(b.title)}</span>
+                                ${isExpanded ? `<button type="button" class="dl-spine-btn" style="width:auto;padding:2px 6px;" data-container-action="collapse">×</button>` : ''}
+                            </div>
+                            <div class="dl-container-spine-controls">
+                                <button
+                                    type="button"
+                                    class="dl-spine-btn ${isArmed && armedContainerMove?.mode === 'block' ? 'is-active' : ''}"
+                                    data-container-action="arm-block"
+                                    data-block-key="${blockKey}"
+                                >Move: Block only</button>
+                                <button
+                                    type="button"
+                                    class="dl-spine-btn ${isArmed && armedContainerMove?.mode === 'with-contents' ? 'is-active' : ''}"
+                                    data-container-action="arm-with-contents"
+                                    data-block-key="${blockKey}"
+                                >Move: Block + tasks</button>
+                                <div class="dl-spine-dur-row">
+                                    <button type="button" class="dl-spine-btn" data-container-action="dur-delta" data-block-key="${blockKey}" data-delta="-30">-30m</button>
+                                    <button type="button" class="dl-spine-btn" data-container-action="dur-delta" data-block-key="${blockKey}" data-delta="30">+30m</button>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="dl-spine-btn"
+                                    data-unblock-kind="${b.kind}"
+                                    data-unblock-id="${b.id}"
+                                >Remove</button>
+                            </div>
                         </div>
-                        <span class="dl-container-spine-title">${escapeHtml(b.title)}</span>
-                        <button type="button" class="dl-block-remove" data-unblock-kind="${b.kind}" data-unblock-id="${b.id}" aria-label="Remove">×</button>
                     ` : `
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5 min-w-0">
@@ -1646,13 +1676,25 @@ const blocksHtml = blocks.map((b) => {
             `;
         }).join('');
 
-        q('#dlTimeline').innerHTML = hoursHtml.join('') + blocksHtml;
         const timelineEl = q('#dlTimeline');
         if (timelineEl) {
             timelineEl.classList.toggle('has-slot-container', blocks.some((b) => b.isContainer));
             timelineEl.innerHTML = hoursHtml.join('') + blocksHtml;
-        }
 
+            if (expandedContainerKey) {
+                const expBlock = blocks.find((b) => `${b.kind === 'task' ? 'task' : 'routine-block'}:${b.id}` === expandedContainerKey);
+                if (expBlock) {
+                    const expStart = expBlock.start;
+                    const expEnd = expBlock.start + expBlock.dur;
+                    timelineEl.querySelectorAll('.tb-block-card:not(.is-slot-container)').forEach((card) => {
+                        const s = Number(card.dataset.start);
+                        const d = Number(card.dataset.dur);
+                        const overlaps = s < expEnd && s + d > expStart;
+                        card.classList.toggle('is-compressed-for-spine', overlaps);
+                    });
+                }
+            }
+        }
         q('#dlRoutineList').innerHTML = state.routines.map((r) => {
             const placed = state.routineBlocks.find((b) => b.routineId === r.id);
             const itemCount = Array.isArray(r.items) ? r.items.length : 0;
@@ -2526,26 +2568,60 @@ const blocksHtml = blocks.map((b) => {
     document.addEventListener('click', onDocumentClick);
 
     const onBodyClick = (e) => {
-const moveBtn = e.target.closest('[data-container-move-key]');
-if (moveBtn) {
-    e.preventDefault();
-    e.stopPropagation();
-    const key = moveBtn.dataset.containerMoveKey;
-    if (armedContainerMove?.key === key) {
-        armedContainerMove = null;
-        hideContainerMovePopover();
-        render();
-        return;
-    }
-    containerMoveMenuKey = containerMoveMenuKey === key ? null : key;
-    if (containerMoveMenuKey) {
-        positionContainerMovePopover(containerMoveMenuKey);
-    } else {
-        hideContainerMovePopover();
-    }
-    return;
-}
+const containerActionBtn = e.target.closest('[data-container-action]');
+        if (containerActionBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const action = containerActionBtn.dataset.containerAction;
+            const key = containerActionBtn.dataset.blockKey || expandedContainerKey;
 
+            if (action === 'collapse') {
+                expandedContainerKey = null;
+                render();
+                return;
+            }
+            if (action === 'arm-block' && key) {
+                const [kind, id] = key.split(':');
+                armedContainerMove = (armedContainerMove?.key === key && armedContainerMove?.mode === 'block')
+                    ? null
+                    : { key, kind, id, mode: 'block' };
+                render();
+                return;
+            }
+            if (action === 'arm-with-contents' && key) {
+                const [kind, id] = key.split(':');
+                armedContainerMove = (armedContainerMove?.key === key && armedContainerMove?.mode === 'with-contents')
+                    ? null
+                    : { key, kind, id, mode: 'with-contents' };
+                render();
+                return;
+            }
+            if (action === 'dur-delta' && key) {
+                const [kind, id] = key.split(':');
+                const delta = Number(containerActionBtn.dataset.delta) || 0;
+                if (kind === 'task') {
+                    const t = state.tasks.find((x) => x.id === id);
+                    if (t) t.durationMin = Math.max(30, (t.durationMin || 30) + delta);
+                } else if (kind === 'routine-block') {
+                    const b = state.routineBlocks.find((x) => x.id === id);
+                    if (b) b.durationMin = Math.max(30, (b.durationMin || 30) + delta);
+                }
+                saveState();
+                render();
+                return;
+            }
+        }
+
+        const spineEl = e.target.closest('[data-container-spine-key]');
+        if (spineEl) {
+            e.preventDefault();
+            e.stopPropagation();
+            const key = spineEl.dataset.containerSpineKey;
+            expandedContainerKey = expandedContainerKey === key ? null : key;
+            if (!expandedContainerKey) armedContainerMove = null;
+            render();
+            return;
+        }
         const taskPlusBtn = e.target.closest('[data-dl-task-plus]');
         if (taskPlusBtn) {
             e.stopPropagation();
@@ -2609,7 +2685,7 @@ if (moveBtn) {
     };
 
     const onBodyPointerDown = (e) => {
-        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], [data-dl-task-plus], [data-container-move-key], #dlContainerMovePopover, #dlPausedWrap, #dlPausedBody')) return;
+        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], [data-dl-task-plus], [data-container-action], [data-container-spine-key], [data-container-move-key], #dlContainerMovePopover, #dlPausedWrap, #dlPausedBody')) return;
         const handle = e.target.closest('[data-drag-kind]');
         if (!handle) return;
         beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
