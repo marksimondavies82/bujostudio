@@ -1096,40 +1096,41 @@ export function mount(el, ctx = {}) {
             <div class="dl-board-viewport" id="dlViewport">
                 <div class="dl-board-track" id="dlTrack" data-active-col="0">
                     <section class="dl-col is-active" data-col="0">
-                        <div class="dl-tasks-sticky-top">
-                            <div class="flex items-center justify-between mb-3">
-                                <span class="bujo-section-label">Tasks</span>
-                                <div class="dl-tasks-head-actions">
-                                    <div class="dl-paused-expandable" id="dlPausedWrap">
-                                        <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
-                                            <span id="dlPausedLabel">Paused · 0</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="dl-controls">
-                                <div class="dl-filter-row" id="dlFilterRow">
-                                    <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
-                                    <button type="button" class="dl-chip" data-filter="all">All</button>
-                                    <button type="button" class="dl-chip" data-filter="done">Done</button>
-                                </div>
-                                <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
-                                    <option value="manual">Manual</option>
-                                    <option value="duration">Duration</option>
-                                    <option value="newest">Newest</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="dl-tasks-scroll" id="dlTasksScroll">
-                            <div id="dlTaskList" class="dl-list"></div>
-                            <div class="dl-drawer">
-                                <button type="button" id="dlSchedToggle" class="dl-drawer-toggle" aria-expanded="false">
-                                    <span id="dlSchedLabel">Scheduled (0)</span>
-                                    <span class="dl-drawer-chevron">▾</span>
-                                </button>
-                                <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
-                            </div>
-                        </div>
+<div class="dl-tasks-sticky-top">
+    <div class="dl-controls dl-controls--top">
+        <div class="dl-filter-row" id="dlFilterRow">
+            <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
+            <button type="button" class="dl-chip" data-filter="all">All</button>
+            <button type="button" class="dl-chip" data-filter="done">Done</button>
+        </div>
+        <div class="dl-tasks-head-actions">
+            <div class="dl-paused-expandable" id="dlPausedWrap">
+                <button type="button" id="dlPausedToggle" class="dl-paused-pill dl-paused-pill--amber" aria-expanded="false" aria-label="Paused tasks">
+                    <span class="dl-paused-icon" aria-hidden="true">⏸</span>
+                    <span id="dlPausedLabel">0</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="dl-controls dl-controls--sub">
+        <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
+            <option value="manual">Manual</option>
+            <option value="duration">Duration</option>
+            <option value="newest">Newest</option>
+        </select>
+    </div>
+</div>
+
+<div class="dl-tasks-scroll" id="dlTasksScroll">
+    <div id="dlTaskList" class="dl-list"></div>
+    <div class="dl-drawer dl-sched-card" id="dlSchedCard" data-collapsed="true">
+        <button type="button" id="dlSchedToggle" class="dl-sched-card-head" aria-expanded="false">
+            <span id="dlSchedLabel" class="dl-sched-card-title">Scheduled (0)</span>
+            <span class="dl-drawer-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
+    </div>
+</div>
                     </section>
 
                     <section class="dl-col" data-col="1">
@@ -1384,21 +1385,25 @@ export function mount(el, ctx = {}) {
             ? queue.map(renderTaskRow).join('')
             : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No tasks here.</div>';
 
+ const schedCard = q('#dlSchedCard');
         const schedLabel = q('#dlSchedLabel');
         const schedToggle = q('#dlSchedToggle');
         const schedBody = q('#dlSchedBody');
         if (schedLabel) schedLabel.textContent = `Scheduled (${scheduled.length})`;
         if (schedToggle && schedBody) {
+            const isCollapsed = !state.scheduledOpen;
+            schedCard?.setAttribute('data-collapsed', String(isCollapsed));
+            schedCard?.classList.toggle('is-collapsed', isCollapsed);
             schedToggle.setAttribute('aria-expanded', String(state.scheduledOpen));
-            schedBody.hidden = !state.scheduledOpen;
-            schedBody.innerHTML = scheduled.map(renderTaskRow).join('');
+            schedBody.hidden = isCollapsed;
+            schedBody.innerHTML = state.scheduledOpen ? scheduled.map(renderTaskRow).join('') : '';
         }
 
         const pausedLabel = q('#dlPausedLabel');
         const pausedToggle = q('#dlPausedToggle');
         const pausedBody = ensurePausedPopover();
         const pausedWrap = q('#dlPausedWrap');
-        if (pausedLabel) pausedLabel.textContent = `Paused · ${paused.length}`;
+        if (pausedLabel) pausedLabel.textContent = String(paused.length);
         if (pausedToggle && pausedBody) {
             pausedToggle.setAttribute('aria-expanded', String(state.pausedOpen));
             pausedWrap?.classList.toggle('is-open', Boolean(state.pausedOpen));
