@@ -966,3 +966,115 @@ box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.25);
         0 0 0 2px rgba(2, 132, 199, 0.28),
         var(--surface-glass-shadow);
 }
+/* =====================================================================
+   TASKS SCROLL (DESKTOP + iOS), THICKER TIP, MATCHING BORDER & SCOOP FILL
+   ===================================================================== */
+
+.dl-board-track[data-active-col="0"] .dl-col[data-col="0"] {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    /* Bounded height on both desktop and iPhone so only #dlTaskList scrolls */
+    height: clamp(340px, calc(100dvh - 190px), 760px);
+    max-height: clamp(340px, calc(100dvh - 190px), 760px);
+    min-height: 0;
+    overflow: hidden;
+}
+
+.dl-tasks-sticky-top,
+.dl-drawer {
+    flex-shrink: 0;
+}
+
+#dlTaskList.dl-list {
+    flex: 1 1 auto;
+    min-height: 160px;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 2px;
+}
+
+/* Type colors + thicker left tip + matching fine border */
+.dl-board-track .dl-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 12px 11px 14px;
+    border-radius: 18px;
+    border-width: 1px;
+    border-style: solid;
+    isolation: isolate;
+}
+
+.dl-board-track .dl-row.dl-type-task {
+    --type-accent: #0284c7;
+    --scoop-fill: color-mix(in srgb, #0284c7 22%, #ffffff);
+    border-color: rgba(2, 132, 199, 0.55);
+    box-shadow: inset 6px 0 0 #0284c7, var(--surface-glass-shadow);
+}
+
+.dl-board-track .dl-row.dl-type-event {
+    --type-accent: #d97706;
+    --scoop-fill: color-mix(in srgb, #d97706 22%, #ffffff);
+    border-color: rgba(217, 119, 6, 0.58);
+    box-shadow: inset 6px 0 0 #d97706, var(--surface-glass-shadow);
+}
+
+.dl-board-track .dl-row.dl-type-note {
+    --type-accent: #0d9488;
+    --scoop-fill: color-mix(in srgb, #0d9488 22%, #ffffff);
+    border-color: rgba(13, 148, 136, 0.55);
+    box-shadow: inset 6px 0 0 #0d9488, var(--surface-glass-shadow);
+}
+
+.dl-board-track .dl-row.dl-type-routine {
+    --type-accent: #059669;
+    --scoop-fill: color-mix(in srgb, #059669 22%, #ffffff);
+    border-color: rgba(5, 150, 105, 0.55);
+    box-shadow: inset 6px 0 0 #059669, var(--surface-glass-shadow);
+}
+
+/* Fill bar while scooping (0% -> 100%) */
+.dl-board-track .dl-row.is-scoop-hover::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--scoop-progress, 0%);
+    background: var(--scoop-fill, rgba(2, 132, 199, 0.24));
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Stay full once scooped into the task batch */
+.dl-board-track .dl-row.is-scooped::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    background: var(--scoop-fill, rgba(2, 132, 199, 0.24));
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.dl-board-track .dl-row.is-scooped,
+.dl-board-track .dl-row.is-selected {
+    border-color: var(--type-accent, #0284c7);
+    box-shadow:
+        inset 6px 0 0 var(--type-accent, #0284c7),
+        0 0 0 2px color-mix(in srgb, var(--type-accent, #0284c7) 28%, transparent),
+        var(--surface-glass-shadow);
+}
+
+.dl-board-track .dl-row > * {
+    position: relative;
+    z-index: 1;
+}
