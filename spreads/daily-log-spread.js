@@ -303,11 +303,13 @@ export function mount(el, ctx = {}) {
             return;
         }
 
-        if (scoopHoverId !== candidateId) {
+    if (scoopHoverId !== candidateId) {
             stopScoopDwell();
             scoopHoverId = candidateId;
             scoopSettleTimer = setTimeout(() => {
-                armScoopProgress(candidateId, row);
+                if (drag && scoopHoverId === candidateId && row?.isConnected) {
+                    armScoopProgress(candidateId, row);
+                }
             }, SCOOP_SETTLE_MS);
         }
     }
@@ -673,14 +675,26 @@ export function mount(el, ctx = {}) {
         notifyDock('celebrate', `Focus started · ${task.title} (${formatDuration(durationMin)})`);
     }
 
-    body.innerHTML = `
+  body.innerHTML = `
         <div class="dl-shell">
             <div class="dl-spread-top">
                 <div class="dl-col-pills" role="tablist" aria-label="Daily Log pages">
                     <span class="dl-col-thumb" aria-hidden="true"></span>
-                    <button type="button" class="dl-col-pill is-active" role="tab" aria-selected="true" data-col="0">Tasks</button>
-                    <button type="button" class="dl-col-pill" role="tab" aria-selected="false" data-col="1">Time Blocks</button>
-                    <button type="button" class="dl-col-pill" role="tab" aria-selected="false" data-col="2">Routines</button>
+                    <div class="dl-col-pill is-active" role="tab" aria-selected="true" data-col="0">
+                        <div class="dl-pill-top">
+                            <span class="dl-pill-title">Tasks</span>
+                            <button type="button" class="dl-pill-add-btn" data-dl-task-plus aria-label="Add task">+</button>
+                        </div>
+                        <span class="dl-pill-sub" id="dlTaskPillSub">Queue</span>
+                    </div>
+                    <button type="button" class="dl-col-pill" role="tab" aria-selected="false" data-col="1">
+                        <div class="dl-pill-top"><span class="dl-pill-title">Time Blocks</span></div>
+                        <span class="dl-pill-sub">06:00 – 23:00</span>
+                    </button>
+                    <button type="button" class="dl-col-pill" role="tab" aria-selected="false" data-col="2">
+                        <div class="dl-pill-top"><span class="dl-pill-title">Routines</span></div>
+                        <span class="dl-pill-sub">Drag to plan</span>
+                    </button>
                 </div>
 
                 <div class="dl-composer" id="dlComposer">
@@ -1384,7 +1398,7 @@ export function mount(el, ctx = {}) {
             const y = e.clientY - drag.offsetY;
             const liftTransform = overTimeline
                 ? 'scale(1)'
-                : 'scale(1.03) rotate(-0.75deg)';
+                : 'scale(0.58) rotate(-0.75deg)';
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
 
@@ -1716,18 +1730,16 @@ export function mount(el, ctx = {}) {
         if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
     };
 
-    const onDocumentClick = (e) => {
-        if (state.pausedOpen && !e.target.closest('#dlPausedWrap, #dlPausedBody')) {
-            state.pausedOpen = false;
-            saveState();
-            render();
+const onBodyClick = (e) => {
+        const taskPlusBtn = e.target.closest('[data-dl-task-plus]');
+        if (taskPlusBtn) {
+            e.stopPropagation();
+            const composerEl = q('#dlComposer');
+            if (state.activeCol !== 0) setCol(0);
+            if (composerEl) setComposerOpen(!composerEl.classList.contains('is-open'));
+            return;
         }
-    };
 
-    window.addEventListener('resize', onResize);
-    document.addEventListener('click', onDocumentClick);
-
-    const onBodyClick = (e) => {
         const focusBtn = e.target.closest('[data-focus-id]');
         if (focusBtn) {
             e.stopPropagation();
