@@ -1078,3 +1078,20 @@ box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.25);
     position: relative;
     z-index: 1;
 }
+/* Drag handles never initiate native page/list scroll */
+.dl-drag-handle,
+.dl-handle,
+.dl-block-handle {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* Lock scroll containers while a drag is in progress */
+.dl-shell.is-dragging .dl-tasks-scroll,
+.dl-shell.is-dragging .tb-scroll,
+.dl-shell.is-dragging #dlMorphTimelineWrap {
+    overflow: hidden !important;
+    touch-action: none !important;
+}
