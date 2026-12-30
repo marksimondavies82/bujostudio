@@ -1202,27 +1202,27 @@ html.dark-theme .dl-sched-card-head {
     color: #0f172a;
 }
 
-/* Normal blocks stay above container backdrops */
+/* Normal blocks stay above container backdrops and clear the right spine */
 .tb-block-card:not(.is-slot-container) {
-    left: 54px;
-    right: 36px;
+    left: 62px;
+    right: 40px;
     z-index: 5;
     transition: right 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Compress overlapping normal blocks while a container spine is expanded */
 .tb-block-card:not(.is-slot-container).is-compressed-for-spine {
-    right: 196px;
+    right: 204px;
 }
 
-/* Container backdrop spans behind hour labels & tasks while keeping left/right edges visible */
+/* Container backdrop spans behind hour labels & normal tasks */
 .tb-block-card.is-slot-container {
     z-index: 1;
-    left: 2px;
+    left: -8px;
     right: 2px;
     min-height: 46px;
     padding: 0;
-    overflow: hidden;
+    overflow: visible;
     border-radius: 14px;
     background: linear-gradient(155deg, rgba(252, 238, 216, 0.55), rgba(244, 220, 182, 0.42));
     border: 1.5px solid rgba(180, 83, 9, 0.45);
@@ -1247,23 +1247,23 @@ html.dark-theme .tb-block-card.is-slot-container {
     display: none;
 }
 
-/* Full-height selectable right-hand spine band */
+/* Thick colored end panel on the RIGHT side (matches normal card accent weight) */
 .tb-block-card.is-slot-container .dl-container-spine {
     position: absolute;
     top: 0;
     right: 0;
     bottom: 0;
-    width: 30px;
+    width: 32px;
     z-index: 9;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    padding: 8px 4px;
+    justify-content: center;
+    padding: 10px 4px;
     border-radius: 0 13px 13px 0;
     background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
     color: #fffbeb;
-    box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.28);
+    box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.22);
     cursor: pointer;
     user-select: none;
     touch-action: manipulation;
@@ -1272,9 +1272,11 @@ html.dark-theme .tb-block-card.is-slot-container {
                 box-shadow 160ms ease;
 }
 
+/* Center the vertical title halfway down the right spine */
 .tb-block-card.is-slot-container .dl-container-spine-head {
     width: 100%;
-    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1285,7 +1287,8 @@ html.dark-theme .tb-block-card.is-slot-container {
     transform: rotate(180deg);
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
+    line-height: 1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1301,18 +1304,18 @@ html.dark-theme .tb-block-card.is-slot-container {
 
 /* Expanded spine command center */
 .tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine {
-    width: clamp(144px, 44vw, 188px);
+    width: clamp(148px, 44vw, 196px);
     align-items: stretch;
     justify-content: flex-start;
     padding: 10px;
     gap: 8px;
     background: linear-gradient(165deg, #b45309 0%, #78350f 100%);
-    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.22);
+    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.24);
     cursor: default;
 }
 
 .tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine-head {
-    height: auto;
+    flex: 0 0 auto;
     justify-content: space-between;
     gap: 6px;
     font-size: 12px;
@@ -1356,6 +1359,10 @@ html.dark-theme .tb-block-card.is-slot-container {
     gap: 6px;
 }
 
+.dl-spine-dur-row .dl-spine-btn {
+    text-align: center;
+    padding: 5px 4px;
+}
 .dl-spine-dur-row .dl-spine-btn {
     text-align: center;
     padding: 5px 4px;
