@@ -40,7 +40,7 @@ function logicalDateKey(dateObj = new Date()) {
 }
 
 
-// ── PASTE addDaysToDateKey + formatSpreadDateHeading HERE ──
+
 function addDaysToDateKey(dateKey, deltaDays) {
     const [y, m, d] = String(dateKey).split('-').map(Number);
     const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays));
@@ -157,10 +157,10 @@ function showUndoBanner(label, onUndo, durationMs = UNDO_MS) {
 }
 
 export function mount(el, ctx = {}) {
-    const { body, destroy } = createSpreadContainer(el, {
-        mode: 'date-only',
-        value: logicalDateKey(),
-    });
+const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
+    mode: 'date-only',
+    value: formatSpreadDateHeading(logicalDateKey()),
+});
     const releaseScrollLock = acquireSpreadScrollLock(91);
 
     let state = loadState();
@@ -1532,9 +1532,10 @@ export function mount(el, ctx = {}) {
         const headingText = formatSpreadDateHeading(activeDateKey);
         const headerRoot = el.closest('.spread-shell') || el.parentElement || document;
         const spreadHeading =
-            el.querySelector('.spread-header__date, .spread-header__title') ||
-            headerRoot.querySelector('.spread-header__date, .spread-header__title');
-        if (spreadHeading) spreadHeading.textContent = headingText;
+  el.querySelector('.spread-header__date, .spread-header__title') ||
+                headerRoot.querySelector('.spread-header__date, .spread-header__title');
+            if (spreadHeading) spreadHeading.textContent = headingText;
+        }
     }
 
     function getPreviewRoots() {
