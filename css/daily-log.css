@@ -1179,8 +1179,7 @@ html.dark-theme .dl-tasks-scroll .dl-sched-card {
 
 html.dark-theme .dl-sched-card-head {
     color: #fde68a;
-}
-/* =====================================================================
+   /* =====================================================================
    TIME-SLOT CONTAINER BACKDROPS & EXPANDABLE RIGHT SPINE
    ===================================================================== */
 
@@ -1252,6 +1251,7 @@ html.dark-theme .tb-block-card.is-slot-container {
 .dl-container-move-popover {
     display: none;
 }
+
 /* Left-hand drag grip: only shown after choosing a Move option */
 .tb-block-card.is-slot-container .dl-container-left-grip {
     position: absolute;
@@ -1280,29 +1280,6 @@ html.dark-theme .tb-block-card.is-slot-container {
     transform: translateY(-50%) scale(0.96);
 }
 
-/* Expanded spine command center: grows vertically if container is under ~3h */
-.tb-block-card.is-slot-container.is-spine-expanded {
-    z-index: 20;
-}
-
-.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine {
-    width: clamp(156px, 46vw, 208px);
-    min-height: 100%;
-    height: auto;
-    bottom: auto;
-    align-items: stretch;
-    justify-content: flex-start;
-    padding: 10px;
-    gap: 6px;
-    background: linear-gradient(165deg, #b45309 0%, #78350f 100%);
-    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.28);
-    cursor: default;
-}
-
-.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine-controls {
-    display: flex;
-    flex-shrink: 0;
-}
 /* Thick colored end panel on the RIGHT side (matches normal card accent weight) */
 .tb-block-card.is-slot-container .dl-container-spine {
     position: absolute;
@@ -1358,15 +1335,18 @@ html.dark-theme .tb-block-card.is-slot-container {
     gap: 6px;
 }
 
-/* Expanded spine command center */
+/* Expanded spine command center: grows vertically if container is under ~3h */
 .tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine {
-    width: clamp(148px, 44vw, 196px);
+    width: clamp(156px, 46vw, 208px);
+    min-height: 100%;
+    height: auto;
+    bottom: auto;
     align-items: stretch;
     justify-content: flex-start;
     padding: 10px;
-    gap: 8px;
+    gap: 6px;
     background: linear-gradient(165deg, #b45309 0%, #78350f 100%);
-    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.24);
+    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.28);
     cursor: default;
 }
 
@@ -1388,6 +1368,7 @@ html.dark-theme .tb-block-card.is-slot-container {
 
 .tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine-controls {
     display: flex;
+    flex-shrink: 0;
 }
 
 .dl-spine-btn {
@@ -1419,7 +1400,4 @@ html.dark-theme .tb-block-card.is-slot-container {
     text-align: center;
     padding: 5px 4px;
 }
-.dl-spine-dur-row .dl-spine-btn {
-    text-align: center;
-    padding: 5px 4px;
 }
