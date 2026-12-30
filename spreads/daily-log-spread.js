@@ -39,6 +39,34 @@ function logicalDateKey(dateObj = new Date()) {
     return d.toISOString().slice(0, 10);
 }
 
+function logicalDateKey(dateObj = new Date()) {
+    const d = new Date(dateObj.getTime());
+    if (d.getHours() < ROLLOVER_HOUR) d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+}
+
+// ── PASTE addDaysToDateKey + formatSpreadDateHeading HERE ──
+function addDaysToDateKey(dateKey, deltaDays) {
+    const [y, m, d] = String(dateKey).split('-').map(Number);
+    const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays));
+    return dt.toISOString().slice(0, 10);
+}
+
+function formatSpreadDateHeading(dateKey) {
+    const todayKey = logicalDateKey();
+    if (dateKey === todayKey) return 'Today';
+    if (dateKey === addDaysToDateKey(todayKey, 1)) return 'Tomorrow';
+    if (dateKey === addDaysToDateKey(todayKey, -1)) return 'Yesterday';
+
+    const [y, m, d] = String(dateKey).split('-').map(Number);
+    const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+    return new Intl.DateTimeFormat('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+    }).format(dt);
+}
+
 function formatDuration(min) {
     if (min < 60) return `${min}m`;
     const h = Math.floor(min / 60);
@@ -1102,16 +1130,22 @@ export function mount(el, ctx = {}) {
             <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
             <button type="button" class="dl-chip" data-filter="all">All</button>
             <button type="button" class="dl-chip" data-filter="done">Done</button>
+            <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
+                <option value="manual">Manual</option>
+                <option value="duration">Duration</option>
+                <option value="newest">Newest</option>
+            </select>
         </div>
         <div class="dl-tasks-head-actions">
             <div class="dl-paused-expandable" id="dlPausedWrap">
                 <button type="button" id="dlPausedToggle" class="dl-paused-pill dl-paused-pill--amber" aria-expanded="false" aria-label="Paused tasks">
                     <span class="dl-paused-icon" aria-hidden="true">⏸</span>
-                    <span id="dlPausedLabel">0</span>
+                    <span id="dlPausedLabel">Paused · 0</span>
                 </button>
             </div>
         </div>
     </div>
+</div>
     <div class="dl-controls dl-controls--sub">
         <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
             <option value="manual">Manual</option>
@@ -1390,7 +1424,7 @@ export function mount(el, ctx = {}) {
         const pausedToggle = q('#dlPausedToggle');
         const pausedBody = ensurePausedPopover();
         const pausedWrap = q('#dlPausedWrap');
-        if (pausedLabel) pausedLabel.textContent = String(paused.length);
+    if (pausedLabel) pausedLabel.textContent = `Paused · ${paused.length}`;
  const schedCard = q('#dlSchedCard');
         const schedLabel = q('#dlSchedLabel');
         const schedToggle = q('#dlSchedToggle');
