@@ -1535,7 +1535,7 @@ const { body, destroy, setHeaderValue } = createSpreadContainer(el, {
   el.querySelector('.spread-header__date, .spread-header__title') ||
                 headerRoot.querySelector('.spread-header__date, .spread-header__title');
             if (spreadHeading) spreadHeading.textContent = headingText;
-        }
+        
     }
 
     function getPreviewRoots() {
