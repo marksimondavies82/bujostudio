@@ -1887,7 +1887,7 @@ function tickAutoScroll() {
             if (sourceRow) {
     sourceRow.classList.add('is-source-lifted');
 }
-        }
+        
 
         const ghost = document.createElement('div');
         ghost.className = `dl-drag-ghost dl-ghost dl-type-${entryType}`;
