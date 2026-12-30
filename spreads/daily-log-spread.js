@@ -1626,6 +1626,17 @@ const blocksHtml = blocks.map((b) => {
                     style="top:${top}px;height:${height}px;"
                 >
                     ${b.isContainer ? `
+                        ${isArmed ? `
+                            <button
+                                type="button"
+                                class="dl-container-left-grip is-armed"
+                                data-drag-kind="${blockKind}"
+                                data-drag-id="${b.id}"
+                                data-container-drag-key="${blockKey}"
+                                aria-label="Drag container to new time"
+                                title="Drag to new time"
+                            >⋮⋮</button>
+                        ` : ''}
                         <div
                             class="dl-container-spine"
                             data-container-spine-key="${blockKey}"
@@ -1675,7 +1686,6 @@ const blocksHtml = blocks.map((b) => {
                 </div>
             `;
         }).join('');
-
         const timelineEl = q('#dlTimeline');
         if (timelineEl) {
             timelineEl.classList.toggle('has-slot-container', blocks.some((b) => b.isContainer));
@@ -2684,12 +2694,17 @@ const containerActionBtn = e.target.closest('[data-container-action]');
         }
     };
 
-    const onBodyPointerDown = (e) => {
-        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], [data-dl-task-plus], [data-container-action], [data-container-spine-key], [data-container-move-key], #dlContainerMovePopover, #dlPausedWrap, #dlPausedBody')) return;
-        const handle = e.target.closest('[data-drag-kind]');
-        if (!handle) return;
-        beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
-    };
+const onBodyPointerDown = (e) => {
+    const containerDrag = e.target.closest('[data-container-drag-key]');
+    if (containerDrag) {
+        beginDrag(e, 'task', containerDrag.dataset.dragId);
+        return;
+    }
+    if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], [data-dl-task-plus], [data-container-action], [data-container-spine-key], [data-container-move-key], #dlContainerMovePopover, #dlPausedWrap, #dlPausedBody')) return;
+    const handle = e.target.closest('[data-drag-kind]');
+    if (!handle) return;
+    beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
+};
 
     body.addEventListener('click', onBodyClick);
     body.addEventListener('pointerdown', onBodyPointerDown);
