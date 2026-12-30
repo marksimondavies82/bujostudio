@@ -1835,29 +1835,7 @@ function tickAutoScroll() {
         scrollRaf = requestAnimationFrame(tickAutoScroll);
     }
 
-        const tasksScroll = q('#dlTasksScroll');
-        if (tasksScroll && !morphActive && state.activeCol === 0 && drag.kind === 'task') {
-            const tr = tasksScroll.getBoundingClientRect();
-            const zone = 44;
-            let delta = 0;
-            if (lastPointer.clientY < tr.top + zone && lastPointer.clientY > tr.top - 20) {
-                delta = -9;
-            } else if (lastPointer.clientY > tr.bottom - zone && lastPointer.clientY < tr.bottom + 20) {
-                delta = 9;
-            }
-            if (delta !== 0) {
-                const prev = tasksScroll.scrollTop;
-                tasksScroll.scrollTop = prev + delta;
-                if (tasksScroll.scrollTop !== prev) {
-                    stopScoopDwell();
-                    lastScoopSample = null;
-                    onDragMove(lastPointer);
-                }
-            }
-        }
 
-        scrollRaf = requestAnimationFrame(tickAutoScroll);
-    }
 
     function beginDrag(e, kind, id) {
         const handle = e.target?.closest?.('[data-drag-kind]');
@@ -1906,8 +1884,6 @@ function tickAutoScroll() {
         const sourceColAttr = handle?.closest('.dl-col')?.dataset.col;
         const sourceCol = sourceColAttr != null ? Number(sourceColAttr) : state.activeCol;
         const sourceRect = sourceRow ? sourceRow.getBoundingClientRect() : null;
-        if (sourceRow && !isExistingBlock) {
-            sourceRow.classList.add('is-source-lifted');
             if (sourceRow) {
     sourceRow.classList.add('is-source-lifted');
 }
