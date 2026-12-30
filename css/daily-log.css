@@ -609,3 +609,160 @@ html.dark-theme .dl-chip.is-active {
 .dl-edge-glow.is-active {
     opacity: 1;
 }
+/* =====================================================================
+   TILE-MORPH OVERLAY (TASKS COMPOSER, TIME BLOCKS DROP & ROUTINES STACKS)
+   ===================================================================== */
+
+.dl-morph-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 180;
+    background: rgba(15, 23, 42, 0.16);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+}
+
+.dl-morph-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.dl-morph-backdrop.is-passthrough {
+    pointer-events: none;
+    background: rgba(15, 23, 42, 0.08);
+}
+
+.dl-morph-card {
+    position: fixed;
+    z-index: 190;
+    border-radius: 24px;
+    padding: 14px;
+    border: 1.5px solid rgba(255, 255, 255, 0.94);
+    backdrop-filter: var(--blur-card);
+    -webkit-backdrop-filter: var(--blur-card);
+    box-shadow:
+        0 24px 56px rgba(15, 23, 42, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+    transform-origin: top center;
+    transition:
+        left 260ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+        top 260ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+        width 260ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+        height 260ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+        opacity 180ms ease;
+}
+
+.dl-morph-card[hidden] {
+    display: none !important;
+}
+
+.dl-morph-card[data-morph-kind="tasks"] {
+    background: linear-gradient(160deg, rgba(216, 240, 255, 0.97), rgba(240, 249, 255, 0.94));
+}
+
+.dl-morph-card[data-morph-kind="blocks"] {
+    background: linear-gradient(160deg, rgba(252, 238, 216, 0.97), rgba(255, 251, 245, 0.95));
+}
+
+.dl-morph-card[data-morph-kind="routines"] {
+    background: linear-gradient(160deg, rgba(216, 247, 232, 0.97), rgba(240, 253, 244, 0.95));
+}
+
+.dl-morph-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.dl-morph-title {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: #0f172a;
+}
+
+.dl-morph-close {
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background: rgba(255, 255, 255, 0.85);
+    color: #0f172a;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.dl-morph-card .tb-scroll {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+
+.dl-routine-zones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.dl-routine-zone {
+    padding: 14px 12px;
+    border-radius: 18px;
+    border: 1.5px dashed rgba(4, 120, 87, 0.45);
+    background: rgba(255, 255, 255, 0.76);
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+    transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+}
+
+.dl-routine-zone.is-over {
+    transform: scale(1.02);
+    background: #ffffff;
+    border-style: solid;
+    border-color: #047857;
+}
+
+.dl-routine-existing-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    max-height: 220px;
+}
+
+.dl-routine-pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1px solid rgba(4, 120, 87, 0.25);
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.dl-routine-pick.is-over {
+    border-color: #047857;
+    box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.25);
+}
+
+.dl-col-pill.is-morph-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
