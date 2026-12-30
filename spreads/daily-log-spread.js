@@ -1384,19 +1384,7 @@ export function mount(el, ctx = {}) {
         q('#dlTaskList').innerHTML = queue.length
             ? queue.map(renderTaskRow).join('')
             : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No tasks here.</div>';
-const schedCard = q('#dlSchedCard');
-        const schedLabel = q('#dlSchedLabel');
-        const schedToggle = q('#dlSchedToggle');
-        const schedBody = q('#dlSchedBody');
-        if (schedLabel) schedLabel.textContent = `Scheduled (${scheduled.length})`;
-        if (schedToggle && schedBody) {
-            const isCollapsed = !state.scheduledOpen;
-            schedCard?.setAttribute('data-collapsed', String(isCollapsed));
-            schedCard?.classList.toggle('is-collapsed', isCollapsed);
-            schedToggle.setAttribute('aria-expanded', String(state.scheduledOpen));
-            schedBody.hidden = isCollapsed;
-            schedBody.innerHTML = state.scheduledOpen ? scheduled.map(renderTaskRow).join('') : '';
-        }
+
 
         const pausedLabel = q('#dlPausedLabel');
         const pausedToggle = q('#dlPausedToggle');
