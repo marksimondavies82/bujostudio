@@ -1,743 +1,2324 @@
-// spreads/film-diary-spread.js
-import { createSpreadContainer, acquireSpreadScrollLock } from '../js/spread-shell.js';
+import { createSpreadContainer, acquireSpreadScrollLock, BUJO_ICONS } from '../js/spread-shell.js';
+import { createMigrationTray } from '../js/migration-tray.js';
+
+const STORAGE_KEY = 'bujo_daily_log_v1';
+const PRESETS_STORAGE_KEY = 'bujo_daily_log_presets_v1';
+const START_HOUR = 6;
+const END_HOUR = 23;
+const HOUR_PX = 64;
+const SNAP_MIN = 30;
+const ROLLOVER_HOUR = 3;
+const EDGE_PX = 48;
+const SCOOP_DWELL_MS = 600;
+const SCOOP_SETTLE_MS = 200;
+const SCOOP_MAX_SPEED_PX_PER_MS = 0.65;
+const COL_DWELL_MS = 180;
+const UNDO_MS = 3000;
+
+const FOCUS_ICON_SVG = `
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="13" r="8"/>
+        <path d="M12 9v4l2.5 1.5"/>
+        <path d="M9.5 2.5h5"/>
+    </svg>
+`;
+
+const DEFAULT_PRESETS = [
+    { id: 'p_handover', title: 'Morning handover briefing', type: 'task', durationMin: 30 },
+    { id: 'p_stock', title: 'Date checks & rotation', type: 'task', durationMin: 60 },
+    { id: 'p_waste', title: 'Markdowns & waste log', type: 'task', durationMin: 30 },
+    { id: 'p_huddle', title: 'Team huddle', type: 'event', durationMin: 15 },
+    { id: 'p_notes', title: 'Shift notes', type: 'note', durationMin: 15 },
+];
+
+let leftDwellTimer = null;
+
+function logicalDateKey(dateObj = new Date()) {
+    const d = new Date(dateObj.getTime());
+    if (d.getHours() < ROLLOVER_HOUR) d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+}
+
+function formatDuration(min) {
+    if (min < 60) return `${min}m`;
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+function minToTime(totalMin) {
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    }[ch]));
+}
+
+function normalizeEntryType(type) {
+    if (type === 'event' || type === 'note' || type === 'routine') return type;
+    return 'task';
+}
+
+function defaultState() {
+    return {
+        activeDate: logicalDateKey(),
+        filter: 'open',
+        sort: 'manual',
+        scheduledOpen: false,
+        pausedOpen: false,
+        activeCol: 0,
+        reminderLeadMin: 5,
+        composerType: 'task',
+        composerDuration: 30,
+        acknowledgedIds: [],
+        tasks: [
+            { id: 't1', title: 'Prep morning handover notes', type: 'task', durationMin: 30, status: 'open', scheduledStart: null, carriedDays: 0 },
+            { id: 't2', title: 'Stockroom reset & rotation', type: 'task', durationMin: 240, status: 'open', scheduledStart: null, carriedDays: 1 },
+            { id: 't3', title: 'Quick email sweep', type: 'note', durationMin: 30, status: 'open', scheduledStart: 600, carriedDays: 0 },
+        ],
+        routines: [
+            { id: 'r1', title: 'Morning Launch', durationMin: 30, items: [] },
+            { id: 'r2', title: 'Evening Wind-Down', durationMin: 60, items: [] },
+        ],
+        routineBlocks: [],
+    };
+}
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+    } catch {
+        return defaultState();
+    }
+}
+
+function loadPresets() {
+    try {
+        const raw = localStorage.getItem(PRESETS_STORAGE_KEY);
+        if (!raw) return DEFAULT_PRESETS.map((p) => ({ ...p }));
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || !parsed.length) return DEFAULT_PRESETS.map((p) => ({ ...p }));
+        return parsed.map((p, idx) => ({
+            id: String(p.id || `p_${idx}`),
+            title: String(p.title || 'Preset task').trim(),
+            type: normalizeEntryType(p.type),
+            durationMin: Math.max(5, Number(p.durationMin) || 30),
+        })).filter((p) => p.title);
+    } catch {
+        return DEFAULT_PRESETS.map((p) => ({ ...p }));
+    }
+}
+
+function savePresets(presets) {
+    try {
+        localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(presets));
+    } catch {}
+}
+
+function showUndoBanner(label, onUndo, durationMs = UNDO_MS) {
+    if (window.app && typeof window.app.setDiUndo === 'function') {
+        window.app.setDiUndo({ label, onUndo, durationMs });
+        return;
+    }
+    window.dispatchEvent(new CustomEvent('bujo:undo', { detail: { label, onUndo, durationMs } }));
+}
 
 export function mount(el, ctx = {}) {
     const { body, destroy } = createSpreadContainer(el, {
-        mode: 'title',
-        value: 'Film Diary',
-        useGlass: true,
+        mode: 'date-only',
+        value: logicalDateKey(),
     });
-    const releaseScrollLock = acquireSpreadScrollLock(92);
+    const releaseScrollLock = acquireSpreadScrollLock(91);
 
-    body.classList.add('bujo-film-collection');
+    let state = loadState();
+    let presets = loadPresets();
+    let presetsDrawerOpen = false;
+    let selectedPresetIds = new Set();
+    let undoExpiresAt = 0;
+    let dayClearTimer = null;
+    let reminderInterval = null;
+    let drag = null;
+    let pendingBatchIds = null;
+    let scoopSettleTimer = null;
+    let scoopTimer = null;
+    let scoopRaf = null;
+    let scoopHoverId = null;
+    let scoopHoverStart = 0;
+    let lastScoopSample = null;
+    let colHoverTimer = null;
+    let lastHoveredCol = null;
+    let activeGhost = null;
+    let hintEl = null;
+    let scrollRaf = null;
+    let lastPointer = null;
+    let pendingMigrationSnap = null;
+    let pausedPopoverEl = null;
 
-    const host = document.createElement('div');
-    host.id = 'bujo-film-diary-host';
-    body.appendChild(host);
+    // Tile-morph overlay state
+    let morphKind = null; // 'tasks' | 'blocks' | 'routines' | null
+    let morphSourceCol = null;
+    let morphCloseTimer = null;
+    let morphReturnTimer = null;
+    let morphBackdropEl = null;
+    let morphCardEl = null;
+    let morphEntryType = null;
+    let routineDropMode = null; // 'new' | 'existing' | null
+    let routineDropTargetId = null;
 
-    const style = document.createElement('style');
-    style.textContent = `
-        .bujo-film-collection {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-            min-height: 0;
-            overflow: hidden;
-            overscroll-behavior: none;
-        }
-        .bujo-film-collection::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            z-index: -1;
-            pointer-events: none;
-            background: var(--bg-canvas, var(--bg-base, transparent));
-        }
-        .bujo-film-collection #bujo-film-diary-host > .bujo-card-header {
-            position: relative;
-            z-index: 20;
-            display: flex !important;
-            align-items: center;
-            justify-content: flex-end;
-            margin: -52px 0 12px;
-            height: 36px;
-            pointer-events: none;
-        }
-        .bujo-film-collection #bujo-film-diary-host > .bujo-card-header > * {
-            pointer-events: auto;
-        }
-        .fd-orb-plus-btn {
-            width: 36px;
-            height: 36px;
-            padding: 0;
-            border-radius: 999px;
-            border: 1px solid var(--surface-pill-border, rgba(255, 255, 255, 0.75));
-            background: var(--surface-pill, rgba(255, 255, 255, 0.85));
-            color: var(--text-primary, #0f172a);
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-        .fd-tabs-wrap {
-            display: flex;
-            justify-content: flex-start;
-            margin-bottom: 12px;
-        }
-        .fd-tabs {
-            display: inline-flex !important;
-            width: fit-content !important;
-            max-width: 100%;
-            margin: 0 !important;
-        }
-        .fd-tabs .fd-tab {
-            flex: 0 0 auto;
-            white-space: nowrap;
-        }
-
-        #bujo-film-diary-host,
-        #bujo-film-deck-swipe {
-            display: flex;
-            flex-direction: column;
-            flex: 1 1 auto;
-            min-height: 0;
-            width: 100%;
-            overflow: hidden;
-        }
-.bujo-carousel-viewport {
-    position: relative;
-    flex: 0 0 auto;
-    height: min(68dvh, calc(100dvh - 210px));
-    min-height: 360px;
-    width: 100%;
-    overflow: hidden;
-    touch-action: pan-y pinch-zoom;
-}
-.bujo-carousel-track {
-    display: flex;
-    align-items: stretch;
-    height: 100%;
-    width: 200%;
-    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.bujo-carousel-panel {
-    flex: 0 0 50%;
-    width: 50%;
-    height: 100%;
-    min-height: 0;
-    overflow-y: auto !important;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    box-sizing: border-box;
-}
-.bujo-carousel-panel > .liquid-glass {
-    width: 100%;
-    min-height: 100%;
-    height: auto;
-    overflow: visible;
-    box-sizing: border-box;
-}
-
-        /* Panel lists & rows */
-        .fd-panel-list {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .fd-entry-panel {
-            position: relative;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            border-radius: 16px;
-            background: var(--row-sheen), var(--row-base);
-            border: 1px solid var(--row-border);
-            box-shadow: var(--row-shadow);
-            color: var(--text-primary);
-            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), margin 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
-        }
-        .fd-entry-panel.is-selected {
-            border-color: var(--accent, #0284c7);
-            box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #0284c7) 32%, transparent), var(--row-shadow);
-        }
-        .fd-entry-panel.is-dragging {
-            opacity: 0.35;
-            transform: scale(0.98);
-        }
-        .fd-entry-panel.is-drag-over {
-            border-color: var(--accent, #0284c7);
-        }
-        .fd-entry-panel.is-scoop-hover {
-            border-color: var(--accent, #0284c7);
-            background:
-                linear-gradient(90deg, color-mix(in srgb, var(--accent, #0284c7) 26%, transparent) var(--scoop-progress, 0%), transparent var(--scoop-progress, 0%)),
-                var(--row-sheen),
-                var(--row-base);
-        }
-        .fd-entry-panel.is-scooped {
-            border-color: var(--accent, #0284c7);
-            opacity: 0.72;
-        }
-
-        /* Grid tiles with drag support */
-        .fd-grid-wrap {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-            gap: 10px;
-        }
-        .fd-grid-tile {
-            position: relative;
-            border-radius: 14px;
-            overflow: hidden;
-            cursor: pointer;
-            aspect-ratio: 2 / 3;
-            border: 1px solid var(--row-border);
-            background: var(--row-base);
-        }
-        .fd-grid-tile.is-selected {
-            box-shadow: 0 0 0 2px var(--accent, #0284c7);
-        }
-        .fd-grid-drag-btn {
-            position: absolute;
-            top: 6px;
-            left: 6px;
-            z-index: 2;
-            width: 26px;
-            height: 26px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.35);
-            background: rgba(15, 23, 42, 0.72);
-            color: #f8fafc;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: -1.5px;
-            cursor: grab;
-            touch-action: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .fd-grid-select-btn {
-            position: absolute;
-            top: 6px;
-            right: 6px;
-            z-index: 2;
-            width: 24px;
-            height: 24px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.45);
-            background: rgba(15, 23, 42, 0.65);
-            color: #f8fafc;
-            font-size: 11px;
-            font-weight: 800;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .fd-grid-select-btn.is-selected {
-            background: var(--accent, #0284c7);
-            border-color: #fff;
-        }
-
-        /* Drag handle & selection toggle */
-        .fd-drag-handle {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 26px;
-            height: 34px;
-            border: none;
-            border-radius: 10px;
-            background: transparent;
-            color: var(--text-secondary);
-            font-weight: 800;
-            letter-spacing: -2px;
-            cursor: grab;
-            touch-action: none;
-            flex-shrink: 0;
-        }
-        .fd-drag-handle:active {
-            cursor: grabbing;
-        }
-        .fd-select-btn {
-            width: 24px;
-            height: 24px;
-            border-radius: 999px;
-            border: 1px solid var(--surface-pill-border);
-            background: var(--surface-pill);
-            color: var(--text-primary);
-            font-size: 11px;
-            font-weight: 800;
-            cursor: pointer;
-            flex-shrink: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .fd-select-btn.is-selected {
-            background: var(--accent, #0284c7);
-            color: #fff;
-            border-color: transparent;
-        }
-
-        /* Collections drawer & poster strip rows */
-        .fd-collections-box {
-            margin-bottom: 12px;
-            border-radius: 18px;
-            border: 1px solid var(--row-border);
-            background: var(--row-sheen), var(--row-base);
-            box-shadow: var(--row-shadow);
-            overflow: hidden;
-        }
-        .fd-collections-toggle {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 14px;
-            border: none;
-            background: transparent;
-            color: var(--text-primary);
-            font-size: 13px;
-            font-weight: 800;
-            cursor: pointer;
-        }
-        .fd-collections-body {
-            padding: 0 10px 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .fd-collection-row {
-            border-radius: 16px;
-            border: 1px solid var(--row-border);
-            background: var(--surface-pill);
-            overflow: hidden;
-        }
-        .fd-collection-row.is-drop-target {
-            outline: 2px solid rgba(2, 132, 199, 0.75);
-            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22);
-        }
-        .fd-collection-summary {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            padding: 11px 12px;
-            border: none;
-            background: transparent;
-            color: var(--text-primary);
-            text-align: left;
-            cursor: pointer;
-        }
-        .fd-collection-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            width: 100%;
-        }
-        .fd-collection-posters {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            overflow-x: auto;
-            padding-bottom: 2px;
-        }
-        .fd-collection-poster {
-            width: 34px;
-            height: 50px;
-            border-radius: 7px;
-            object-fit: cover;
-            flex-shrink: 0;
-            border: 1px solid rgba(255, 255, 255, 0.25);
-        }
-        .fd-collection-poster-fallback {
-            width: 34px;
-            height: 50px;
-            border-radius: 7px;
-            flex-shrink: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 13px;
-            background: rgba(15, 23, 42, 0.16);
-        }
-        .fd-collection-items {
-            padding: 0 8px 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        /* Edge glows & migration tray */
-        .fd-edge-glow {
-            position: fixed;
-            top: 0;
-            bottom: 0;
-            width: 44px;
-            pointer-events: none;
-            opacity: 0;
-            z-index: 2147482950;
-            transition: opacity 160ms ease;
-        }
-        .fd-edge-glow.is-left {
-            left: 0;
-            background: linear-gradient(90deg, color-mix(in srgb, var(--accent, #0284c7) 42%, transparent), transparent);
-        }
-        .fd-edge-glow.is-right {
-            right: 0;
-            background: linear-gradient(270deg, rgba(16, 185, 129, 0.42), transparent);
-        }
-        .fd-edge-glow.is-active {
-            opacity: 1;
-        }
-        #fd-migrate-tray-portal {
-            position: fixed;
-            inset: 0;
-            z-index: 2147483045;
-            pointer-events: none;
-        }
-        .fd-migrate-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(241, 245, 249, 0.36);
-            backdrop-filter: blur(8px) saturate(140%);
-            -webkit-backdrop-filter: blur(8px) saturate(140%);
-            pointer-events: auto;
-        }
-        .fd-migrate-tray {
-            position: fixed !important;
-            left: 50% !important;
-            top: 50% !important;
-            right: auto !important;
-            bottom: auto !important;
-            transform: translate(-50%, -50%) !important;
-            z-index: 2147483048 !important;
-            width: min(340px, calc(100vw - 32px)) !important;
-            padding: 0 !important;
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
-            display: grid !important;
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            gap: 12px !important;
-            pointer-events: auto;
-        }
-        .fd-migrate-tray-header {
-            grid-column: 1 / -1;
-            text-align: center;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: #0f172a;
-            background: rgba(255, 255, 255, 0.88);
-            border: 1px solid rgba(255, 255, 255, 0.95);
-            border-radius: 999px;
-            padding: 5px 12px;
-            justify-self: center;
-            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
-        }
-        .fd-migrate-slot {
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 8px !important;
-            min-height: 116px !important;
-            padding: 12px 10px !important;
-            border-radius: 24px !important;
-            border: 1px solid rgba(255, 255, 255, 0.9) !important;
-            background: rgba(255, 255, 255, 0.94) !important;
-            color: #0f172a !important;
-            font-size: 13px !important;
-            font-weight: 700 !important;
-            text-align: center !important;
-            line-height: 1.2 !important;
-            box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16) !important;
-            backdrop-filter: blur(18px) !important;
-            -webkit-backdrop-filter: blur(18px) !important;
-            cursor: pointer !important;
-            transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
-        }
-        .fd-migrate-slot.is-hover,
-        .fd-migrate-slot:hover {
-            border-color: var(--accent, #0284c7) !important;
-            transform: scale(1.03) !important;
-            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0284c7) 26%, transparent), 0 18px 40px rgba(15, 23, 42, 0.2) !important;
-        }
-        .fd-migrate-slot.is-danger.is-hover {
-            border-color: #e11d48 !important;
-            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.24), 0 18px 40px rgba(15, 23, 42, 0.2) !important;
-        }
-        .fd-migrate-inline-panel {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            margin-top: 2px;
-        }
-        .fd-migrate-inline-input {
-            width: 100%;
-            padding: 6px 8px;
-            border-radius: 10px;
-            border: 1px solid rgba(15, 23, 42, 0.18);
-            background: rgba(255, 255, 255, 0.96);
-            color: #0f172a;
-            font-size: 11px;
-            font-weight: 600;
-            box-sizing: border-box;
-        }
-        .fd-migrate-inline-actions {
-            display: flex;
-            gap: 4px;
-            justify-content: center;
-        }
-        .fd-migrate-inline-btn {
-            border: none;
-            border-radius: 999px;
-            padding: 4px 9px;
-            font-size: 10px;
-            font-weight: 800;
-            cursor: pointer;
-        }
-        .fd-migrate-inline-btn.is-confirm {
-            background: #0f172a;
-            color: #fff;
-        }
-        .fd-migrate-inline-btn.is-cancel {
-            background: rgba(15, 23, 42, 0.12);
-            color: #0f172a;
-        }
-        .fd-migrate-footer {
-            grid-column: 1 / -1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 8px;
-            margin-top: 4px;
-        }
-        .fd-migrate-cancel {
-            border: 1px solid rgba(255, 255, 255, 0.85);
-            border-radius: 999px;
-            padding: 8px 18px;
-            font-size: 12px;
-            font-weight: 700;
-            background: rgba(255, 255, 255, 0.86);
-            color: #0f172a;
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            cursor: pointer;
-        }
-
-        /* Floating drag ghost */
-        .fd-ghost-card {
-            position: fixed;
-            left: 0;
-            top: 0;
-            z-index: 2147483068;
-            pointer-events: none;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 14px;
-            border-radius: 18px;
-            background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.9));
-            color: #0f172a;
-            border: 1.5px solid rgba(56, 189, 248, 0.8);
-            box-shadow: 0 18px 38px rgba(15, 23, 42, 0.22);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            transform-style: preserve-3d;
-            opacity: 1;
-            will-change: transform, opacity;
-        }
-        .fd-ghost-card.is-sinking-drop {
-            transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
-            transform: var(--drop-transform, translate3d(0, 0, 0) scale(0.55)) !important;
-            opacity: 0;
-        }
-        .fd-ghost-card.is-stacked::before,
-        .fd-ghost-card.is-stacked::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            background: linear-gradient(155deg, rgba(255, 255, 255, 0.82), rgba(241, 245, 249, 0.72));
-            border: 1px solid rgba(255, 255, 255, 0.82);
-            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
-            z-index: -1;
-            pointer-events: none;
-        }
-        .fd-ghost-card.is-stacked::before {
-            transform: translate(5px, 6px) rotate(1.4deg);
-        }
-        .fd-ghost-card.is-stacked::after {
-            transform: translate(10px, 12px) rotate(2.8deg);
-            opacity: calc(min(1, var(--stack-extra, 1)));
-        }
-        .fd-ghost-badge {
-            margin-left: auto;
-            padding: 3px 9px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 800;
-            background: rgba(2, 132, 199, 0.14);
-            color: #0369a1;
-            border: 1px solid rgba(2, 132, 199, 0.28);
-            flex-shrink: 0;
-        }
-
-        /* Drag-to-Watched square overlay */
-        @keyframes fdBackdropFadeIn {
-            from { opacity: 0; }
-            to   { opacity: 1; }
-        }
-        .fd-watched-drop-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 2147483055;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 14px;
-            background: rgba(241, 245, 249, 0.34);
-            backdrop-filter: blur(7px) saturate(135%);
-            -webkit-backdrop-filter: blur(7px) saturate(130%);
-            pointer-events: none;
-            animation: fdBackdropFadeIn 260ms ease forwards;
-        }
-        .fd-watched-drop-square {
-            width: 168px;
-            height: 168px;
-            border-radius: 28px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            background: rgba(255, 255, 255, 0.92);
-            color: #0f172a;
-            border: 2px solid rgba(16, 185, 129, 0.65);
-            box-shadow: 0 22px 54px rgba(15, 23, 42, 0.2);
-            font-size: 14px;
-            font-weight: 800;
-            text-align: center;
-            transition: transform 180ms ease, box-shadow 180ms ease;
-        }
-        .fd-watched-drop-square.is-armed {
-            transform: scale(1.06);
-            box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.24), 0 26px 60px rgba(15, 23, 42, 0.25);
-        }
-
-        /* Unified morphing rating card */
-        @keyframes fdCardExtendOpen {
-            0% {
-                opacity: 0.92;
-                transform: translate3d(0, 18px, 0) scale(0.95);
-            }
-            100% {
-                opacity: 1;
-                transform: translate3d(0, 0, 0) scale(1);
-            }
-        }
-        @keyframes fdCardPeelDrop {
-            0% {
-                opacity: 1;
-                transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-            }
-            42% {
-                opacity: 1;
-                transform: translate3d(28px, 24px, 0) rotate(3.5deg) scale(0.96);
-            }
-            100% {
-                opacity: 0;
-                transform: translate3d(0, 150px, 0) rotate(0deg) scale(0.76);
-            }
-        }
-        .fd-stack-stage {
-            position: relative;
-            width: 100%;
-            max-width: 360px;
-        }
-        .fd-stack-underlay {
-            position: absolute;
-            left: 10px;
-            right: 10px;
-            bottom: -10px;
-            z-index: 1;
-            border-radius: 24px;
-            padding: 12px 14px;
-            background: rgba(255, 255, 255, 0.88);
-            border: 1px solid rgba(15, 23, 42, 0.12);
-            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
-            color: #0f172a;
-            transform: scale(0.96);
-            opacity: 0.78;
-            pointer-events: none;
-        }
-        .fd-rating-morph-card {
-            position: relative;
-            z-index: 3;
-            width: 100%;
-            border-radius: 24px;
-            padding: 14px 16px;
-            background: linear-gradient(155deg, rgba(255, 255, 255, 0.97), rgba(241, 245, 249, 0.92));
-            border: 1.5px solid rgba(255, 255, 255, 0.98);
-            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
-            color: #0f172a;
-            animation: fdCardExtendOpen 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        .fd-rating-drawer {
-            overflow: hidden;
-            max-height: 420px;
-            opacity: 1;
-            transition: max-height 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, margin-top 240ms ease;
-        }
-        .fd-rating-morph-card.is-collapsing .fd-rating-drawer {
-            max-height: 0;
-            opacity: 0;
-            margin-top: 0;
-            pointer-events: none;
-        }
-        .fd-rating-morph-card.is-dropping {
-            z-index: 2;
-            animation: fdCardPeelDrop 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-            pointer-events: none;
-        }
-
-        /* Chronological insert & parting animations */
-        @keyframes fdPartAbove {
-            0% { margin-top: 0; }
-            45% { margin-top: 18px; }
-            100% { margin-top: 0; }
-        }
-        @keyframes fdSettleIn {
-            0% { opacity: 0; transform: translateY(-14px) scale(0.96); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        .fd-anim-part {
-            animation: fdPartAbove 460ms cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .fd-anim-arrive {
-            animation: fdSettleIn 440ms cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        #bujo-film-modal-portal {
-            color-scheme: dark;
-        }
-    `;
-    body.appendChild(style);
-
-    const options = {
-        ...(ctx.filmDiaryOptions || {}),
-        onSave: (films) => {
-            ctx.filmDiaryOptions?.onSave?.(films);
-            ctx.onSave?.(films);
-        },
+    const saveState = () => {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+        ctx.onStateChange?.(state);
     };
 
-    if (window.BuJoFilmDiary && typeof window.BuJoFilmDiary.mount === 'function') {
-        window.BuJoFilmDiary.mount(host, options);
+    function clearMorphReturnTimer() {
+        if (morphReturnTimer) {
+            clearTimeout(morphReturnTimer);
+            morphReturnTimer = null;
+        }
     }
 
+    function scheduleMorphReturnToTasks(delayMs = UNDO_MS) {
+        clearMorphReturnTimer();
+        morphReturnTimer = setTimeout(() => {
+            morphReturnTimer = null;
+            closeMorph({ returnToTasks: true });
+        }, delayMs);
+    }
+
+    function ensureMorphNodes() {
+        if (!morphBackdropEl) {
+            morphBackdropEl = document.createElement('div');
+            morphBackdropEl.className = 'dl-morph-backdrop';
+            morphBackdropEl.addEventListener('click', () => {
+                clearMorphReturnTimer();
+                closeMorph();
+            });
+            document.body.appendChild(morphBackdropEl);
+        }
+        if (!morphCardEl) {
+            morphCardEl = document.createElement('div');
+            morphCardEl.className = 'dl-morph-card';
+            morphCardEl.hidden = true;
+            document.body.appendChild(morphCardEl);
+        }
+    }
+
+    function computeMorphBounds(kind) {
+        const pillsRow = body.querySelector('.dl-col-pills');
+        const rowRect = pillsRow?.getBoundingClientRect();
+        const pad = 12;
+        const left = rowRect ? rowRect.left : pad;
+        const width = rowRect ? rowRect.width : window.innerWidth - pad * 2;
+        const top = rowRect ? rowRect.top : 72;
+        const dockReserve = 96;
+        const maxHeight = Math.max(240, window.innerHeight - top - dockReserve);
+
+        if (kind === 'tasks') return { left, top, width, height: Math.min(380, maxHeight) };
+        if (kind === 'blocks') return { left, top, width, height: maxHeight };
+        return { left, top, width, height: Math.min(380, maxHeight) };
+    }
+
+    function syncMorphTimeline() {
+        if (!morphCardEl || morphKind !== 'blocks') return;
+        const sourceTimeline = body.querySelector('#dlTimeline');
+        const targetTimeline = morphCardEl.querySelector('#dlMorphTimeline');
+        if (sourceTimeline && targetTimeline) {
+            targetTimeline.innerHTML = sourceTimeline.innerHTML;
+        }
+    }
+
+    function renderMorphContent(kind) {
+        if (!morphCardEl) return;
+
+        if (kind === 'tasks') {
+            const activeType = normalizeEntryType(morphEntryType || state.composerType);
+            morphEntryType = activeType;
+
+            morphCardEl.innerHTML = `
+                <div class="dl-morph-head">
+                    <span class="dl-morph-title">New Task</span>
+                    <button type="button" class="dl-morph-close" data-morph-close>Cancel</button>
+                </div>
+                <div class="dl-chip-row" id="dlMorphTypeRow">
+                    <button type="button" class="dl-chip ${activeType === 'task' ? 'is-active' : ''}" data-morph-type="task"><span class="bujo-sig">•</span> Task</button>
+                    <button type="button" class="dl-chip ${activeType === 'event' ? 'is-active' : ''}" data-morph-type="event"><span class="bujo-sig">○</span> Event</button>
+                    <button type="button" class="dl-chip ${activeType === 'note' ? 'is-active' : ''}" data-morph-type="note"><span class="bujo-sig">–</span> Note</button>
+                </div>
+                <input id="dlMorphTaskInput" class="dl-quick-input" type="text" placeholder="What needs doing?" autocomplete="off" />
+                <div class="dl-chip-row" id="dlMorphDurRow">
+                    ${[15, 30, 60, 120, 240].map((d) => `
+                        <button type="button" class="dl-chip ${state.composerDuration === d ? 'is-active' : ''}" data-morph-dur="${d}">${formatDuration(d)}</button>
+                    `).join('')}
+                </div>
+                <div class="dl-composer-foot">
+                    <button type="button" class="dl-btn-secondary" data-morph-close>Cancel</button>
+                    <button type="button" class="dl-btn-primary" id="dlMorphAddBtn">Add Task</button>
+                </div>
+            `;
+
+            const inp = morphCardEl.querySelector('#dlMorphTaskInput');
+            const refocusInput = () => {
+                requestAnimationFrame(() => inp?.focus({ preventScroll: true }));
+            };
+
+            const commitMorphTask = ({ keepOpen = false } = {}) => {
+                const title = inp?.value.trim();
+                if (!title) {
+                    refocusInput();
+                    return;
+                }
+                const chosenType = normalizeEntryType(morphEntryType || state.composerType);
+                state.composerType = chosenType;
+                pushUndo(`Added "${title}"`);
+                createTaskEntry(title, chosenType, state.composerDuration);
+                saveState();
+                render();
+
+                if (keepOpen) {
+                    if (inp) inp.value = '';
+                    refocusInput();
+                } else {
+                    closeMorph({ returnToTasks: true });
+                }
+            };
+
+            morphCardEl.querySelectorAll('[data-morph-type]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    morphEntryType = normalizeEntryType(btn.dataset.morphType);
+                    state.composerType = morphEntryType;
+                    morphCardEl.querySelectorAll('[data-morph-type]').forEach((b) => {
+                        b.classList.toggle('is-active', b === btn);
+                    });
+                    refocusInput();
+                });
+            });
+
+            morphCardEl.querySelectorAll('[data-morph-dur]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.composerDuration = Number(btn.dataset.morphDur);
+                    morphCardEl.querySelectorAll('[data-morph-dur]').forEach((b) => {
+                        b.classList.toggle('is-active', b === btn);
+                    });
+                    refocusInput();
+                });
+            });
+
+            morphCardEl.querySelector('#dlMorphAddBtn')?.addEventListener('click', () => commitMorphTask({ keepOpen: false }));
+            inp?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitMorphTask({ keepOpen: true });
+                }
+                if (e.key === 'Escape') {
+                    clearMorphReturnTimer();
+                    closeMorph();
+                }
+            });
+            morphCardEl.querySelectorAll('[data-morph-close]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    clearMorphReturnTimer();
+                    closeMorph();
+                });
+            });
+            refocusInput();
+            return;
+        }
+
+        if (kind === 'blocks') {
+            morphCardEl.innerHTML = `
+                <div class="dl-morph-head">
+                    <span class="dl-morph-title">Drop into Time Block</span>
+                    <button type="button" class="dl-morph-close" data-morph-close>Close</button>
+                </div>
+                <div id="dlMorphTimelineWrap" class="tb-scroll">
+                    <div id="dlMorphTimeline" class="tb-canvas"></div>
+                    <div id="dlMorphDropInd" class="dl-drop-indicator" hidden></div>
+                </div>
+            `;
+            syncMorphTimeline();
+            morphCardEl.querySelector('[data-morph-close]')?.addEventListener('click', () => {
+                clearMorphReturnTimer();
+                closeMorph();
+            });
+            return;
+        }
+
+        if (kind === 'routines') {
+            morphCardEl.innerHTML = `
+                <div class="dl-morph-head">
+                    <span class="dl-morph-title">Routines</span>
+                    <button type="button" class="dl-morph-close" data-morph-close>Close</button>
+                </div>
+                <div class="dl-routine-zones dl-routine-zones--two">
+                    <div class="dl-routine-zone" data-routine-mode="new">Create new routine</div>
+                    <div class="dl-routine-zone" data-routine-mode="existing">Add to existing routine</div>
+                </div>
+                <div id="dlRoutineMorphFollowup" class="dl-routine-followup" hidden></div>
+            `;
+            morphCardEl.querySelector('[data-morph-close]')?.addEventListener('click', () => {
+                clearMorphReturnTimer();
+                closeMorph();
+            });
+        }
+    }
+
+    function openMorph(kind, sourceCol, { passthrough = false } = {}) {
+        clearMorphReturnTimer();
+        ensureMorphNodes();
+        if (morphCloseTimer) {
+            clearTimeout(morphCloseTimer);
+            morphCloseTimer = null;
+        }
+        morphKind = kind;
+        morphSourceCol = sourceCol;
+        routineDropMode = null;
+        routineDropTargetId = null;
+        if (kind === 'tasks') morphEntryType = normalizeEntryType(state.composerType);
+
+        const sourcePill = body.querySelector(`.dl-col-pill[data-col="${sourceCol}"]`);
+        const rect = sourcePill?.getBoundingClientRect();
+        body.querySelectorAll('.dl-col-pill').forEach((p) => p.classList.toggle('is-morph-hidden', p === sourcePill));
+
+        morphBackdropEl.classList.toggle('is-passthrough', passthrough);
+        morphBackdropEl.classList.add('is-open');
+
+        morphCardEl.dataset.morphKind = kind;
+        morphCardEl.hidden = false;
+        if (rect) {
+            morphCardEl.style.left = `${rect.left}px`;
+            morphCardEl.style.top = `${rect.top}px`;
+            morphCardEl.style.width = `${rect.width}px`;
+            morphCardEl.style.height = `${rect.height}px`;
+        }
+        renderMorphContent(kind);
+
+        requestAnimationFrame(() => {
+            const target = computeMorphBounds(kind);
+            morphCardEl.style.left = `${target.left}px`;
+            morphCardEl.style.top = `${target.top}px`;
+            morphCardEl.style.width = `${target.width}px`;
+            morphCardEl.style.height = `${target.height}px`;
+        });
+    }
+
+    function closeMorph({ returnToTasks = false } = {}) {
+        clearMorphReturnTimer();
+        if (!morphCardEl || morphCardEl.hidden) return;
+        const sourcePill = body.querySelector(`.dl-col-pill[data-col="${morphSourceCol ?? 0}"]`);
+        const rect = sourcePill?.getBoundingClientRect();
+
+        if (rect) {
+            morphCardEl.style.left = `${rect.left}px`;
+            morphCardEl.style.top = `${rect.top}px`;
+            morphCardEl.style.width = `${rect.width}px`;
+            morphCardEl.style.height = `${rect.height}px`;
+        }
+        morphBackdropEl?.classList.remove('is-open', 'is-passthrough');
+
+        morphCloseTimer = setTimeout(() => {
+            morphCloseTimer = null;
+            if (!morphCardEl) return;
+            morphCardEl.hidden = true;
+            morphCardEl.innerHTML = '';
+            delete morphCardEl.dataset.morphKind;
+            body.querySelectorAll('.dl-col-pill.is-morph-hidden').forEach((p) => p.classList.remove('is-morph-hidden'));
+            morphKind = null;
+            morphSourceCol = null;
+            routineDropMode = null;
+            routineDropTargetId = null;
+            if (returnToTasks && state.activeCol !== 0) setCol(0);
+        }, 220);
+    }
+
+    function destroyMorphNodes() {
+        clearMorphReturnTimer();
+        if (morphCloseTimer) {
+            clearTimeout(morphCloseTimer);
+            morphCloseTimer = null;
+        }
+        morphBackdropEl?.remove();
+        morphCardEl?.remove();
+        morphBackdropEl = null;
+        morphCardEl = null;
+        morphKind = null;
+        morphSourceCol = null;
+    }
+
+    function clearLeftDwell() {
+        if (leftDwellTimer) {
+            clearTimeout(leftDwellTimer);
+            leftDwellTimer = null;
+        }
+    }
+
+    function clearColHoverDwell() {
+        if (colHoverTimer) {
+            clearTimeout(colHoverTimer);
+            colHoverTimer = null;
+        }
+        lastHoveredCol = null;
+        body.querySelectorAll('.dl-col-pill.is-drag-expanded').forEach((n) => n.classList.remove('is-drag-expanded'));
+    }
+
+    function handleDragColDwell(clientX, clientY) {
+        if (!drag || migrationTray.isOpen()) {
+            clearColHoverDwell();
+            return;
+        }
+        if (morphCardEl && !morphCardEl.hidden && (morphKind === 'blocks' || morphKind === 'routines')) {
+            const mr = morphCardEl.getBoundingClientRect();
+            if (clientX >= mr.left && clientX <= mr.right && clientY >= mr.top && clientY <= mr.bottom) {
+                return;
+            }
+        }
+
+        const hit = document.elementFromPoint(clientX, clientY);
+        const pill = hit?.closest?.('.dl-col-pill[data-col="1"], .dl-col-pill[data-col="2"]');
+        const col = pill ? Number(pill.dataset.col) : null;
+
+        if (col === null) {
+            clearTimeout(colHoverTimer);
+            colHoverTimer = null;
+            lastHoveredCol = null;
+            return;
+        }
+        if (col === lastHoveredCol || morphSourceCol === col) return;
+
+        lastHoveredCol = col;
+        clearTimeout(colHoverTimer);
+        colHoverTimer = setTimeout(() => {
+            if (!drag || migrationTray.isOpen()) return;
+            body.querySelectorAll('.dl-col-pill.is-drag-expanded').forEach((n) => n.classList.remove('is-drag-expanded'));
+            pill.classList.add('is-drag-expanded');
+            if (col === 1) {
+                openMorph('blocks', 1, { passthrough: true });
+            } else if (col === 2) {
+                openMorph('routines', 2, { passthrough: true });
+            }
+        }, COL_DWELL_MS);
+    }
+
+    function clearScoopVisuals() {
+        body.querySelectorAll('.is-scoop-hover, .is-scooped').forEach((row) => {
+            row.classList.remove('is-scoop-hover', 'is-scooped');
+            row.style.removeProperty('--scoop-progress');
+        });
+    }
+
+    function syncScoopedRowClasses() {
+        const scoopedSet = new Set(drag?.scoopedIds || []);
+        body.querySelectorAll('#dlTaskList .dl-row').forEach((row) => {
+            const id = row.querySelector('[data-drag-kind="task"]')?.dataset.dragId;
+            const isScooped = Boolean(id && scoopedSet.has(id));
+            row.classList.toggle('is-scooped', isScooped);
+            if (isScooped) {
+                row.classList.remove('is-scoop-hover');
+                row.style.removeProperty('--scoop-progress');
+            }
+        });
+    }
+
+    function stopScoopDwell() {
+        if (scoopSettleTimer) {
+            clearTimeout(scoopSettleTimer);
+            scoopSettleTimer = null;
+        }
+        if (scoopTimer) {
+            clearTimeout(scoopTimer);
+            scoopTimer = null;
+        }
+        if (scoopRaf) {
+            cancelAnimationFrame(scoopRaf);
+            scoopRaf = null;
+        }
+        if (scoopHoverId) {
+            const prev = body.querySelector(`[data-drag-id="${scoopHoverId}"]`)?.closest('.dl-row');
+            prev?.classList.remove('is-scoop-hover');
+            prev?.style.removeProperty('--scoop-progress');
+        }
+        scoopHoverId = null;
+        scoopHoverStart = 0;
+    }
+
+    function getDraggedBatch() {
+        if (!drag) return [];
+        const ids = [drag.id, ...(drag.scoopedIds || [])];
+        const seen = new Set();
+        const batch = [];
+        for (const id of ids) {
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const item = id === drag.id ? drag.item : state.tasks.find((t) => t.id === id);
+            if (item) batch.push(item);
+        }
+        return batch;
+    }
+
+    function syncGhostStack() {
+        if (!drag?.ghost) return;
+        const extraCount = (drag.scoopedIds || []).length;
+        drag.ghost.classList.toggle('has-stack', extraCount > 0);
+        let stackEl = drag.ghost.querySelector('.dl-ghost-stack');
+        if (extraCount > 0 && !stackEl) {
+            stackEl = document.createElement('div');
+            stackEl.className = 'dl-ghost-stack';
+            drag.ghost.appendChild(stackEl);
+        } else if (extraCount === 0 && stackEl) {
+            stackEl.remove();
+        }
+    }
+
+    function updateHoverScoop(clientX, clientY) {
+        if (!drag || drag.kind !== 'task' || drag.sourceCol !== 0 || migrationTray.isOpen()) {
+            lastScoopSample = null;
+            stopScoopDwell();
+            return;
+        }
+
+        const now = performance.now();
+        let speed = 0;
+        if (lastScoopSample) {
+            const dt = Math.max(1, now - lastScoopSample.t);
+            const dist = Math.hypot(clientX - lastScoopSample.x, clientY - lastScoopSample.y);
+            speed = dist / dt;
+        }
+        lastScoopSample = { x: clientX, y: clientY, t: now };
+
+        const hit = document.elementFromPoint(clientX, clientY);
+        const row = hit?.closest('#dlTaskList .dl-row');
+        const handle = row?.querySelector('[data-drag-kind="task"]');
+        const candidateId = handle?.dataset.dragId || null;
+
+        const alreadyInBatch = !candidateId || candidateId === drag.id || drag.scoopedIds.includes(candidateId);
+        if (alreadyInBatch) {
+            stopScoopDwell();
+            return;
+        }
+
+        if (scoopHoverId === candidateId && !scoopHoverStart && speed > SCOOP_MAX_SPEED_PX_PER_MS) {
+            clearTimeout(scoopSettleTimer);
+            scoopSettleTimer = setTimeout(() => {
+                const liveRow = row?.isConnected
+                    ? row
+                    : body.querySelector(`[data-drag-id="${candidateId}"]`)?.closest('.dl-row');
+                if (drag && scoopHoverId === candidateId && liveRow?.isConnected) {
+                    armScoopProgress(candidateId, liveRow);
+                }
+            }, SCOOP_SETTLE_MS);
+            return;
+        }
+
+        if (scoopHoverId !== candidateId) {
+            stopScoopDwell();
+            scoopHoverId = candidateId;
+            scoopSettleTimer = setTimeout(() => {
+                const liveRow = row?.isConnected
+                    ? row
+                    : body.querySelector(`[data-drag-id="${candidateId}"]`)?.closest('.dl-row');
+                if (drag && scoopHoverId === candidateId && liveRow?.isConnected) {
+                    armScoopProgress(candidateId, liveRow);
+                }
+            }, SCOOP_SETTLE_MS);
+        }
+    }
+
+    function armScoopProgress(candidateId, row) {
+        scoopSettleTimer = null;
+        if (!drag || scoopHoverId !== candidateId || !row?.isConnected) return;
+
+        if (scoopRaf) {
+            cancelAnimationFrame(scoopRaf);
+            scoopRaf = null;
+        }
+
+        scoopHoverStart = performance.now();
+        row.classList.add('is-scoop-hover');
+        row.style.setProperty('--scoop-progress', '0%');
+
+        const tickProgress = (now) => {
+            if (!drag || scoopHoverId !== candidateId || !row.isConnected || !scoopHoverStart) return;
+            const pct = Math.min(100, Math.max(0, ((now - scoopHoverStart) / SCOOP_DWELL_MS) * 100));
+            row.style.setProperty('--scoop-progress', `${pct.toFixed(1)}%`);
+            if (pct < 100) {
+                scoopRaf = requestAnimationFrame(tickProgress);
+            }
+        };
+        scoopRaf = requestAnimationFrame(tickProgress);
+
+        scoopTimer = setTimeout(() => {
+            if (!drag || scoopHoverId !== candidateId) return;
+            if (!drag.scoopedIds.includes(candidateId)) {
+                drag.scoopedIds.push(candidateId);
+            }
+            const targetRow = row?.isConnected
+                ? row
+                : body.querySelector(`[data-drag-id="${candidateId}"]`)?.closest('.dl-row');
+            targetRow?.classList.remove('is-scoop-hover');
+            targetRow?.style.removeProperty('--scoop-progress');
+            targetRow?.classList.add('is-scooped');
+            syncGhostStack();
+            stopScoopDwell();
+        }, SCOOP_DWELL_MS);
+    }
+
+    function clearGhost() {
+        stopScoopDwell();
+        clearScoopVisuals();
+        clearColHoverDwell();
+        if (drag?.ghost) {
+            try { drag.ghost.remove(); } catch {}
+            drag.ghost = null;
+        }
+        if (activeGhost) {
+            try { activeGhost.remove(); } catch {}
+            activeGhost = null;
+        }
+        if (hintEl) {
+            try { hintEl.remove(); } catch {}
+            hintEl = null;
+        }
+        document.querySelectorAll('.dl-ghost, .dl-drag-hint').forEach((node) => node.remove());
+        body.querySelectorAll('.is-source-lifted').forEach((node) => node.classList.remove('is-source-lifted'));
+        body.querySelector('#dlTimelineWrap')?.classList.remove('is-drop-armed');
+        body.querySelectorAll('.dl-col-pill.is-drop-target').forEach((n) => n.classList.remove('is-drop-target'));
+        body.querySelectorAll('.dl-col-pill.is-drag-over').forEach((n) => n.classList.remove('is-drag-over'));
+        body.querySelectorAll('.is-drop-ring').forEach((n) => n.classList.remove('is-drop-ring'));
+    }
+
+    function stopAutoScroll() {
+        if (scrollRaf) {
+            cancelAnimationFrame(scrollRaf);
+            scrollRaf = null;
+        }
+    }
+
+    function snapMin(val) {
+        return Math.ceil(val / SNAP_MIN) * SNAP_MIN;
+    }
+
+    function computePlacementPlan(placedKind, placedId, startMin, durationMin) {
+        const maxEnd = END_HOUR * 60;
+        const clampedStart = Math.max(START_HOUR * 60, Math.min(maxEnd - durationMin, startMin));
+
+        const entries = [
+            ...state.tasks
+                .filter((t) => t.scheduledStart != null && !(placedKind === 'task' && t.id === placedId))
+                .map((t) => ({ key: `task:${t.id}`, kind: 'task', id: t.id, start: t.scheduledStart, dur: t.durationMin || 30 })),
+            ...state.routineBlocks
+                .filter((b) => !(placedKind === 'routine-block' && b.id === placedId))
+                .map((b) => ({ key: `routine-block:${b.id}`, kind: 'routine-block', id: b.id, start: b.start, dur: b.durationMin || 30 })),
+        ].sort((a, b) => a.start - b.start);
+
+        const shifts = new Map();
+        let cursorEnd = clampedStart + durationMin;
+        let bumpedCount = 0;
+
+        for (const entry of entries) {
+            const entryEnd = entry.start + entry.dur;
+            const overlaps = entry.start < cursorEnd && entryEnd > clampedStart;
+            if (overlaps) {
+                const nextStart = Math.min(maxEnd - entry.dur, snapMin(cursorEnd));
+                if (nextStart !== entry.start) {
+                    bumpedCount++;
+                    shifts.set(entry.key, nextStart);
+                }
+                cursorEnd = Math.max(cursorEnd, nextStart + entry.dur);
+            } else if (entry.start >= clampedStart) {
+                cursorEnd = Math.max(cursorEnd, entryEnd);
+            }
+        }
+
+        return { startMin: clampedStart, shifts, bumpedCount };
+    }
+
+    function applyPlacementWithBump(placedKind, placedId, startMin, durationMin) {
+        const plan = computePlacementPlan(placedKind, placedId, startMin, durationMin);
+
+        if (placedKind === 'task') {
+            const t = state.tasks.find((x) => x.id === placedId);
+            if (t) {
+                t.scheduledStart = plan.startMin;
+                state.acknowledgedIds = state.acknowledgedIds.filter((id) => id !== t.id);
+            }
+        } else if (placedKind === 'routine-block') {
+            const b = state.routineBlocks.find((x) => x.id === placedId);
+            if (b) b.start = plan.startMin;
+        }
+
+        for (const [key, nextStart] of plan.shifts.entries()) {
+            const [kind, id] = key.split(':');
+            if (kind === 'task') {
+                const t = state.tasks.find((x) => x.id === id);
+                if (t) t.scheduledStart = nextStart;
+            } else if (kind === 'routine-block') {
+                const b = state.routineBlocks.find((x) => x.id === id);
+                if (b) b.start = nextStart;
+            }
+        }
+
+        return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
+    }
+
+    const todayKey = logicalDateKey();
+    if (state.activeDate !== todayKey) {
+        const carried = state.tasks
+            .filter((t) => t.status === 'open' || t.status === 'paused')
+            .map((t) => ({
+                ...t,
+                scheduledStart: null,
+                carriedDays: (t.carriedDays || 0) + 1,
+            }));
+        state.tasks = carried;
+        state.routineBlocks = [];
+        state.acknowledgedIds = [];
+        state.activeDate = todayKey;
+        saveState();
+        if (carried.length > 0) {
+            setTimeout(() => {
+                notifyDock('celebrate', `${carried.length} task${carried.length === 1 ? '' : 's'} carried forward`);
+            }, 250);
+        }
+    }
+
+    function snapshotState() {
+        return JSON.stringify({
+            tasks: state.tasks,
+            routines: state.routines,
+            routineBlocks: state.routineBlocks,
+            acknowledgedIds: state.acknowledgedIds,
+        });
+    }
+
+    function restoreSnapshot(snap) {
+        clearMorphReturnTimer();
+        const restored = JSON.parse(snap);
+        state.tasks = restored.tasks;
+        state.routines = restored.routines || state.routines;
+        state.routineBlocks = restored.routineBlocks;
+        state.acknowledgedIds = restored.acknowledgedIds;
+        saveState();
+        render();
+        syncMorphTimeline();
+    }
+
+    function pushUndo(label) {
+        const snap = snapshotState();
+        notifyDock('undo', label, () => restoreSnapshot(snap));
+    }
+
+    function notifyDock(kind, label, onUndo, onAck) {
+        if (kind === 'undo') {
+            undoExpiresAt = Date.now() + UNDO_MS;
+            if (typeof ctx.dock?.showUndo === 'function') {
+                ctx.dock.showUndo(label, onUndo, UNDO_MS);
+                return;
+            }
+            if (typeof window.app?.setDiUndo === 'function') {
+                window.app.setDiUndo({ label, onUndo, durationMs: UNDO_MS });
+                return;
+            }
+            showUndoBanner(label, onUndo, UNDO_MS);
+            return;
+        }
+
+        if (kind === 'celebrate') {
+            if (window.app && typeof window.app.setDiFlash === 'function') {
+                window.app.setDiFlash(label);
+                return;
+            }
+            if (typeof ctx.dock?.showCelebrate === 'function') {
+                ctx.dock.showCelebrate(label);
+            }
+            return;
+        }
+
+        if (kind === 'reminder' && typeof ctx.dock?.showReminder === 'function') {
+            ctx.dock.showReminder(label, onAck);
+        }
+    }
+
+    const migrationTray = createMigrationTray({
+        getPinnedIds: () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem('bujo_migration_pinned_ids') || 'null');
+                return Array.isArray(saved) ? saved : undefined;
+            } catch {
+                return undefined;
+            }
+        },
+        renderIcon: (name) => BUJO_ICONS?.[name] || '',
+        onAfterClose: () => {
+            pendingBatchIds = null;
+            clearGhost();
+            if (window.innerWidth <= 820 && state.activeCol !== 0) {
+                setCol(0);
+            }
+        },
+        onCommit: ({ action, task, payload }) => {
+            if (!task) return;
+            pendingMigrationSnap = snapshotState();
+
+            const batchIds = Array.isArray(pendingBatchIds) && pendingBatchIds.length
+                ? pendingBatchIds
+                : [task.id];
+            const targets = state.tasks.filter((t) => batchIds.includes(t.id));
+            if (!targets.length) return;
+
+            if (action.id === 'delete') {
+                const idSet = new Set(batchIds);
+                state.tasks = state.tasks.filter((t) => !idSet.has(t.id));
+            } else if (action.id === 'someday') {
+                targets.forEach((target) => {
+                    target.status = 'someday';
+                    target.scheduledStart = null;
+                });
+            } else if (action.id === 'pause') {
+                const now = Date.now();
+                targets.forEach((target) => {
+                    target.status = 'paused';
+                    target.scheduledStart = null;
+                    target.pausedAt = now;
+                    delete target.pausedUntil;
+                });
+            } else if (action.id === 'reschedule') {
+                const nextTarget = payload || { mode: 'tomorrow', label: 'Tomorrow' };
+                targets.forEach((target) => {
+                    target.status = 'rescheduled';
+                    target.scheduledStart = null;
+                    target.carriedDays = (target.carriedDays || 0) + 1;
+                    target.rescheduleTarget = nextTarget;
+                });
+            } else if (action.id === 'note') {
+                targets.forEach((target) => {
+                    target.type = 'note';
+                    target.scheduledStart = null;
+                });
+            } else if (action.id === 'duplicate') {
+                targets.slice().reverse().forEach((target, idx) => {
+                    state.tasks.unshift({
+                        ...target,
+                        id: `t_${Date.now()}_${idx}`,
+                        scheduledStart: null,
+                    });
+                });
+            } else if (action.id === 'waiting') {
+                targets.forEach((target) => {
+                    target.status = 'waiting';
+                    target.scheduledStart = null;
+                });
+            }
+
+            pendingBatchIds = null;
+            saveState();
+            render();
+            checkDayClear();
+        },
+        onUndoToast: ({ label }) => {
+            if (!label || !pendingMigrationSnap) return;
+            const snap = pendingMigrationSnap;
+            pendingMigrationSnap = null;
+            const suffix = label.startsWith('Batch ') ? '' : label;
+            notifyDock('undo', suffix || label, () => restoreSnapshot(snap));
+        },
+    });
+
+    function isDayCleared() {
+        const remaining = state.tasks.filter((t) => t.status === 'open' && t.scheduledStart == null);
+        return state.tasks.length > 0 && remaining.length === 0;
+    }
+
+    function checkDayClear() {
+        clearTimeout(dayClearTimer);
+        if (!isDayCleared()) return;
+
+        const waitMs = Math.max(0, undoExpiresAt - Date.now());
+        if (waitMs > 0) {
+            dayClearTimer = setTimeout(() => {
+                dayClearTimer = null;
+                if (isDayCleared() && Date.now() >= undoExpiresAt - 20) {
+                    notifyDock('celebrate', 'Day cleared · all tasks handled');
+                }
+            }, waitMs + 120);
+            return;
+        }
+
+        notifyDock('celebrate', 'Day cleared · all tasks handled');
+    }
+
+    function checkUpcomingReminders() {
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const lead = Number(state.reminderLeadMin ?? 5);
+        if (lead <= 0) return;
+
+        const nextTask = state.tasks.find(
+            (t) =>
+                t.status === 'open' &&
+                t.scheduledStart != null &&
+                !state.acknowledgedIds.includes(t.id) &&
+                t.scheduledStart - nowMin <= lead &&
+                t.scheduledStart - nowMin >= -5
+        );
+        if (!nextTask) return;
+
+        const minsAway = Math.max(0, nextTask.scheduledStart - nowMin);
+        const label = minsAway === 0
+            ? `Starting now · ${nextTask.title}`
+            : `Starts in ${minsAway}m · ${nextTask.title}`;
+
+        notifyDock('reminder', label, null, () => {
+            state.acknowledgedIds.push(nextTask.id);
+            saveState();
+        });
+    }
+
+    function startTaskFocus(task, sourceRow) {
+        if (!task) return;
+        const durationMin = Math.max(1, Number(task.durationMin) || 30);
+        const rect = sourceRow?.getBoundingClientRect?.() || null;
+        const sourceRect = rect
+            ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+            : null;
+
+        if (typeof window.app?.startTaskFocusTimer === 'function') {
+            window.app.startTaskFocusTimer({
+                title: task.title,
+                durationMin,
+                sourceRect,
+                isRoutine: false,
+            });
+            return;
+        }
+        if (typeof ctx.dock?.startTimer === 'function') {
+            ctx.dock.startTimer({ id: task.id, title: task.title, durationMin, source: 'task' });
+            return;
+        }
+        notifyDock('celebrate', `Focus started · ${task.title} (${formatDuration(durationMin)})`);
+    }
+
+    body.innerHTML = `
+        <div class="dl-shell">
+            <div class="dl-spread-top">
+                <div class="dl-col-pills" role="tablist" aria-label="Daily Log pages">
+                    <span class="dl-col-thumb" aria-hidden="true"></span>
+                    <div class="dl-col-pill is-active" role="tab" aria-selected="true" data-col="0">
+                        <div class="dl-pill-top">
+                            <span class="dl-pill-title">Tasks</span>
+                            <button type="button" class="dl-pill-add-btn" data-dl-task-plus aria-label="Add task">+</button>
+                        </div>
+                        <span class="dl-pill-sub" id="dlTaskPillSub">Queue</span>
+                    </div>
+                    <button type="button" class="dl-col-pill" role="tab" aria-selected="false" data-col="1">
+                        <div class="dl-pill-top"><span class="dl-pill-title">Time Blocks</span></div>
+                        <span class="dl-pill-sub">06:00 – 23:00</span>
+                    </button>
+                    <button type="button" class="dl-col-pill" role="tab" aria-selected="false" data-col="2">
+                        <div class="dl-pill-top"><span class="dl-pill-title">Routines</span></div>
+                        <span class="dl-pill-sub">Drag to plan</span>
+                    </button>
+                </div>
+
+                <div class="dl-composer" id="dlComposer">
+                    <button id="dlAddOrb" class="dl-add-orb" type="button" aria-label="Add entry" aria-expanded="false">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                    </button>
+                    <div class="dl-composer-sheet">
+                        <div class="dl-composer-head">
+                            <input id="dlQuickInput" class="dl-quick-input" type="text" placeholder="Add task, event, or note..." autocomplete="off" />
+                        </div>
+                        <div class="dl-composer-body">
+                            <div class="dl-preset-bar">
+                                <button type="button" id="dlPresetsToggle" class="dl-preset-trigger" aria-expanded="false">
+                                    <span>Presets</span>
+                                    <span id="dlPresetCountBadge" class="dl-preset-badge" hidden>0</span>
+                                </button>
+                            </div>
+                            <div id="dlPresetsDrawer" class="dl-presets-drawer" hidden>
+                                <div class="dl-presets-top">
+                                    <button type="button" id="dlAddPresetsToListBtn" class="dl-btn-primary dl-presets-commit" disabled aria-disabled="true">
+                                        Add to task list
+                                    </button>
+                                </div>
+                                <div id="dlPresetsList" class="dl-presets-list"></div>
+                                <div class="dl-preset-create">
+                                    <input id="dlNewPresetInput" type="text" class="dl-preset-new-input" placeholder="Save new preset..." autocomplete="off" />
+                                    <button type="button" id="dlSavePresetBtn" class="dl-btn-secondary">Save</button>
+                                </div>
+                            </div>
+                            <div class="dl-chip-row" id="dlTypeRow">
+                                <button type="button" class="dl-chip is-active" data-type="task"><span class="bujo-sig">•</span> Task</button>
+                                <button type="button" class="dl-chip" data-type="event"><span class="bujo-sig">○</span> Event</button>
+                                <button type="button" class="dl-chip" data-type="note"><span class="bujo-sig">–</span> Note</button>
+                            </div>
+                            <div class="dl-chip-row" id="dlDurRow">
+                                <button type="button" class="dl-chip" data-dur="15">15m</button>
+                                <button type="button" class="dl-chip is-active" data-dur="30">30m</button>
+                                <button type="button" class="dl-chip" data-dur="60">1h</button>
+                                <button type="button" class="dl-chip" data-dur="120">2h</button>
+                                <button type="button" class="dl-chip" data-dur="240">4h</button>
+                            </div>
+                            <div class="dl-composer-foot">
+                                <button type="button" id="dlOpenTaskBtn" class="dl-btn-secondary is-disabled" disabled aria-disabled="true">Open task</button>
+                                <button type="button" id="dlCommitBtn" class="dl-btn-primary">Add</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dl-edge-glow dl-edge-left" id="dlEdgeLeft" aria-hidden="true"></div>
+            <div class="dl-edge-glow dl-edge-right" id="dlEdgeRight" aria-hidden="true"></div>
+
+            <div class="dl-board-viewport" id="dlViewport">
+                <div class="dl-board-track" id="dlTrack" data-active-col="0">
+                    <section class="dl-col is-active" data-col="0">
+                        <div class="dl-tasks-sticky-top">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="bujo-section-label">Tasks</span>
+                                <div class="dl-tasks-head-actions">
+                                    <div class="dl-paused-expandable" id="dlPausedWrap">
+                                        <button type="button" id="dlPausedToggle" class="dl-paused-pill" aria-expanded="false">
+                                            <span id="dlPausedLabel">Paused · 0</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="dl-controls">
+                                <div class="dl-filter-row" id="dlFilterRow">
+                                    <button type="button" class="dl-chip is-active" data-filter="open">Open</button>
+                                    <button type="button" class="dl-chip" data-filter="all">All</button>
+                                    <button type="button" class="dl-chip" data-filter="done">Done</button>
+                                </div>
+                                <select id="dlSortSelect" class="dl-sort-select" aria-label="Sort tasks">
+                                    <option value="manual">Manual</option>
+                                    <option value="duration">Duration</option>
+                                    <option value="newest">Newest</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="dlTaskList" class="dl-list"></div>
+                        <div class="dl-drawer">
+                            <button type="button" id="dlSchedToggle" class="dl-drawer-toggle" aria-expanded="false">
+                                <span id="dlSchedLabel">Scheduled (0)</span>
+                                <span class="dl-drawer-chevron">▾</span>
+                            </button>
+                            <div id="dlSchedBody" class="dl-drawer-body" hidden></div>
+                        </div>
+                    </section>
+
+                    <section class="dl-col" data-col="1">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="bujo-section-label">Time Blocks</span>
+                            <span class="bujo-checklist-meta">06:00 – 23:00</span>
+                        </div>
+                        <div id="dlTimelineWrap" class="tb-scroll">
+                            <div id="dlTimeline" class="tb-canvas"></div>
+                            <div id="dlDropInd" class="dl-drop-indicator" hidden></div>
+                        </div>
+                    </section>
+
+                    <section class="dl-col" data-col="2">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="bujo-section-label">Routines</span>
+                            <span class="bujo-checklist-meta">Drag to plan</span>
+                        </div>
+                        <div id="dlRoutineList" class="dl-list"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    `;
+
+    const q = (sel) => body.querySelector(sel);
+
+    function syncComposerActions() {
+        const input = q('#dlQuickInput');
+        const openBtn = q('#dlOpenTaskBtn');
+        if (!input || !openBtn) return;
+        const hasText = input.value.trim().length > 0;
+        openBtn.disabled = !hasText;
+        openBtn.setAttribute('aria-disabled', String(!hasText));
+        openBtn.classList.toggle('is-disabled', !hasText);
+    }
+
+    function renderPresetsDrawer() {
+        const drawer = q('#dlPresetsDrawer');
+        const toggle = q('#dlPresetsToggle');
+        const badge = q('#dlPresetCountBadge');
+        const commitPresetsBtn = q('#dlAddPresetsToListBtn');
+        const listEl = q('#dlPresetsList');
+        if (!drawer || !toggle || !listEl) return;
+
+        toggle.setAttribute('aria-expanded', String(presetsDrawerOpen));
+        drawer.hidden = !presetsDrawerOpen;
+
+        const count = selectedPresetIds.size;
+        if (badge) {
+            badge.hidden = count === 0;
+            badge.textContent = String(count);
+        }
+        if (commitPresetsBtn) {
+            commitPresetsBtn.disabled = count === 0;
+            commitPresetsBtn.setAttribute('aria-disabled', String(count === 0));
+            commitPresetsBtn.classList.toggle('is-disabled', count === 0);
+            commitPresetsBtn.textContent = count > 0 ? `Add to task list (${count})` : 'Add to task list';
+        }
+
+        listEl.innerHTML = presets.length
+            ? presets.map((p) => {
+                const isSelected = selectedPresetIds.has(p.id);
+                return `
+                    <div class="dl-preset-row ${isSelected ? 'is-selected' : ''}">
+                        <div class="dl-preset-meta">
+                            <span class="dl-preset-title">${escapeHtml(p.title)}</span>
+                            <span class="dl-preset-sub">${formatDuration(p.durationMin)}</span>
+                        </div>
+                        <button type="button" class="dl-preset-plus ${isSelected ? 'is-selected' : ''}" data-preset-toggle="${p.id}" aria-pressed="${isSelected}" aria-label="${isSelected ? 'Deselect' : 'Select'} ${escapeHtml(p.title)}">
+                            ${isSelected ? '✓' : '+'}
+                        </button>
+                    </div>
+                `;
+            }).join('')
+            : '<div class="bujo-checklist-meta">No presets saved yet.</div>';
+    }
+
+    function setComposerOpen(isOpen) {
+        const composer = q('#dlComposer');
+        const addOrb = q('#dlAddOrb');
+        if (!composer) return;
+        composer.classList.toggle('is-open', isOpen);
+        addOrb?.setAttribute('aria-expanded', String(isOpen));
+        if (!isOpen) {
+            presetsDrawerOpen = false;
+            renderPresetsDrawer();
+            return;
+        }
+        syncComposerActions();
+        renderPresetsDrawer();
+        requestAnimationFrame(() => {
+            q('#dlQuickInput')?.focus({ preventScroll: true });
+        });
+    }
+
+    function createTaskEntry(title, type = state.composerType, durationMin = state.composerDuration) {
+        const cleanTitle = String(title || '').trim();
+        if (!cleanTitle) return null;
+        const entry = {
+            id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            title: cleanTitle,
+            type: normalizeEntryType(type),
+            durationMin: Math.max(5, Number(durationMin) || 30),
+            status: 'open',
+            scheduledStart: null,
+            carriedDays: 0,
+        };
+        state.tasks.unshift(entry);
+        return entry;
+    }
+
+    function openTaskCardForEntry(entry) {
+        if (!entry) return;
+        if (typeof window.app?.openTaskMorphCard === 'function') {
+            window.app.openTaskMorphCard(entry);
+            return;
+        }
+        if (typeof ctx.onOpenTask === 'function') {
+            ctx.onOpenTask(entry);
+            return;
+        }
+        const input = q('#dlQuickInput');
+        if (input) {
+            input.value = entry.title;
+            syncComposerActions();
+            input.focus();
+        }
+    }
+
+    function unpauseTaskById(taskId) {
+        const t = state.tasks.find((x) => x.id === taskId);
+        if (!t) return;
+        const pop = ensurePausedPopover();
+        const prevScrollTop = pop ? pop.scrollTop : 0;
+
+        pushUndo(`Unpaused "${t.title}"`);
+        t.status = 'open';
+        t.scheduledStart = null;
+        delete t.pausedAt;
+        delete t.pausedUntil;
+        state.pausedOpen = true;
+
+        saveState();
+        render();
+
+        requestAnimationFrame(() => {
+            const currentPop = ensurePausedPopover();
+            if (currentPop && !currentPop.hidden) {
+                currentPop.scrollTop = prevScrollTop;
+            }
+            positionPausedPopover();
+        });
+    }
+
+    function ensurePausedPopover() {
+        if (pausedPopoverEl) return pausedPopoverEl;
+        pausedPopoverEl = document.createElement('div');
+        pausedPopoverEl.id = 'dlPausedBody';
+        pausedPopoverEl.className = 'dl-paused-popover';
+        pausedPopoverEl.hidden = true;
+
+        pausedPopoverEl.addEventListener('touchstart', (ev) => ev.stopPropagation(), { passive: true });
+        pausedPopoverEl.addEventListener('touchmove', (ev) => ev.stopPropagation(), { passive: true });
+        pausedPopoverEl.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        pausedPopoverEl.addEventListener('click', (ev) => {
+            const unpauseBtn = ev.target.closest('[data-unpause-id]');
+            if (!unpauseBtn) return;
+            ev.stopPropagation();
+            unpauseTaskById(unpauseBtn.dataset.unpauseId);
+        });
+
+        document.body.appendChild(pausedPopoverEl);
+        return pausedPopoverEl;
+    }
+
+    function positionPausedPopover() {
+        const toggle = q('#dlPausedToggle');
+        const pop = ensurePausedPopover();
+        if (!toggle || pop.hidden) return;
+
+        const tr = toggle.getBoundingClientRect();
+        const pad = 12;
+        const width = Math.min(320, window.innerWidth - pad * 2);
+        const left = Math.max(pad, Math.min(window.innerWidth - width - pad, tr.right - width));
+        const top = Math.min(window.innerHeight * 0.45, tr.bottom + 8);
+
+        pop.style.width = `${width}px`;
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+    }
+
+    function destroyPausedPopover() {
+        if (pausedPopoverEl) {
+            try { pausedPopoverEl.remove(); } catch {}
+            pausedPopoverEl = null;
+        }
+    }
+
+    function setCol(idx) {
+        state.activeCol = Math.max(0, Math.min(2, idx));
+        const track = q('#dlTrack');
+        const pills = q('.dl-col-pills');
+        if (track) {
+            track.dataset.activeCol = String(state.activeCol);
+            track.style.transform = 'none';
+        }
+        if (pills) pills.style.setProperty('--dl-col-idx', String(state.activeCol));
+        body.querySelectorAll('.dl-col-pill').forEach((b) => {
+            const isActive = Number(b.dataset.col) === state.activeCol;
+            b.classList.toggle('is-active', isActive);
+            b.setAttribute('aria-selected', String(isActive));
+        });
+        body.querySelectorAll('.dl-col').forEach((col, i) => {
+            const colIdx = Number(col.dataset.col ?? i);
+            col.classList.toggle('is-active', colIdx === state.activeCol);
+        });
+        saveState();
+    }
+
+    function renderTaskRow(t) {
+        const entryType = normalizeEntryType(t.type);
+        const sig = entryType === 'event' ? '○' : entryType === 'note' ? '–' : '•';
+        const meta = [formatDuration(t.durationMin), t.carriedDays ? `↳${t.carriedDays}d` : '']
+            .filter(Boolean)
+            .join(' · ');
+        return `
+            <div class="bujo-checklist-row task-row dl-row dl-type-${entryType} ${t.status === 'done' ? 'is-done' : ''}" data-type="${entryType}">
+                <button type="button" class="dl-drag-handle dl-handle" data-drag-kind="task" data-drag-id="${t.id}" aria-label="Drag task">⋮⋮</button>
+                <button type="button" class="dl-check-btn ${t.status === 'done' ? 'is-done' : ''}" data-toggle-id="${t.id}" aria-label="Toggle done">${t.status === 'done' ? '✓' : ''}</button>
+                <span class="bujo-sig">${sig}</span>
+                <span class="dl-row-title task-title text-sm font-medium">${escapeHtml(t.title)}</span>
+                <button type="button" class="dl-focus-btn" data-focus-id="${t.id}" title="Start focus timer" aria-label="Start focus timer">${FOCUS_ICON_SVG}</button>
+                <span class="bujo-checklist-meta">${t.scheduledStart != null ? minToTime(t.scheduledStart) : meta}</span>
+            </div>
+        `;
+    }
+
+    function render() {
+        const hiddenStatuses = new Set(['someday', 'paused', 'rescheduled']);
+        const unscheduled = state.tasks.filter((t) => t.scheduledStart == null && !hiddenStatuses.has(t.status));
+        const scheduled = state.tasks
+            .filter((t) => t.scheduledStart != null && !hiddenStatuses.has(t.status))
+            .sort((a, b) => a.scheduledStart - b.scheduledStart);
+        const paused = state.tasks.filter((t) => t.status === 'paused');
+
+        let queue = unscheduled.filter((t) => (state.filter === 'all' ? true : t.status === state.filter));
+        if (state.sort === 'duration') queue = [...queue].sort((a, b) => b.durationMin - a.durationMin);
+        if (state.sort === 'newest') queue = [...queue].reverse();
+
+        q('#dlTaskList').innerHTML = queue.length
+            ? queue.map(renderTaskRow).join('')
+            : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No tasks here.</div>';
+
+        const schedLabel = q('#dlSchedLabel');
+        const schedToggle = q('#dlSchedToggle');
+        const schedBody = q('#dlSchedBody');
+        if (schedLabel) schedLabel.textContent = `Scheduled (${scheduled.length})`;
+        if (schedToggle && schedBody) {
+            schedToggle.setAttribute('aria-expanded', String(state.scheduledOpen));
+            schedBody.hidden = !state.scheduledOpen;
+            schedBody.innerHTML = scheduled.map(renderTaskRow).join('');
+        }
+
+        const pausedLabel = q('#dlPausedLabel');
+        const pausedToggle = q('#dlPausedToggle');
+        const pausedBody = ensurePausedPopover();
+        const pausedWrap = q('#dlPausedWrap');
+        if (pausedLabel) pausedLabel.textContent = `Paused · ${paused.length}`;
+        if (pausedToggle && pausedBody) {
+            pausedToggle.setAttribute('aria-expanded', String(state.pausedOpen));
+            pausedWrap?.classList.toggle('is-open', Boolean(state.pausedOpen));
+            pausedBody.hidden = !state.pausedOpen;
+            pausedBody.innerHTML = paused.length
+                ? paused.map((t) => {
+                    const entryType = normalizeEntryType(t.type);
+                    const sig = entryType === 'event' ? '○' : entryType === 'note' ? '–' : '•';
+                    return `
+                        <div class="bujo-checklist-row task-row dl-row dl-type-${entryType} is-paused" data-type="${entryType}">
+                            <span class="bujo-sig">${sig}</span>
+                            <span class="dl-row-title task-title text-sm font-medium">${escapeHtml(t.title)}</span>
+                            <button type="button" class="dl-unpause-btn" data-unpause-id="${t.id}">Unpause</button>
+                        </div>
+                    `;
+                }).join('')
+                : '<div class="bujo-checklist-meta" style="padding:8px 2px;">No paused tasks.</div>';
+            if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
+        }
+
+        const hoursHtml = [];
+        for (let h = START_HOUR; h <= END_HOUR; h++) {
+            hoursHtml.push(`
+                <div class="tb-hour-row">
+                    <span class="tb-hour-label">${String(h).padStart(2, '0')}:00</span>
+                    <div class="tb-hour-line"></div>
+                </div>
+            `);
+        }
+
+        const blocks = [
+            ...scheduled.map((t) => ({
+                id: t.id,
+                kind: 'task',
+                entryType: normalizeEntryType(t.type),
+                title: t.title,
+                done: t.status === 'done',
+                start: t.scheduledStart,
+                dur: t.durationMin || 30,
+            })),
+            ...state.routineBlocks.map((b) => ({
+                id: b.id,
+                kind: 'routine',
+                entryType: 'routine',
+                title: b.title,
+                done: false,
+                start: b.start,
+                dur: b.durationMin || 30,
+            })),
+        ];
+
+        const blocksHtml = blocks.map((b) => {
+            const top = ((b.start - START_HOUR * 60) / 60) * HOUR_PX;
+            const height = Math.max(30, (b.dur / 60) * HOUR_PX - 2);
+            const blockKind = b.kind === 'task' ? 'task' : 'routine-block';
+
+            return `
+                <div
+                    class="tb-block-card dl-block is-${b.entryType} dl-type-${b.entryType} ${b.done ? 'is-done' : ''}"
+                    data-block-key="${blockKind}:${b.id}"
+                    data-base-top="${top}"
+                    style="top:${top}px;height:${height}px;"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <button type="button" class="dl-drag-handle dl-block-handle" data-drag-kind="${blockKind}" data-drag-id="${b.id}" aria-label="Move block">⋮⋮</button>
+                            <span class="tb-block-title truncate">${escapeHtml(b.title)}</span>
+                        </div>
+                        <button type="button" class="dl-block-remove" data-unblock-kind="${b.kind}" data-unblock-id="${b.id}" aria-label="Remove">×</button>
+                    </div>
+                    <div class="tb-block-meta">${minToTime(b.start)} – ${minToTime(b.start + b.dur)} · ${formatDuration(b.dur)}</div>
+                </div>
+            `;
+        }).join('');
+
+        q('#dlTimeline').innerHTML = hoursHtml.join('') + blocksHtml;
+
+        q('#dlRoutineList').innerHTML = state.routines.map((r) => {
+            const placed = state.routineBlocks.find((b) => b.routineId === r.id);
+            const itemCount = Array.isArray(r.items) ? r.items.length : 0;
+            const meta = placed
+                ? minToTime(placed.start)
+                : itemCount
+                    ? `${formatDuration(r.durationMin)} · ${itemCount} items`
+                    : formatDuration(r.durationMin);
+            return `
+                <div class="bujo-checklist-row dl-row dl-type-routine is-routine-row" data-type="routine">
+                    <button type="button" class="dl-drag-handle dl-handle" data-drag-kind="routine" data-drag-id="${r.id}" aria-label="Drag routine">⋮⋮</button>
+                    <span class="dl-row-title task-title text-sm font-medium">${escapeHtml(r.title)}</span>
+                    <span class="bujo-checklist-meta">${meta}</span>
+                </div>
+            `;
+        }).join('');
+
+        setCol(state.activeCol);
+        syncScoopedRowClasses();
+        syncComposerActions();
+        renderPresetsDrawer();
+        syncMorphTimeline();
+    }
+
+    function clearLivePreview() {
+        body.querySelectorAll('.dl-block').forEach((node) => {
+            node.classList.remove('is-live-moving', 'is-preview-bumped');
+            node.style.transform = '';
+            const baseTop = Number(node.dataset.baseTop);
+            if (!Number.isNaN(baseTop)) node.style.top = `${baseTop}px`;
+        });
+    }
+
+    function applyLivePreview(plan, clientY) {
+        clearLivePreview();
+        if (!drag || !plan) return;
+
+        const isExistingBlock = drag.kind === 'routine-block' || (drag.kind === 'task' && drag.item.scheduledStart != null);
+        if (isExistingBlock) {
+            const movingKey = `${drag.kind}:${drag.id}`;
+            const movingEl = body.querySelector(`[data-block-key="${movingKey}"]`);
+            if (movingEl) {
+                const baseTop = Number(movingEl.dataset.baseTop) || 0;
+                const gridRect = q('#dlTimeline').getBoundingClientRect();
+                const desiredTop = clientY != null
+                    ? Math.max(0, Math.min((END_HOUR - START_HOUR) * HOUR_PX - 28, clientY - gridRect.top - 14))
+                    : ((plan.startMin - START_HOUR * 60) / 60) * HOUR_PX;
+                movingEl.classList.add('is-live-moving');
+                movingEl.style.transform = `translate3d(0, ${desiredTop - baseTop}px, 0)`;
+            }
+        }
+
+        for (const [key, nextStart] of plan.shifts.entries()) {
+            const node = body.querySelector(`[data-block-key="${key}"]`);
+            if (!node) continue;
+            const bumpedTop = ((nextStart - START_HOUR * 60) / 60) * HOUR_PX;
+            node.classList.add('is-preview-bumped');
+            node.style.top = `${bumpedTop}px`;
+        }
+    }
+
+    function tickAutoScroll() {
+        if (!drag || !lastPointer) {
+            scrollRaf = null;
+            return;
+        }
+        const morphActive = Boolean(morphCardEl && !morphCardEl.hidden && morphKind === 'blocks');
+        const tlWrap = morphActive ? morphCardEl.querySelector('#dlMorphTimelineWrap') : q('#dlTimelineWrap');
+        if (tlWrap && (morphActive || state.activeCol === 1)) {
+            const rect = tlWrap.getBoundingClientRect();
+            const zone = 48;
+            let delta = 0;
+            if (lastPointer.clientY < rect.top + zone && lastPointer.clientY > rect.top - 24) {
+                delta = -8;
+            } else if (lastPointer.clientY > rect.bottom - zone && lastPointer.clientY < rect.bottom + 24) {
+                delta = 8;
+            }
+            if (delta !== 0) {
+                const prev = tlWrap.scrollTop;
+                tlWrap.scrollTop = prev + delta;
+                if (tlWrap.scrollTop !== prev) {
+                    onDragMove(lastPointer);
+                }
+            }
+        }
+        scrollRaf = requestAnimationFrame(tickAutoScroll);
+    }
+
+    function beginDrag(e, kind, id) {
+        const handle = e.target?.closest?.('[data-drag-kind]');
+        if (!handle) return;
+
+        let item = null;
+        if (kind === 'task') item = state.tasks.find((t) => t.id === id);
+        else if (kind === 'routine') item = state.routines.find((r) => r.id === id);
+        else if (kind === 'routine-block') item = state.routineBlocks.find((b) => b.id === id);
+        if (!item) return;
+
+        if (e.pointerType !== 'touch' || e.cancelable) {
+            e.preventDefault();
+        }
+        e.stopPropagation?.();
+        clearMorphReturnTimer();
+        pendingBatchIds = null;
+        clearGhost();
+        clearLeftDwell();
+        stopAutoScroll();
+
+        const durationMin = item.durationMin || 30;
+        const entryType = kind === 'routine' || kind === 'routine-block' ? 'routine' : normalizeEntryType(item.type);
+        const isExistingBlock = kind === 'routine-block' || (kind === 'task' && item.scheduledStart != null);
+
+        const sourceRow = handle?.closest('.dl-row, .dl-block') || null;
+        const sourceColAttr = handle?.closest('.dl-col')?.dataset.col;
+        const sourceCol = sourceColAttr != null ? Number(sourceColAttr) : state.activeCol;
+        const sourceRect = sourceRow ? sourceRow.getBoundingClientRect() : null;
+        if (sourceRow && !isExistingBlock) {
+            sourceRow.classList.add('is-source-lifted');
+        }
+
+        const ghost = document.createElement('div');
+        ghost.className = `dl-drag-ghost dl-ghost dl-type-${entryType}`;
+        ghost.style.left = '0';
+        ghost.style.top = '0';
+        ghost.style.transform = 'none';
+        ghost.style.width = `${sourceRect && sourceRect.width >= 120 ? sourceRect.width : 220}px`;
+        ghost.style.height = `${sourceRect && sourceRect.height >= 36 ? sourceRect.height : 42}px`;
+        ghost.style.display = 'flex';
+        ghost.style.alignItems = 'center';
+        ghost.style.justifyContent = 'space-between';
+        ghost.style.gap = '8px';
+
+        const defaultTag = isExistingBlock
+            ? '→ Tasks / Routines'
+            : `${formatDuration(durationMin)} · → Time Blocks`;
+
+        ghost.innerHTML = `
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700;">${escapeHtml(item.title)}</span>
+            <span class="dl-ghost-tag" style="flex-shrink:0;font-size:11px;font-weight:700;opacity:0.75;">${defaultTag}</span>
+        `;
+
+        document.body.appendChild(ghost);
+        activeGhost = ghost;
+
+        let offsetX = 24;
+        let offsetY = 20;
+        if (sourceRect && sourceRect.width >= 20 && sourceRect.height >= 20) {
+            offsetX = Math.max(12, Math.min(sourceRect.width - 12, e.clientX - sourceRect.left));
+            offsetY = Math.max(12, Math.min(sourceRect.height - 12, e.clientY - sourceRect.top));
+        }
+
+        drag = {
+            kind,
+            id,
+            item,
+            entryType,
+            durationMin,
+            isExistingBlock,
+            startedFromBlock: isExistingBlock,
+            startX: e.clientX,
+            sourceCol,
+            scoopedIds: [],
+            ghost,
+            sourceRect,
+            offsetX,
+            offsetY,
+            armed: true,
+            dropStartMin: null,
+            dropColTarget: null,
+            previewPlan: null,
+        };
+        lastPointer = { clientX: e.clientX, clientY: e.clientY };
+        onDragMove(e);
+        scrollRaf = requestAnimationFrame(tickAutoScroll);
+        window.addEventListener('pointermove', onDragMove);
+        window.addEventListener('pointerup', onDragEnd);
+        window.addEventListener('pointercancel', onDragEnd);
+    }
+
+    function detectColumnDropTarget(clientX, clientY) {
+        if (!drag) return null;
+        const pills = body.querySelectorAll('.dl-col-pill[data-col="0"], .dl-col-pill[data-col="2"]');
+        for (const pill of pills) {
+            const r = pill.getBoundingClientRect();
+            if (clientX >= r.left - 8 && clientX <= r.right + 8 && clientY >= r.top - 10 && clientY <= r.bottom + 10) {
+                const col = Number(pill.dataset.col);
+                if (col !== drag.sourceCol) return col;
+            }
+        }
+        return null;
+    }
+
+    function clearRoutineDropHighlights() {
+        routineDropMode = null;
+        routineDropTargetId = null;
+        morphCardEl?.querySelectorAll('.dl-routine-zone.is-over, .dl-routine-pick.is-over')
+            .forEach((n) => n.classList.remove('is-over'));
+    }
+
+    function onDragMove(e) {
+        if (!drag) return;
+        lastPointer = { clientX: e.clientX, clientY: e.clientY };
+
+        handleDragColDwell(e.clientX, e.clientY);
+
+        const morphActive = Boolean(morphCardEl && !morphCardEl.hidden);
+        const isBlocksMorph = morphActive && morphKind === 'blocks';
+        const isRoutinesMorph = morphActive && morphKind === 'routines';
+
+        const tlWrap = isBlocksMorph ? morphCardEl.querySelector('#dlMorphTimelineWrap') : q('#dlTimelineWrap');
+        const dropInd = isBlocksMorph ? morphCardEl.querySelector('#dlMorphDropInd') : q('#dlDropInd');
+        const r = (isBlocksMorph || state.activeCol === 1) ? tlWrap?.getBoundingClientRect() : null;
+        const overTimeline = Boolean(
+            r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+        );
+
+        let colTarget = overTimeline ? null : detectColumnDropTarget(e.clientX, e.clientY);
+        clearRoutineDropHighlights();
+
+        if (isRoutinesMorph && morphCardEl) {
+            const mr = morphCardEl.getBoundingClientRect();
+            const insideMorph = e.clientX >= mr.left && e.clientX <= mr.right && e.clientY >= mr.top && e.clientY <= mr.bottom;
+            if (insideMorph) {
+                const hit = document.elementFromPoint(e.clientX, e.clientY);
+                const pick = hit?.closest?.('.dl-routine-pick[data-routine-pick-id]');
+                const zone = hit?.closest?.('.dl-routine-zone[data-routine-mode]');
+
+                if (pick) {
+                    routineDropMode = 'existing';
+                    routineDropTargetId = pick.dataset.routinePickId;
+                    pick.classList.add('is-over');
+                    colTarget = 2;
+                } else if (zone) {
+                    routineDropMode = zone.dataset.routineMode;
+                    routineDropTargetId = null;
+                    zone.classList.add('is-over');
+                    colTarget = 2;
+                }
+            }
+        }
+
+        drag.dropColTarget = colTarget;
+
+        const timePill = body.querySelector('.dl-col-pill[data-col="1"]');
+        const overTimePill = (() => {
+            if (!timePill) return false;
+            const pr = timePill.getBoundingClientRect();
+            return (
+                e.clientX >= pr.left - 6 &&
+                e.clientX <= pr.right + 6 &&
+                e.clientY >= pr.top - 8 &&
+                e.clientY <= pr.bottom + 8
+            );
+        })();
+        tlWrap?.classList.toggle('is-drop-armed', Boolean(drag && overTimeline));
+        timePill?.classList.toggle('is-drag-over', Boolean(drag && overTimePill));
+        body.querySelector('.dl-col-pill[data-col="0"]')?.classList.toggle('is-drag-over', colTarget === 0);
+        body.querySelector('.dl-col-pill[data-col="2"]')?.classList.toggle('is-drag-over', colTarget === 2);
+
+        updateHoverScoop(e.clientX, e.clientY);
+
+        if (overTimeline && tlWrap && dropInd) {
+            const hPx = Math.max(30, (drag.durationMin / 60) * HOUR_PX);
+            const relY = e.clientY - r.top + tlWrap.scrollTop;
+            const raw = START_HOUR * 60 + (relY / HOUR_PX) * 60;
+            const snapped = Math.max(
+                START_HOUR * 60,
+                Math.min(END_HOUR * 60 - drag.durationMin, Math.round(raw / SNAP_MIN) * SNAP_MIN)
+            );
+            drag.dropStartMin = snapped;
+            drag.previewPlan = computePlacementPlan(drag.kind, drag.id, snapped, drag.durationMin);
+
+            dropInd.hidden = false;
+            dropInd.style.top = `${((snapped - START_HOUR * 60) / 60) * HOUR_PX}px`;
+            dropInd.style.height = `${hPx}px`;
+            dropInd.textContent = `${minToTime(snapped)} – ${minToTime(snapped + drag.durationMin)}`;
+
+            if (drag.ghost) {
+                drag.ghost.classList.add('is-morphed-block');
+                drag.ghost.style.width = `${Math.max(180, r.width - 58)}px`;
+                drag.ghost.style.height = `${hPx}px`;
+            }
+            applyLivePreview(drag.previewPlan, e.clientY);
+        } else {
+            drag.dropStartMin = null;
+            drag.previewPlan = null;
+            if (dropInd) dropInd.hidden = true;
+            clearLivePreview();
+
+            if (drag.ghost) {
+                drag.ghost.classList.remove('is-morphed-block');
+                drag.ghost.style.width = `${drag.sourceRect && drag.sourceRect.width >= 120 ? drag.sourceRect.width : 220}px`;
+                drag.ghost.style.height = `${drag.sourceRect && drag.sourceRect.height >= 36 ? drag.sourceRect.height : 42}px`;
+            }
+        }
+
+        if (drag.ghost) {
+            const batchCount = 1 + (drag.scoopedIds?.length || 0);
+            const tagEl = drag.ghost.querySelector('.dl-ghost-tag');
+            if (tagEl) {
+                let baseTag = `${formatDuration(drag.durationMin)} · → Time Blocks`;
+                if (overTimeline && drag.dropStartMin != null) {
+                    baseTag = `Slot ${minToTime(drag.dropStartMin)}`;
+                } else if (isRoutinesMorph && routineDropMode === 'existing' && routineDropTargetId) {
+                    const targetRoutine = state.routines.find((rt) => rt.id === routineDropTargetId);
+                    baseTag = `→ ${targetRoutine?.title || 'Routine'}`;
+                } else if (isRoutinesMorph && routineDropMode === 'new') {
+                    baseTag = '→ New routine';
+                } else if (colTarget === 0) {
+                    baseTag = '→ Tasks';
+                } else if (colTarget === 2) {
+                    baseTag = drag.kind === 'task' ? '→ Routines' : 'Remove';
+                }
+                tagEl.textContent = batchCount > 1 ? `${baseTag} · ×${batchCount}` : baseTag;
+            }
+            const x = overTimeline && r ? r.left + 54 : e.clientX - drag.offsetX;
+            const y = e.clientY - drag.offsetY;
+            const liftTransform = overTimeline ? 'scale(1)' : 'scale(0.58) rotate(-0.75deg)';
+            drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
+        }
+
+        const inLeft = e.clientX < EDGE_PX;
+        q('#dlEdgeLeft')?.classList.toggle('is-active', inLeft && drag.sourceCol === 0 && drag.kind === 'task');
+
+        if (migrationTray.isOpen()) {
+            clearLeftDwell();
+            migrationTray.updateHover(e.clientX, e.clientY);
+            return;
+        }
+
+        const canMigrateLeft = inLeft && drag.kind === 'task' && drag.sourceCol === 0 && state.activeCol === 0;
+        if (canMigrateLeft) {
+            const migrateDwellMs = drag.startX < EDGE_PX * 2.5 ? 700 : 320;
+            if (!leftDwellTimer) {
+                leftDwellTimer = setTimeout(() => {
+                    leftDwellTimer = null;
+                    if (
+                        drag?.kind === 'task' &&
+                        drag.sourceCol === 0 &&
+                        lastPointer &&
+                        lastPointer.clientX < EDGE_PX &&
+                        !migrationTray.isOpen()
+                    ) {
+                        pendingBatchIds = getDraggedBatch().map((t) => t.id);
+                        migrationTray.open(drag.item, drag.ghost);
+                    }
+                }, migrateDwellMs);
+            }
+            return;
+        }
+
+        clearLeftDwell();
+    }
+
+    function onDragEnd(e) {
+        let keepTraySession = false;
+        const activeMorphKind = morphCardEl && !morphCardEl.hidden ? morphKind : null;
+        const activeRoutineMode = routineDropMode;
+        const activeRoutineTargetId = routineDropTargetId;
+
+        try {
+            if (!drag) {
+                if (activeMorphKind === 'blocks' || activeMorphKind === 'routines') {
+                    clearRoutineDropHighlights();
+                    closeMorph();
+                }
+                return;
+            }
+
+            stopScoopDwell();
+            stopAutoScroll();
+            clearLeftDwell();
+            clearColHoverDwell();
+            clearRoutineDropHighlights();
+            q('#dlEdgeLeft')?.classList.remove('is-active');
+            q('#dlEdgeRight')?.classList.remove('is-active');
+            const dropInd = q('#dlDropInd');
+            if (dropInd) dropInd.hidden = true;
+            morphCardEl?.querySelector('#dlMorphDropInd')?.setAttribute('hidden', '');
+            clearLivePreview();
+
+            const batch = getDraggedBatch();
+            const isMultiTask = drag.kind === 'task' && batch.length > 1;
+
+            if (migrationTray.isOpen()) {
+                const clientX = e?.clientX ?? lastPointer?.clientX ?? 0;
+                const clientY = e?.clientY ?? lastPointer?.clientY ?? 0;
+                pendingBatchIds = batch.map((t) => t.id);
+                const handled = migrationTray.handleDrop(clientX, clientY, drag.ghost);
+                if (handled) {
+                    keepTraySession = true;
+                    return;
+                }
+                pendingBatchIds = null;
+            }
+
+            if (activeMorphKind === 'routines' && drag.kind === 'task' && activeRoutineMode) {
+                if (activeRoutineMode === 'existing') {
+                    const targetRoutine = activeRoutineTargetId
+                        ? state.routines.find((r) => r.id === activeRoutineTargetId)
+                        : state.routines[0];
+                    if (targetRoutine) {
+                        const addedMin = batch.reduce((sum, t) => sum + (t.durationMin || 30), 0);
+                        pushUndo(
+                            isMultiTask
+                                ? `Added ${batch.length} tasks to "${targetRoutine.title}"`
+                                : `Added "${drag.item.title}" to "${targetRoutine.title}"`
+                        );
+                        targetRoutine.durationMin = (targetRoutine.durationMin || 30) + addedMin;
+                        targetRoutine.items = [
+                            ...(targetRoutine.items || []),
+                            ...batch.map((t) => ({ id: t.id, title: t.title, durationMin: t.durationMin || 30 })),
+                        ];
+                        batch.forEach((t) => { t.scheduledStart = null; });
+                        saveState();
+                        render();
+                        checkDayClear();
+                        const followup = morphCardEl?.querySelector('#dlRoutineMorphFollowup');
+                        if (followup) {
+                            followup.hidden = false;
+                            followup.innerHTML = `<div class="bujo-checklist-meta">Added to "${escapeHtml(targetRoutine.title)}"</div>`;
+                        }
+                        scheduleMorphReturnToTasks(UNDO_MS);
+                        return;
+                    }
+                }
+
+                if (activeRoutineMode === 'new') {
+                    const totalMin = batch.reduce((sum, t) => sum + (t.durationMin || 30), 0);
+                    const routineTitle = isMultiTask
+                        ? `${drag.item.title} +${batch.length - 1}`
+                        : drag.item.title;
+                    pushUndo(`Created routine "${routineTitle}"`);
+                    state.routines.push({
+                        id: `r_${Date.now()}`,
+                        title: routineTitle,
+                        durationMin: totalMin || 30,
+                        items: batch.map((t) => ({ id: t.id, title: t.title, durationMin: t.durationMin || 30 })),
+                    });
+                    batch.forEach((t) => { t.scheduledStart = null; });
+                    saveState();
+                    render();
+                    checkDayClear();
+                    const followup = morphCardEl?.querySelector('#dlRoutineMorphFollowup');
+                    if (followup) {
+                        followup.hidden = false;
+                        followup.innerHTML = `<div class="bujo-checklist-meta">Created "${escapeHtml(routineTitle)}"</div>`;
+                    }
+                    scheduleMorphReturnToTasks(UNDO_MS);
+                    return;
+                }
+            }
+
+            if (drag.dropColTarget != null) {
+                const title = drag.item.title;
+                if (drag.dropColTarget === 0) {
+                    if (drag.kind === 'task') {
+                        pushUndo(isMultiTask ? `Returned ${batch.length} tasks to Tasks` : `Returned "${title}" to Tasks`);
+                        batch.forEach((t) => { t.scheduledStart = null; });
+                    } else if (drag.kind === 'routine-block') {
+                        pushUndo(`Removed "${title}" from timeline`);
+                        state.routineBlocks = state.routineBlocks.filter((b) => b.id !== drag.id);
+                    }
+                } else if (drag.dropColTarget === 2) {
+                    if (drag.kind === 'task') {
+                        pushUndo(isMultiTask ? `Saved ${batch.length} tasks to Routines` : `Saved "${title}" to Routines`);
+                        batch.forEach((t, idx) => {
+                            t.scheduledStart = null;
+                            state.routines.push({
+                                id: `r_${Date.now()}_${idx}`,
+                                title: t.title,
+                                durationMin: t.durationMin || 30,
+                                items: [],
+                            });
+                        });
+                    } else if (drag.kind === 'routine-block') {
+                        pushUndo(`Removed "${title}" from timeline`);
+                        state.routineBlocks = state.routineBlocks.filter((b) => b.id !== drag.id);
+                    }
+                }
+                saveState();
+                render();
+                checkDayClear();
+                if (activeMorphKind === 'blocks' || activeMorphKind === 'routines') {
+                    scheduleMorphReturnToTasks(UNDO_MS);
+                }
+                return;
+            }
+
+            if (drag.dropStartMin != null) {
+                const title = drag.item.title;
+                if (drag.kind === 'task') {
+                    const wasScheduled = drag.item.scheduledStart != null;
+                    pushUndo(
+                        isMultiTask
+                            ? `Scheduled ${batch.length} tasks → ${minToTime(drag.dropStartMin)}`
+                            : wasScheduled
+                                ? `Moved "${title}" → ${minToTime(drag.dropStartMin)}`
+                                : `Scheduled "${title}" → ${minToTime(drag.dropStartMin)}`
+                    );
+
+                    let cursorMin = drag.dropStartMin;
+                    let totalBumped = 0;
+                    batch.forEach((t) => {
+                        const dur = t.durationMin || 30;
+                        const { startMin, bumpedCount } = applyPlacementWithBump('task', t.id, cursorMin, dur);
+                        totalBumped += bumpedCount;
+                        cursorMin = snapMin(startMin + dur);
+                    });
+
+                    if (totalBumped > 0) {
+                        notifyDock(
+                            'celebrate',
+                            isMultiTask
+                                ? `Scheduled ${batch.length} tasks · bumped ${totalBumped} block${totalBumped === 1 ? '' : 's'}`
+                                : `Moved "${title}" · bumped ${totalBumped} block${totalBumped === 1 ? '' : 's'}`
+                        );
+                    }
+                } else if (drag.kind === 'routine-block') {
+                    pushUndo(`Moved "${title}" → ${minToTime(drag.dropStartMin)}`);
+                    const { bumpedCount } = applyPlacementWithBump('routine-block', drag.id, drag.dropStartMin, drag.durationMin);
+                    if (bumpedCount > 0) {
+                        notifyDock('celebrate', `Moved "${title}" · bumped ${bumpedCount} block${bumpedCount === 1 ? '' : 's'}`);
+                    }
+                } else {
+                    pushUndo(`Scheduled "${title}" → ${minToTime(drag.dropStartMin)}`);
+                    const newId = `rb_${Date.now()}`;
+                    state.routineBlocks.push({
+                        id: newId,
+                        routineId: drag.item.id,
+                        title,
+                        start: drag.dropStartMin,
+                        durationMin: drag.durationMin,
+                    });
+                    const { bumpedCount } = applyPlacementWithBump('routine-block', newId, drag.dropStartMin, drag.durationMin);
+                    if (bumpedCount > 0) {
+                        notifyDock('celebrate', `Anchored "${title}" · bumped ${bumpedCount} block${bumpedCount === 1 ? '' : 's'}`);
+                    }
+                }
+
+                saveState();
+                render();
+                if (drag.kind === 'task') checkDayClear();
+
+                if (activeMorphKind === 'blocks') {
+                    if (morphBackdropEl) {
+                        morphBackdropEl.classList.remove('is-passthrough');
+                        morphBackdropEl.classList.add('is-open');
+                    }
+                    scheduleMorphReturnToTasks(UNDO_MS);
+                } else if (activeMorphKind === 'routines') {
+                    scheduleMorphReturnToTasks(UNDO_MS);
+                }
+                return;
+            }
+
+            if (activeMorphKind === 'blocks' || activeMorphKind === 'routines') {
+                clearMorphReturnTimer();
+                closeMorph();
+            }
+        } finally {
+            if (!keepTraySession) {
+                pendingBatchIds = null;
+                clearGhost();
+            }
+            drag = null;
+            lastPointer = null;
+            window.removeEventListener('pointermove', onDragMove);
+            window.removeEventListener('pointerup', onDragEnd);
+            window.removeEventListener('pointercancel', onDragEnd);
+        }
+    }
+
+    const composer = q('#dlComposer');
+    const addOrb = q('#dlAddOrb');
+    if (addOrb && composer) {
+        addOrb.onclick = () => {
+            const nextOpen = !composer.classList.contains('is-open');
+            setComposerOpen(nextOpen);
+        };
+    }
+
+    const quickInput = q('#dlQuickInput');
+    if (quickInput) {
+        quickInput.addEventListener('input', syncComposerActions);
+        quickInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                q('#dlCommitBtn')?.click();
+            } else if (e.key === 'Escape') {
+                setComposerOpen(false);
+            }
+        });
+    }
+
+    const presetsToggle = q('#dlPresetsToggle');
+    if (presetsToggle) {
+        presetsToggle.onclick = () => {
+            presetsDrawerOpen = !presetsDrawerOpen;
+            renderPresetsDrawer();
+        };
+    }
+
+    const presetsListEl = q('#dlPresetsList');
+    if (presetsListEl) {
+        presetsListEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-preset-toggle]');
+            if (!btn) return;
+            const id = btn.dataset.presetToggle;
+            if (selectedPresetIds.has(id)) selectedPresetIds.delete(id);
+            else selectedPresetIds.add(id);
+            renderPresetsDrawer();
+        });
+    }
+
+    const addPresetsBtn = q('#dlAddPresetsToListBtn');
+    if (addPresetsBtn) {
+        addPresetsBtn.onclick = () => {
+            if (!selectedPresetIds.size) return;
+            const chosen = presets.filter((p) => selectedPresetIds.has(p.id));
+            if (!chosen.length) return;
+            pushUndo(chosen.length === 1 ? `Added "${chosen[0].title}"` : `Added ${chosen.length} preset tasks`);
+            chosen.forEach((p) => createTaskEntry(p.title, p.type, p.durationMin));
+            selectedPresetIds.clear();
+            presetsDrawerOpen = false;
+            setComposerOpen(false);
+            saveState();
+            render();
+        };
+    }
+
+    const savePresetBtn = q('#dlSavePresetBtn');
+    if (savePresetBtn) {
+        savePresetBtn.onclick = () => {
+            const inp = q('#dlNewPresetInput');
+            const title = inp?.value.trim();
+            if (!title) return;
+            const newPreset = {
+                id: `p_${Date.now()}`,
+                title,
+                type: state.composerType,
+                durationMin: state.composerDuration,
+            };
+            presets.unshift(newPreset);
+            selectedPresetIds.add(newPreset.id);
+            savePresets(presets);
+            if (inp) inp.value = '';
+            renderPresetsDrawer();
+        };
+    }
+
+    q('#dlTypeRow')?.querySelectorAll('[data-type]').forEach((b) => {
+        b.onclick = () => {
+            state.composerType = b.dataset.type;
+            q('#dlTypeRow')?.querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
+        };
+    });
+    q('#dlDurRow')?.querySelectorAll('[data-dur]').forEach((b) => {
+        b.onclick = () => {
+            state.composerDuration = Number(b.dataset.dur);
+            q('#dlDurRow')?.querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
+        };
+    });
+
+    const openTaskBtn = q('#dlOpenTaskBtn');
+    if (openTaskBtn) {
+        openTaskBtn.onclick = () => {
+            const input = q('#dlQuickInput');
+            const title = input?.value.trim();
+            if (!title) return;
+            pushUndo(`Added "${title}"`);
+            const entry = createTaskEntry(title, state.composerType, state.composerDuration);
+            if (input) input.value = '';
+            syncComposerActions();
+            setComposerOpen(false);
+            saveState();
+            render();
+            openTaskCardForEntry(entry);
+        };
+    }
+
+    const commitBtn = q('#dlCommitBtn');
+    if (commitBtn) {
+        commitBtn.onclick = () => {
+            const input = q('#dlQuickInput');
+            const title = input?.value.trim();
+            if (!title) return;
+            pushUndo(`Added "${title}"`);
+            createTaskEntry(title, state.composerType, state.composerDuration);
+            if (input) input.value = '';
+            syncComposerActions();
+            setComposerOpen(false);
+            saveState();
+            render();
+        };
+    }
+
+    q('#dlFilterRow')?.querySelectorAll('[data-filter]').forEach((b) => {
+        b.onclick = () => {
+            state.filter = b.dataset.filter;
+            q('#dlFilterRow')?.querySelectorAll('.dl-chip').forEach((c) => c.classList.toggle('is-active', c === b));
+            saveState();
+            render();
+        };
+    });
+    const sortSelect = q('#dlSortSelect');
+    if (sortSelect) {
+        sortSelect.onchange = (e) => {
+            state.sort = e.target.value;
+            saveState();
+            render();
+        };
+    }
+    const schedToggle = q('#dlSchedToggle');
+    if (schedToggle) {
+        schedToggle.onclick = () => {
+            state.scheduledOpen = !state.scheduledOpen;
+            saveState();
+            render();
+        };
+    }
+    const pausedToggle = q('#dlPausedToggle');
+    if (pausedToggle) {
+        pausedToggle.onclick = () => {
+            state.pausedOpen = !state.pausedOpen;
+            saveState();
+            render();
+        };
+    }
+    body.querySelectorAll('.dl-col-pill').forEach((b) => {
+        b.addEventListener('click', (e) => {
+            if (e.target.closest('[data-dl-task-plus]')) return;
+            setCol(Number(b.dataset.col));
+        });
+    });
+
+    const onResize = () => {
+        setCol(state.activeCol);
+        if (state.pausedOpen) requestAnimationFrame(positionPausedPopover);
+        if (morphCardEl && !morphCardEl.hidden && morphKind) {
+            const target = computeMorphBounds(morphKind);
+            morphCardEl.style.left = `${target.left}px`;
+            morphCardEl.style.top = `${target.top}px`;
+            morphCardEl.style.width = `${target.width}px`;
+            morphCardEl.style.height = `${target.height}px`;
+        }
+    };
+
+    const onDocumentClick = (e) => {
+        if (state.pausedOpen && !e.target.closest('#dlPausedWrap, #dlPausedBody')) {
+            state.pausedOpen = false;
+            saveState();
+            render();
+        }
+    };
+
+    window.addEventListener('resize', onResize);
+    document.addEventListener('click', onDocumentClick);
+
+    const onBodyClick = (e) => {
+        const taskPlusBtn = e.target.closest('[data-dl-task-plus]');
+        if (taskPlusBtn) {
+            e.stopPropagation();
+            if (state.activeCol !== 0) setCol(0);
+            openMorph('tasks', 0);
+            return;
+        }
+
+        const focusBtn = e.target.closest('[data-focus-id]');
+        if (focusBtn) {
+            e.stopPropagation();
+            const taskId = focusBtn.dataset.focusId;
+            const t = state.tasks.find((x) => x.id === taskId);
+            if (!t) return;
+            startTaskFocus(t, focusBtn.closest('.dl-row'));
+            return;
+        }
+
+        const unpauseBtn = e.target.closest('[data-unpause-id]');
+        if (unpauseBtn) {
+            e.stopPropagation();
+            unpauseTaskById(unpauseBtn.dataset.unpauseId);
+            return;
+        }
+
+        if (state.pausedOpen && !e.target.closest('#dlPausedWrap, #dlPausedBody')) {
+            state.pausedOpen = false;
+            saveState();
+            render();
+            return;
+        }
+
+        const toggleBtn = e.target.closest('[data-toggle-id]');
+        if (toggleBtn) {
+            const t = state.tasks.find((x) => x.id === toggleBtn.dataset.toggleId);
+            if (!t) return;
+            const nextDone = t.status !== 'done';
+            pushUndo(nextDone ? 'Completed task' : 'Reopened task');
+            t.status = nextDone ? 'done' : 'open';
+            saveState();
+            render();
+            if (nextDone) checkDayClear();
+            return;
+        }
+
+        const unblockBtn = e.target.closest('[data-unblock-id]');
+        if (unblockBtn) {
+            pushUndo('Removed from timeline');
+            if (unblockBtn.dataset.unblockKind === 'task') {
+                const t = state.tasks.find((x) => x.id === unblockBtn.dataset.unblockId);
+                if (t) t.scheduledStart = null;
+            } else {
+                state.routineBlocks = state.routineBlocks.filter((b) => b.id !== unblockBtn.dataset.unblockId);
+            }
+            saveState();
+            render();
+        }
+    };
+
+    const onBodyPointerDown = (e) => {
+        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], [data-dl-task-plus], #dlPausedWrap, #dlPausedBody')) return;
+        const handle = e.target.closest('[data-drag-kind]');
+        if (!handle) return;
+        beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
+    };
+
+    body.addEventListener('click', onBodyClick);
+    body.addEventListener('pointerdown', onBodyPointerDown);
+
+    render();
+    reminderInterval = setInterval(checkUpcomingReminders, 30000);
+
     return () => {
-        window.BuJoFilmDiary?.closeFilmModal?.();
-        window.BuJoFilmDiary?.closeWatchlistMenu?.();
-        host.innerHTML = '';
+        stopAutoScroll();
+        clearLeftDwell();
+        clearColHoverDwell();
+        clearMorphReturnTimer();
+        clearTimeout(dayClearTimer);
+        clearInterval(reminderInterval);
+        window.app?.clearDiMorph?.();
+
+        pendingBatchIds = null;
+        migrationTray.close();
+        destroyPausedPopover();
+        destroyMorphNodes();
+        clearGhost();
+        drag = null;
+        lastPointer = null;
+        body.removeEventListener('click', onBodyClick);
+        body.removeEventListener('pointerdown', onBodyPointerDown);
+        document.removeEventListener('click', onDocumentClick);
+        window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('pointercancel', onDragEnd);
+        window.removeEventListener('resize', onResize);
         releaseScrollLock();
         destroy();
     };
