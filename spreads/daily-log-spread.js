@@ -2033,14 +2033,20 @@ function beginDrag(e, kind, id) {
                 clearMorphReturnTimer();
                 closeMorph();
             }
-        } finally {
+} finally {
+            q('.dl-shell')?.classList.remove('is-dragging');
+            if (drag?.captureEl && drag.pointerId != null) {
+                try {
+                    drag.captureEl.releasePointerCapture?.(drag.pointerId);
+                } catch {}
+            }
             if (!keepTraySession) {
                 pendingBatchIds = null;
                 clearGhost();
             }
             drag = null;
             lastPointer = null;
-            window.removeEventListener('pointermove', onDragMove);
+            window.removeEventListener('pointermove', onDragMove, { passive: false });
             window.removeEventListener('pointerup', onDragEnd);
             window.removeEventListener('pointercancel', onDragEnd);
         }
@@ -2304,8 +2310,7 @@ function beginDrag(e, kind, id) {
 
     render();
     reminderInterval = setInterval(checkUpcomingReminders, 30000);
-
-    return () => {
+return () => {
         stopAutoScroll();
         clearLeftDwell();
         clearColHoverDwell();
@@ -2313,6 +2318,13 @@ function beginDrag(e, kind, id) {
         clearTimeout(dayClearTimer);
         clearInterval(reminderInterval);
         window.app?.clearDiMorph?.();
+
+        q('.dl-shell')?.classList.remove('is-dragging');
+        if (drag?.captureEl && drag.pointerId != null) {
+            try {
+                drag.captureEl.releasePointerCapture?.(drag.pointerId);
+            } catch {}
+        }
 
         pendingBatchIds = null;
         migrationTray.close();
@@ -2324,11 +2336,12 @@ function beginDrag(e, kind, id) {
         body.removeEventListener('click', onBodyClick);
         body.removeEventListener('pointerdown', onBodyPointerDown);
         document.removeEventListener('click', onDocumentClick);
-        window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointermove', onDragMove, { passive: false });
         window.removeEventListener('pointerup', onDragEnd);
         window.removeEventListener('pointercancel', onDragEnd);
         window.removeEventListener('resize', onResize);
         releaseScrollLock();
         destroy();
     };
+
 }
