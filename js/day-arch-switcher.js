@@ -21,15 +21,10 @@ function addDays(dateKey, deltaDays) {
     return toDateKey(dt);
 }
 
-function diffDays(fromKey, toKey) {
-    const a = parseDateKey(fromKey);
-    const b = parseDateKey(toKey);
-    return Math.round((b.getTime() - a.getTime()) / 86400000);
-}
-
 export function createDayArchSwitcher({
     getActiveDate,
     getTodayKey,
+    getDateIndicators,
     onSelectDate,
     settleMs = DEFAULT_SETTLE_MS,
 } = {}) {
@@ -39,10 +34,6 @@ export function createDayArchSwitcher({
     const blurEl = document.createElement('div');
     blurEl.className = 'dl-day-blur';
     blurEl.setAttribute('aria-hidden', 'true');
-
-    const statusEl = document.createElement('div');
-    statusEl.className = 'dl-day-settle-badge';
-    statusEl.textContent = 'Settling…';
 
     const stageEl = document.createElement('div');
     stageEl.className = 'dl-day-arch-stage';
@@ -70,7 +61,7 @@ export function createDayArchSwitcher({
         </button>
     `;
 
-    document.body.append(blurEl, statusEl, stageEl, triggerWrapEl);
+    document.body.append(blurEl, stageEl, triggerWrapEl);
 
     const triggerBtn = triggerWrapEl.querySelector('.dl-day-trigger');
     const todayBtn = triggerWrapEl.querySelector('.dl-day-today-btn');
@@ -88,7 +79,6 @@ export function createDayArchSwitcher({
     let velocityOffset = 0;
     let coastRaf = null;
     let settleTimer = null;
-    let statusHideTimer = null;
 
     function stopCoast() {
         if (coastRaf) {
@@ -100,9 +90,7 @@ export function createDayArchSwitcher({
 
     function clearTimers() {
         clearTimeout(settleTimer);
-        clearTimeout(statusHideTimer);
         settleTimer = null;
-        statusHideTimer = null;
         stopCoast();
     }
 
@@ -116,9 +104,6 @@ export function createDayArchSwitcher({
         stageEl.classList.toggle('is-open', isOpen);
         triggerWrapEl.classList.toggle('is-open', isOpen);
         triggerBtn?.setAttribute('aria-expanded', String(isOpen));
-        if (!isOpen) {
-            statusEl.classList.remove('is-visible');
-        }
     }
 
     function renderArch() {
@@ -141,6 +126,18 @@ export function createDayArchSwitcher({
                 : Math.max(0.46, 1.12 - dist * 0.24);
             const opacity = Math.max(0, 1 - dist * 0.28);
 
+            const indicators = getDateIndicators?.(dateKey) || {};
+            const hasTask = Boolean(indicators.hasTask);
+            const hasEvent = Boolean(indicators.hasEvent);
+            const dotsHtml = (hasTask || hasEvent)
+                ? `
+                    <span class="dl-day-dots" aria-hidden="true">
+                        ${hasTask ? '<span class="dl-day-dot is-task"></span>' : ''}
+                        ${hasEvent ? '<span class="dl-day-dot is-event"></span>' : ''}
+                    </span>
+                `
+                : '';
+
             nodes.push(`
                 <div class="dl-day-node ${isCenter ? 'is-center' : ''}" data-date-key="${dateKey}" style="
                     transform: translate3d(calc(-50% + ${x}px), ${archY}px, 0) scale(${scale.toFixed(3)});
@@ -149,6 +146,7 @@ export function createDayArchSwitcher({
                 ">
                     <span class="dl-day-dow">${dateKey === todayKey ? 'Today' : fmtDow.format(dt)}</span>
                     <span class="dl-day-label">${fmtDay.format(dt)}</span>
+                    ${dotsHtml}
                 </div>
             `);
         }
@@ -158,8 +156,6 @@ export function createDayArchSwitcher({
 
     function scheduleSettle() {
         clearTimers();
-        statusEl.textContent = 'Settling…';
-        statusEl.classList.add('is-visible');
 
         settleTimer = setTimeout(() => {
             const snapped = Math.round(scrollOffset);
@@ -170,10 +166,6 @@ export function createDayArchSwitcher({
             renderArch();
 
             onSelectDate?.(targetKey);
-            statusEl.textContent = `Switched · ${fmtDay.format(parseDateKey(targetKey))}`;
-            statusHideTimer = setTimeout(() => {
-                statusEl.classList.remove('is-visible');
-            }, 900);
         }, settleMs);
     }
 
@@ -234,7 +226,6 @@ export function createDayArchSwitcher({
     function onPointerDown(e) {
         if (!isOpen) return;
         clearTimers();
-        statusEl.classList.remove('is-visible');
         dragStartX = e.clientX;
         lastMoveX = e.clientX;
         lastMoveTime = performance.now();
@@ -261,8 +252,6 @@ export function createDayArchSwitcher({
 
     function startCoast() {
         let lastFrame = performance.now();
-        statusEl.textContent = 'Gliding…';
-        statusEl.classList.add('is-visible');
 
         const step = (now) => {
             if (!isOpen || dragStartX !== null) {
@@ -350,7 +339,6 @@ export function createDayArchSwitcher({
             stageEl.removeEventListener('pointerup', onPointerUp);
             stageEl.removeEventListener('pointercancel', onPointerUp);
             blurEl.remove();
-            statusEl.remove();
             stageEl.remove();
             triggerWrapEl.remove();
         },
