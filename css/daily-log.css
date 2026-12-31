@@ -1,5 +1,6 @@
 /* =====================================================================
-   DAILY LOG — LIQUID GLASS BENTO, CAPSULES, SCOOP BAR & SCROLLABLE TIMELINE
+   DAILY LOG — Clean Layout, Full-Length Time Blocks & Morph Trays
+   Themes & top segmented bar shell live in theme.css.
    ===================================================================== */
 
 .dl-shell {
@@ -7,7 +8,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    color: var(--text-primary);
+    color: var(--ink-primary);
 }
 
 .dl-spread-top {
@@ -16,109 +17,66 @@
     gap: 10px;
 }
 
-/* 3-Box Bento Switcher */
-.dl-col-pills {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-}
-
+/* Keep pill sub-elements neat (visual shell is controlled in theme.css) */
 .dl-col-thumb {
     display: none;
-}
-
-.dl-col-pills {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-}
-
-.dl-col-pill {
-    background: var(--surface-pill);
-    border: 1.5px solid var(--surface-pill-border);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-}
-.dl-col-pill[data-col="0"] { border-color: rgba(2, 132, 199, 0.38); --rect-accent: #0284c7; }
-.dl-col-pill[data-col="1"] { border-color: rgba(217, 119, 6, 0.38); --rect-accent: #d97706; }
-.dl-col-pill[data-col="2"] { border-color: rgba(5, 150, 105, 0.38); --rect-accent: #059669; }
-
-.dl-col-pill[data-col="0"].is-active,
-.dl-col-pill[data-col="0"][aria-selected="true"] { background: rgba(2, 132, 199, 0.10); }
-.dl-col-pill[data-col="1"].is-active,
-.dl-col-pill[data-col="1"][aria-selected="true"] { background: rgba(217, 119, 6, 0.10); }
-.dl-col-pill[data-col="2"].is-active,
-.dl-col-pill[data-col="2"][aria-selected="true"] { background: rgba(5, 150, 105, 0.10); }
-
-.dl-col-pill.is-active,
-.dl-col-pill[aria-selected="true"] {
-    border-color: var(--rect-accent);
-    box-shadow:
-        0 0 0 2px color-mix(in srgb, var(--rect-accent) 28%, transparent),
-        0 12px 28px rgba(15, 23, 42, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-.dl-col-pill.is-drag-over,
-.dl-col-pill.is-drag-expanded {
-    min-height: 112px;
-    z-index: 25;
-    border-color: var(--rect-accent);
-    transform: translateY(-2px) scale(1.02);
-    box-shadow:
-        0 20px 42px rgba(15, 23, 42, 0.18),
-        0 0 0 2px color-mix(in srgb, var(--rect-accent) 32%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-.dl-col-pill.is-morph-hidden {
-    opacity: 0;
-    pointer-events: none;
 }
 
 .dl-pill-top {
     width: 100%;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 6px;
 }
 
 .dl-pill-title {
-    font-size: 13px;
-    font-weight: 800;
+    font-size: 0.94rem;
+    font-weight: 600;
     letter-spacing: -0.01em;
 }
 
 .dl-pill-sub {
-    font-size: 10px;
-    font-weight: 700;
-    opacity: 0.72;
+    display: none;
 }
 
 .dl-pill-add-btn {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.92);
-    background: rgba(255, 255, 255, 0.88);
-    color: #0f172a;
-    font-size: 16px;
-    font-weight: 800;
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--ink-primary);
+    font-size: 15px;
+    font-weight: 700;
     line-height: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.10);
-    transition: transform 160ms ease, background 160ms ease;
+    box-shadow: var(--shadow-soft);
+    transition: transform 150ms ease, background-color 150ms ease;
 }
 
 .dl-pill-add-btn:hover {
-    background: #ffffff;
     transform: scale(1.06);
 }
 
-/* Composer Sheet (Glass Capsule) */
+/* Keep the label pinned at its exact resting coordinates above the expanding card */
+.dl-col-pill.is-expanded-label {
+    position: relative;
+    z-index: 200;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+    pointer-events: none;
+}
+
+/* =====================================================================
+   COMPOSER & PRESETS (Inside Morph Card or Standalone)
+   ===================================================================== */
+
 .dl-composer {
     display: none;
 }
@@ -128,39 +86,53 @@
 .dl-composer .dl-add-orb {
     display: none !important;
 }
+
 .dl-composer-sheet {
     display: flex;
     flex-direction: column;
     gap: 10px;
     padding: 12px;
-    border-radius: 22px;
-    background: var(--surface-glass);
-    border: 1px solid var(--surface-glass-border);
-    backdrop-filter: var(--blur-card);
-    -webkit-backdrop-filter: var(--blur-card);
-    box-shadow: var(--surface-glass-shadow);
+    border-radius: 20px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-soft), var(--shadow-inset);
 }
-.dl-quick-input {
+
+.dl-quick-input,
+.dl-preset-new-input {
     width: 100%;
     padding: 10px 14px;
     border-radius: 14px;
-    border: 1px solid var(--surface-pill-border);
-    background: var(--surface-input);
-    color: var(--text-primary);
+    border: 1px solid var(--pill-rest-border);
+    background: var(--pill-active-bg);
+    color: var(--ink-primary);
     font-size: 14px;
     outline: none;
     box-sizing: border-box;
 }
+
+.dl-preset-new-input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+}
+
 .dl-composer-body {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
+
 .dl-chip-row {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
 }
+
 .dl-composer-foot,
 .dl-preset-create,
 .dl-presets-top {
@@ -169,28 +141,20 @@
     justify-content: space-between;
     gap: 8px;
 }
-.dl-preset-new-input {
-    flex: 1;
-    min-width: 0;
-    padding: 8px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--surface-pill-border);
-    background: var(--surface-input);
-    color: var(--text-primary);
-    font-size: 13px;
-}
+
 .dl-presets-drawer {
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 10px;
     border-radius: 16px;
-    background: var(--surface-panel);
-    border: 1px solid var(--surface-panel-border);
+    background: var(--track-bg);
+    border: 1px solid var(--card-border);
 }
 .dl-presets-drawer[hidden] {
     display: none;
 }
+
 .dl-presets-list {
     display: flex;
     flex-direction: column;
@@ -198,6 +162,7 @@
     max-height: 180px;
     overflow-y: auto;
 }
+
 .dl-preset-row {
     display: flex;
     align-items: center;
@@ -205,128 +170,172 @@
     gap: 8px;
     padding: 8px 10px;
     border-radius: 12px;
-    background: var(--surface-pill);
-    border: 1px solid var(--surface-pill-border);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
 }
+
 .dl-preset-row.is-selected {
-    border-color: var(--accent-cool);
+    border-color: var(--pill-active-border);
 }
+
 .dl-preset-meta {
     display: flex;
     flex-direction: column;
     min-width: 0;
 }
+
 .dl-preset-title {
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
+    color: var(--ink-primary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
 .dl-preset-sub {
     font-size: 11px;
-    color: var(--text-muted);
+    color: var(--ink-secondary);
 }
+
 .dl-preset-plus {
     width: 28px;
     height: 28px;
     border-radius: 999px;
-    border: 1px solid var(--surface-pill-border);
-    background: var(--surface-input);
-    color: var(--text-primary);
-    font-weight: 800;
+    border: 1px solid var(--pill-rest-border);
+    background: var(--pill-active-bg);
+    color: var(--ink-primary);
+    font-weight: 700;
     cursor: pointer;
 }
+
 .dl-preset-plus.is-selected {
-    background: #059669;
-    border-color: #059669;
+    background: var(--accent);
+    border-color: var(--accent);
     color: #fff;
 }
 
-/* Capsules: Open / All / Done / Manual / Paused */
+/* =====================================================================
+   CONTROLS, FILTER CHIPS & PAUSED PILL
+   ===================================================================== */
+
 .dl-tasks-sticky-top {
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
-.dl-controls {
+
+.dl-controls,
+.dl-controls--top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
 }
+
 .dl-filter-row {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
+    flex-wrap: wrap;
 }
+
 .dl-chip,
 .dl-preset-trigger,
-.dl-paused-pill,
 .dl-sort-select,
 .dl-btn-secondary,
 .dl-btn-primary,
 .dl-drawer-toggle,
 .dl-unpause-btn {
     border-radius: 999px;
-    border: 1px solid var(--surface-pill-border);
-    background: var(--surface-pill);
-    color: var(--text-primary);
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--ink-primary);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     padding: 6px 12px;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
-    transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+    box-shadow: var(--shadow-soft);
+    transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
-.dl-chip:hover,
-.dl-preset-trigger:hover,
-.dl-paused-pill:hover,
-.dl-btn-secondary:hover,
-.dl-drawer-toggle:hover {
-    background: var(--surface-pill-hover);
+
+.dl-filter-row .dl-sort-select {
+    padding: 6px 10px;
+    line-height: 1.2;
 }
+
 .dl-chip.is-active {
-    background: #0f172a;
-    color: #ffffff;
-    border-color: #0f172a;
+    background: var(--pill-active-bg);
+    color: var(--ink-primary);
+    border-color: var(--pill-active-border);
+    box-shadow: var(--shadow-soft), var(--shadow-inset);
 }
-html.dark-theme .dl-chip.is-active {
-    background: #f8fafc;
-    color: #0f172a;
-    border-color: #f8fafc;
-}
+
 .dl-btn-primary {
-    background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+    background: var(--accent);
     color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.25);
+    border-color: transparent;
 }
-.dl-btn-secondary.is-disabled,
-.dl-btn-primary.is-disabled,
+
 .dl-btn-secondary:disabled,
-.dl-btn-primary:disabled {
+.dl-btn-primary:disabled,
+.dl-btn-secondary.is-disabled,
+.dl-btn-primary.is-disabled {
     opacity: 0.45;
     cursor: not-allowed;
 }
 
-/* Click-only column visibility */
+.dl-paused-pill,
+.dl-paused-pill.dl-paused-pill--amber {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    min-height: 34px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--paused-bg);
+    border: 1px solid var(--paused-border);
+    color: var(--paused-ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--shadow-soft);
+    cursor: pointer;
+}
+
+.dl-paused-icon {
+    font-size: 10px;
+    color: var(--paused-dot);
+    line-height: 1;
+}
+
+/* =====================================================================
+   COLUMN VISIBILITY & UNIFIED SCROLL CONTAINER
+   ===================================================================== */
+
 .dl-board-viewport {
     position: relative;
     overflow: visible;
     width: 100%;
 }
+
 .dl-board-track {
     display: block;
     width: 100%;
     transform: none !important;
 }
+
 .dl-board-track .dl-col {
     display: none;
     width: 100%;
     box-sizing: border-box;
 }
+
 .dl-board-track[data-active-col="0"] .dl-col[data-col="0"],
 .dl-board-track[data-active-col="1"] .dl-col[data-col="1"],
 .dl-board-track[data-active-col="2"] .dl-col[data-col="2"],
@@ -335,10 +344,6 @@ html.dark-theme .dl-chip.is-active {
     flex-direction: column;
     gap: 10px;
 }
-
-/* =====================================================================
-   UNIFIED TASKS + SCHEDULED SCROLL CONTAINER
-   ===================================================================== */
 
 .dl-board-track[data-active-col="0"] .dl-col[data-col="0"] {
     height: clamp(340px, calc(100dvh - 190px), 760px);
@@ -361,124 +366,37 @@ html.dark-theme .dl-chip.is-active {
     padding-bottom: 96px;
 }
 
-.dl-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-/* Both lists stay in normal flow inside .dl-tasks-scroll with identical widths */
+.dl-list,
 .dl-tasks-scroll #dlTaskList,
 .dl-tasks-scroll #dlSchedBody {
     display: flex;
     flex-direction: column;
     gap: 10px;
     width: 100%;
-    overflow: visible;
-    max-height: none;
-    box-sizing: border-box;
     margin: 0;
     padding: 0;
-}
-
-/* Scheduled expands into a subtle Time Blocks-tinted card with breathing room */
-.dl-tasks-scroll .dl-drawer {
-    position: relative;
-    flex: 0 0 auto;
-    width: 100%;
-    margin: 14px 0 0;
-    padding: 8px;
-    border-radius: 20px;
-    background: linear-gradient(155deg, rgba(252, 238, 216, 0.55), rgba(244, 220, 182, 0.42));
-    border: 1px solid rgba(180, 83, 9, 0.24);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
     box-sizing: border-box;
-    transition: padding 180ms ease, background 180ms ease, border-color 180ms ease;
-}
-
-.dl-tasks-scroll .dl-drawer:has(.dl-drawer-body:not([hidden])) {
-    padding: 10px;
-    background: linear-gradient(155deg, rgba(252, 238, 216, 0.72), rgba(244, 220, 182, 0.56));
-    border-color: rgba(180, 83, 9, 0.34);
-}
-
-html.dark-theme .dl-tasks-scroll .dl-drawer {
-    background: linear-gradient(155deg, rgba(180, 83, 9, 0.16), rgba(146, 64, 14, 0.12));
-    border-color: rgba(251, 191, 36, 0.24);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-.dl-drawer-toggle {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.72);
-    border: 1px solid rgba(180, 83, 9, 0.18);
-    box-sizing: border-box;
-}
-
-html.dark-theme .dl-drawer-toggle {
-    background: rgba(15, 23, 42, 0.45);
-    border-color: rgba(251, 191, 36, 0.2);
-}
-
-.dl-drawer-body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 12px; /* clear gap between toggle bar and first scheduled row */
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.dl-drawer-body[hidden] {
-    display: none;
-}
-
-/* Keep drag handles locked against touch-scroll, but let .dl-tasks-scroll
-   stay scrollable during drags so you can scoop off-screen tasks. */
-.dl-drag-handle,
-.dl-handle,
-.dl-block-handle {
-    touch-action: none;
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-}
-
-
-
-.dl-shell.is-dragging .tb-scroll,
-.dl-shell.is-dragging #dlMorphTimelineWrap {
-    overflow: hidden !important;
-    touch-action: none !important;
 }
 
 /* =====================================================================
-   FLOATING GLASS ROWS, SOLID TYPE BORDERS & SCOOP PROGRESS BAR
+   TASK ROWS, SOFT TYPE ACCENTS & SCOOP PROGRESS
    ===================================================================== */
 
-.dl-board-track .dl-row,
-g .dl-tasks-scroll .dl-row {
+.dl-board-track .dl-row {
     position: relative;
     overflow: hidden;
     display: flex;
     align-items: center;
-    gap: 8px;
-    width: 100% !important;
+    gap: 10px;
+    width: 100%;
     min-width: 0;
-    padding: 11px 12px 11px 14px;
+    padding: 12px 14px;
     border-radius: 18px;
-    background: var(--surface-glass);
-    border: 1.5px solid var(--surface-glass-border);
-    backdrop-filter: var(--blur-card);
-    -webkit-backdrop-filter: var(--blur-card);
-    box-shadow: var(--surface-glass-shadow);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-soft), var(--shadow-inset);
     box-sizing: border-box;
     isolation: isolate;
     transition: transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
@@ -491,74 +409,45 @@ g .dl-tasks-scroll .dl-row {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    color: var(--ink-primary);
+    font-size: 0.94rem;
+    font-weight: 500;
 }
 
 .dl-board-track .dl-row .dl-focus-btn {
     order: 10;
     margin-left: auto;
     flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .dl-board-track .dl-row .bujo-checklist-meta {
     order: 11;
-    margin-left: 0;
     flex-shrink: 0;
+    font-size: 0.78rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--chip-bg);
+    color: var(--ink-secondary);
 }
 
-/* Solid outer border + thick left tip matching entry type (rows, blocks, ghosts) */
-.dl-board-track .dl-row.dl-type-task,
-.tb-block-card.dl-type-task,
-.dl-block.dl-type-task,
-.dl-drag-ghost.dl-type-task {
-    --type-accent: #0284c7;
-    --scoop-fill: color-mix(in srgb, #0284c7 22%, #ffffff);
-    border: 1.5px solid #0284c7 !important;
-    box-shadow: inset 6px 0 0 #0284c7, var(--surface-glass-shadow);
+/* Subtle left accent bar instead of heavy 4-sided colored borders */
+.dl-type-task { --type-accent: #0284c7; --scoop-fill: rgba(2, 132, 199, 0.14); }
+.dl-type-event { --type-accent: #d97706; --scoop-fill: rgba(217, 119, 6, 0.14); }
+.dl-type-routine { --type-accent: #059669; --scoop-fill: rgba(5, 150, 105, 0.14); }
+.dl-type-note { --type-accent: #0d9488; --scoop-fill: rgba(13, 148, 136, 0.14); }
+
+.dl-board-track .dl-row[class*="dl-type-"] {
+    box-shadow: inset 3px 0 0 var(--type-accent), var(--shadow-soft), var(--shadow-inset);
 }
 
-.dl-board-track .dl-row.dl-type-event,
-.tb-block-card.dl-type-event,
-.dl-block.dl-type-event,
-.dl-drag-ghost.dl-type-event {
-    --type-accent: #d97706;
-    --scoop-fill: color-mix(in srgb, #d97706 22%, #ffffff);
-    border: 1.5px solid #d97706 !important;
-    box-shadow: inset 6px 0 0 #d97706, var(--surface-glass-shadow);
-}
-
-.dl-board-track .dl-row.dl-type-routine,
-.tb-block-card.dl-type-routine,
-.dl-block.dl-type-routine,
-.dl-drag-ghost.dl-type-routine {
-    --type-accent: #059669;
-    --scoop-fill: color-mix(in srgb, #059669 22%, #ffffff);
-    border: 1.5px solid #059669 !important;
-    box-shadow: inset 6px 0 0 #059669, var(--surface-glass-shadow);
-}
-
-.dl-board-track .dl-row.dl-type-note,
-.tb-block-card.dl-type-note,
-.dl-block.dl-type-note,
-.dl-drag-ghost.dl-type-note {
-    --type-accent: #0d9488;
-    --scoop-fill: color-mix(in srgb, #0d9488 22%, #ffffff);
-    border: 1.5px solid #0d9488 !important;
-    box-shadow: inset 6px 0 0 #0d9488, var(--surface-glass-shadow);
-}
-
-/* Scoop-to-select progress fill (0% -> 100%) */
 .dl-board-track .dl-row.is-scoop-hover::before {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0 auto 0 0;
     width: var(--scoop-progress, 0%);
-    background: var(--scoop-fill, rgba(2, 132, 199, 0.24));
+    background: var(--scoop-fill);
     border-radius: inherit;
     pointer-events: none;
     z-index: 0;
@@ -569,8 +458,7 @@ g .dl-tasks-scroll .dl-row {
     content: "";
     position: absolute;
     inset: 0;
-    width: 100%;
-    background: var(--scoop-fill, rgba(2, 132, 199, 0.24));
+    background: var(--scoop-fill);
     border-radius: inherit;
     pointer-events: none;
     z-index: 0;
@@ -583,11 +471,11 @@ g .dl-tasks-scroll .dl-row {
 
 .dl-board-track .dl-row.is-scooped,
 .dl-board-track .dl-row.is-selected {
-    border-color: var(--type-accent, #0284c7) !important;
+    border-color: var(--type-accent, var(--pill-active-border));
     box-shadow:
-        inset 6px 0 0 var(--type-accent, #0284c7),
-        0 0 0 2px color-mix(in srgb, var(--type-accent, #0284c7) 28%, transparent),
-        var(--surface-glass-shadow);
+        inset 3px 0 0 var(--type-accent, var(--pill-active-border)),
+        0 0 0 2px color-mix(in srgb, var(--type-accent, var(--accent)) 22%, transparent),
+        var(--shadow-soft);
 }
 
 .dl-row.is-source-lifted {
@@ -605,7 +493,7 @@ g .dl-tasks-scroll .dl-row {
     cursor: grab;
     background: transparent;
     border: none;
-    color: var(--text-muted);
+    color: var(--ink-secondary);
     padding: 2px 4px;
 }
 
@@ -613,8 +501,8 @@ g .dl-tasks-scroll .dl-row {
     width: 22px;
     height: 22px;
     border-radius: 999px;
-    border: 1.5px solid var(--surface-pill-border);
-    background: var(--surface-input);
+    border: 1.5px solid var(--pill-rest-border);
+    background: transparent;
     color: transparent;
     font-size: 12px;
     font-weight: 800;
@@ -625,16 +513,20 @@ g .dl-tasks-scroll .dl-row {
     flex-shrink: 0;
 }
 
+.dl-row.is-done {
+    background: var(--card-done-bg);
+}
+
 .dl-row.is-done .dl-row-title,
 .dl-row.is-done .task-title {
     text-decoration: line-through;
-    opacity: 0.6;
+    opacity: 0.58;
 }
 
 .dl-row.is-done .dl-check-btn,
 .dl-check-btn.is-done {
-    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-    border-color: #059669;
+    background: var(--ink-secondary);
+    border-color: var(--ink-secondary);
     color: #ffffff;
 }
 
@@ -642,13 +534,68 @@ g .dl-tasks-scroll .dl-row {
 .dl-block-remove {
     background: transparent;
     border: none;
-    color: var(--text-secondary);
+    color: var(--ink-secondary);
     cursor: pointer;
     padding: 4px;
     border-radius: 8px;
 }
 
-/* Lock scroll containers while dragging on mobile */
+/* Scheduled Drawer Card */
+.dl-tasks-scroll .dl-sched-card {
+    flex: 0 0 auto;
+    width: 100%;
+    margin: 14px 0 0;
+    padding: 12px;
+    border-radius: 20px;
+    background: var(--track-bg);
+    border: 1px solid var(--track-border);
+    box-shadow: var(--shadow-soft), var(--shadow-inset);
+    box-sizing: border-box;
+}
+
+.dl-tasks-scroll .dl-sched-card.is-collapsed {
+    padding: 10px 14px;
+}
+
+.dl-sched-card-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--ink-secondary);
+    cursor: pointer;
+}
+
+.dl-sched-card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.dl-drawer-chevron {
+    transition: transform 160ms ease;
+}
+
+.dl-sched-card.is-collapsed .dl-drawer-chevron {
+    transform: rotate(-90deg);
+}
+
+.dl-sched-card .dl-drawer-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.dl-sched-card .dl-drawer-body[hidden] {
+    display: none !important;
+}
+
+/* Lock scrolling while dragging */
 .dl-shell.is-dragging .dl-tasks-scroll,
 .dl-shell.is-dragging .tb-scroll,
 .dl-shell.is-dragging #dlMorphTimelineWrap {
@@ -660,25 +607,22 @@ g .dl-tasks-scroll .dl-row {
 }
 
 /* =====================================================================
-   BORDERLESS, INTERNALLY SCROLLABLE TIME BLOCKS TIMELINE
+   FULL-LENGTH TIME BLOCKS TIMELINE (Restyled for New Themes)
    ===================================================================== */
 
 .tb-scroll {
     position: relative;
-    width: calc(100% + 24px);
-    margin-left: -12px;
-    margin-right: -12px;
+    width: 100%;
     height: clamp(320px, calc(100dvh - 235px), 680px);
     overflow-y: auto;
     overflow-x: clip;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    padding: 6px 14px 32px;
+    padding: 6px 4px 32px;
     box-sizing: border-box;
     background: transparent;
     border: none;
-    box-shadow: none;
 }
 
 .tb-scroll::-webkit-scrollbar {
@@ -692,128 +636,444 @@ g .dl-tasks-scroll .dl-row {
 
 .tb-hour-row {
     position: relative;
+    z-index: 3;
     height: 64px;
     display: flex;
     align-items: flex-start;
     gap: 10px;
+    pointer-events: none;
 }
 
 .tb-hour-label {
+    position: relative;
+    z-index: 4;
     width: 44px;
     flex-shrink: 0;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: var(--text-muted);
+    color: var(--ink-secondary);
     transform: translateY(-7px);
+    text-align: right;
 }
 
 .tb-hour-line {
     flex: 1;
     height: 1px;
-    background: color-mix(in srgb, var(--text-primary) 13%, transparent);
+    background: var(--pill-rest-border);
 }
 
 .tb-block-card {
     position: absolute;
-    left: 54px;
-    right: 4px;
+    left: 56px;
+    right: 38px;
+    z-index: 5;
     border-radius: 16px;
-    padding: 8px 12px 8px 14px;
-    background: var(--surface-glass);
-    border: 1.5px solid var(--surface-glass-border);
-    backdrop-filter: var(--blur-card);
-    -webkit-backdrop-filter: var(--blur-card);
-    box-shadow: var(--surface-glass-shadow);
+    padding: 9px 12px 9px 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: inset 3px 0 0 var(--type-accent, var(--pill-active-border)), var(--shadow-soft), var(--shadow-inset);
     display: flex;
     flex-direction: column;
     gap: 2px;
     overflow: hidden;
     box-sizing: border-box;
-    transition: top 200ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)), transform 160ms ease;
+    transition: top 200ms cubic-bezier(0.22, 1, 0.36, 1), right 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms ease;
+}
+
+.tb-block-card:not(.is-slot-container).is-compressed-for-spine {
+    right: 204px;
 }
 
 .tb-block-card.is-done {
-    opacity: 0.62;
+    opacity: 0.6;
 }
 
 .tb-block-card.is-live-moving,
 .tb-block-card.is-source-lifted {
-    opacity: 0.18;
+    opacity: 0.2;
     pointer-events: none;
     transition: none !important;
 }
 
 .tb-block-card.is-preview-bumped {
     box-shadow:
-        inset 6px 0 0 var(--type-accent, #0284c7),
-        0 0 0 2px color-mix(in srgb, var(--type-accent, #0284c7) 30%, transparent),
-        var(--surface-glass-shadow);
+        inset 3px 0 0 var(--type-accent, var(--pill-active-border)),
+        0 0 0 2px var(--drop-glow),
+        var(--shadow-soft);
 }
 
 .tb-block-title {
     font-size: 13px;
-    font-weight: 700;
-    color: var(--text-primary);
+    font-weight: 600;
+    color: var(--ink-primary);
 }
 
 .tb-block-meta {
     font-size: 11px;
     font-weight: 600;
-    color: var(--text-secondary);
+    color: var(--ink-secondary);
     font-variant-numeric: tabular-nums;
 }
 
 .dl-drop-indicator {
     position: absolute;
-    left: 54px;
+    left: 56px;
     right: 4px;
     border-radius: 14px;
-    border: 2px dashed #0284c7;
-    background: rgba(2, 132, 199, 0.12);
-    color: #0369a1;
+    border: 1.5px dashed var(--pill-active-border);
+    background: var(--drop-glow);
+    color: var(--ink-primary);
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     padding: 6px 10px;
     pointer-events: none;
     z-index: 15;
 }
 
-/* Shrunk Drag Ghost + Multi-Select Stacked Style */
+/* Slot Container Backdrop & Expandable Right Spine */
+.tb-block-card.is-slot-container {
+    z-index: 1;
+    left: 0;
+    right: 2px;
+    min-height: 46px;
+    padding: 0;
+    overflow: visible;
+    border-radius: 14px;
+    background: var(--track-bg);
+    border: 1px solid var(--pill-rest-border);
+    box-shadow: var(--shadow-inset);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.tb-block-card.is-slot-container.is-spine-expanded {
+    z-index: 20;
+}
+
+.tb-block-card.is-slot-container .dl-container-left,
+.tb-block-card.is-slot-container .dl-block-remove,
+.tb-block-card.is-slot-container .tb-block-title,
+.tb-block-card.is-slot-container .tb-block-meta,
+.dl-container-move-btn,
+.dl-container-move-popover {
+    display: none;
+}
+
+.tb-block-card.is-slot-container .dl-container-left-grip {
+    position: absolute;
+    top: 50%;
+    left: 54px;
+    transform: translateY(-50%);
+    z-index: 16;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--pill-active-border);
+    background: var(--pill-active-bg);
+    color: var(--ink-primary);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: grab;
+    touch-action: none;
+    box-shadow: var(--shadow-soft);
+}
+
+.tb-block-card.is-slot-container .dl-container-spine {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 30px;
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 4px;
+    border-radius: 0 13px 13px 0;
+    background: var(--pill-active-bg);
+    border-left: 1px solid var(--pill-active-border);
+    color: var(--ink-primary);
+    cursor: pointer;
+    user-select: none;
+    transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+}
+
+.tb-block-card.is-slot-container .dl-container-spine-head {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tb-block-card.is-slot-container .dl-container-spine-title {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tb-block-card.is-slot-container .dl-container-spine-controls {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine {
+    width: clamp(156px, 46vw, 208px);
+    min-height: 100%;
+    height: auto;
+    bottom: auto;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 10px;
+    gap: 6px;
+    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.18);
+    cursor: default;
+}
+
+.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine-head {
+    flex: 0 0 auto;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine-title {
+    writing-mode: horizontal-tb;
+    transform: none;
+}
+
+.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine-controls {
+    display: flex;
+}
+
+.dl-spine-btn {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--pill-rest-border);
+    background: var(--card-bg);
+    color: var(--ink-primary);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dl-spine-btn.is-active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
+
+.dl-spine-dur-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.dl-spine-dur-row .dl-spine-btn {
+    text-align: center;
+}
+
+/* =====================================================================
+   TILE-MORPH OVERLAY (Tasks Composer, Time Blocks Drop & Routines)
+   ===================================================================== */
+
+.dl-morph-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 180;
+    background: rgba(15, 23, 42, 0.12);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+}
+
+.dl-morph-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.dl-morph-backdrop.is-passthrough {
+    pointer-events: none;
+    background: rgba(15, 23, 42, 0.06);
+}
+
+.dl-morph-card {
+    position: fixed;
+    z-index: 190;
+    border-radius: 20px;
+    padding: 14px;
+    background: var(--pill-active-bg);
+    border: 1px solid var(--pill-active-border);
+    color: var(--ink-primary);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow:
+        0 20px 46px -14px rgba(15, 23, 42, 0.28),
+        var(--shadow-inset);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+    transform-origin: top center;
+    box-sizing: border-box;
+    transition:
+        left 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        top 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 180ms ease;
+}
+
+.dl-morph-card[hidden] {
+    display: none !important;
+}
+
+.dl-morph-card[data-morph-kind="tasks"],
+.dl-morph-card[data-morph-kind="routines"] {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 48px);
+}
+
+.dl-morph-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.dl-morph-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-primary);
+}
+
+.dl-morph-close {
+    border: 1px solid var(--pill-rest-border);
+    background: var(--card-bg);
+    color: var(--ink-primary);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dl-morph-card .tb-scroll {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+}
+
+.dl-routine-zones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.dl-routine-zones--two {
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+.dl-routine-zone {
+    min-height: 76px;
+    padding: 14px 12px;
+    border-radius: 16px;
+    border: 1px dashed var(--pill-rest-border);
+    background: var(--card-bg);
+    color: var(--ink-primary);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.dl-routine-zone.is-over {
+    transform: scale(1.02);
+    border-style: solid;
+    border-color: var(--pill-active-border);
+    background: var(--pill-active-bg);
+}
+
+.dl-routine-existing-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    max-height: 220px;
+}
+
+.dl-routine-pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-primary);
+}
+
+.dl-routine-pick.is-over {
+    border-color: var(--pill-active-border);
+    box-shadow: 0 0 0 2px var(--drop-glow);
+}
+
+/* =====================================================================
+   DRAG GHOST, PAUSED POPOVER, EDGE GLOW
+   ===================================================================== */
+
 .dl-drag-ghost {
     position: fixed;
     z-index: 2147483646;
     pointer-events: none;
     padding: 8px 12px 8px 14px;
     border-radius: 16px;
-    background: var(--surface-modal);
-    border: 1.5px solid var(--accent-cool, #0284c7);
-    box-shadow: 0 18px 36px rgba(15, 23, 42, 0.22);
-    color: var(--text-primary);
+    background: var(--pill-active-bg);
+    border: 1px solid var(--pill-active-border);
+    box-shadow: 0 18px 36px rgba(15, 23, 42, 0.24);
+    color: var(--ink-primary);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     transform-origin: top left;
     box-sizing: border-box;
 }
 
 .dl-drag-ghost.has-stack {
     box-shadow:
-        inset 6px 0 0 var(--type-accent, #0284c7),
-        6px 6px 0 -2px rgba(255, 255, 255, 0.9),
-        6px 6px 0 -1px color-mix(in srgb, var(--type-accent, #0284c7) 60%, transparent),
+        inset 3px 0 0 var(--type-accent, var(--accent)),
+        6px 6px 0 -2px var(--card-bg),
+        6px 6px 0 -1px var(--pill-active-border),
         0 20px 40px rgba(15, 23, 42, 0.26);
 }
 
-.dl-ghost-stack {
-    position: absolute;
-    inset: 4px -5px -5px 4px;
-    border-radius: 16px;
-    background: rgba(224, 242, 254, 0.85);
-    border: 1px solid rgba(2, 132, 199, 0.45);
-    z-index: -1;
-}
-
-/* Paused Popover */
 .dl-paused-popover {
     position: fixed;
     z-index: 200;
@@ -821,9 +1081,9 @@ g .dl-tasks-scroll .dl-row {
     overflow-y: auto;
     padding: 10px;
     border-radius: 20px;
-    background: var(--surface-modal);
-    border: 1px solid var(--surface-modal-border);
-    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+    background: var(--pill-active-bg);
+    border: 1px solid var(--card-border);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.24);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -849,7 +1109,6 @@ g .dl-tasks-scroll .dl-row {
     flex-shrink: 0;
 }
 
-/* Edge migration glow */
 .dl-edge-glow {
     position: fixed;
     top: 0;
@@ -861,539 +1120,14 @@ g .dl-tasks-scroll .dl-row {
     transition: opacity 160ms ease;
 }
 
-.dl-edge-left {
-    left: 0;
-    background: linear-gradient(90deg, rgba(2, 132, 199, 0.35), transparent);
-}
-
-.dl-edge-right {
-    right: 0;
-    background: linear-gradient(270deg, rgba(2, 132, 199, 0.35), transparent);
-}
-
-.dl-edge-glow.is-active {
-    opacity: 1;
-}
+.dl-edge-left { left: 0; background: linear-gradient(90deg, var(--drop-glow), transparent); }
+.dl-edge-right { right: 0; background: linear-gradient(270deg, var(--drop-glow), transparent); }
+.dl-edge-glow.is-active { opacity: 1; }
 
 /* =====================================================================
-   TILE-MORPH OVERLAY (TASKS COMPOSER, TIME BLOCKS DROP & ROUTINES STACKS)
+   DAY-ARCH SWITCHER & BOTTOM BLUR (Preserved)
    ===================================================================== */
 
-.dl-morph-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 180;
-    background: rgba(15, 23, 42, 0.16);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 200ms ease;
-}
-
-.dl-morph-backdrop.is-open {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-.dl-morph-backdrop.is-passthrough {
-    pointer-events: none;
-    background: rgba(15, 23, 42, 0.08);
-}
-
-.dl-morph-card {
-    position: fixed;
-    z-index: 190;
-    border-radius: 24px;
-    padding: 14px;
-    border: 1.5px solid rgba(255, 255, 255, 0.94);
-    backdrop-filter: var(--blur-card);
-    -webkit-backdrop-filter: var(--blur-card);
-    box-shadow:
-        0 24px 56px rgba(15, 23, 42, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    overflow: hidden;
-    transform-origin: top center;
-    box-sizing: border-box;
-    transition:
-        left 260ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-        top 260ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-        width 260ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-        height 260ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-        opacity 180ms ease;
-}
-
-.dl-morph-card[hidden] {
-    display: none !important;
-}
-
-/* Tight height for Tasks & Routines drop/composer cards */
-.dl-morph-card[data-morph-kind="tasks"],
-.dl-morph-card[data-morph-kind="routines"] {
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: calc(100dvh - 48px);
-    padding-bottom: 14px;
-}
-
-.dl-morph-card[data-morph-kind="tasks"] {
-    background: linear-gradient(160deg, rgba(216, 240, 255, 0.97), rgba(240, 249, 255, 0.94));
-    border-color: #0369a1;
-    box-shadow:
-        0 0 0 2px rgba(3, 105, 161, 0.28),
-        0 24px 56px rgba(15, 23, 42, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-.dl-morph-card[data-morph-kind="blocks"] {
-    background: linear-gradient(160deg, rgba(252, 238, 216, 0.97), rgba(255, 251, 245, 0.95));
-    border-color: #b45309;
-    box-shadow:
-        0 0 0 2px rgba(180, 83, 9, 0.28),
-        0 24px 56px rgba(15, 23, 42, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-.dl-morph-card[data-morph-kind="routines"] {
-    background: linear-gradient(160deg, rgba(216, 247, 232, 0.97), rgba(240, 253, 244, 0.95));
-    border-color: #047857;
-    box-shadow:
-        0 0 0 2px rgba(4, 120, 87, 0.28),
-        0 24px 56px rgba(15, 23, 42, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-.dl-morph-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.dl-morph-title {
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: -0.015em;
-    color: #0f172a;
-}
-
-.dl-morph-close {
-    border: 1px solid rgba(15, 23, 42, 0.12);
-    background: rgba(255, 255, 255, 0.85);
-    color: #0f172a;
-    border-radius: 999px;
-    padding: 5px 11px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.dl-morph-card .tb-scroll {
-    flex: 1 1 auto;
-    height: auto;
-    min-height: 0;
-    max-height: none;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-    -webkit-overflow-scrolling: touch;
-}
-
-.dl-routine-zones {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-
-.dl-routine-zones--two {
-    grid-template-columns: 1fr;
-    gap: 10px;
-}
-
-.dl-routine-zone {
-    min-height: 76px;
-    padding: 14px 12px;
-    border-radius: 18px;
-    border: 1.5px dashed rgba(4, 120, 87, 0.45);
-    background: rgba(255, 255, 255, 0.76);
-    color: #0f172a;
-    font-size: 12px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
-}
-
-.dl-routine-zone.is-over {
-    transform: scale(1.02);
-    background: #ffffff;
-    border-style: solid;
-    border-color: #047857;
-}
-
-.dl-routine-existing-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    overflow-y: auto;
-    max-height: 220px;
-}
-
-.dl-routine-pick {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 12px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.84);
-    border: 1px solid rgba(4, 120, 87, 0.25);
-    font-size: 13px;
-    font-weight: 700;
-    color: #0f172a;
-}
-
-.dl-routine-pick.is-over {
-    border-color: #047857;
-    box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.25);
-}
-/* Top row: Open / All / Done + Manual left, wider amber Paused pill right */
-.dl-controls--top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: nowrap;
-}
-
-.dl-filter-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    flex-wrap: wrap;
-}
-
-.dl-filter-row .dl-sort-select {
-    padding: 6px 10px;
-    font-size: 12px;
-    line-height: 1.2;
-}
-
-.dl-paused-pill.dl-paused-pill--amber {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    min-height: 36px;
-    white-space: nowrap;
-    flex-shrink: 0;
-    border-radius: 14px;
-    background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
-    border: 1px solid rgba(180, 83, 9, 0.45);
-    color: #1f1300;
-    font-size: 13px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    box-shadow: 0 6px 16px rgba(245, 158, 11, 0.25);
-}
-
-.dl-paused-icon {
-    font-size: 11px;
-    line-height: 1;
-}
-/* Scheduled card: subtle Time Blocks fill, label inside the card, real collapse */
-.dl-tasks-scroll .dl-sched-card {
-    position: relative;
-    flex: 0 0 auto;
-    width: 100%;
-    margin: 14px 0 0;
-    padding: 12px;
-    border-radius: 20px;
-    background: linear-gradient(155deg, rgba(252, 238, 216, 0.62), rgba(244, 220, 182, 0.46));
-    border: 1px solid rgba(180, 83, 9, 0.26);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
-    box-sizing: border-box;
-}
-
-.dl-tasks-scroll .dl-sched-card.is-collapsed {
-    padding: 10px 14px;
-}
-
-.dl-sched-card-head {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-    color: #78350f;
-    cursor: pointer;
-}
-
-.dl-sched-card-title {
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-}
-
-.dl-sched-card.is-collapsed .dl-drawer-chevron {
-    transform: rotate(-90deg);
-}
-
-.dl-drawer-chevron {
-    transition: transform 160ms ease;
-}
-
-.dl-sched-card .dl-drawer-body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 12px;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.dl-sched-card .dl-drawer-body[hidden] {
-    display: none !important;
-}
-
-html.dark-theme .dl-tasks-scroll .dl-sched-card {
-    background: linear-gradient(155deg, rgba(180, 83, 9, 0.18), rgba(146, 64, 14, 0.12));
-    border-color: rgba(251, 191, 36, 0.26);
-}
-
-html.dark-theme .dl-sched-card-head {
-    color: #fde68a;
-}
-/* =====================================================================
-   TIME-SLOT CONTAINER BACKDROPS & EXPANDABLE RIGHT SPINE
-   ===================================================================== */
-
-.tb-hour-row {
-    position: relative;
-    z-index: 3;
-    pointer-events: none;
-}
-
-.tb-hour-label {
-    position: relative;
-    z-index: 4;
-    color: var(--text-muted);
-    background: transparent;
-    transition: color 140ms ease;
-}
-
-.tb-canvas.has-slot-container .tb-hour-label,
-.tb-block-card.is-slot-container ~ .tb-hour-row .tb-hour-label {
-    color: #0f172a;
-}
-
-/* Normal blocks stay above container backdrops and clear the right spine */
-.tb-block-card:not(.is-slot-container) {
-    left: 62px;
-    right: 40px;
-    z-index: 5;
-    transition: right 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Compress overlapping normal blocks while a container spine is expanded */
-.tb-block-card:not(.is-slot-container).is-compressed-for-spine {
-    right: 204px;
-}
-
-/* Container backdrop spans behind hour labels & normal tasks */
-.tb-block-card.is-slot-container {
-    z-index: 1;
-    left: -8px;
-    right: 2px;
-    min-height: 46px;
-    padding: 0;
-    overflow: visible;
-    border-radius: 14px;
-    background: linear-gradient(155deg, rgba(252, 238, 216, 0.55), rgba(244, 220, 182, 0.42)) !important;
-    border: 1.5px solid rgba(180, 83, 9, 0.45) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-}
-
-.tb-block-card.is-slot-container.is-spine-expanded {
-    z-index: 20;
-}
-
-html.dark-theme .tb-block-card.is-slot-container {
-    background: linear-gradient(155deg, rgba(180, 83, 9, 0.2), rgba(146, 64, 14, 0.14)) !important;
-    border-color: rgba(251, 191, 36, 0.34) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
-}
-
-/* Hide legacy left/top container controls & floating popover */
-.tb-block-card.is-slot-container .dl-container-left,
-.tb-block-card.is-slot-container .dl-block-remove,
-.tb-block-card.is-slot-container .tb-block-title,
-.tb-block-card.is-slot-container .tb-block-meta,
-.dl-container-move-btn,
-.dl-container-move-popover {
-    display: none;
-}
-
-/* Left-hand drag grip: only shown after choosing a Move option */
-.tb-block-card.is-slot-container .dl-container-left-grip {
-    position: absolute;
-    top: 50%;
-    left: 56px;
-    transform: translateY(-50%);
-    z-index: 16;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 44px;
-    border-radius: 12px;
-    border: 1.5px solid #b45309;
-    background: #fbbf24;
-    color: #1f1300;
-    font-size: 14px;
-    font-weight: 900;
-    cursor: grab;
-    touch-action: none;
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
-}
-
-.tb-block-card.is-slot-container .dl-container-left-grip:active {
-    cursor: grabbing;
-    transform: translateY(-50%) scale(0.96);
-}
-
-/* Thick colored end panel on the RIGHT side */
-.tb-block-card.is-slot-container .dl-container-spine {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 32px;
-    z-index: 9;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 10px 4px;
-    border-radius: 0 13px 13px 0;
-    background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
-    color: #fffbeb;
-    box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.22);
-    cursor: pointer;
-    user-select: none;
-    touch-action: manipulation;
-    transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                background 160ms ease,
-                box-shadow 160ms ease;
-}
-
-.tb-block-card.is-slot-container .dl-container-spine-head {
-    width: 100%;
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.tb-block-card.is-slot-container .dl-container-spine-title {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    line-height: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    pointer-events: none;
-}
-
-.tb-block-card.is-slot-container .dl-container-spine-controls {
-    display: none;
-    width: 100%;
-    flex-direction: column;
-    gap: 6px;
-}
-
-/* Expanded spine command center */
-.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine {
-    width: clamp(156px, 46vw, 208px);
-    min-height: 100%;
-    height: auto;
-    bottom: auto;
-    align-items: stretch;
-    justify-content: flex-start;
-    padding: 10px;
-    gap: 6px;
-    background: linear-gradient(165deg, #b45309 0%, #78350f 100%);
-    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.28);
-    cursor: default;
-}
-
-.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine-head {
-    flex: 0 0 auto;
-    justify-content: space-between;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 800;
-    color: #fef3c7;
-}
-
-.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine-title {
-    writing-mode: horizontal-tb;
-    transform: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.tb-block-card.is-slot-container.is-spine-expanded .dl-container-spine-controls {
-    display: flex;
-    flex-shrink: 0;
-}
-
-.dl-spine-btn {
-    width: 100%;
-    padding: 6px 8px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 251, 235, 0.28);
-    background: rgba(255, 251, 235, 0.14);
-    color: #fffbeb;
-    font-size: 11px;
-    font-weight: 700;
-    text-align: left;
-    cursor: pointer;
-}
-
-.dl-spine-btn.is-active {
-    background: #fbbf24;
-    color: #1f1300;
-    border-color: #fef3c7;
-}
-
-.dl-spine-dur-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-}
-
-.dl-spine-dur-row .dl-spine-btn {
-    text-align: center;
-    padding: 5px 4px;
-}
-/* Day-arch switcher & graduated bottom blur */
 .dl-day-blur {
     position: fixed;
     left: 0;
@@ -1403,63 +1137,44 @@ html.dark-theme .tb-block-card.is-slot-container {
     z-index: 150;
     pointer-events: none;
     opacity: 0;
-    backdrop-filter: blur(30px) saturate(1.18);
-    -webkit-backdrop-filter: blur(30px) saturate(1.18);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     background: linear-gradient(
         to top,
-        rgba(238, 248, 252, 0.95) 0%,
-        rgba(238, 248, 252, 0.78) 38%,
-        rgba(238, 248, 252, 0.35) 72%,
-        rgba(238, 248, 252, 0) 100%
-    );
-    -webkit-mask-image: linear-gradient(
-        to top,
-        #000 0%,
-        rgba(0, 0, 0, 0.92) 44%,
-        rgba(0, 0, 0, 0.45) 75%,
-        transparent 100%
-    );
-    mask-image: linear-gradient(
-        to top,
-        #000 0%,
-        rgba(0, 0, 0, 0.92) 44%,
-        rgba(0, 0, 0, 0.45) 75%,
+        rgba(238, 248, 252, 0.9) 0%,
+        rgba(238, 248, 252, 0.45) 55%,
         transparent 100%
     );
     transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.dl-day-blur.is-open {
-    opacity: 1;
-}
+.dl-day-blur.is-open { opacity: 1; }
 
 .dl-day-settle-badge {
     position: fixed;
     left: 50%;
-    bottom: 164px;
+    bottom: 224px;
     transform: translateX(-50%);
     z-index: 156;
     font-size: 11px;
     font-weight: 700;
-    color: #0369a1;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(3, 105, 161, 0.25);
+    color: var(--ink-primary);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
     padding: 3px 10px;
     border-radius: 999px;
     opacity: 0;
     pointer-events: none;
     transition: opacity 160ms ease;
 }
-.dl-day-settle-badge.is-visible {
-    opacity: 1;
-}
+.dl-day-settle-badge.is-visible { opacity: 1; }
 
 .dl-day-arch-stage {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 24px;
+    bottom: 84px;
     height: 188px;
-    z-index: 155;
+    z-index: 162;
     pointer-events: none;
     opacity: 0;
     transform: translateY(20px);
@@ -1473,9 +1188,6 @@ html.dark-theme .tb-block-card.is-slot-container {
     pointer-events: auto;
     cursor: grab;
 }
-.dl-day-arch-stage.is-open:active {
-    cursor: grabbing;
-}
 
 .dl-day-node {
     position: absolute;
@@ -1488,23 +1200,22 @@ html.dark-theme .tb-block-card.is-slot-container {
     gap: 2px;
     white-space: nowrap;
     will-change: transform, opacity;
-    text-shadow: 0 2px 14px rgba(255, 255, 255, 0.95);
 }
 .dl-day-dow {
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #64748b;
+    color: var(--ink-secondary);
 }
 .dl-day-label {
     font-size: 20px;
     font-weight: 800;
     letter-spacing: -0.02em;
-    color: #0f172a;
+    color: var(--ink-primary);
 }
 .dl-day-node.is-center .dl-day-label {
-    color: #0369a1;
+    color: var(--accent);
 }
 
 .dl-day-dots {
@@ -1515,29 +1226,15 @@ html.dark-theme .tb-block-card.is-slot-container {
     margin-top: 3px;
     min-height: 6px;
 }
-
-.dl-day-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    flex-shrink: 0;
-}
-
-.dl-day-dot.is-task {
-    background: #0284c7;
-    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
-}
-
-.dl-day-dot.is-event {
-    background: #d97706;
-    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
-}
+.dl-day-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
+.dl-day-dot.is-task { background: #0284c7; }
+.dl-day-dot.is-event { background: #d97706; }
 
 .dl-day-trigger-wrap {
     position: fixed;
     right: 14px;
     bottom: 98px;
-    z-index: 165;
+    z-index: 168;
     width: 56px;
     height: 56px;
     display: grid;
@@ -1545,17 +1242,17 @@ html.dark-theme .tb-block-card.is-slot-container {
     pointer-events: none;
 }
 
-
 .dl-day-trigger-blur {
     position: absolute;
     inset: 2px;
     border-radius: 999px;
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.3) 65%, transparent 100%);
-    box-shadow: 0 0 24px rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-soft);
     pointer-events: none;
 }
+
 .dl-day-trigger {
     position: relative;
     z-index: 1;
@@ -1564,95 +1261,24 @@ html.dark-theme .tb-block-card.is-slot-container {
     padding: 0;
     border: none;
     background: transparent;
-    color: #0f172a;
+    color: var(--ink-primary);
     display: grid;
     place-items: center;
     cursor: pointer;
     pointer-events: auto;
-    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease;
-}
-.dl-day-trigger:active {
-    transform: scale(0.92);
-}
-.dl-day-trigger-wrap.is-open .dl-day-trigger {
-    color: #0369a1;
-}
-.dl-day-picker-btn {
-    position: absolute;
-    right: 7px;
-    bottom: calc(100% + 10px);
-    width: 42px;
-    height: 42px;
-    border: 1px solid rgba(3, 105, 161, 0.22);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.92);
-    color: #0369a1;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(8px) scale(0.88);
-    transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 180ms ease, color 180ms ease, border-color 180ms ease;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
 }
 
-.dl-day-trigger-wrap.is-open .dl-day-picker-btn {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(0) scale(1);
-}
-
-.dl-day-picker-btn:active {
-    transform: scale(0.92);
-}
-
-.dl-day-picker-input {
-    position: absolute;
-    right: 7px;
-    bottom: calc(100% + 10px);
-    width: 42px;
-    height: 42px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    opacity: 0;
-    pointer-events: none;
-    cursor: pointer;
-    z-index: 2;
-    color-scheme: light;
-}
-
-.dl-day-trigger-wrap.is-open .dl-day-picker-input {
-    pointer-events: auto;
-}
-.dl-day-settle-badge {
-    bottom: 224px;
-}
-
-.dl-day-arch-stage {
-    bottom: 84px;
-}
-
+.dl-day-picker-btn,
 .dl-day-today-btn {
     position: absolute;
-    right: 2px;
-    bottom: calc(100% + 60px);
-    padding: 0 11px;
-    height: 32px;
-    border: 1px solid rgba(3, 105, 161, 0.24);
+    right: 7px;
+    border: 1px solid var(--card-border);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.94);
-    color: #0369a1;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    background: var(--pill-active-bg);
+    color: var(--ink-primary);
+    box-shadow: var(--shadow-soft);
+    display: grid;
+    place-items: center;
     cursor: pointer;
     opacity: 0;
     visibility: hidden;
@@ -1663,6 +1289,22 @@ html.dark-theme .tb-block-card.is-slot-container {
     -webkit-backdrop-filter: blur(14px);
 }
 
+.dl-day-picker-btn {
+    bottom: calc(100% + 10px);
+    width: 42px;
+    height: 42px;
+}
+
+.dl-day-today-btn {
+    right: 2px;
+    bottom: calc(100% + 60px);
+    padding: 0 11px;
+    height: 32px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.dl-day-trigger-wrap.is-open .dl-day-picker-btn,
 .dl-day-trigger-wrap.is-open .dl-day-today-btn {
     opacity: 1;
     visibility: visible;
@@ -1670,9 +1312,16 @@ html.dark-theme .tb-block-card.is-slot-container {
     transform: translateY(0) scale(1);
 }
 
-.dl-day-today-btn:active {
-    transform: scale(0.92);
+.dl-day-picker-input {
+    position: absolute;
+    right: 7px;
+    bottom: calc(100% + 10px);
+    width: 42px;
+    height: 42px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 2;
 }
-.dl-day-blur { z-index: 150; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.dl-day-arch-stage { z-index: 162; }
-.dl-day-trigger-wrap { z-index: 168; }
+.dl-day-trigger-wrap.is-open .dl-day-picker-input {
+    pointer-events: auto;
+}
