@@ -88,17 +88,33 @@ function normalizeEntryType(type) {
     if (type === 'event' || type === 'note' || type === 'routine') return type;
     return 'task';
 }
+function normalizeDateKey(key) {
+    const match = String(key || '').trim().match(/^(\d{4}-\d{2}-\d{2})/);
+    return match ? match[1] : '';
+}
+
 function buildDateIndicatorSets(source) {
     const taskDates = new Set();
     const eventDates = new Set();
     const days = source?.days || {};
 
-    for (const [dateKey, dayData] of Object.entries(days)) {
+    for (const [rawKey, dayData] of Object.entries(days)) {
+        const dateKey = normalizeDateKey(rawKey);
+        if (!dateKey) continue;
         const tasks = Array.isArray(dayData?.tasks) ? dayData.tasks : [];
         for (const item of tasks) {
             const type = normalizeEntryType(item?.type);
             if (type === 'task') taskDates.add(dateKey);
             if (type === 'event') eventDates.add(dateKey);
+        }
+    }
+
+    const activeKey = normalizeDateKey(source?.activeDate);
+    if (activeKey && Array.isArray(source?.tasks)) {
+        for (const item of source.tasks) {
+            const type = normalizeEntryType(item?.type);
+            if (type === 'task') taskDates.add(activeKey);
+            if (type === 'event') eventDates.add(activeKey);
         }
     }
 
@@ -1617,6 +1633,7 @@ function switchToDate(nextDateKey) {
 
     function render() {
         const hiddenStatuses = new Set(['someday', 'paused', 'rescheduled']);
+        refreshDayArchIndicators(state);
         const unscheduled = state.tasks.filter((t) => t.scheduledStart == null && !hiddenStatuses.has(t.status));
         const scheduled = state.tasks
             .filter((t) => t.scheduledStart != null && !hiddenStatuses.has(t.status))
