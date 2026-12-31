@@ -46,8 +46,15 @@ export function createDayArchSwitcher({
 
     const triggerWrapEl = document.createElement('div');
     triggerWrapEl.className = 'dl-day-trigger-wrap';
-    triggerWrapEl.innerHTML = `
+triggerWrapEl.innerHTML = `
         <div class="dl-day-trigger-blur" aria-hidden="true"></div>
+        <button class="dl-day-picker-btn" type="button" aria-label="Jump to specific date" title="Jump to date">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="3"/>
+                <path d="M8 2v4M16 2v4M3 10h18"/>
+            </svg>
+        </button>
+        <input class="dl-day-picker-input" type="date" tabindex="-1" aria-hidden="true" />
         <button class="dl-day-trigger" type="button" aria-expanded="false" aria-label="Toggle date arch">
             <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
                 <rect x="5" y="10" width="18" height="18" rx="3.5" stroke="currentColor" stroke-width="2"/>
@@ -61,6 +68,8 @@ export function createDayArchSwitcher({
     document.body.append(blurEl, statusEl, stageEl, triggerWrapEl);
 
     const triggerBtn = triggerWrapEl.querySelector('.dl-day-trigger');
+    const pickerBtn = triggerWrapEl.querySelector('.dl-day-picker-btn');
+    const pickerInput = triggerWrapEl.querySelector('.dl-day-picker-input');
 
     let isOpen = false;
     let anchorKey = getActiveDate?.() || toDateKey(new Date());
@@ -97,13 +106,15 @@ export function createDayArchSwitcher({
             const dist = Math.abs(delta);
             if (dist > 3.1) continue;
 
-            const dateKey = addDays(anchorKey, i);
+          const dateKey = addDays(anchorKey, i);
             const dt = parseDateKey(dateKey);
             const x = delta * STEP_PX;
-            const archY = -Math.max(0, 94 - dist * dist * 19);
-            const scale = Math.max(0.46, 1.16 - dist * 0.23);
-            const opacity = Math.max(0, 1 - dist * 0.28);
             const isCenter = dist < 0.35;
+            const archY = -Math.max(0, 94 - dist * dist * 19) - (isCenter ? 8 : 0);
+            const scale = isCenter
+                ? Math.max(1.22, 1.36 - dist * 0.35)
+                : Math.max(0.46, 1.12 - dist * 0.24);
+            const opacity = Math.max(0, 1 - dist * 0.28);
 
             nodes.push(`
                 <div class="dl-day-node ${isCenter ? 'is-center' : ''}" data-date-key="${dateKey}" style="
@@ -149,6 +160,7 @@ export function createDayArchSwitcher({
         if (isOpen) {
             anchorKey = getActiveDate?.() || anchorKey;
             scrollOffset = 0;
+            if (pickerInput) pickerInput.value = anchorKey;
             renderArch();
         }
         syncVisibility();
@@ -181,7 +193,9 @@ export function createDayArchSwitcher({
         scheduleSettle();
     }
 
-    triggerBtn?.addEventListener('click', onTriggerClick);
+triggerBtn?.removeEventListener('click', onTriggerClick);
+            pickerBtn?.removeEventListener('click', onPickerBtnClick);
+            pickerInput?.removeEventListener('change', onPickerChange);
     stageEl.addEventListener('pointerdown', onPointerDown);
     stageEl.addEventListener('pointermove', onPointerMove);
     stageEl.addEventListener('pointerup', onPointerUp);
@@ -202,6 +216,8 @@ export function createDayArchSwitcher({
         destroy() {
             clearTimers();
             triggerBtn?.removeEventListener('click', onTriggerClick);
+            pickerBtn?.removeEventListener('click', onPickerBtnClick);
+            pickerInput?.removeEventListener('change', onPickerChange);
             stageEl.removeEventListener('pointerdown', onPointerDown);
             stageEl.removeEventListener('pointermove', onPointerMove);
             stageEl.removeEventListener('pointerup', onPointerUp);
