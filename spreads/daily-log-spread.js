@@ -971,9 +971,6 @@ return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
     const todayKey = logicalDateKey();
     if (state.activeDate !== todayKey) {
         const carried = state.tasks
-    const todayKey = logicalDateKey();
-    if (state.activeDate !== todayKey) {
-        const carried = state.tasks
             .filter((t) => t.status === 'open' || t.status === 'paused')
             .map((t) => ({
                 ...t,
