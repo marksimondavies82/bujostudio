@@ -1,208 +1,268 @@
 /* ==========================================================================
-   BuJo Studio — theme.css
+   BuJo Studio — theme.css (Complete Replacement)
    Active themes:
      - nordic-frost (default)
      - toned-aurora
      - nocturne-slate (dark)
-   Bottom arch dock & menu chrome are intentionally untouched.
+   Bottom arch dock & menu chrome (#bottomArchSheet, #archBarNav, #menu-backdrop)
+   are intentionally left unstyled here so they keep their own CSS.
    ========================================================================== */
 
 :root,
 [data-theme="nordic-frost"] {
-    --theme-canvas:
-        radial-gradient(circle at 15% 0%, rgba(255, 255, 255, 0.88), transparent 55%),
-        linear-gradient(180deg, #f3f5fa 0%, #eef1f7 100%);
-    --theme-ink: #172033;
-    --theme-muted: #5c6880;
+    --bg-canvas:
+        radial-gradient(circle at 14% 8%, rgba(219, 227, 248, 0.85), transparent 48%),
+        radial-gradient(circle at 88% 78%, rgba(204, 236, 228, 0.55), transparent 52%),
+        linear-gradient(180deg, #eef2fa 0%, #e7ecf7 55%, #eef2f8 100%);
+    --ink-primary: #1a273b;
+    --ink-secondary: #5e6b82;
 
-    --theme-surface: rgba(255, 255, 255, 0.86);
-    --theme-surface-strong: #ffffff;
-    --theme-surface-tint: #e4e9f3;
-    --theme-surface-done: rgba(255, 255, 255, 0.65);
-    --theme-border: rgba(148, 163, 184, 0.24);
+    --track-bg: rgba(255, 255, 255, 0.56);
+    --track-border: rgba(255, 255, 255, 0.82);
+    --pill-active-bg: rgba(244, 242, 255, 0.96);
 
-    --theme-shadow-card:
-        0 8px 24px -10px rgba(30, 41, 59, 0.14),
-        0 2px 6px -1px rgba(15, 23, 42, 0.06);
-    --theme-shadow-pill:
-        0 6px 18px -8px rgba(30, 41, 59, 0.18),
-        0 1px 3px rgba(15, 23, 42, 0.06);
-    --theme-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    --theme-blur: blur(12px);
+    --card-bg: rgba(255, 255, 255, 0.78);
+    --card-done-bg: rgba(255, 255, 255, 0.54);
+    --card-border: rgba(255, 255, 255, 0.88);
+    --chip-bg: rgba(226, 232, 242, 0.78);
 
-    --theme-paused-bg: #fef0c7;
-    --theme-paused-border: rgba(245, 158, 11, 0.35);
-    --theme-paused-ink: #92400e;
-    --theme-paused-dot: #f59e0b;
-    --theme-paused-shadow: 0 4px 12px -6px rgba(180, 83, 9, 0.25);
+    --paused-bg: rgba(235, 207, 152, 0.55);
+    --paused-border: rgba(214, 177, 110, 0.45);
+    --paused-ink: #9a6b24;
+    --paused-dot: #d97706;
 
-    --theme-accent: #6d28d9;
+    --shadow-soft:
+        0 8px 22px -12px rgba(30, 41, 59, 0.18),
+        0 2px 6px rgba(15, 23, 42, 0.05);
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --accent: #6d28d9;
 }
 
 [data-theme="toned-aurora"] {
-    --theme-canvas:
-        radial-gradient(circle at 82% 22%, rgba(167, 243, 208, 0.34), transparent 46%),
-        radial-gradient(circle at 16% 12%, rgba(196, 181, 253, 0.34), transparent 50%),
-        radial-gradient(circle at 55% 88%, rgba(186, 230, 253, 0.30), transparent 52%),
-        linear-gradient(180deg, #f3f5fb 0%, #edf3f8 55%, #eef2fa 100%);
-    --theme-ink: #162033;
-    --theme-muted: #5a677e;
+    --bg-canvas:
+        radial-gradient(circle at 84% 28%, rgba(167, 243, 208, 0.48), transparent 46%),
+        radial-gradient(circle at 18% 12%, rgba(196, 181, 253, 0.45), transparent 50%),
+        radial-gradient(circle at 52% 90%, rgba(186, 230, 253, 0.42), transparent 54%),
+        linear-gradient(180deg, #f0f3fb 0%, #eaf3f7 55%, #eef2fa 100%);
+    --ink-primary: #162033;
+    --ink-secondary: #5a677e;
 
-    --theme-surface: rgba(255, 255, 255, 0.80);
-    --theme-surface-strong: rgba(255, 255, 255, 0.95);
-    --theme-surface-tint: rgba(226, 234, 246, 0.72);
-    --theme-surface-done: rgba(255, 255, 255, 0.56);
-    --theme-border: rgba(130, 149, 179, 0.26);
+    --track-bg: rgba(255, 255, 255, 0.58);
+    --track-border: rgba(255, 255, 255, 0.85);
+    --pill-active-bg: rgba(255, 255, 255, 0.94);
 
-    --theme-shadow-card:
-        0 10px 26px -12px rgba(30, 41, 59, 0.14),
-        0 2px 6px -1px rgba(79, 70, 229, 0.06);
-    --theme-shadow-pill:
-        0 6px 18px -8px rgba(30, 41, 59, 0.16),
-        0 1px 3px rgba(15, 23, 42, 0.05);
-    --theme-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.92);
-    --theme-blur: blur(14px);
+    --card-bg: rgba(255, 255, 255, 0.78);
+    --card-done-bg: rgba(255, 255, 255, 0.52);
+    --card-border: rgba(255, 255, 255, 0.86);
+    --chip-bg: rgba(226, 232, 242, 0.74);
 
-    --theme-paused-bg: #fef0c7;
-    --theme-paused-border: rgba(245, 158, 11, 0.36);
-    --theme-paused-ink: #92400e;
-    --theme-paused-dot: #f59e0b;
-    --theme-paused-shadow: 0 4px 12px -6px rgba(180, 83, 9, 0.24);
+    --paused-bg: rgba(235, 207, 152, 0.55);
+    --paused-border: rgba(214, 177, 110, 0.45);
+    --paused-ink: #9a6b24;
+    --paused-dot: #d97706;
 
-    --theme-accent: #7c3aed;
+    --shadow-soft:
+        0 10px 26px -12px rgba(30, 41, 59, 0.16),
+        0 2px 6px rgba(79, 70, 229, 0.05);
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    --accent: #7c3aed;
 }
 
 [data-theme="nocturne-slate"] {
-    --theme-canvas:
-        radial-gradient(circle at 22% 8%, rgba(99, 102, 241, 0.20), transparent 48%),
-        radial-gradient(circle at 82% 84%, rgba(139, 92, 246, 0.16), transparent 52%),
-        linear-gradient(180deg, #131929 0%, #0e1320 100%);
-    --theme-ink: #eef2ff;
-    --theme-muted: #9aa6c2;
+    --bg-canvas:
+        radial-gradient(circle at 20% 10%, rgba(99, 102, 241, 0.24), transparent 48%),
+        radial-gradient(circle at 82% 85%, rgba(139, 92, 246, 0.18), transparent 52%),
+        linear-gradient(180deg, #131929 0%, #0d1220 100%);
+    --ink-primary: #eef2ff;
+    --ink-secondary: #9aa6c2;
 
-    --theme-surface: rgba(28, 36, 56, 0.78);
-    --theme-surface-strong: rgba(39, 50, 76, 0.92);
-    --theme-surface-tint: rgba(21, 28, 45, 0.76);
-    --theme-surface-done: rgba(28, 36, 56, 0.48);
-    --theme-border: rgba(148, 163, 184, 0.20);
+    --track-bg: rgba(23, 31, 50, 0.72);
+    --track-border: rgba(148, 163, 184, 0.20);
+    --pill-active-bg: rgba(51, 65, 98, 0.92);
 
-    --theme-shadow-card:
+    --card-bg: rgba(27, 36, 58, 0.76);
+    --card-done-bg: rgba(27, 36, 58, 0.46);
+    --card-border: rgba(148, 163, 184, 0.18);
+    --chip-bg: rgba(51, 65, 98, 0.65);
+
+    --paused-bg: rgba(245, 158, 11, 0.18);
+    --paused-border: rgba(245, 158, 11, 0.36);
+    --paused-ink: #fcd34d;
+    --paused-dot: #fbbf24;
+
+    --shadow-soft:
         0 12px 28px -12px rgba(2, 6, 23, 0.65),
         0 2px 6px rgba(0, 0, 0, 0.35);
-    --theme-shadow-pill:
-        0 8px 20px -10px rgba(2, 6, 23, 0.60);
-    --theme-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.09);
-    --theme-blur: blur(14px);
-
-    --theme-paused-bg: rgba(245, 158, 11, 0.16);
-    --theme-paused-border: rgba(245, 158, 11, 0.38);
-    --theme-paused-ink: #fcd34d;
-    --theme-paused-dot: #fbbf24;
-    --theme-paused-shadow: 0 6px 18px -6px rgba(245, 158, 11, 0.28);
-
-    --theme-accent: #8b5cf6;
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --accent: #8b5cf6;
 }
 
 /* ==========================================================================
-   Scoped Surface Application
+   1. Full-Bleed Viewport Canvas & Framing
    ========================================================================== */
 
-#main-view {
-    background: var(--theme-canvas);
-    color: var(--theme-ink);
-    transition: background 240ms ease, color 180ms ease;
-}
-
-/* Segmented Tasks / Time Blocks / Routines bar */
-#main-view .dl-col-pills {
-    background: var(--theme-surface-tint);
-    border: 1px solid var(--theme-border);
-    border-radius: 999px;
-    padding: 4px;
-    box-shadow: var(--theme-shadow-pill), var(--theme-shadow-inset);
-    backdrop-filter: var(--theme-blur);
-    -webkit-backdrop-filter: var(--theme-blur);
-}
-
-#main-view .dl-col-pill {
-    border-radius: 999px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--theme-muted);
-    box-shadow: none;
-    transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
-}
-
-#main-view .dl-col-pill.is-active,
-#main-view .dl-col-pill[aria-selected="true"] {
-    background: var(--theme-surface-strong);
-    color: var(--theme-ink);
-    border-color: var(--theme-border);
-    box-shadow: var(--theme-shadow-card);
-}
-
-/* Soft amber Paused pill */
-#main-view #dlPausedToggle,
-#main-view .dl-paused-pill,
-#main-view .dl-paused-pill--amber {
-    background: var(--theme-paused-bg);
-    color: var(--theme-paused-ink);
-    border: 1px solid var(--theme-paused-border);
-    border-radius: 999px;
-    box-shadow: var(--theme-paused-shadow);
-    backdrop-filter: var(--theme-blur);
-    -webkit-backdrop-filter: var(--theme-blur);
-}
-
-#main-view .dl-paused-pill .dl-paused-icon {
-    color: var(--theme-paused-dot);
-}
-
-/* Task rows, drawers, and timeline blocks */
-#main-view .dl-row,
-#main-view .dl-sched-card,
-#main-view .dl-block {
-    background: var(--theme-surface);
-    border: 1px solid var(--theme-border);
-    border-radius: 16px;
-    box-shadow: var(--theme-shadow-card), var(--theme-shadow-inset);
-    backdrop-filter: var(--theme-blur);
-    -webkit-backdrop-filter: var(--theme-blur);
-}
-
-#main-view .dl-row.is-done {
-    background: var(--theme-surface-done);
-}
-
-#main-view .bujo-checklist-meta,
-#main-view .dl-pill-sub,
-#main-view .dl-duration-pill {
-    color: var(--theme-muted);
-}
-/* Lock viewport framing so #main-view never shifts or leaves a gap above the dock */
 html,
 body {
     margin: 0;
     padding: 0;
-    height: 100%;
-    overflow: hidden;
+    width: 100%;
+    min-height: 100dvh;
+    background: var(--bg-canvas) fixed;
+    background-size: cover;
+    color: var(--ink-primary);
     overscroll-behavior: none;
 }
 
 #main-view {
     position: relative;
-    height: 100dvh;
-    max-height: 100%;
-    overflow: hidden;
-    overscroll-behavior: none;
-    transform: translateZ(0);
+    width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
+    background: transparent;
+    color: var(--ink-primary);
+    box-sizing: border-box;
+    transition: color 180ms ease;
 }
 
-/* Keep backdrop-filter on the smaller controls rather than the full-screen #main-view */
+/* ==========================================================================
+   2. Header & Typography
+   ========================================================================== */
+
+#main-view .dl-header,
+#main-view .bujo-spread-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#main-view .dl-title,
+#main-view h1,
+#main-view h2 {
+    margin: 0;
+    color: var(--ink-primary);
+    letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
+   3. Segmented Tasks / Time Blocks / Routines Bar
+   ========================================================================== */
+
 #main-view .dl-col-pills,
+#main-view .dl-mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 5px;
+    border-radius: 999px;
+    background: var(--track-bg);
+    border: 1px solid var(--track-border);
+    box-shadow: var(--shadow-soft), var(--shadow-inset);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-sizing: border-box;
+}
+
+#main-view .dl-col-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: none;
+    transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+/* Hide legacy multi-line subtitles inside the segmented pill */
+#main-view .dl-col-pill small,
+#main-view .dl-col-pill .dl-pill-sub {
+    display: none;
+}
+
+#main-view .dl-col-pill.is-active,
+#main-view .dl-col-pill[aria-selected="true"] {
+    background: var(--pill-active-bg);
+    color: var(--ink-primary);
+    border-color: var(--card-border);
+    box-shadow: var(--shadow-soft), var(--shadow-inset);
+}
+
+/* ==========================================================================
+   4. Filter Chips (Open / All / Done / Manual) & Paused Pill
+   ========================================================================== */
+
+#main-view .dl-filter-btn,
+#main-view .dl-sort-select {
+    background: var(--card-bg);
+    color: var(--ink-primary);
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+#main-view .dl-filter-btn.is-active,
+#main-view .dl-filter-btn[aria-pressed="true"] {
+    background: var(--pill-active-bg);
+    color: var(--ink-primary);
+    border-color: rgba(148, 163, 184, 0.45);
+    box-shadow: var(--shadow-soft), var(--shadow-inset);
+}
+
+#main-view #dlPausedToggle,
+#main-view .dl-paused-pill,
+#main-view .dl-paused-pill--amber {
+    background: var(--paused-bg);
+    color: var(--paused-ink);
+    border: 1px solid var(--paused-border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+#main-view .dl-paused-pill .dl-paused-icon {
+    color: var(--paused-dot);
+}
+
+/* ==========================================================================
+   5. Frosted Task Cards, Drawers & Timeline Blocks
+   ========================================================================== */
+
 #main-view .dl-row,
+#main-view .dl-card,
 #main-view .dl-sched-card,
 #main-view .dl-block {
-    max-width: 100%;
+    background: var(--card-bg) !important;
+    border: 1px solid var(--card-border) !important;
+    border-radius: 18px;
+    box-shadow: var(--shadow-soft), var(--shadow-inset);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
+#main-view .dl-row.is-done {
+    background: var(--card-done-bg) !important;
+}
+
+#main-view .dl-duration-pill,
+#main-view .dl-meta-chip {
+    background: var(--chip-bg);
+    color: var(--ink-secondary);
+    border: 0;
+    border-radius: 999px;
+}
+
+#main-view .bujo-checklist-meta {
+    color: var(--ink-secondary);
+}
