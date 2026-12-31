@@ -1534,42 +1534,7 @@ html.dark-theme .tb-block-card.is-slot-container {
     place-items: center;
     pointer-events: none;
 }
-triggerBtn?.addEventListener('click', onTriggerClick);
-    pickerBtn?.addEventListener('click', onPickerBtnClick);
-    pickerInput?.addEventListener('change', onPickerChange);
-    stageEl.addEventListener('pointerdown', onPointerDown);
-    stageEl.addEventListener('pointermove', onPointerMove);
-    stageEl.addEventListener('pointerup', onPointerUp);
-    stageEl.addEventListener('pointercancel', onPointerUp);
 
-    return {
-        sync() {
-            const nextKey = getActiveDate?.();
-            if (nextKey && nextKey !== anchorKey) {
-                anchorKey = nextKey;
-                scrollOffset = 0;
-            }
-            if (isOpen) renderArch();
-        },
-        close() {
-            setOpen(false);
-        },
-        destroy() {
-            clearTimers();
-            triggerBtn?.removeEventListener('click', onTriggerClick);
-            pickerBtn?.removeEventListener('click', onPickerBtnClick);
-            pickerInput?.removeEventListener('change', onPickerChange);
-            stageEl.removeEventListener('pointerdown', onPointerDown);
-            stageEl.removeEventListener('pointermove', onPointerMove);
-            stageEl.removeEventListener('pointerup', onPointerUp);
-            stageEl.removeEventListener('pointercancel', onPointerUp);
-            blurEl.remove();
-            statusEl.remove();
-            stageEl.remove();
-            triggerWrapEl.remove();
-        },
-    };
-}
 
 .dl-day-trigger-blur {
     position: absolute;
@@ -1602,4 +1567,47 @@ triggerBtn?.addEventListener('click', onTriggerClick);
 .dl-day-trigger-wrap.is-open .dl-day-trigger {
     color: #0369a1;
 }
+.dl-day-picker-btn {
+    position: absolute;
+    right: 7px;
+    bottom: calc(100% + 10px);
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    color: #0f172a;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(8px) scale(0.88);
+    transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 180ms ease;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
 
+.dl-day-trigger-wrap.is-open .dl-day-picker-btn {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+.dl-day-picker-input {
+    position: fixed;
+    left: -9999px;
+    top: -9999px;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+}
