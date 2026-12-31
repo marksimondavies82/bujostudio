@@ -12,7 +12,7 @@ export const SPREAD_META = [
     { id: 'films', label: 'Film Diary', group: 'Media & Collections' },
     { id: 'books', label: 'Reading List', group: 'Media & Collections' },
     { id: 'collections', label: 'Collections', group: 'Media & Collections' },
-];[cite: 1]
+];
 
 export function createRouter(container) {
     const modules = new Map();
