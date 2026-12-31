@@ -2,222 +2,62 @@
 <html lang="en">
 <head>
     <script>
-(() => {
-    const VALID_PRESETS = ['topo', 'dotgrid', 'cloud-mesh', 'warm-paper', 'dusk'];
-    const LEGACY_MAP = {
-        aurora: 'cloud-mesh',
-        'sand-linen': 'warm-paper',
-        alabaster: 'topo',
-        'sky-frost': 'topo',
-        sage: 'topo',
-        'high-contrast': 'dotgrid',
-    };
-    try {
-        const raw = localStorage.getItem('bujo_theme_preset_v1') || 'topo';
-        const preset = VALID_PRESETS.includes(raw) ? raw : (LEGACY_MAP[raw] || 'topo');
-        const dark = preset === 'dusk' || localStorage.getItem('bujo_dark_theme_v1') === 'true';
-        document.documentElement.dataset.themePreset = preset;
-        document.documentElement.classList.toggle('dark-theme', dark);
-
-        const savedTheme = localStorage.getItem('bujo_studio_theme_v2');
-        const theme = savedTheme === 'dark' ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-theme', theme);
-        document.documentElement.classList.toggle('dark-theme', theme === 'dark');
-    } catch (_) {
-        document.documentElement.dataset.themePreset = 'topo';
-        document.documentElement.setAttribute('data-theme', 'light');
-    }
-})();
-</script>
+    (() => {
+        const VALID_PRESETS = ['topo', 'dotgrid', 'cloud-mesh', 'warm-paper', 'dusk'];
+        const LEGACY_MAP = {
+            aurora: 'cloud-mesh',
+            'sand-linen': 'warm-paper',
+            alabaster: 'topo',
+            'sky-frost': 'topo',
+            sage: 'topo',
+            'high-contrast': 'dotgrid',
+        };
+        try {
+            const raw = localStorage.getItem('bujo_theme_preset_v1') || 'topo';
+            const preset = VALID_PRESETS.includes(raw) ? raw : (LEGACY_MAP[raw] || 'topo');
+            const savedTheme = localStorage.getItem('bujo_studio_theme_v2');
+            const dark = savedTheme === 'dark' || (savedTheme !== 'light' && (preset === 'dusk' || localStorage.getItem('bujo_dark_theme_v1') === 'true'));
+            document.documentElement.dataset.themePreset = preset;
+            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+            document.documentElement.classList.toggle('dark-theme', dark);
+        } catch {
+            document.documentElement.dataset.themePreset = 'topo';
+            document.documentElement.setAttribute('data-theme', 'light');
+        }
+    })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BuJo Studio">
-    <meta name="theme-color" content="#EFFCF6">
-    <title>BuJo Studio — iOS Liquid Glass</title>
+    <meta name="theme-color" content="#effcf6">
+    <title>BuJo Studio</title>
     <link rel="apple-touch-icon" id="ios-touch-icon" href="">
     <link rel="manifest" href="manifest.json">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" async defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="css/bottom-arch-sheet.css">
-    <link rel="stylesheet" href="css/daily-log.css" />
+    <link rel="stylesheet" href="css/daily-log.css">
     <link rel="stylesheet" href="css/film-diary.css">
-    <link rel="stylesheet" href="./css/spread-header.css">
-    <link rel="stylesheet" href="./css/migration-tray.css" />
+    <link rel="stylesheet" href="css/spread-header.css">
+    <link rel="stylesheet" href="css/migration-tray.css">
 </head>
 <body class="antialiased selection:bg-sky-200/70 selection:text-slate-900">
-    <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="app.importJSONFile(event)">
-    <input type="file" id="import-ics-input" accept=".ics,text/calendar" class="hidden" onchange="app.importICSFile(event)">
-    <input type="file" id="triage-image-input" accept="image/*" class="hidden" onchange="app.handleTriageImageUpload(event)">
-    <input type="file" id="triage-camera-input" accept="image/*" capture="environment" class="hidden" onchange="app.handleTriageImageUpload(event)">
-
     <div id="main-workspace-wrapper" class="w-full max-w-[1280px] mx-auto px-3 sm:px-6 pt-4 sm:pt-7 pb-32 space-y-4 overflow-x-clip">
         <main id="main-view" class="w-full min-w-0 space-y-5"></main>
     </div>
 
-    <!-- Paste Step 1 block here (fixed top-right, outside overflow-x-clip) -->
-    <div class="menu-add-anchor fixed top-4 right-3 sm:top-7 sm:right-6 z-[60]" id="menuAddAnchor" data-open="false">
-        <button
-            type="button"
-            class="menu-add-trigger"
-            id="menuAddTrigger"
-            aria-label="Open add menu"
-            aria-expanded="false"
-            aria-controls="menuAddSheet"
-        >
-            <svg class="menu-add-glyph" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-                <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-            </svg>
-        </button>
-
-        <section
-            class="menu-add-sheet"
-            id="menuAddSheet"
-            role="dialog"
-            aria-label="Quick add"
-            aria-hidden="true"
-        >
-           
-        </section>
-    </div>
-
-    <div id="expanded-bullet-backdrop" onclick="app.collapseAllBullets()" class="hidden fixed inset-0 z-[52] bg-slate-950/35 backdrop-blur-md transition-opacity"></div>
-    <div id="expanded-bullet-overlay" onclick="if(event.target===this) app.collapseAllBullets()" class="hidden fixed inset-0 z-[56] flex items-center justify-center p-4 overflow-y-auto"></div>
-    <div id="floating-popover-layer" class="fixed inset-0 z-[65] pointer-events-none"></div>
-
- 
-
-    <div id="modal-backdrop" onclick="if(event.target===this) app.closeModal()" class="hidden fixed inset-0 z-50 w-screen h-screen bg-slate-950/60 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-backdrop" class="hidden fixed inset-0 z-50 w-screen h-screen bg-slate-950/60 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
         <div id="modal-content" class="liquid-modal rounded-3xl w-full max-w-2xl max-h-[85dvh] my-auto overflow-y-auto p-5 sm:p-6"></div>
     </div>
 
     <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 backdrop-blur-md text-white text-xs font-medium shadow-xl ring-1 ring-white/20 opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
-
-
-    <script src="js/constants.js"></script>
-    <script src="js/future-log.js"></script>
-    <script src="js/registry.js"></script>
-    <script type="module" src="js/theme-presets.js"></script>
-    <script src="js/boot.js"></script>
-    <script src="js/app-views.js"></script>
-    <script src="js/film-diary.js"></script>
-    <script src="js/dock-helpers.js"></script>
-    <script src="js/voice-copilot.js"></script>
-    <script src="js/bottom-arch-sheet.js"></script>
-    <script>
-(() => {
-    const clampOpacity = (v) => Math.min(0.98, Math.max(0.45, Number(v)));
-
-    window.applyMenuOpacity = function applyMenuOpacity(value, persist = false) {
-        const numeric = Number(value);
-        const alpha = clampOpacity(numeric > 1 ? numeric / 100 : numeric || 0.78);
-        const pct = Math.round(alpha * 100);
-
-        document.documentElement.style.setProperty('--menu-opacity', String(alpha));
-
-        const slider = document.getElementById('menu-opacity-slider');
-        const readout = document.getElementById('menu-opacity-value');
-        if (slider && document.activeElement !== slider) slider.value = String(pct);
-        if (readout) readout.textContent = `${pct}%`;
-
-        if (persist && window.app?.state) {
-            app.state.menuOpacity = alpha;
-            app.saveState?.();
-        }
-    };
-
-    const hydrateOpacity = () => {
-        const saved = window.app?.state?.menuOpacity;
-        window.applyMenuOpacity(typeof saved === 'number' ? saved : 0.78, false);
-    };
-
-    document.addEventListener('input', (e) => {
-        if (e.target?.id === 'menu-opacity-slider') {
-            window.applyMenuOpacity(e.target.value, false);
-        }
-    });
-
-    document.addEventListener('change', (e) => {
-        if (e.target?.id === 'menu-opacity-slider') {
-            window.applyMenuOpacity(e.target.value, true);
-        }
-    });
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', hydrateOpacity, { once: true });
-    } else {
-        hydrateOpacity();
-    }
-})();
-</script>
-    <script>
-(() => {
-    const syncSlider = (slider) => {
-        if (!slider) return;
-        const thumb = slider.querySelector('.di-dock-slider-thumb');
-        const active = slider.querySelector('button.is-active, button[aria-selected="true"]');
-        if (!thumb || !active) return;
-
-        const width = active.offsetWidth;
-        if (width === 0) return;
-
-        thumb.style.width = `${width}px`;
-        thumb.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
-    };
-
-    const syncAll = () => {
-        requestAnimationFrame(() => {
-            document.querySelectorAll('.di-dock-slider').forEach(syncSlider);
-        });
-    };
-
-    document.addEventListener('click', (e) => {
-        const slider = e.target.closest?.('.di-dock-slider');
-        if (slider) requestAnimationFrame(() => syncSlider(slider));
-    });
-
-    const observer = new MutationObserver(syncAll);
-    const island = document.getElementById('dynamic-island') || document.querySelector('.dynamic-island');
-
-    if (island) {
-        observer.observe(island, {
-            attributes: true,
-            attributeFilter: ['class'],
-        });
-        island.addEventListener('transitionend', (e) => {
-            if (e.propertyName === 'height' || e.propertyName === 'grid-template-rows' || e.propertyName === 'width') {
-                syncAll();
-            }
-        });
-    }
-
-    observer.observe(document.body, {
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['class', 'aria-selected'],
-    });
-
-    if (typeof ResizeObserver !== 'undefined') {
-        const resizeObserver = new ResizeObserver(syncAll);
-        document.querySelectorAll('.di-dock-slider, .island-expand-drawer').forEach((el) => {
-            resizeObserver.observe(el);
-        });
-    }
-
-    window.addEventListener('resize', syncAll);
-    document.fonts?.ready?.then(syncAll);
-    syncAll();
-})();
-</script>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
-```[cite: 16]
