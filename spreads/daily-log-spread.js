@@ -1,5 +1,6 @@
 import { createSpreadContainer, acquireSpreadScrollLock, BUJO_ICONS } from '../js/spread-shell.js';
 import { createMigrationTray } from '../js/migration-tray.js';
+import { createDayArchSwitcher } from './day-arch-switcher.js';
 
 const STORAGE_KEY = 'bujo_daily_log_v1';
 const PRESETS_STORAGE_KEY = 'bujo_daily_log_presets_v1';
@@ -1010,6 +1011,7 @@ return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
         saveState();
         render();
         syncMorphTimeline();
+        dayArch.sync();
     }
 
     function pushUndo(label) {
@@ -1542,6 +1544,12 @@ return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
         });
         saveState();
     }
+const dayArch = createDayArchSwitcher({
+    getActiveDate: () => state.activeDate,
+    getTodayKey: () => logicalDateKey(),
+    onSelectDate: (dateKey) => switchToDate(dateKey),
+});
+        
 function switchToDate(nextDateKey) {
         if (!nextDateKey || nextDateKey === state.activeDate) return;
 
@@ -1785,6 +1793,7 @@ const blocksHtml = blocks.map((b) => {
         syncComposerActions();
         renderPresetsDrawer();
         syncMorphTimeline();
+        dayArch?.sync();
 
         if (containerMoveMenuKey) {
             requestAnimationFrame(() => positionContainerMovePopover(containerMoveMenuKey));
@@ -2824,6 +2833,8 @@ const onBodyPointerDown = (e) => {
         destroyPausedPopover();
         destroyContainerMovePopover();
         destroyMorphNodes();
+        dayArch?.close()
+        dayArch?.destroy()
         clearGhost();
         drag = null;
         lastPointer = null;
