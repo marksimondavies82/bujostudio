@@ -114,11 +114,13 @@
     const syncDockScrollLock = () => {
         const backdrop = document.getElementById('menu-backdrop');
         const island = document.getElementById('dynamic-island');
-        const isOpen = Boolean(
-            (backdrop && !backdrop.classList.contains('is-hidden')) ||
-            island?.classList.contains('mode-menu') ||
-            island?.classList.contains('mode-timer-card')
-        );
+       const sheet = document.getElementById('bottomArchSheet');
+const isOpen = Boolean(
+    (backdrop && !backdrop.classList.contains('is-hidden')) ||
+    island?.classList.contains('mode-menu') ||
+    island?.classList.contains('mode-timer-card') ||
+    sheet?.classList.contains('is-open')
+);
         document.documentElement.classList.toggle('dock-sheet-open', isOpen);
         document.body.classList.toggle('dock-sheet-open', isOpen);
     };
