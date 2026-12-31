@@ -195,8 +195,13 @@ body {
         box-shadow 180ms ease;
 }
 
-/* Keep labels centered even if the JS renders a + button or sub-label inside a tab */
-#main-view .dl-col-pill > :not(span):not(svg):not(small):not(.dl-pill-sub),
+#main-view .dl-col-pill > * {
+    display: inline-flex;
+    align-items: center;
+    visibility: visible;
+}
+
+/* Hide only known sub-labels and inline add buttons */
 #main-view .dl-col-pill .dl-add-btn,
 #main-view .dl-col-pill [data-action="add"],
 #main-view .dl-col-pill small,
