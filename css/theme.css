@@ -284,6 +284,38 @@ body {
     color: var(--paused-dot);
 }
 
+/* Keep the label pinned at its exact resting coordinates above the expanding card */
+#main-view .dl-col-pill.is-expanded-label {
+    position: relative;
+    z-index: 20;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+    pointer-events: none; /* lets clicks/drops pass through to the expanded shell controls if needed */
+}
+
+/* The expanding card sits directly beneath the label */
+#main-view .dl-morph-shell {
+    position: absolute;
+    z-index: 15;
+    top: 6px;
+    border-radius: 20px;
+    background: var(--pill-active-bg);
+    border: 1px solid var(--pill-active-border);
+    box-shadow:
+        0 18px 40px -16px rgba(15, 23, 42, 0.30),
+        var(--shadow-inset);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow: hidden;
+    transition:
+        left 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        right 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 180ms ease;
+}
+
 /* ==========================================================================
    5. Frosted Task Cards, Drawers & Timeline Blocks
    ========================================================================== */
