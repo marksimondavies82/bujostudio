@@ -88,7 +88,22 @@ function normalizeEntryType(type) {
     if (type === 'event' || type === 'note' || type === 'routine') return type;
     return 'task';
 }
+function buildDateIndicatorSets(source) {
+    const taskDates = new Set();
+    const eventDates = new Set();
+    const days = source?.days || {};
 
+    for (const [dateKey, dayData] of Object.entries(days)) {
+        const tasks = Array.isArray(dayData?.tasks) ? dayData.tasks : [];
+        for (const item of tasks) {
+            const type = normalizeEntryType(item?.type);
+            if (type === 'task') taskDates.add(dateKey);
+            if (type === 'event') eventDates.add(dateKey);
+        }
+    }
+
+    return { taskDates, eventDates };
+}
 function defaultState() {
     return {
         activeDate: logicalDateKey(),
@@ -1539,11 +1554,30 @@ function positionContainerMovePopover(key) {
         });
         saveState();
     }
-const dayArch = createDayArchSwitcher({
-    getActiveDate: () => state.activeDate,
-    getTodayKey: () => logicalDateKey(),
-    onSelectDate: (dateKey) => switchToDate(dateKey),
-});
+
+let indicatorSets = { taskDates: new Set(), eventDates: new Set() };
+
+    const dayArch = createDayArchSwitcher({
+        getActiveDate: () => state.activeDate || logicalDateKey(),
+        getTodayKey: () => logicalDateKey(),
+        getDateIndicators: (dateKey) => ({
+            hasTask: indicatorSets.taskDates.has(dateKey),
+            hasEvent: indicatorSets.eventDates.has(dateKey),
+        }),
+        onSelectDate: (nextKey) => {
+            switchToDate(nextKey);
+        },
+    });
+
+    function refreshDayArchIndicators(source = state) {
+        indicatorSets = buildDateIndicatorSets(source);
+        dayArch?.sync();
+    }
+
+    refreshDayArchIndicators(state);
+
+
+    
         
 function switchToDate(nextDateKey) {
         if (!nextDateKey || nextDateKey === state.activeDate) return;
