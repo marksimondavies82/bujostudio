@@ -18,8 +18,14 @@
         const dark = preset === 'dusk' || localStorage.getItem('bujo_dark_theme_v1') === 'true';
         document.documentElement.dataset.themePreset = preset;
         document.documentElement.classList.toggle('dark-theme', dark);
+
+        const savedTheme = localStorage.getItem('bujo_studio_theme_v2');
+        const theme = savedTheme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.classList.toggle('dark-theme', theme === 'dark');
     } catch (_) {
         document.documentElement.dataset.themePreset = 'topo';
+        document.documentElement.setAttribute('data-theme', 'light');
     }
 })();
 </script>
@@ -97,6 +103,14 @@
     </div>
 
     <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 backdrop-blur-md text-white text-xs font-medium shadow-xl ring-1 ring-white/20 opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+    <nav id="archBarNav" class="arch-bar-nav" aria-label="Bottom Arch Navigation">
+        <button type="button" id="archNavHome" aria-label="Daily Log" onclick="app.setView?.('daily')">⌂</button>
+        <button type="button" id="archNavAdd" aria-label="Quick Add" onclick="app.openDiTab?.('capture')">+</button>
+        <button type="button" id="archNavGrid" aria-label="Index & Spreads" onclick="app.toggleBottomArchSheet?.('index')">⊞</button>
+        <button type="button" id="archNavTimer" aria-label="Focus Timer" onclick="app.toggleBottomArchSheet?.('timer')">◷</button>
+        <button type="button" id="archNavTheme" aria-label="Toggle Dark Mode" onclick="app.togglePersistedTheme?.()">◐</button>
+    </nav>
 
     <script src="js/constants.js"></script>
     <script src="js/future-log.js"></script>
@@ -215,3 +229,4 @@
 </script>
 </body>
 </html>
+```[cite: 16]
