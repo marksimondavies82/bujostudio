@@ -1523,6 +1523,32 @@ html.dark-theme .tb-block-card.is-slot-container {
     color: #0369a1;
 }
 
+.dl-day-dots {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 3px;
+    min-height: 6px;
+}
+
+.dl-day-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
+.dl-day-dot.is-task {
+    background: #0284c7;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+
+.dl-day-dot.is-event {
+    background: #d97706;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+
 .dl-day-trigger-wrap {
     position: fixed;
     right: 14px;
