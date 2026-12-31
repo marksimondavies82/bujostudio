@@ -3,7 +3,7 @@ import { store } from './core/store.js';
 import { readThemeSettings, applyThemeSettings } from './core/themes.js';
 import { createRouter } from './core/router.js';
 import { mountBottomArchShell } from './shell/bottom-arch.js';
-import { mountDailyLogSpread } from '../../spreads/daily-log.js';
+import { mountDailyLogSpread } from '../spreads/daily-log.js';
 
 store.load();
 applyThemeSettings(readThemeSettings());
