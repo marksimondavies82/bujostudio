@@ -190,8 +190,8 @@ export function createDayArchSwitcher({
             anchorKey = getActiveDate?.() || anchorKey;
             scrollOffset = 0;
             syncPickerValue();
-            renderArch();
-        }
+     requestAnimationFrame(renderArch);
+}
         syncVisibility();
     }
 
