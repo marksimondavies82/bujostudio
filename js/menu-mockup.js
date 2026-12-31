@@ -144,7 +144,6 @@
     })();
 
     const ARCH_THEME_KEY = 'bujo_studio_theme_v2';
-
 function ensureBottomArchSheet(appRef) {
     if (document.getElementById('bottomArchSheet')) return;
     const sheet = document.createElement('section');
@@ -174,6 +173,68 @@ function ensureBottomArchSheet(appRef) {
         <div class="arch-sheet-pane is-index"><div id="archIndexBody"></div></div>
         <div class="arch-sheet-pane is-timer"><div id="archTimerBody"></div></div>
     `;
+    document.body.appendChild(sheet);
+
+    let peekTimer = null;
+    sheet.querySelector('#peekUndoBtn')?.addEventListener('click', () => {
+        clearTimeout(peekTimer);
+        sheet.classList.remove('is-peek');
+        appRef.triggerDiUndo();
+    });
+    sheet.querySelector('#archMiniTimer')?.addEventListener('click', () => {
+        appRef.toggleBottomArchSheet('timer', true);
+    });
+
+    appRef.showArchPeek = (msg, hasUndo = false, durationMs = 2800) => {
+        clearTimeout(peekTimer);
+        const msgEl = sheet.querySelector('#peekMsg');
+        const undoBtn = sheet.querySelector('#peekUndoBtn');
+        if (msgEl) msgEl.textContent = msg;
+        if (undoBtn) undoBtn.hidden = !hasUndo;
+        sheet.classList.add('is-peek');
+        peekTimer = setTimeout(() => sheet.classList.remove('is-peek'), durationMs);
+    };
+
+    appRef.toggleBottomArchSheet = (mode = 'index', forceOpen = null) => {
+        const isSameMode = sheet.dataset.sheetMode === mode && sheet.classList.contains('is-open');
+        const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !isSameMode;
+        sheet.dataset.sheetMode = mode;
+        sheet.classList.toggle('is-open', nextOpen);
+        if (nextOpen) {
+            const target = mode === 'timer' ? sheet.querySelector('#archTimerBody') : sheet.querySelector('#archIndexBody');
+            if (target) target.innerHTML = appRef.renderDiPanelHtml();
+        }
+    };
+
+    appRef.togglePersistedTheme = () => {
+        const nextDark = document.documentElement.getAttribute('data-theme') !== 'dark';
+        document.documentElement.setAttribute('data-theme', nextDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark-theme', nextDark);
+        try { localStorage.setItem(ARCH_THEME_KEY, nextDark ? 'dark' : 'light'); } catch {}
+    };
+}
+
+function getArchSheetEls() {
+    const sheet = document.getElementById('bottomArchSheet');
+    const nav = document.getElementById('archBarNav');
+    const backdrop = document.getElementById('menu-backdrop');
+    return {
+        sheet,
+        nav,
+        backdrop,
+        pane: sheet?.querySelector('.arch-sheet-pane') || null,
+        miniTimer: sheet?.querySelector('#archMiniTimer') || null,
+        miniTitle: sheet?.querySelector('#miniTimerTitle') || null,
+        miniTime: sheet?.querySelector('#miniTimerTime') || null,
+        clipRect: sheet?.querySelector('#archProgressClipRect') || null,
+        peekToast: sheet?.querySelector('#archPeekToast') || null,
+        peekMsg: sheet?.querySelector('#peekMsg') || null,
+        peekUndoBtn: sheet?.querySelector('#peekUndoBtn') || null,
+    };
+}
+```[cite: 2, 10]
+
+One small detail if you use the cutover `syncDynamicIsland`: `pane` queries `.arch-sheet-pane` (the first pane), so when `mode === 'timer'` you'll want `sheet.querySelector('.arch-sheet-pane.is-timer') || sheet.querySelector('.arch-sheet-pane.is-index')` so the timer HTML lands in the active pane[cite: 2, 10].
     document.body.appendChild(sheet);
 
     let peekTimer = null;
