@@ -193,28 +193,21 @@ triggerWrapEl.innerHTML = `
         scheduleSettle();
     }
 
-triggerBtn?.removeEventListener('click', onTriggerClick);
-            pickerBtn?.removeEventListener('click', onPickerBtnClick);
-            pickerInput?.removeEventListener('change', onPickerChange);
+// 1. Setup / attach (before `return { ... }`)
+    triggerBtn?.addEventListener('click', onTriggerClick);
+    pickerBtn?.addEventListener('click', onPickerBtnClick);
+    pickerInput?.addEventListener('change', onPickerChange);
     stageEl.addEventListener('pointerdown', onPointerDown);
     stageEl.addEventListener('pointermove', onPointerMove);
     stageEl.addEventListener('pointerup', onPointerUp);
     stageEl.addEventListener('pointercancel', onPointerUp);
 
     return {
-        sync() {
-            const nextKey = getActiveDate?.();
-            if (nextKey && nextKey !== anchorKey) {
-                anchorKey = nextKey;
-                scrollOffset = 0;
-            }
-            if (isOpen) renderArch();
-        },
-        close() {
-            setOpen(false);
-        },
+        sync() { /* ... */ },
+        close() { /* ... */ },
         destroy() {
             clearTimers();
+            // 2. Teardown / detach (inside `destroy()`)
             triggerBtn?.removeEventListener('click', onTriggerClick);
             pickerBtn?.removeEventListener('click', onPickerBtnClick);
             pickerInput?.removeEventListener('change', onPickerChange);
@@ -228,4 +221,6 @@ triggerBtn?.removeEventListener('click', onTriggerClick);
             triggerWrapEl.remove();
         },
     };
+
+
 }
