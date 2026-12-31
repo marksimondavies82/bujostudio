@@ -2108,7 +2108,7 @@ if (overTimeline && tlWrap && dropInd) {
             }
             const x = overTimeline && r ? r.left + 54 : e.clientX - drag.offsetX;
             const y = e.clientY - drag.offsetY;
-            const liftTransform = overTimeline ? 'scale(1)' : 'scale(0.58) rotate(-0.75deg)';
+            const liftTransform = overTimeline ? 'scale(1)' : 'scale(0.8) rotate(-0.75deg)';
             drag.ghost.style.transform = `translate3d(${x}px,${y}px,0) ${liftTransform}`;
         }
 
