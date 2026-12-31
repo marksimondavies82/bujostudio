@@ -13,17 +13,10 @@ applyThemeSettings(readThemeSettings());
 const mainView = document.getElementById('main-view');
 const router = createRouter(mainView);
 
-// Slice 1 placeholder until your Daily Log spread module is wired in
+import { mountDailyLogSpread } from './spreads/daily-log.js';
+
 router.registerSpread('daily', {
-    mount(el, { store: st }) {
-        const s = st.getState();
-        el.innerHTML = `
-            <section class="liquid-glass rounded-3xl p-6 space-y-2">
-                <h1 class="text-xl font-bold">BuJo Studio — Clean Core Ready</h1>
-                <p class="text-sm opacity-75">Active view: <code>${s.currentView}</code> · Date: <code>${s.selectedDate}</code></p>
-            </section>
-        `;
-    },
+    mount: (el, ctx) => mountDailyLogSpread(el, ctx),
 });
 
 window.bujoHub = hub;
