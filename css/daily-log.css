@@ -1534,6 +1534,43 @@ html.dark-theme .tb-block-card.is-slot-container {
     place-items: center;
     pointer-events: none;
 }
+triggerBtn?.addEventListener('click', onTriggerClick);
+    pickerBtn?.addEventListener('click', onPickerBtnClick);
+    pickerInput?.addEventListener('change', onPickerChange);
+    stageEl.addEventListener('pointerdown', onPointerDown);
+    stageEl.addEventListener('pointermove', onPointerMove);
+    stageEl.addEventListener('pointerup', onPointerUp);
+    stageEl.addEventListener('pointercancel', onPointerUp);
+
+    return {
+        sync() {
+            const nextKey = getActiveDate?.();
+            if (nextKey && nextKey !== anchorKey) {
+                anchorKey = nextKey;
+                scrollOffset = 0;
+            }
+            if (isOpen) renderArch();
+        },
+        close() {
+            setOpen(false);
+        },
+        destroy() {
+            clearTimers();
+            triggerBtn?.removeEventListener('click', onTriggerClick);
+            pickerBtn?.removeEventListener('click', onPickerBtnClick);
+            pickerInput?.removeEventListener('change', onPickerChange);
+            stageEl.removeEventListener('pointerdown', onPointerDown);
+            stageEl.removeEventListener('pointermove', onPointerMove);
+            stageEl.removeEventListener('pointerup', onPointerUp);
+            stageEl.removeEventListener('pointercancel', onPointerUp);
+            blurEl.remove();
+            statusEl.remove();
+            stageEl.remove();
+            triggerWrapEl.remove();
+        },
+    };
+}
+
 .dl-day-trigger-blur {
     position: absolute;
     inset: 2px;
