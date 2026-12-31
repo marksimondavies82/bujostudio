@@ -112,23 +112,23 @@
         sheet.className = 'bottom-arch-sheet';
         sheet.dataset.sheetMode = 'index';
         sheet.innerHTML = `
-            <svg class="arch-progress-svg" viewBox="0 0 412 82" preserveAspectRatio="none" aria-hidden="true">
-                <defs>
-                    <linearGradient id="archGlowGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="var(--focus, #6d28d9)" stop-opacity="0.34"/>
-                        <stop offset="55%" stop-color="var(--focus, #6d28d9)" stop-opacity="0.11"/>
-                        <stop offset="100%" stop-color="var(--focus, #6d28d9)" stop-opacity="0"/>
-                    </linearGradient>
-                    <clipPath id="archProgressClip">
-                        <rect id="archProgressClipRect" x="0" y="0" width="412" height="82"/>
-                    </clipPath>
-                </defs>
-                <path d="M 0 46 Q 206 -2 412 46" fill="none" stroke="rgba(109, 40, 217, 0.16)" stroke-width="4"/>
-                <g clip-path="url(#archProgressClip)">
-                    <path d="M 0 46 Q 206 -2 412 46 L 412 82 L 0 82 Z" fill="url(#archGlowGrad)"/>
-                    <path d="M 0 46 Q 206 -2 412 46" fill="none" stroke="var(--focus, #6d28d9)" stroke-width="4.5" stroke-linecap="round"/>
-                </g>
-            </svg>
+ <svg class="arch-progress-svg" viewBox="0 0 412 84" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+        <linearGradient id="archGlowGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--focus, #6d28d9)" stop-opacity="0.34"/>
+            <stop offset="48%" stop-color="var(--focus, #6d28d9)" stop-opacity="0.10"/>
+            <stop offset="100%" stop-color="var(--focus, #6d28d9)" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="archProgressClip">
+            <rect id="archProgressClipRect" x="0" y="0" width="412" height="84"/>
+        </clipPath>
+    </defs>
+    <path d="M 0 46 Q 206 0 412 46" fill="none" stroke="rgba(109, 40, 217, 0.16)" stroke-width="3.5"/>
+    <g clip-path="url(#archProgressClip)">
+        <path d="M 0 46 Q 206 0 412 46 L 412 84 L 0 84 Z" fill="url(#archGlowGrad)"/>
+        <path d="M 0 46 Q 206 0 412 46" fill="none" stroke="var(--focus, #6d28d9)" stroke-width="4.5" stroke-linecap="round"/>
+    </g>
+</svg>
             <div id="archMiniTimer" class="arch-mini-timer" role="button" tabindex="0" aria-label="Expand active timer">
                 <span id="miniTimerTitle" class="mini-timer-title">Focus Sprint</span>
                 <span id="miniTimerTime" class="mini-timer-time">25:00</span>
@@ -514,8 +514,9 @@
         updateDiTimerDom() {
             const t = this.diTimer;
             const { clipRect, miniTitle, miniTime } = getArchSheetEls();
-            const ratio = Math.max(0, Math.min(1, t.sec / Math.max(1, t.total)));
-            clipRect?.setAttribute('width', String((412 * ratio).toFixed(2)));
+           const ratio = t.active ? Math.max(0, Math.min(1, t.sec / Math.max(1, t.total))) : 0;
+clipRect?.setAttribute('width', String((412 * ratio).toFixed(2)));
+clipRect?.setAttribute('height', '84');
             if (miniTitle) miniTitle.textContent = t.title;
             if (miniTime) miniTime.textContent = fmtMMSS(t.sec);
 
