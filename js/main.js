@@ -2,6 +2,10 @@ import { hub } from './core/hub.js';
 import { store } from './core/store.js';
 import { readThemeSettings, applyThemeSettings } from './core/themes.js';
 import { createRouter } from './core/router.js';
+import { mountBottomArchShell } from './shell/bottom-arch.js';
+
+// ...after createRouter(mainView) and router.registerSpread(...)
+mountBottomArchShell();
 
 store.load();
 applyThemeSettings(readThemeSettings());
