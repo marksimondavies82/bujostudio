@@ -5,12 +5,11 @@ export function mountDailyLogSpread(el, { store, hub } = {}) {
         const clean = String(text || '').trim();
         if (!clean) return;
 
-        // Keep bujo_studio_v4_state in sync while letting the spread own its day bucket
         const st = store?.getState?.();
         if (st) {
             st.bullets = Array.isArray(st.bullets) ? st.bullets : [];
             st.bullets.unshift({
-                id: `b_${Date.now()}`,
+                id: `b_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                 date: st.selectedDate,
                 type,
                 status: 'open',
