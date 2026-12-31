@@ -27,43 +27,27 @@
     display: none;
 }
 
-.dl-col-pill {
-    position: relative;
-    min-height: 68px;
-    border-radius: 20px;
-    padding: 10px 12px;
-    border: 1.5px solid rgba(255, 255, 255, 0.92);
-    color: #0f172a;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: flex-start;
-    text-align: left;
-    cursor: pointer;
-    box-shadow:
-        0 10px 26px rgba(15, 23, 42, 0.08),
-        0 2px 6px rgba(15, 23, 42, 0.04),
-        inset 0 1px 0 rgba(255, 255, 255, 0.92);
-    transition:
-        min-height 260ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-        transform 220ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-        box-shadow 220ms var(--di-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-        border-color 180ms ease,
-        opacity 180ms ease;
+.dl-col-pills {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
 }
 
-.dl-col-pill[data-col="0"] {
-    background: linear-gradient(155deg, #d8f0ff, #b8e0ff);
-    --rect-accent: #0369a1;
+.dl-col-pill {
+    background: var(--surface-pill);
+    border: 1.5px solid var(--surface-pill-border);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
-.dl-col-pill[data-col="1"] {
-    background: linear-gradient(155deg, #fceed8, #f4dcb6);
-    --rect-accent: #b45309;
-}
-.dl-col-pill[data-col="2"] {
-    background: linear-gradient(155deg, #d8f7e8, #b6ebd2);
-    --rect-accent: #047857;
-}
+.dl-col-pill[data-col="0"] { border-color: rgba(2, 132, 199, 0.38); --rect-accent: #0284c7; }
+.dl-col-pill[data-col="1"] { border-color: rgba(217, 119, 6, 0.38); --rect-accent: #d97706; }
+.dl-col-pill[data-col="2"] { border-color: rgba(5, 150, 105, 0.38); --rect-accent: #059669; }
+
+.dl-col-pill[data-col="0"].is-active,
+.dl-col-pill[data-col="0"][aria-selected="true"] { background: rgba(2, 132, 199, 0.10); }
+.dl-col-pill[data-col="1"].is-active,
+.dl-col-pill[data-col="1"][aria-selected="true"] { background: rgba(217, 119, 6, 0.10); }
+.dl-col-pill[data-col="2"].is-active,
+.dl-col-pill[data-col="2"][aria-selected="true"] { background: rgba(5, 150, 105, 0.10); }
 
 .dl-col-pill.is-active,
 .dl-col-pill[aria-selected="true"] {
@@ -1689,3 +1673,6 @@ html.dark-theme .tb-block-card.is-slot-container {
 .dl-day-today-btn:active {
     transform: scale(0.92);
 }
+.dl-day-blur { z-index: 150; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.dl-day-arch-stage { z-index: 162; }
+.dl-day-trigger-wrap { z-index: 168; }
