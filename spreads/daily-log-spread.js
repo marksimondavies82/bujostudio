@@ -953,8 +953,6 @@ function positionContainerMovePopover(key) {
 
         return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
     }
-return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
-    }
 
     if (!state.days || typeof state.days !== 'object') {
         const seedKey = state.activeDate || logicalDateKey();
