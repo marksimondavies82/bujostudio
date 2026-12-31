@@ -1,4 +1,4 @@
-import { mount as mountLegacyDailyLog } from '../../spreads/daily-log-spread.js';
+import { mount as mountLegacyDailyLog } from './daily-log-spread.js';
 
 export function mountDailyLogSpread(el, { store, hub } = {}) {
     const offCapture = hub?.on?.('capture:submit', ({ text, type = 'task', durationMin = 30 } = {}) => {
