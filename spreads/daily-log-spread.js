@@ -188,21 +188,21 @@ export function mount(el, ctx = {}) {
     let pausedPopoverEl = null;
   let containerMovePopoverEl = null;
     let containerMoveMenuKey = null;
-    let armedContainerMove = null; // { key, kind, id, mode: 'block' | 'with-contents' } | null
+    let armedContainerMove = null; 
     let expandedContainerKey = null;
 
-    // Tile-morph overlay state
+   
     let morphKind = null;
     let morphSourceCol = null;
     let morphCloseTimer = null;
     let morphReturnTimer = null;
     let morphBackdropEl = null;
     let morphCardEl = null;
-    let morphEntryType = null;
+let morphEntryType = null;
     let routineDropMode = null;
     let routineDropTargetId = null;
 
-function ensureDayBucket(dateKey) {
+    function ensureDayBucket(dateKey) {
         if (!state.days || typeof state.days !== 'object') state.days = {};
         if (!state.days[dateKey]) {
             state.days[dateKey] = {
