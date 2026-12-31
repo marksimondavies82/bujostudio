@@ -170,20 +170,17 @@ export function createDayArchSwitcher({
         e.stopPropagation();
         setOpen(!isOpen);
     }
-
-    function onPickerBtnClick(e) {
+function onPickerBtnClick(e) {
         e.stopPropagation();
         if (!isOpen || !pickerInput) return;
         pickerInput.value = anchorKey || getActiveDate?.() || toDateKey(new Date());
         try {
             if (typeof pickerInput.showPicker === 'function') {
                 pickerInput.showPicker();
-                return;
             }
         } catch {}
-        pickerInput.focus({ preventScroll: true });
-        pickerInput.click();
     }
+
 
     function onPickerChange() {
         const nextKey = pickerInput?.value;
