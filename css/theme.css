@@ -152,11 +152,11 @@ body {
 #main-view .dl-mode-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: center;
-    gap: 4px;
+    align-items: stretch;
+    gap: 6px;
     width: 100%;
-    padding: 5px;
-    border-radius: 999px;
+    padding: 6px;
+    border-radius: 26px;
     background: var(--track-bg);
     border: 1px solid var(--track-border);
     box-shadow: var(--shadow-soft), var(--shadow-inset);
@@ -166,23 +166,39 @@ body {
 }
 
 #main-view .dl-col-pill {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 44px;
-    padding: 8px 12px;
-    border-radius: 999px;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 11px 14px;
+    border-radius: 20px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--ink-secondary);
+    font-size: 0.94rem;
     font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     box-shadow: none;
-    transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+    box-sizing: border-box;
+    transition:
+        background-color 180ms ease,
+        color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease;
 }
 
-/* Hide legacy multi-line subtitles inside the segmented pill */
+/* Keep labels centered even if the JS renders a + button or sub-label inside a tab */
+#main-view .dl-col-pill > :not(span):not(svg):not(small):not(.dl-pill-sub),
+#main-view .dl-col-pill .dl-add-btn,
+#main-view .dl-col-pill [data-action="add"],
 #main-view .dl-col-pill small,
 #main-view .dl-col-pill .dl-pill-sub {
     display: none;
@@ -192,10 +208,12 @@ body {
 #main-view .dl-col-pill[aria-selected="true"] {
     background: var(--pill-active-bg);
     color: var(--ink-primary);
-    border-color: var(--card-border);
-    box-shadow: var(--shadow-soft), var(--shadow-inset);
+    border-color: rgba(255, 255, 255, 0.95);
+    box-shadow:
+        0 6px 16px -8px rgba(30, 41, 59, 0.24),
+        0 1px 3px rgba(15, 23, 42, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
-
 /* ==========================================================================
    4. Filter Chips (Open / All / Done / Manual) & Paused Pill
    ========================================================================== */
