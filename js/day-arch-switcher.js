@@ -46,7 +46,7 @@ export function createDayArchSwitcher({
 
     const triggerWrapEl = document.createElement('div');
     triggerWrapEl.className = 'dl-day-trigger-wrap';
-triggerWrapEl.innerHTML = `
+    triggerWrapEl.innerHTML = `
         <div class="dl-day-trigger-blur" aria-hidden="true"></div>
         <button class="dl-day-picker-btn" type="button" aria-label="Jump to specific date" title="Jump to date">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -106,7 +106,7 @@ triggerWrapEl.innerHTML = `
             const dist = Math.abs(delta);
             if (dist > 3.1) continue;
 
-          const dateKey = addDays(anchorKey, i);
+            const dateKey = addDays(anchorKey, i);
             const dt = parseDateKey(dateKey);
             const x = delta * STEP_PX;
             const isCenter = dist < 0.35;
@@ -171,6 +171,31 @@ triggerWrapEl.innerHTML = `
         setOpen(!isOpen);
     }
 
+    function onPickerBtnClick(e) {
+        e.stopPropagation();
+        if (!isOpen || !pickerInput) return;
+        pickerInput.value = anchorKey || getActiveDate?.() || toDateKey(new Date());
+        try {
+            if (typeof pickerInput.showPicker === 'function') {
+                pickerInput.showPicker();
+                return;
+            }
+        } catch {}
+        pickerInput.focus({ preventScroll: true });
+        pickerInput.click();
+    }
+
+    function onPickerChange() {
+        const nextKey = pickerInput?.value;
+        if (!nextKey) return;
+        clearTimers();
+        anchorKey = nextKey;
+        scrollOffset = 0;
+        renderArch();
+        onSelectDate?.(nextKey);
+        setOpen(false);
+    }
+
     function onPointerDown(e) {
         if (!isOpen) return;
         clearTimers();
@@ -193,7 +218,6 @@ triggerWrapEl.innerHTML = `
         scheduleSettle();
     }
 
-// 1. Setup / attach (before `return { ... }`)
     triggerBtn?.addEventListener('click', onTriggerClick);
     pickerBtn?.addEventListener('click', onPickerBtnClick);
     pickerInput?.addEventListener('change', onPickerChange);
@@ -203,11 +227,22 @@ triggerWrapEl.innerHTML = `
     stageEl.addEventListener('pointercancel', onPointerUp);
 
     return {
-        sync() { /* ... */ },
-        close() { /* ... */ },
+        sync() {
+            const nextKey = getActiveDate?.();
+            if (nextKey && nextKey !== anchorKey) {
+                anchorKey = nextKey;
+                scrollOffset = 0;
+            }
+            if (pickerInput && anchorKey) {
+                pickerInput.value = anchorKey;
+            }
+            if (isOpen) renderArch();
+        },
+        close() {
+            setOpen(false);
+        },
         destroy() {
             clearTimers();
-            // 2. Teardown / detach (inside `destroy()`)
             triggerBtn?.removeEventListener('click', onTriggerClick);
             pickerBtn?.removeEventListener('click', onPickerBtnClick);
             pickerInput?.removeEventListener('change', onPickerChange);
@@ -221,6 +256,4 @@ triggerWrapEl.innerHTML = `
             triggerWrapEl.remove();
         },
     };
-
-
 }
