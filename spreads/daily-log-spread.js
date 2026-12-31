@@ -1,6 +1,6 @@
 import { createSpreadContainer, acquireSpreadScrollLock, BUJO_ICONS } from '../js/spread-shell.js';
 import { createMigrationTray } from '../js/migration-tray.js';
-import { createDayArchSwitcher } from './day-arch-switcher.js';
+import { createDayArchSwitcher } from '../js/day-arch-switcher.js';
 
 const STORAGE_KEY = 'bujo_daily_log_v1';
 const PRESETS_STORAGE_KEY = 'bujo_daily_log_presets_v1';
