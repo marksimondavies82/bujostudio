@@ -1,5 +1,9 @@
 const DEFAULT_SETTLE_MS = 650;
 const STEP_PX = 84;
+const FRICTION_PER_MS = 0.0045;
+const MIN_COAST_VEL = 0.00035;
+const FLICK_THRESHOLD_VEL = 0.0012;
+const MAX_COAST_VEL = 0.022;
 
 function parseDateKey(dateKey) {
     const [y, m, d] = String(dateKey || '').split('-').map(Number);
@@ -48,6 +52,7 @@ export function createDayArchSwitcher({
     triggerWrapEl.className = 'dl-day-trigger-wrap';
     triggerWrapEl.innerHTML = `
         <div class="dl-day-trigger-blur" aria-hidden="true"></div>
+        <button class="dl-day-today-btn" type="button" aria-label="Jump to today" title="Jump to today">Today</button>
         <button class="dl-day-picker-btn" type="button" aria-label="Jump to specific date" title="Jump to date">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="4" width="18" height="18" rx="3"/>
@@ -68,6 +73,7 @@ export function createDayArchSwitcher({
     document.body.append(blurEl, statusEl, stageEl, triggerWrapEl);
 
     const triggerBtn = triggerWrapEl.querySelector('.dl-day-trigger');
+    const todayBtn = triggerWrapEl.querySelector('.dl-day-today-btn');
     const pickerBtn = triggerWrapEl.querySelector('.dl-day-picker-btn');
     const pickerInput = triggerWrapEl.querySelector('.dl-day-picker-input');
 
@@ -76,14 +82,33 @@ export function createDayArchSwitcher({
     let scrollOffset = 0;
     let dragStartX = null;
     let dragStartOffset = 0;
+    let activePointerId = null;
+    let lastMoveX = null;
+    let lastMoveTime = 0;
+    let velocityOffset = 0;
+    let coastRaf = null;
     let settleTimer = null;
     let statusHideTimer = null;
+
+    function stopCoast() {
+        if (coastRaf) {
+            cancelAnimationFrame(coastRaf);
+            coastRaf = null;
+        }
+        velocityOffset = 0;
+    }
 
     function clearTimers() {
         clearTimeout(settleTimer);
         clearTimeout(statusHideTimer);
         settleTimer = null;
         statusHideTimer = null;
+        stopCoast();
+    }
+
+    function syncPickerValue() {
+        if (!pickerInput) return;
+        pickerInput.value = anchorKey || getActiveDate?.() || toDateKey(new Date());
     }
 
     function syncVisibility() {
@@ -138,12 +163,10 @@ export function createDayArchSwitcher({
 
         settleTimer = setTimeout(() => {
             const snapped = Math.round(scrollOffset);
-            scrollOffset = snapped;
-            renderArch();
-
             const targetKey = addDays(anchorKey, snapped);
             anchorKey = targetKey;
             scrollOffset = 0;
+            syncPickerValue();
             renderArch();
 
             onSelectDate?.(targetKey);
@@ -154,13 +177,27 @@ export function createDayArchSwitcher({
         }, settleMs);
     }
 
+    function jumpToDateKey(nextKey) {
+        if (!nextKey) return;
+        clearTimers();
+        anchorKey = nextKey;
+        scrollOffset = 0;
+        syncPickerValue();
+        renderArch();
+        onSelectDate?.(nextKey);
+        setOpen(false);
+    }
+
     function setOpen(nextOpen) {
         isOpen = Boolean(nextOpen);
         clearTimers();
+        dragStartX = null;
+        lastMoveX = null;
+        activePointerId = null;
         if (isOpen) {
             anchorKey = getActiveDate?.() || anchorKey;
             scrollOffset = 0;
-            if (pickerInput) pickerInput.value = anchorKey;
+            syncPickerValue();
             renderArch();
         }
         syncVisibility();
@@ -170,10 +207,17 @@ export function createDayArchSwitcher({
         e.stopPropagation();
         setOpen(!isOpen);
     }
-function onPickerBtnClick(e) {
+
+    function onTodayBtnClick(e) {
+        e.stopPropagation();
+        if (!isOpen) return;
+        jumpToDateKey(getTodayKey?.() || toDateKey(new Date()));
+    }
+
+    function onPickerBtnClick(e) {
         e.stopPropagation();
         if (!isOpen || !pickerInput) return;
-        pickerInput.value = anchorKey || getActiveDate?.() || toDateKey(new Date());
+        syncPickerValue();
         try {
             if (typeof pickerInput.showPicker === 'function') {
                 pickerInput.showPicker();
@@ -181,16 +225,10 @@ function onPickerBtnClick(e) {
         } catch {}
     }
 
-
     function onPickerChange() {
         const nextKey = pickerInput?.value;
         if (!nextKey) return;
-        clearTimers();
-        anchorKey = nextKey;
-        scrollOffset = 0;
-        renderArch();
-        onSelectDate?.(nextKey);
-        setOpen(false);
+        jumpToDateKey(nextKey);
     }
 
     function onPointerDown(e) {
@@ -198,25 +236,83 @@ function onPickerBtnClick(e) {
         clearTimers();
         statusEl.classList.remove('is-visible');
         dragStartX = e.clientX;
+        lastMoveX = e.clientX;
+        lastMoveTime = performance.now();
         dragStartOffset = scrollOffset;
+        activePointerId = e.pointerId;
         stageEl.setPointerCapture?.(e.pointerId);
     }
 
     function onPointerMove(e) {
         if (dragStartX === null) return;
+        const now = performance.now();
+        const dt = Math.max(1, now - lastMoveTime);
         const dx = e.clientX - dragStartX;
+        const stepDelta = (e.clientX - (lastMoveX ?? e.clientX)) / STEP_PX;
+
         scrollOffset = dragStartOffset - dx / STEP_PX;
+        const instantVel = -stepDelta / dt;
+        velocityOffset = velocityOffset * 0.35 + instantVel * 0.65;
+
+        lastMoveX = e.clientX;
+        lastMoveTime = now;
         renderArch();
     }
 
-    function onPointerUp() {
+    function startCoast() {
+        let lastFrame = performance.now();
+        statusEl.textContent = 'Gliding…';
+        statusEl.classList.add('is-visible');
+
+        const step = (now) => {
+            if (!isOpen || dragStartX !== null) {
+                coastRaf = null;
+                return;
+            }
+            const dt = Math.min(32, Math.max(1, now - lastFrame));
+            lastFrame = now;
+
+            scrollOffset += velocityOffset * dt;
+            velocityOffset *= Math.exp(-FRICTION_PER_MS * dt);
+            renderArch();
+
+            if (Math.abs(velocityOffset) > MIN_COAST_VEL) {
+                coastRaf = requestAnimationFrame(step);
+            } else {
+                coastRaf = null;
+                velocityOffset = 0;
+                scheduleSettle();
+            }
+        };
+
+        coastRaf = requestAnimationFrame(step);
+    }
+
+    function onPointerUp(e) {
         if (dragStartX === null) return;
+        if (activePointerId != null) {
+            try {
+                stageEl.releasePointerCapture?.(e?.pointerId ?? activePointerId);
+            } catch {}
+        }
         dragStartX = null;
-        scheduleSettle();
+        lastMoveX = null;
+        activePointerId = null;
+
+        if (Math.abs(velocityOffset) > FLICK_THRESHOLD_VEL) {
+            velocityOffset = Math.max(-MAX_COAST_VEL, Math.min(MAX_COAST_VEL, velocityOffset));
+            startCoast();
+        } else {
+            velocityOffset = 0;
+            scheduleSettle();
+        }
     }
 
     triggerBtn?.addEventListener('click', onTriggerClick);
+    todayBtn?.addEventListener('click', onTodayBtnClick);
     pickerBtn?.addEventListener('click', onPickerBtnClick);
+    pickerInput?.addEventListener('pointerdown', syncPickerValue);
+    pickerInput?.addEventListener('focus', syncPickerValue);
     pickerInput?.addEventListener('change', onPickerChange);
     stageEl.addEventListener('pointerdown', onPointerDown);
     stageEl.addEventListener('pointermove', onPointerMove);
@@ -230,9 +326,7 @@ function onPickerBtnClick(e) {
                 anchorKey = nextKey;
                 scrollOffset = 0;
             }
-            if (pickerInput && anchorKey) {
-                pickerInput.value = anchorKey;
-            }
+            syncPickerValue();
             if (isOpen) renderArch();
         },
         close() {
@@ -240,8 +334,16 @@ function onPickerBtnClick(e) {
         },
         destroy() {
             clearTimers();
+            if (activePointerId != null) {
+                try {
+                    stageEl.releasePointerCapture?.(activePointerId);
+                } catch {}
+            }
             triggerBtn?.removeEventListener('click', onTriggerClick);
+            todayBtn?.removeEventListener('click', onTodayBtnClick);
             pickerBtn?.removeEventListener('click', onPickerBtnClick);
+            pickerInput?.removeEventListener('pointerdown', syncPickerValue);
+            pickerInput?.removeEventListener('focus', syncPickerValue);
             pickerInput?.removeEventListener('change', onPickerChange);
             stageEl.removeEventListener('pointerdown', onPointerDown);
             stageEl.removeEventListener('pointermove', onPointerMove);
