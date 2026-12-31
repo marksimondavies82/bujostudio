@@ -143,6 +143,77 @@
         }
     })();
 
+    const ARCH_THEME_KEY = 'bujo_studio_theme_v2';
+
+function ensureBottomArchSheet(appRef) {
+    if (document.getElementById('bottomArchSheet')) return;
+    const sheet = document.createElement('section');
+    sheet.id = 'bottomArchSheet';
+    sheet.className = 'bottom-arch-sheet';
+    sheet.dataset.sheetMode = 'index';
+    sheet.innerHTML = `
+        <svg class="arch-progress-svg" viewBox="0 0 412 82" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <clipPath id="archProgressClip">
+                    <rect id="archProgressClipRect" x="0" y="0" width="412" height="82"/>
+                </clipPath>
+            </defs>
+            <path d="M 0 46 Q 206 -2 412 46" fill="none" stroke="rgba(109,40,217,0.18)" stroke-width="4"/>
+            <g clip-path="url(#archProgressClip)">
+                <path d="M 0 46 Q 206 -2 412 46" fill="none" stroke="#6d28d9" stroke-width="4.5" stroke-linecap="round"/>
+            </g>
+        </svg>
+        <div id="archMiniTimer" class="arch-mini-timer">
+            <span id="miniTimerTitle" style="font-size:12px;font-weight:700;">Focus Sprint</span>
+            <span id="miniTimerTime" style="font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;">25:00</span>
+        </div>
+        <div id="archPeekToast" class="arch-peek-toast" role="status" aria-live="polite">
+            <span id="peekMsg" style="font-size:12px;font-weight:600;">Saved</span>
+            <button id="peekUndoBtn" type="button" style="border:none;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;" hidden>Undo</button>
+        </div>
+        <div class="arch-sheet-pane is-index"><div id="archIndexBody"></div></div>
+        <div class="arch-sheet-pane is-timer"><div id="archTimerBody"></div></div>
+    `;
+    document.body.appendChild(sheet);
+
+    let peekTimer = null;
+    sheet.querySelector('#peekUndoBtn')?.addEventListener('click', () => {
+        clearTimeout(peekTimer);
+        sheet.classList.remove('is-peek');
+        appRef.triggerDiUndo();
+    });
+    sheet.querySelector('#archMiniTimer')?.addEventListener('click', () => {
+        appRef.toggleBottomArchSheet('timer', true);
+    });
+
+    appRef.showArchPeek = (msg, hasUndo = false, durationMs = 2800) => {
+        clearTimeout(peekTimer);
+        const msgEl = sheet.querySelector('#peekMsg');
+        const undoBtn = sheet.querySelector('#peekUndoBtn');
+        if (msgEl) msgEl.textContent = msg;
+        if (undoBtn) undoBtn.hidden = !hasUndo;
+        sheet.classList.add('is-peek');
+        peekTimer = setTimeout(() => sheet.classList.remove('is-peek'), durationMs);
+    };
+
+    appRef.toggleBottomArchSheet = (mode = 'index', forceOpen = null) => {
+        const isSameMode = sheet.dataset.sheetMode === mode && sheet.classList.contains('is-open');
+        const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !isSameMode;
+        sheet.dataset.sheetMode = mode;
+        sheet.classList.toggle('is-open', nextOpen);
+        if (nextOpen) {
+            const target = mode === 'timer' ? sheet.querySelector('#archTimerBody') : sheet.querySelector('#archIndexBody');
+            if (target) target.innerHTML = appRef.renderDiPanelHtml();
+        }
+    };
+
+    appRef.togglePersistedTheme = () => {
+        const nextDark = document.documentElement.getAttribute('data-theme') !== 'dark';
+        document.documentElement.setAttribute('data-theme', nextDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark-theme', nextDark);
+        try { localStorage.setItem(ARCH_THEME_KEY, nextDark ? 'dark' : 'light'); } catch {}
+    };
+}
     Object.assign(app, {
         menuMockupOpen: false,
         diOverlayMode: 'none', // 'none' | 'menu' | 'timer-card'
