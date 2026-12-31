@@ -2682,20 +2682,28 @@ const containerActionBtn = e.target.closest('[data-container-action]');
             return;
         }
 
-        const unblockBtn = e.target.closest('[data-unblock-id]');
+const unblockBtn = e.target.closest('[data-unblock-id]');
         if (unblockBtn) {
-            const key = `${unblockBtn.dataset.unblockKind === 'task' ? 'task' : 'routine-block'}:${unblockBtn.dataset.unblockId}`;
+            e.preventDefault();
+            e.stopPropagation();
+            const kind = unblockBtn.dataset.unblockKind;
+            const id = unblockBtn.dataset.unblockId;
+            const key = `${kind === 'task' ? 'task' : 'routine-block'}:${id}`;
+
+            if (expandedContainerKey === key) expandedContainerKey = null;
             if (armedContainerMove?.key === key) armedContainerMove = null;
             if (containerMoveMenuKey === key) hideContainerMovePopover();
+
             pushUndo('Removed from timeline');
-            if (unblockBtn.dataset.unblockKind === 'task') {
-                const t = state.tasks.find((x) => x.id === unblockBtn.dataset.unblockId);
+            if (kind === 'task') {
+                const t = state.tasks.find((x) => x.id === id);
                 if (t) t.scheduledStart = null;
             } else {
-                state.routineBlocks = state.routineBlocks.filter((b) => b.id !== unblockBtn.dataset.unblockId);
+                state.routineBlocks = state.routineBlocks.filter((b) => b.id !== id);
             }
             saveState();
             render();
+            return;
         }
     };
 
