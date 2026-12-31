@@ -179,3 +179,30 @@
 #main-view .dl-duration-pill {
     color: var(--theme-muted);
 }
+/* Lock viewport framing so #main-view never shifts or leaves a gap above the dock */
+html,
+body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+#main-view {
+    position: relative;
+    height: 100dvh;
+    max-height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    transform: translateZ(0);
+}
+
+/* Keep backdrop-filter on the smaller controls rather than the full-screen #main-view */
+#main-view .dl-col-pills,
+#main-view .dl-row,
+#main-view .dl-sched-card,
+#main-view .dl-block {
+    max-width: 100%;
+}
+
