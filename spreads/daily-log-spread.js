@@ -1648,30 +1648,30 @@ const blocksHtml = blocks.map((b) => {
                                 <span class="dl-container-spine-title">${escapeHtml(b.title)}</span>
                                 ${isExpanded ? `<button type="button" class="dl-spine-btn" style="width:auto;padding:2px 6px;" data-container-action="collapse">×</button>` : ''}
                             </div>
-                            <div class="dl-container-spine-controls">
-                                <button
-                                    type="button"
-                                    class="dl-spine-btn ${isArmed && armedContainerMove?.mode === 'block' ? 'is-active' : ''}"
-                                    data-container-action="arm-block"
-                                    data-block-key="${blockKey}"
-                                >Move: Block only</button>
-                                <button
-                                    type="button"
-                                    class="dl-spine-btn ${isArmed && armedContainerMove?.mode === 'with-contents' ? 'is-active' : ''}"
-                                    data-container-action="arm-with-contents"
-                                    data-block-key="${blockKey}"
-                                >Move: Block + tasks</button>
-                                <div class="dl-spine-dur-row">
-                                    <button type="button" class="dl-spine-btn" data-container-action="dur-delta" data-block-key="${blockKey}" data-delta="-30">-30m</button>
-                                    <button type="button" class="dl-spine-btn" data-container-action="dur-delta" data-block-key="${blockKey}" data-delta="30">+30m</button>
-                                </div>
-                                <button
-                                    type="button"
-                                    class="dl-spine-btn"
-                                    data-unblock-kind="${b.kind}"
-                                    data-unblock-id="${b.id}"
-                                >Remove</button>
-                            </div>
+           <div class="dl-container-spine-controls">
+    <button
+        type="button"
+        class="dl-spine-btn ${isArmed && armedContainerMove?.mode === 'block' ? 'is-active' : ''}"
+        data-container-action="arm-block"
+        data-block-key="${blockKey}"
+    >Move: Block only</button>
+    <button
+        type="button"
+        class="dl-spine-btn ${isArmed && armedContainerMove?.mode === 'with-contents' ? 'is-active' : ''}"
+        data-container-action="arm-with-contents"
+        data-block-key="${blockKey}"
+    >Move: Block + tasks</button>
+    <div class="dl-spine-dur-row">
+        <button type="button" class="dl-spine-btn" data-container-action="dur-delta" data-block-key="${blockKey}" data-delta="-30">-30m</button>
+        <button type="button" class="dl-spine-btn" data-container-action="dur-delta" data-block-key="${blockKey}" data-delta="30">+30m</button>
+    </div>
+    <button
+        type="button"
+        class="dl-spine-btn"
+        data-container-action="remove"
+        data-block-key="${blockKey}"
+    >Remove</button>
+</div>
                         </div>
                     ` : `
                         <div class="flex items-center justify-between gap-2">
@@ -2611,7 +2611,7 @@ const containerActionBtn = e.target.closest('[data-container-action]');
                 render();
                 return;
             }
-            if (action === 'dur-delta' && key) {
+  if (action === 'dur-delta' && key) {
                 const [kind, id] = key.split(':');
                 const delta = Number(containerActionBtn.dataset.delta) || 0;
                 if (kind === 'task') {
@@ -2625,8 +2625,27 @@ const containerActionBtn = e.target.closest('[data-container-action]');
                 render();
                 return;
             }
-        }
+            if (action === 'remove' && key) {
+                const [kind, id] = key.split(':');
+                expandedContainerKey = null;
+                armedContainerMove = null;
+                if (containerMoveMenuKey === key) hideContainerMovePopover();
 
+                pushUndo('Removed from timeline');
+                if (kind === 'task') {
+                    const t = state.tasks.find((x) => String(x.id) === String(id));
+                    if (t) {
+                        t.scheduledStart = null;
+                        state.acknowledgedIds = (state.acknowledgedIds || []).filter((ackId) => String(ackId) !== String(id));
+                    }
+                } else if (kind === 'routine-block') {
+                    state.routineBlocks = state.routineBlocks.filter((b) => String(b.id) !== String(id));
+                }
+                saveState();
+                render();
+                return;
+            }
+        }
         const spineEl = e.target.closest('[data-container-spine-key]');
         if (spineEl) {
             e.preventDefault();
