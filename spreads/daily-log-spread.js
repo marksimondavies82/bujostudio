@@ -201,12 +201,38 @@ export function mount(el, ctx = {}) {
     let routineDropMode = null;
     let routineDropTargetId = null;
 
-    const saveState = () => {
+function ensureDayBucket(dateKey) {
+        if (!state.days || typeof state.days !== 'object') state.days = {};
+        if (!state.days[dateKey]) {
+            state.days[dateKey] = {
+                tasks: [],
+                routineBlocks: [],
+                acknowledgedIds: [],
+            };
+        }
+        return state.days[dateKey];
+    }
+
+    function syncActiveDayFromBucket() {
+        const key = state.activeDate || logicalDateKey();
+        const bucket = ensureDayBucket(key);
+        state.activeDate = key;
+        state.tasks = Array.isArray(bucket.tasks) ? bucket.tasks : [];
+        state.routineBlocks = Array.isArray(bucket.routineBlocks) ? bucket.routineBlocks : [];
+        state.acknowledgedIds = Array.isArray(bucket.acknowledgedIds) ? bucket.acknowledgedIds : [];
+    }
+
+    function saveState() {
+        const key = state.activeDate || logicalDateKey();
+        const bucket = ensureDayBucket(key);
+        bucket.tasks = state.tasks;
+        bucket.routineBlocks = state.routineBlocks;
+        bucket.acknowledgedIds = state.acknowledgedIds;
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch {}
         ctx.onStateChange?.(state);
-    };
+    }
 
     function clearMorphReturnTimer() {
         if (morphReturnTimer) {
@@ -926,7 +952,24 @@ function positionContainerMovePopover(key) {
 
         return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
     }
+return { startMin: plan.startMin, bumpedCount: plan.bumpedCount };
+    }
 
+    if (!state.days || typeof state.days !== 'object') {
+        const seedKey = state.activeDate || logicalDateKey();
+        state.days = {
+            [seedKey]: {
+                tasks: Array.isArray(state.tasks) ? state.tasks : [],
+                routineBlocks: Array.isArray(state.routineBlocks) ? state.routineBlocks : [],
+                acknowledgedIds: Array.isArray(state.acknowledgedIds) ? state.acknowledgedIds : [],
+            },
+        };
+    }
+    syncActiveDayFromBucket();
+
+    const todayKey = logicalDateKey();
+    if (state.activeDate !== todayKey) {
+        const carried = state.tasks
     const todayKey = logicalDateKey();
     if (state.activeDate !== todayKey) {
         const carried = state.tasks
@@ -1499,7 +1542,22 @@ function positionContainerMovePopover(key) {
         });
         saveState();
     }
+function switchToDate(nextDateKey) {
+        if (!nextDateKey || nextDateKey === state.activeDate) return;
 
+        saveState();
+        closeMorph();
+        hideContainerMovePopover();
+        expandedContainerKey = null;
+        armedContainerMove = null;
+        clearGhost();
+
+        state.activeDate = nextDateKey;
+        syncActiveDayFromBucket();
+        saveState();
+        render();
+        dayArch?.sync();
+    }
     function renderTaskRow(t) {
         const entryType = normalizeEntryType(t.type);
         const sig = entryType === 'event' ? '○' : entryType === 'note' ? '–' : '•';
