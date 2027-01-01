@@ -9,6 +9,7 @@ const MAX_COAST_VEL = 0.022;
 const ARCH_SPAN_X = STEP_PX * 1.12;
 const ARCH_DROP_RATE = 7.2;        // shallower shoulder falloff than the old 19
 const ARCH_CREST_LIFT = 0;         // keep peak aligned with the dock crest
+const CENTER_LIFT_PX = 14;         // raise slightly (e.g. 18-22) for more lift, or lower toward 0
 
 function parseDateKey(dateKey) {
     const [y, m, d] = String(dateKey || '').split('-').map(Number);
@@ -123,11 +124,11 @@ export function createDayArchSwitcher({
 
             const dateKey = addDays(anchorKey, i);
             const dt = parseDateKey(dateKey);
-            const x = delta * ARCH_SPAN_X;
+  const x = delta * ARCH_SPAN_X;
             const isCenter = dist < 0.35;
 
             // Unclamped curve: peak sits at 0 (aligned with dock crest), shoulders fall continuously.
-            const archY = dist * dist * ARCH_DROP_RATE - ARCH_CREST_LIFT;
+            const archY = dist * dist * ARCH_DROP_RATE - ARCH_CREST_LIFT - (isCenter ? CENTER_LIFT_PX : 0);
 
             const scale = isCenter
                 ? Math.max(1.22, 1.36 - dist * 0.35)
