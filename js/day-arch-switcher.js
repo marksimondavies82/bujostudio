@@ -5,10 +5,6 @@ const MIN_COAST_VEL = 0.00035;
 const FLICK_THRESHOLD_VEL = 0.0012;
 const MAX_COAST_VEL = 0.022;
 
-const ARCH_SPAN_X = STEP_PX * 1.12;
-const ARCH_RISE_MAX = 34;
-const ARCH_DROP_RATE = 8.5;
-
 function parseDateKey(dateKey) {
     const [y, m, d] = String(dateKey || '').split('-').map(Number);
     if (!y || !m || !d) return new Date();
@@ -73,8 +69,6 @@ export function createDayArchSwitcher({
     const pickerInput = triggerWrapEl.querySelector('.dl-day-picker-input');
 
     let isOpen = false;
-    let isStage1Open = false;
-    let isStage1Locked = false;
     let anchorKey = getActiveDate?.() || toDateKey(new Date());
     let scrollOffset = 0;
     let dragStartX = null;
@@ -85,7 +79,6 @@ export function createDayArchSwitcher({
     let velocityOffset = 0;
     let coastRaf = null;
     let settleTimer = null;
-    let renderRaf = null;
 
     function stopCoast() {
         if (coastRaf) {
@@ -101,26 +94,6 @@ export function createDayArchSwitcher({
         stopCoast();
     }
 
-    function releaseActivePointer(pointerId = activePointerId) {
-        if (pointerId == null) return;
-        try {
-            if (stageEl.hasPointerCapture?.(pointerId)) {
-                stageEl.releasePointerCapture(pointerId);
-            }
-        } catch {}
-    }
-
-    function cancelDrag() {
-        releaseActivePointer(activePointerId);
-        dragStartX = null;
-        lastMoveX = null;
-        activePointerId = null;
-    }
-
-    function canInteractWithArch() {
-        return isOpen && !(isStage1Open && !isStage1Locked);
-    }
-
     function syncPickerValue() {
         if (!pickerInput) return;
         pickerInput.value = anchorKey || getActiveDate?.() || toDateKey(new Date());
@@ -131,22 +104,6 @@ export function createDayArchSwitcher({
         stageEl.classList.toggle('is-open', isOpen);
         triggerWrapEl.classList.toggle('is-open', isOpen);
         triggerBtn?.setAttribute('aria-expanded', String(isOpen));
-    }
-
-    function syncShellLockState() {
-        const sheetEl = document.getElementById('bottomArchSheet');
-        const lockEl = document.getElementById('archLockBtn');
-
-        isStage1Open = Boolean(sheetEl?.classList.contains('is-stage-1'));
-        isStage1Locked = Boolean(isStage1Open && lockEl?.classList.contains('is-locked'));
-
-        document.body.classList.toggle('is-stage1-open', isStage1Open);
-        document.body.classList.toggle('is-stage1-locked', isStage1Locked);
-
-        if (isStage1Open && !isStage1Locked) {
-            clearTimers();
-            cancelDrag();
-        }
     }
 
     function renderArch() {
@@ -161,9 +118,9 @@ export function createDayArchSwitcher({
 
             const dateKey = addDays(anchorKey, i);
             const dt = parseDateKey(dateKey);
-            const x = delta * ARCH_SPAN_X;
+            const x = delta * STEP_PX;
             const isCenter = dist < 0.35;
-            const archY = -Math.max(0, ARCH_RISE_MAX - dist * dist * ARCH_DROP_RATE) - (isCenter ? 4 : 0);
+            const archY = -Math.max(0, 94 - dist * dist * 19) - (isCenter ? 8 : 0);
             const scale = isCenter
                 ? Math.max(1.22, 1.36 - dist * 0.35)
                 : Math.max(0.46, 1.12 - dist * 0.24);
@@ -197,14 +154,6 @@ export function createDayArchSwitcher({
         stageEl.innerHTML = nodes.join('');
     }
 
-    function scheduleRender() {
-        if (renderRaf) return;
-        renderRaf = requestAnimationFrame(() => {
-            renderRaf = null;
-            if (isOpen) renderArch();
-        });
-    }
-
     function scheduleSettle() {
         clearTimers();
 
@@ -223,7 +172,6 @@ export function createDayArchSwitcher({
     function jumpToDateKey(nextKey) {
         if (!nextKey) return;
         clearTimers();
-        cancelDrag();
         anchorKey = nextKey;
         scrollOffset = 0;
         syncPickerValue();
@@ -235,36 +183,32 @@ export function createDayArchSwitcher({
     function setOpen(nextOpen) {
         isOpen = Boolean(nextOpen);
         clearTimers();
-        cancelDrag();
-        syncShellLockState();
-
+        dragStartX = null;
+        lastMoveX = null;
+        activePointerId = null;
         if (isOpen) {
             anchorKey = getActiveDate?.() || anchorKey;
             scrollOffset = 0;
             syncPickerValue();
-            scheduleRender();
-        } else if (renderRaf) {
-            cancelAnimationFrame(renderRaf);
-            renderRaf = null;
-        }
+     requestAnimationFrame(renderArch);
+}
         syncVisibility();
     }
 
     function onTriggerClick(e) {
         e.stopPropagation();
-        if (isStage1Open && !isStage1Locked) return;
         setOpen(!isOpen);
     }
 
     function onTodayBtnClick(e) {
         e.stopPropagation();
-        if (!canInteractWithArch()) return;
+        if (!isOpen) return;
         jumpToDateKey(getTodayKey?.() || toDateKey(new Date()));
     }
 
     function onPickerBtnClick(e) {
         e.stopPropagation();
-        if (!canInteractWithArch() || !pickerInput) return;
+        if (!isOpen || !pickerInput) return;
         syncPickerValue();
         try {
             if (typeof pickerInput.showPicker === 'function') {
@@ -274,31 +218,24 @@ export function createDayArchSwitcher({
     }
 
     function onPickerChange() {
-        if (!canInteractWithArch()) return;
         const nextKey = pickerInput?.value;
         if (!nextKey) return;
         jumpToDateKey(nextKey);
     }
 
     function onPointerDown(e) {
-        if (!canInteractWithArch()) return;
+        if (!isOpen) return;
         clearTimers();
         dragStartX = e.clientX;
         lastMoveX = e.clientX;
         lastMoveTime = performance.now();
         dragStartOffset = scrollOffset;
         activePointerId = e.pointerId;
-        try {
-            stageEl.setPointerCapture?.(e.pointerId);
-        } catch {}
+        stageEl.setPointerCapture?.(e.pointerId);
     }
 
     function onPointerMove(e) {
         if (dragStartX === null) return;
-        if (!canInteractWithArch()) {
-            cancelDrag();
-            return;
-        }
         const now = performance.now();
         const dt = Math.max(1, now - lastMoveTime);
         const dx = e.clientX - dragStartX;
@@ -317,7 +254,7 @@ export function createDayArchSwitcher({
         let lastFrame = performance.now();
 
         const step = (now) => {
-            if (!canInteractWithArch() || dragStartX !== null) {
+            if (!isOpen || dragStartX !== null) {
                 coastRaf = null;
                 return;
             }
@@ -342,16 +279,14 @@ export function createDayArchSwitcher({
 
     function onPointerUp(e) {
         if (dragStartX === null) return;
-        const pointerId = e?.pointerId ?? activePointerId;
-        releaseActivePointer(pointerId);
+        if (activePointerId != null) {
+            try {
+                stageEl.releasePointerCapture?.(e?.pointerId ?? activePointerId);
+            } catch {}
+        }
         dragStartX = null;
         lastMoveX = null;
         activePointerId = null;
-
-        if (!canInteractWithArch()) {
-            velocityOffset = 0;
-            return;
-        }
 
         if (Math.abs(velocityOffset) > FLICK_THRESHOLD_VEL) {
             velocityOffset = Math.max(-MAX_COAST_VEL, Math.min(MAX_COAST_VEL, velocityOffset));
@@ -361,17 +296,6 @@ export function createDayArchSwitcher({
             scheduleSettle();
         }
     }
-
-    const shellObserver = new MutationObserver(syncShellLockState);
-    const sheetTarget = document.getElementById('bottomArchSheet');
-    const lockTarget = document.getElementById('archLockBtn');
-    if (sheetTarget) {
-        shellObserver.observe(sheetTarget, { attributes: true, attributeFilter: ['class'] });
-    }
-    if (lockTarget) {
-        shellObserver.observe(lockTarget, { attributes: true, attributeFilter: ['class'] });
-    }
-    syncShellLockState();
 
     triggerBtn?.addEventListener('click', onTriggerClick);
     todayBtn?.addEventListener('click', onTodayBtnClick);
@@ -386,7 +310,6 @@ export function createDayArchSwitcher({
 
     return {
         sync() {
-            syncShellLockState();
             const nextKey = getActiveDate?.();
             if (nextKey && nextKey !== anchorKey) {
                 anchorKey = nextKey;
@@ -400,13 +323,11 @@ export function createDayArchSwitcher({
         },
         destroy() {
             clearTimers();
-            cancelDrag();
-            if (renderRaf) {
-                cancelAnimationFrame(renderRaf);
-                renderRaf = null;
+            if (activePointerId != null) {
+                try {
+                    stageEl.releasePointerCapture?.(activePointerId);
+                } catch {}
             }
-            shellObserver.disconnect();
-            document.body.classList.remove('is-stage1-open', 'is-stage1-locked');
             triggerBtn?.removeEventListener('click', onTriggerClick);
             todayBtn?.removeEventListener('click', onTodayBtnClick);
             pickerBtn?.removeEventListener('click', onPickerBtnClick);
