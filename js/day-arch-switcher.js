@@ -118,9 +118,12 @@ export function createDayArchSwitcher({
 
             const dateKey = addDays(anchorKey, i);
             const dt = parseDateKey(dateKey);
-            const x = delta * STEP_PX;
-            const isCenter = dist < 0.35;
-            const archY = -Math.max(0, 94 - dist * dist * 19) - (isCenter ? 8 : 0);
+         const archSpanX = STEP_PX * 1.12; // slightly wider chord so outer days stay readable
+const archRiseMax = 34;          // gentle peak above the baseline (was 94 + 8)
+const archDropRate = 8.5;        // shallower shoulder falloff (was 19)
+const x = delta * archSpanX;
+const isCenter = dist < 0.35;
+const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter ? 4 : 0);
             const scale = isCenter
                 ? Math.max(1.22, 1.36 - dist * 0.35)
                 : Math.max(0.46, 1.12 - dist * 0.24);
