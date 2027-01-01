@@ -5,8 +5,8 @@
 
 :root {
     --dl-stage1-crest: calc(max(206px, 24dvh) + 14px);
-    --dl-arch-rest-bottom: calc(var(--arch-dock-h, 82px) + 20px);
-    --dl-arch-locked-bottom: calc(var(--dl-stage1-crest) + 24px);
+    --dl-arch-rest-bottom: calc(var(--arch-dock-h, 82px) + 28px);
+    --dl-arch-locked-bottom: calc(var(--dl-stage1-crest) + 31px);
     --dl-trigger-rest-bottom: 98px;
     --dl-trigger-locked-bottom: calc(var(--dl-stage1-crest) + 28px);
 }
