@@ -1150,21 +1150,17 @@
 .dl-day-blur.is-open { opacity: 1; }
 
 .dl-day-arch-stage {
-    --dl-stage1-crest: calc(max(206px, 24dvh) + 14px);
-    --dl-arch-curve-x: 68%;
-    --dl-arch-curve-y: 26px;
+    --dl-ref-crest: calc(max(206px, 24dvh) + 14px);
     position: fixed;
     left: 50%;
-    bottom: calc(var(--dl-stage1-crest) + 10px);
+    bottom: calc(var(--dl-ref-crest) + 10px);
     width: min(460px, 100vw);
     height: 124px;
-    border-top-left-radius: var(--dl-arch-curve-x) var(--dl-arch-curve-y);
-    border-top-right-radius: var(--dl-arch-curve-x) var(--dl-arch-curve-y);
     overflow: visible;
     background: transparent;
     border: none;
     box-shadow: none;
-    z-index: 202; /* above Stage 1 card (200), below Stage 2 expansion & dock nav */
+    z-index: 155; /* sits above .dl-day-blur (150), underneath open menu blur/sheet */
     pointer-events: none;
     opacity: 0;
     transform: translateX(-50%) translateY(18px);
