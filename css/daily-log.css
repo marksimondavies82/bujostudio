@@ -5,10 +5,16 @@
 
 :root {
     --dl-stage1-crest: calc(max(206px, 24dvh) + 14px);
-    --dl-arch-rest-bottom: calc(var(--arch-dock-h, 82px) + 40px);
-    --dl-arch-locked-bottom: calc(var(--dl-stage1-crest) + 43px);
-    --dl-trigger-rest-bottom: 98px;
-    --dl-trigger-locked-bottom: calc(var(--dl-stage1-crest) + 28px);
+
+    /* Dynamic crest clearance updated by day-arch-switcher.js */
+    --dl-dock-clearance: calc(var(--arch-dock-h, 82px) + 40px);
+    --dl-arch-gap: 0px;
+    --dl-trigger-gap: 16px;
+
+    --dl-arch-rest-bottom: calc(var(--dl-dock-clearance) + var(--dl-arch-gap));
+    --dl-arch-locked-bottom: calc(max(var(--dl-stage1-crest), var(--dl-dock-clearance)) + var(--dl-arch-gap));
+    --dl-trigger-rest-bottom: calc(var(--dl-dock-clearance) + var(--dl-trigger-gap));
+    --dl-trigger-locked-bottom: calc(max(var(--dl-stage1-crest), var(--dl-dock-clearance)) + var(--dl-trigger-gap));
 }
 
 .dl-shell {
@@ -1246,6 +1252,14 @@ body.is-stage1-locked .dl-day-trigger-wrap {
     z-index: 208;
 }
 
+/* Stage 2 / expanded timer card: return to resting position, do not track into full menu */
+body.is-dock-full .dl-day-arch-stage {
+    bottom: var(--dl-arch-rest-bottom);
+}
+body.is-dock-full .dl-day-trigger-wrap {
+    bottom: var(--dl-trigger-rest-bottom);
+}
+
 .dl-day-node {
     position: absolute;
     left: 50%;
@@ -1644,6 +1658,7 @@ body {
     overscroll-behavior: contain;
     touch-action: pan-y;
 }
+
 /* Purple text for the date selector arch */
 .dl-day-arch-stage .dl-day-node {
     color: #7c3aed;
