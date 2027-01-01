@@ -30,6 +30,10 @@ export function createEdgeSideDock({
     onSelect = null,
     onOpenChange = null,
 } = {}) {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'esd-backdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
+
     const peekRail = document.createElement('div');
     peekRail.className = 'esd-peek-rail';
     peekRail.setAttribute('aria-hidden', 'true');
@@ -46,7 +50,7 @@ export function createEdgeSideDock({
     spine.className = 'esd-spine';
     spine.setAttribute('aria-hidden', 'true');
 
-    document.body.append(peekRail, holdBeam, dock, spine);
+    document.body.append(backdrop, peekRail, holdBeam, dock, spine);
 
     let currentItems = items;
     let dragPayload = null;
@@ -136,6 +140,8 @@ export function createEdgeSideDock({
         holdBeam.style.top = `${bounds.top}px`;
         holdBeam.style.height = `${bounds.height}px`;
         isOpen = true;
+        document.body.classList.add('is-edge-dock-open');
+        backdrop.classList.add('is-open');
         dock.classList.add('is-open');
         spine.classList.add('is-open');
         peekRail.classList.add('is-dock-open');
@@ -149,6 +155,8 @@ export function createEdgeSideDock({
         const wasOpen = isOpen;
         isOpen = false;
         activeTarget = null;
+        document.body.classList.remove('is-edge-dock-open');
+        backdrop.classList.remove('is-open');
         dock.classList.remove('is-open');
         spine.classList.remove('is-open');
         peekRail.classList.remove('is-dock-open');
@@ -180,6 +188,11 @@ export function createEdgeSideDock({
         }, openAfterMs);
     }
 
+    function onBackdropClick() {
+        closeDock();
+    }
+
+    backdrop.addEventListener('click', onBackdropClick);
     renderItems();
     applyBoundsVars();
 
@@ -243,6 +256,9 @@ export function createEdgeSideDock({
         },
         destroy() {
             clearHold();
+            backdrop.removeEventListener('click', onBackdropClick);
+            document.body.classList.remove('is-edge-dock-open');
+            backdrop.remove();
             peekRail.remove();
             holdBeam.remove();
             dock.remove();
