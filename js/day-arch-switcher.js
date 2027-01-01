@@ -5,6 +5,10 @@ const MIN_COAST_VEL = 0.00035;
 const FLICK_THRESHOLD_VEL = 0.0012;
 const MAX_COAST_VEL = 0.022;
 
+const ARCH_SPAN_X = STEP_PX * 1.12;
+const ARCH_RISE_MAX = 34;
+const ARCH_DROP_RATE = 8.5;
+
 function parseDateKey(dateKey) {
     const [y, m, d] = String(dateKey || '').split('-').map(Number);
     if (!y || !m || !d) return new Date();
@@ -69,6 +73,8 @@ export function createDayArchSwitcher({
     const pickerInput = triggerWrapEl.querySelector('.dl-day-picker-input');
 
     let isOpen = false;
+    let isStage1Open = false;
+    let isStage1Locked = false;
     let anchorKey = getActiveDate?.() || toDateKey(new Date());
     let scrollOffset = 0;
     let dragStartX = null;
@@ -79,6 +85,7 @@ export function createDayArchSwitcher({
     let velocityOffset = 0;
     let coastRaf = null;
     let settleTimer = null;
+    let renderRaf = null;
 
     function stopCoast() {
         if (coastRaf) {
@@ -94,6 +101,26 @@ export function createDayArchSwitcher({
         stopCoast();
     }
 
+    function releaseActivePointer(pointerId = activePointerId) {
+        if (pointerId == null) return;
+        try {
+            if (stageEl.hasPointerCapture?.(pointerId)) {
+                stageEl.releasePointerCapture(pointerId);
+            }
+        } catch {}
+    }
+
+    function cancelDrag() {
+        releaseActivePointer(activePointerId);
+        dragStartX = null;
+        lastMoveX = null;
+        activePointerId = null;
+    }
+
+    function canInteractWithArch() {
+        return isOpen && !(isStage1Open && !isStage1Locked);
+    }
+
     function syncPickerValue() {
         if (!pickerInput) return;
         pickerInput.value = anchorKey || getActiveDate?.() || toDateKey(new Date());
@@ -104,6 +131,22 @@ export function createDayArchSwitcher({
         stageEl.classList.toggle('is-open', isOpen);
         triggerWrapEl.classList.toggle('is-open', isOpen);
         triggerBtn?.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    function syncShellLockState() {
+        const sheetEl = document.getElementById('bottomArchSheet');
+        const lockEl = document.getElementById('archLockBtn');
+
+        isStage1Open = Boolean(sheetEl?.classList.contains('is-stage-1'));
+        isStage1Locked = Boolean(isStage1Open && lockEl?.classList.contains('is-locked'));
+
+        document.body.classList.toggle('is-stage1-open', isStage1Open);
+        document.body.classList.toggle('is-stage1-locked', isStage1Locked);
+
+        if (isStage1Open && !isStage1Locked) {
+            clearTimers();
+            cancelDrag();
+        }
     }
 
     function renderArch() {
@@ -118,12 +161,9 @@ export function createDayArchSwitcher({
 
             const dateKey = addDays(anchorKey, i);
             const dt = parseDateKey(dateKey);
-         const archSpanX = STEP_PX * 1.12; // slightly wider chord so outer days stay readable
-const archRiseMax = 34;          // gentle peak above the baseline (was 94 + 8)
-const archDropRate = 8.5;        // shallower shoulder falloff (was 19)
-const x = delta * archSpanX;
-const isCenter = dist < 0.35;
-const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter ? 4 : 0);
+            const x = delta * ARCH_SPAN_X;
+            const isCenter = dist < 0.35;
+            const archY = -Math.max(0, ARCH_RISE_MAX - dist * dist * ARCH_DROP_RATE) - (isCenter ? 4 : 0);
             const scale = isCenter
                 ? Math.max(1.22, 1.36 - dist * 0.35)
                 : Math.max(0.46, 1.12 - dist * 0.24);
@@ -157,6 +197,14 @@ const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter
         stageEl.innerHTML = nodes.join('');
     }
 
+    function scheduleRender() {
+        if (renderRaf) return;
+        renderRaf = requestAnimationFrame(() => {
+            renderRaf = null;
+            if (isOpen) renderArch();
+        });
+    }
+
     function scheduleSettle() {
         clearTimers();
 
@@ -175,6 +223,7 @@ const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter
     function jumpToDateKey(nextKey) {
         if (!nextKey) return;
         clearTimers();
+        cancelDrag();
         anchorKey = nextKey;
         scrollOffset = 0;
         syncPickerValue();
@@ -186,32 +235,36 @@ const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter
     function setOpen(nextOpen) {
         isOpen = Boolean(nextOpen);
         clearTimers();
-        dragStartX = null;
-        lastMoveX = null;
-        activePointerId = null;
+        cancelDrag();
+        syncShellLockState();
+
         if (isOpen) {
             anchorKey = getActiveDate?.() || anchorKey;
             scrollOffset = 0;
             syncPickerValue();
-     requestAnimationFrame(renderArch);
-}
+            scheduleRender();
+        } else if (renderRaf) {
+            cancelAnimationFrame(renderRaf);
+            renderRaf = null;
+        }
         syncVisibility();
     }
 
     function onTriggerClick(e) {
         e.stopPropagation();
+        if (isStage1Open && !isStage1Locked) return;
         setOpen(!isOpen);
     }
 
     function onTodayBtnClick(e) {
         e.stopPropagation();
-        if (!isOpen) return;
+        if (!canInteractWithArch()) return;
         jumpToDateKey(getTodayKey?.() || toDateKey(new Date()));
     }
 
     function onPickerBtnClick(e) {
         e.stopPropagation();
-        if (!isOpen || !pickerInput) return;
+        if (!canInteractWithArch() || !pickerInput) return;
         syncPickerValue();
         try {
             if (typeof pickerInput.showPicker === 'function') {
@@ -221,24 +274,31 @@ const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter
     }
 
     function onPickerChange() {
+        if (!canInteractWithArch()) return;
         const nextKey = pickerInput?.value;
         if (!nextKey) return;
         jumpToDateKey(nextKey);
     }
 
     function onPointerDown(e) {
-        if (!isOpen) return;
+        if (!canInteractWithArch()) return;
         clearTimers();
         dragStartX = e.clientX;
         lastMoveX = e.clientX;
         lastMoveTime = performance.now();
         dragStartOffset = scrollOffset;
         activePointerId = e.pointerId;
-        stageEl.setPointerCapture?.(e.pointerId);
+        try {
+            stageEl.setPointerCapture?.(e.pointerId);
+        } catch {}
     }
 
     function onPointerMove(e) {
         if (dragStartX === null) return;
+        if (!canInteractWithArch()) {
+            cancelDrag();
+            return;
+        }
         const now = performance.now();
         const dt = Math.max(1, now - lastMoveTime);
         const dx = e.clientX - dragStartX;
@@ -257,7 +317,7 @@ const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter
         let lastFrame = performance.now();
 
         const step = (now) => {
-            if (!isOpen || dragStartX !== null) {
+            if (!canInteractWithArch() || dragStartX !== null) {
                 coastRaf = null;
                 return;
             }
@@ -282,14 +342,16 @@ const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter
 
     function onPointerUp(e) {
         if (dragStartX === null) return;
-        if (activePointerId != null) {
-            try {
-                stageEl.releasePointerCapture?.(e?.pointerId ?? activePointerId);
-            } catch {}
-        }
+        const pointerId = e?.pointerId ?? activePointerId;
+        releaseActivePointer(pointerId);
         dragStartX = null;
         lastMoveX = null;
         activePointerId = null;
+
+        if (!canInteractWithArch()) {
+            velocityOffset = 0;
+            return;
+        }
 
         if (Math.abs(velocityOffset) > FLICK_THRESHOLD_VEL) {
             velocityOffset = Math.max(-MAX_COAST_VEL, Math.min(MAX_COAST_VEL, velocityOffset));
@@ -299,6 +361,17 @@ const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter
             scheduleSettle();
         }
     }
+
+    const shellObserver = new MutationObserver(syncShellLockState);
+    const sheetTarget = document.getElementById('bottomArchSheet');
+    const lockTarget = document.getElementById('archLockBtn');
+    if (sheetTarget) {
+        shellObserver.observe(sheetTarget, { attributes: true, attributeFilter: ['class'] });
+    }
+    if (lockTarget) {
+        shellObserver.observe(lockTarget, { attributes: true, attributeFilter: ['class'] });
+    }
+    syncShellLockState();
 
     triggerBtn?.addEventListener('click', onTriggerClick);
     todayBtn?.addEventListener('click', onTodayBtnClick);
@@ -313,6 +386,7 @@ const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter
 
     return {
         sync() {
+            syncShellLockState();
             const nextKey = getActiveDate?.();
             if (nextKey && nextKey !== anchorKey) {
                 anchorKey = nextKey;
@@ -326,11 +400,13 @@ const archY = -Math.max(0, archRiseMax - dist * dist * archDropRate) - (isCenter
         },
         destroy() {
             clearTimers();
-            if (activePointerId != null) {
-                try {
-                    stageEl.releasePointerCapture?.(activePointerId);
-                } catch {}
+            cancelDrag();
+            if (renderRaf) {
+                cancelAnimationFrame(renderRaf);
+                renderRaf = null;
             }
+            shellObserver.disconnect();
+            document.body.classList.remove('is-stage1-open', 'is-stage1-locked');
             triggerBtn?.removeEventListener('click', onTriggerClick);
             todayBtn?.removeEventListener('click', onTodayBtnClick);
             pickerBtn?.removeEventListener('click', onPickerBtnClick);
