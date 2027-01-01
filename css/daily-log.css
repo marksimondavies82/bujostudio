@@ -1149,12 +1149,40 @@
 }
 .dl-day-blur.is-open { opacity: 1; }
 
+.dl-day-arch-stage {
+    --dl-stage1-crest: calc(max(206px, 24dvh) + 14px);
+    --dl-arch-curve-x: 52%;
+    --dl-arch-curve-y: 30px; /* matches Stage 1 curvature without linking state */
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--dl-stage1-crest) + 18px);
+    width: min(430px, 100vw);
+    height: 174px; /* slightly shorter/tighter dome than the original 188px */
+    border-top-left-radius: var(--dl-arch-curve-x) var(--dl-arch-curve-y);
+    border-top-right-radius: var(--dl-arch-curve-x) var(--dl-arch-curve-y);
+    z-index: 204;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px);
+    transition:
+        opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    touch-action: none;
+    user-select: none;
+}
+.dl-day-arch-stage.is-open {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+    cursor: grab;
+}
+
 .dl-day-settle-badge {
     position: fixed;
     left: 50%;
-    bottom: 224px;
+    bottom: calc(max(206px, 24dvh) + 204px);
     transform: translateX(-50%);
-    z-index: 156;
+    z-index: 205;
     font-size: 11px;
     font-weight: 700;
     color: var(--ink-primary);
@@ -1167,27 +1195,6 @@
     transition: opacity 160ms ease;
 }
 .dl-day-settle-badge.is-visible { opacity: 1; }
-
-.dl-day-arch-stage {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 84px;
-    height: 188px;
-    z-index: 162;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-    touch-action: none;
-    user-select: none;
-}
-.dl-day-arch-stage.is-open {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-    cursor: grab;
-}
 
 .dl-day-node {
     position: absolute;
