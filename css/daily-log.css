@@ -1151,13 +1151,13 @@
 
 .dl-day-arch-stage {
     --dl-stage1-crest: calc(max(206px, 24dvh) + 14px);
-    --dl-arch-curve-x: 52%;
-    --dl-arch-curve-y: 30px; /* matches Stage 1 curvature without linking state */
+    --dl-arch-curve-x: 50%;
+    --dl-arch-curve-y: 62px; /* matches Stage 1 curvature without linking state */
     position: fixed;
     left: 50%;
     bottom: calc(var(--dl-stage1-crest) + 18px);
     width: min(430px, 100vw);
-    height: 100px; /* slightly shorter/tighter dome than the original 188px */
+    height: 176px; /* slightly shorter/tighter dome than the original 188px */
     border-top-left-radius: var(--dl-arch-curve-x) var(--dl-arch-curve-y);
     border-top-right-radius: var(--dl-arch-curve-x) var(--dl-arch-curve-y);
     z-index: 204;
