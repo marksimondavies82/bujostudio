@@ -1,5 +1,6 @@
 import { createSpreadContainer, acquireSpreadScrollLock, BUJO_ICONS } from '../js/spread-shell.js';
-import { createMigrationTray } from '../js/migration-tray.js';
+import { createEdgeSideDock } from '../js/edge-side-dock.js';
+import { splitMigrationActions } from '../js/migration-actions.js';
 import { createDayArchSwitcher } from '../js/day-arch-switcher.js';
 
 const STORAGE_KEY = 'bujo_daily_log_v1';
@@ -88,6 +89,7 @@ function normalizeEntryType(type) {
     if (type === 'event' || type === 'note' || type === 'routine') return type;
     return 'task';
 }
+
 function normalizeDateKey(key) {
     const match = String(key || '').trim().match(/^(\d{4}-\d{2}-\d{2})/);
     return match ? match[1] : '';
@@ -120,6 +122,7 @@ function buildDateIndicatorSets(source) {
 
     return { taskDates, eventDates };
 }
+
 function defaultState() {
     return {
         activeDate: logicalDateKey(),
@@ -215,21 +218,19 @@ export function mount(el, ctx = {}) {
     let hintEl = null;
     let scrollRaf = null;
     let lastPointer = null;
-    let pendingMigrationSnap = null;
     let pausedPopoverEl = null;
-  let containerMovePopoverEl = null;
+    let containerMovePopoverEl = null;
     let containerMoveMenuKey = null;
-    let armedContainerMove = null; 
+    let armedContainerMove = null;
     let expandedContainerKey = null;
 
-   
     let morphKind = null;
     let morphSourceCol = null;
     let morphCloseTimer = null;
     let morphReturnTimer = null;
     let morphBackdropEl = null;
     let morphCardEl = null;
-let morphEntryType = null;
+    let morphEntryType = null;
     let routineDropMode = null;
     let routineDropTargetId = null;
 
@@ -516,7 +517,7 @@ let morphEntryType = null;
         });
     }
 
-function closeMorph({ returnToTasks = false } = {}) {
+    function closeMorph({ returnToTasks = false } = {}) {
         clearMorphReturnTimer();
         if (!morphCardEl || morphCardEl.hidden) return;
 
@@ -570,6 +571,7 @@ function closeMorph({ returnToTasks = false } = {}) {
         morphCardEl.addEventListener('transitionend', finish);
         const fallbackTimer = setTimeout(finish, 340);
     }
+
     function destroyMorphNodes() {
         clearMorphReturnTimer();
         if (morphCloseTimer) {
@@ -619,7 +621,7 @@ function closeMorph({ returnToTasks = false } = {}) {
         if (containerMovePopoverEl) containerMovePopoverEl.hidden = true;
     }
 
-function positionContainerMovePopover(key) {
+    function positionContainerMovePopover(key) {
         const pop = ensureContainerMovePopover();
         const card =
             body.querySelector(`[data-block-key="${key}"]`) ||
@@ -637,7 +639,6 @@ function positionContainerMovePopover(key) {
             : q('#dlTimelineWrap');
         const tr = tlWrap?.getBoundingClientRect();
 
-        // Keep clear of the spread header / sticky top bar
         const headerEl =
             el.closest('.spread-shell')?.querySelector('.spread-header') ||
             document.querySelector('.spread-header');
@@ -702,8 +703,10 @@ function positionContainerMovePopover(key) {
         body.querySelectorAll('.dl-col-pill.is-drag-expanded').forEach((n) => n.classList.remove('is-drag-expanded'));
     }
 
+    let edgeDockOpen = false;
+
     function handleDragColDwell(clientX, clientY) {
-        if (!drag || migrationTray.isOpen()) {
+        if (!drag || edgeDockOpen) {
             clearColHoverDwell();
             return;
         }
@@ -729,7 +732,7 @@ function positionContainerMovePopover(key) {
         lastHoveredCol = col;
         clearTimeout(colHoverTimer);
         colHoverTimer = setTimeout(() => {
-            if (!drag || migrationTray.isOpen()) return;
+            if (!drag || edgeDockOpen) return;
             body.querySelectorAll('.dl-col-pill.is-drag-expanded').forEach((n) => n.classList.remove('is-drag-expanded'));
             pill.classList.add('is-drag-expanded');
             if (col === 1) {
@@ -811,7 +814,7 @@ function positionContainerMovePopover(key) {
     }
 
     function updateHoverScoop(clientX, clientY) {
-        if (!drag || drag.kind !== 'task' || drag.sourceCol !== 0 || migrationTray.isOpen()) {
+        if (!drag || drag.kind !== 'task' || drag.sourceCol !== 0 || edgeDockOpen) {
             lastScoopSample = null;
             stopScoopDwell();
             return;
@@ -1099,89 +1102,114 @@ function positionContainerMovePopover(key) {
         }
     }
 
-    const migrationTray = createMigrationTray({
-        getPinnedIds: () => {
-            try {
-                const saved = JSON.parse(localStorage.getItem('bujo_migration_pinned_ids') || 'null');
-                return Array.isArray(saved) ? saved : undefined;
-            } catch {
-                return undefined;
-            }
-        },
-        renderIcon: (name) => BUJO_ICONS?.[name] || '',
-        onAfterClose: () => {
-            pendingBatchIds = null;
-            clearGhost();
-            if (window.innerWidth <= 820 && state.activeCol !== 0) {
-                setCol(0);
-            }
-        },
-        onCommit: ({ action, task, payload }) => {
-            if (!task) return;
-            pendingMigrationSnap = snapshotState();
+    const pinnedIds = (() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem('bujo_migration_pinned_ids') || 'null');
+            return Array.isArray(saved) ? saved : undefined;
+        } catch {
+            return undefined;
+        }
+    })();
 
-            const batchIds = Array.isArray(pendingBatchIds) && pendingBatchIds.length
-                ? pendingBatchIds
-                : [task.id];
+    const { grid, overflow } = splitMigrationActions(pinnedIds);
+    const dockItems = [
+        ...grid.map((a) => ({
+            id: a.id,
+            label: a.label,
+            sub: a.kind === 'quick-card' ? 'Choose timing / options' : 'Apply immediately',
+            tone: a.id === 'pause' ? 'amber' : a.tone,
+            action: a,
+        })),
+        ...(overflow.length ? [{ divider: true }] : []),
+        ...overflow.map((a) => ({
+            id: a.id,
+            label: a.label,
+            sub: a.kind === 'quick-card' ? 'Choose timing / options' : 'Apply immediately',
+            tone: a.id === 'pause' ? 'amber' : a.tone,
+            action: a,
+        })),
+    ];
+
+    const edgeDock = createEdgeSideDock({
+        title: 'Migrate to',
+        items: dockItems,
+        edgeZonePx: EDGE_PX,
+        onOpenChange(isOpen) {
+            edgeDockOpen = isOpen;
+            if (isOpen) {
+                clearLeftDwell();
+                clearColHoverDwell();
+                if (state.pausedOpen) {
+                    state.pausedOpen = false;
+                }
+                hideContainerMovePopover();
+            } else {
+                pendingBatchIds = null;
+                clearGhost();
+                if (window.innerWidth <= 820 && state.activeCol !== 0) {
+                    setCol(0);
+                }
+            }
+        },
+        onSelect(chosen, payload) {
+            const action = chosen?.action || chosen;
+            const batch = Array.isArray(payload) && payload.length
+                ? payload
+                : (drag?.item ? [drag.item] : []);
+            const primaryTask = batch[0] || drag?.item;
+            if (!action || !primaryTask) return;
+
+            const batchIds = batch.map((t) => t.id);
             const targets = state.tasks.filter((t) => batchIds.includes(t.id));
             if (!targets.length) return;
+
+            const snap = snapshotState();
+            const payloadMeta = { mode: 'tomorrow', label: 'Tomorrow' };
 
             if (action.id === 'delete') {
                 const idSet = new Set(batchIds);
                 state.tasks = state.tasks.filter((t) => !idSet.has(t.id));
             } else if (action.id === 'someday') {
-                targets.forEach((target) => {
-                    target.status = 'someday';
-                    target.scheduledStart = null;
-                });
+                targets.forEach((t) => { t.status = 'someday'; t.scheduledStart = null; });
             } else if (action.id === 'pause') {
                 const now = Date.now();
-                targets.forEach((target) => {
-                    target.status = 'paused';
-                    target.scheduledStart = null;
-                    target.pausedAt = now;
-                    delete target.pausedUntil;
+                targets.forEach((t) => {
+                    t.status = 'paused';
+                    t.scheduledStart = null;
+                    t.pausedAt = now;
+                    delete t.pausedUntil;
                 });
             } else if (action.id === 'reschedule') {
-                const nextTarget = payload || { mode: 'tomorrow', label: 'Tomorrow' };
-                targets.forEach((target) => {
-                    target.status = 'rescheduled';
-                    target.scheduledStart = null;
-                    target.carriedDays = (target.carriedDays || 0) + 1;
-                    target.rescheduleTarget = nextTarget;
+                targets.forEach((t) => {
+                    t.status = 'rescheduled';
+                    t.scheduledStart = null;
+                    t.carriedDays = (t.carriedDays || 0) + 1;
+                    t.rescheduleTarget = payloadMeta;
                 });
             } else if (action.id === 'note') {
-                targets.forEach((target) => {
-                    target.type = 'note';
-                    target.scheduledStart = null;
-                });
+                targets.forEach((t) => { t.type = 'note'; t.scheduledStart = null; });
             } else if (action.id === 'duplicate') {
-                targets.slice().reverse().forEach((target, idx) => {
-                    state.tasks.unshift({
-                        ...target,
-                        id: `t_${Date.now()}_${idx}`,
-                        scheduledStart: null,
-                    });
+                targets.slice().reverse().forEach((t, idx) => {
+                    state.tasks.unshift({ ...t, id: `t_${Date.now()}_${idx}`, scheduledStart: null });
                 });
             } else if (action.id === 'waiting') {
-                targets.forEach((target) => {
-                    target.status = 'waiting';
-                    target.scheduledStart = null;
-                });
+                targets.forEach((t) => { t.status = 'waiting'; t.scheduledStart = null; });
             }
+
+            const undoLabel = targets.length > 1
+                ? `${action.label} · ${targets.length} tasks`
+                : action.onApply?.(primaryTask, payloadMeta)?.undoLabel || `${action.label} "${primaryTask.title}"`;
 
             pendingBatchIds = null;
             saveState();
             render();
             checkDayClear();
+            notifyDock('undo', undoLabel, () => restoreSnapshot(snap));
         },
-        onUndoToast: ({ label }) => {
-            if (!label || !pendingMigrationSnap) return;
-            const snap = pendingMigrationSnap;
-            pendingMigrationSnap = null;
-            const suffix = label.startsWith('Batch ') ? '' : label;
-            notifyDock('undo', suffix || label, () => restoreSnapshot(snap));
-        },
+    });
+
+    const offRouteChange = ctx.hub?.on?.('route:change', () => {
+        edgeDock.cancel();
     });
 
     function isDayCleared() {
@@ -1594,7 +1622,7 @@ function positionContainerMovePopover(key) {
         saveState();
     }
 
-let indicatorSets = { taskDates: new Set(), eventDates: new Set() };
+    let indicatorSets = { taskDates: new Set(), eventDates: new Set() };
 
     const dayArch = createDayArchSwitcher({
         getActiveDate: () => state.activeDate || logicalDateKey(),
@@ -1615,10 +1643,7 @@ let indicatorSets = { taskDates: new Set(), eventDates: new Set() };
 
     refreshDayArchIndicators(state);
 
-
-    
-        
-function switchToDate(nextDateKey) {
+    function switchToDate(nextDateKey) {
         if (!nextDateKey || nextDateKey === state.activeDate) return;
 
         saveState();
@@ -1634,6 +1659,7 @@ function switchToDate(nextDateKey) {
         render();
         dayArch?.sync();
     }
+
     function renderTaskRow(t) {
         const entryType = normalizeEntryType(t.type);
         const sig = entryType === 'event' ? '○' : entryType === 'note' ? '–' : '•';
@@ -1743,7 +1769,7 @@ function switchToDate(nextDateKey) {
             })),
         ];
 
-const blocksHtml = blocks.map((b) => {
+        const blocksHtml = blocks.map((b) => {
             const top = ((b.start - START_HOUR * 60) / 60) * HOUR_PX;
             const height = Math.max(30, (b.dur / 60) * HOUR_PX - 2);
             const blockKind = b.kind === 'task' ? 'task' : 'routine-block';
@@ -1783,30 +1809,30 @@ const blocksHtml = blocks.map((b) => {
                                 <span class="dl-container-spine-title">${escapeHtml(b.title)}</span>
                                 ${isExpanded ? `<button type="button" class="dl-spine-btn" style="width:auto;padding:2px 6px;" data-container-action="collapse">×</button>` : ''}
                             </div>
-           <div class="dl-container-spine-controls">
-    <button
-        type="button"
-        class="dl-spine-btn ${isArmed && armedContainerMove?.mode === 'block' ? 'is-active' : ''}"
-        data-container-action="arm-block"
-        data-block-key="${blockKey}"
-    >Move: Block only</button>
-    <button
-        type="button"
-        class="dl-spine-btn ${isArmed && armedContainerMove?.mode === 'with-contents' ? 'is-active' : ''}"
-        data-container-action="arm-with-contents"
-        data-block-key="${blockKey}"
-    >Move: Block + tasks</button>
-    <div class="dl-spine-dur-row">
-        <button type="button" class="dl-spine-btn" data-container-action="dur-delta" data-block-key="${blockKey}" data-delta="-30">-30m</button>
-        <button type="button" class="dl-spine-btn" data-container-action="dur-delta" data-block-key="${blockKey}" data-delta="30">+30m</button>
-    </div>
-    <button
-        type="button"
-        class="dl-spine-btn"
-        data-container-action="remove"
-        data-block-key="${blockKey}"
-    >Remove</button>
-</div>
+                            <div class="dl-container-spine-controls">
+                                <button
+                                    type="button"
+                                    class="dl-spine-btn ${isArmed && armedContainerMove?.mode === 'block' ? 'is-active' : ''}"
+                                    data-container-action="arm-block"
+                                    data-block-key="${blockKey}"
+                                >Move: Block only</button>
+                                <button
+                                    type="button"
+                                    class="dl-spine-btn ${isArmed && armedContainerMove?.mode === 'with-contents' ? 'is-active' : ''}"
+                                    data-container-action="arm-with-contents"
+                                    data-block-key="${blockKey}"
+                                >Move: Block + tasks</button>
+                                <div class="dl-spine-dur-row">
+                                    <button type="button" class="dl-spine-btn" data-container-action="dur-delta" data-block-key="${blockKey}" data-delta="-30">-30m</button>
+                                    <button type="button" class="dl-spine-btn" data-container-action="dur-delta" data-block-key="${blockKey}" data-delta="30">+30m</button>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="dl-spine-btn"
+                                    data-container-action="remove"
+                                    data-block-key="${blockKey}"
+                                >Remove</button>
+                            </div>
                         </div>
                     ` : `
                         <div class="flex items-center justify-between gap-2">
@@ -1821,6 +1847,7 @@ const blocksHtml = blocks.map((b) => {
                 </div>
             `;
         }).join('');
+
         const timelineEl = q('#dlTimeline');
         if (timelineEl) {
             timelineEl.classList.toggle('has-slot-container', blocks.some((b) => b.isContainer));
@@ -1840,6 +1867,7 @@ const blocksHtml = blocks.map((b) => {
                 }
             }
         }
+
         q('#dlRoutineList').innerHTML = state.routines.map((r) => {
             const placed = state.routineBlocks.find((b) => b.routineId === r.id);
             const itemCount = Array.isArray(r.items) ? r.items.length : 0;
@@ -1907,7 +1935,7 @@ const blocksHtml = blocks.map((b) => {
         const root = targetTimelineEl || q('#dlTimeline');
         if (!root) return;
 
- const isExistingBlock = drag.kind === 'routine-block' || (drag.kind === 'task' && drag.item.scheduledStart != null);
+        const isExistingBlock = drag.kind === 'routine-block' || (drag.kind === 'task' && drag.item.scheduledStart != null);
         if (isExistingBlock) {
             const movingKey = `${drag.kind}:${drag.id}`;
             const movingEl = root.querySelector(`[data-block-key="${movingKey}"]`);
@@ -1926,7 +1954,7 @@ const blocksHtml = blocks.map((b) => {
         }
     }
 
-function tickAutoScroll() {
+    function tickAutoScroll() {
         if (!drag || !lastPointer) {
             scrollRaf = null;
             return;
@@ -1971,8 +1999,6 @@ function tickAutoScroll() {
         scrollRaf = requestAnimationFrame(tickAutoScroll);
     }
 
-
-
     function beginDrag(e, kind, id) {
         const handle = e.target?.closest?.('[data-drag-kind]');
         if (!handle) return;
@@ -1997,6 +2023,9 @@ function tickAutoScroll() {
         clearMorphReturnTimer();
         pendingBatchIds = null;
         clearGhost();
+        if (kind === 'task' && !item.isContainer) {
+            edgeDock.setContext({ count: 1, payload: [item] });
+        }
         clearLeftDwell();
         stopAutoScroll();
 
@@ -2020,10 +2049,9 @@ function tickAutoScroll() {
         const sourceColAttr = handle?.closest('.dl-col')?.dataset.col;
         const sourceCol = sourceColAttr != null ? Number(sourceColAttr) : state.activeCol;
         const sourceRect = sourceRow ? sourceRow.getBoundingClientRect() : null;
-            if (sourceRow) {
-    sourceRow.classList.add('is-source-lifted');
-}
-        
+        if (sourceRow) {
+            sourceRow.classList.add('is-source-lifted');
+        }
 
         const ghost = document.createElement('div');
         ghost.className = `dl-drag-ghost dl-ghost dl-type-${entryType}`;
@@ -2173,7 +2201,7 @@ function tickAutoScroll() {
 
         updateHoverScoop(e.clientX, e.clientY);
 
-if (overTimeline && tlWrap && dropInd) {
+        if (overTimeline && tlWrap && dropInd) {
             const hPx = Math.max(30, (drag.durationMin / 60) * HOUR_PX);
             const relY = e.clientY - r.top + tlWrap.scrollTop;
             const raw = START_HOUR * 60 + (relY / HOUR_PX) * 60;
@@ -2251,38 +2279,25 @@ if (overTimeline && tlWrap && dropInd) {
         const inLeft = e.clientX < EDGE_PX;
         q('#dlEdgeLeft')?.classList.toggle('is-active', inLeft && drag.sourceCol === 0 && drag.kind === 'task');
 
-        if (migrationTray.isOpen()) {
-            clearLeftDwell();
-            migrationTray.updateHover(e.clientX, e.clientY);
-            return;
-        }
-
-        const canMigrateLeft = inLeft && drag.kind === 'task' && drag.sourceCol === 0 && state.activeCol === 0 && !drag.isContainer;
+        const canMigrateLeft = drag.kind === 'task' && drag.sourceCol === 0 && state.activeCol === 0 && !drag.isContainer;
         if (canMigrateLeft) {
-            const migrateDwellMs = drag.startX < EDGE_PX * 2.5 ? 700 : 320;
-            if (!leftDwellTimer) {
-                leftDwellTimer = setTimeout(() => {
-                    leftDwellTimer = null;
-                    if (
-                        drag?.kind === 'task' &&
-                        drag.sourceCol === 0 &&
-                        lastPointer &&
-                        lastPointer.clientX < EDGE_PX &&
-                        !migrationTray.isOpen()
-                    ) {
-                        pendingBatchIds = getDraggedBatch().map((t) => t.id);
-                        migrationTray.open(drag.item, drag.ghost);
-                    }
-                }, migrateDwellMs);
+            const batch = getDraggedBatch();
+            pendingBatchIds = batch.map((t) => t.id);
+            edgeDock.setContext({ count: batch.length, payload: batch });
+            const { isOpen, dockRect } = edgeDock.updateDrag(e.clientX, e.clientY, batch);
+            drag.ghost?.classList.toggle('is-over-dock', isOpen && e.clientX <= dockRect.right + 12);
+            if (isOpen) {
+                clearLeftDwell();
+                return;
             }
-            return;
+        } else if (edgeDockOpen) {
+            edgeDock.cancel();
         }
 
         clearLeftDwell();
     }
 
-    function onDragEnd(e) {
-        let keepTraySession = false;
+    function onDragEnd() {
         const activeMorphKind = morphCardEl && !morphCardEl.hidden ? morphKind : null;
         const activeRoutineMode = routineDropMode;
         const activeRoutineTargetId = routineDropTargetId;
@@ -2311,17 +2326,11 @@ if (overTimeline && tlWrap && dropInd) {
             const batch = getDraggedBatch();
             const isMultiTask = drag.kind === 'task' && batch.length > 1;
 
-            if (migrationTray.isOpen()) {
-                const clientX = e?.clientX ?? lastPointer?.clientX ?? 0;
-                const clientY = e?.clientY ?? lastPointer?.clientY ?? 0;
-                pendingBatchIds = batch.map((t) => t.id);
-                const handled = migrationTray.handleDrop(clientX, clientY, drag.ghost);
-                if (handled) {
-                    keepTraySession = true;
-                    return;
-                }
-                pendingBatchIds = null;
+            if (edgeDockOpen) {
+                edgeDock.finishDrag();
+                return;
             }
+            edgeDock.cancel();
 
             if (activeMorphKind === 'routines' && drag.kind === 'task' && activeRoutineMode) {
                 if (activeRoutineMode === 'existing') {
@@ -2514,10 +2523,8 @@ if (overTimeline && tlWrap && dropInd) {
                     drag.captureEl.releasePointerCapture?.(drag.pointerId);
                 } catch {}
             }
-            if (!keepTraySession) {
-                pendingBatchIds = null;
-                clearGhost();
-            }
+            pendingBatchIds = null;
+            clearGhost();
             drag = null;
             lastPointer = null;
             window.removeEventListener('pointermove', onDragMove, { passive: false });
@@ -2719,7 +2726,7 @@ if (overTimeline && tlWrap && dropInd) {
     document.addEventListener('click', onDocumentClick);
 
     const onBodyClick = (e) => {
-const containerActionBtn = e.target.closest('[data-container-action]');
+        const containerActionBtn = e.target.closest('[data-container-action]');
         if (containerActionBtn) {
             e.preventDefault();
             e.stopPropagation();
@@ -2747,7 +2754,7 @@ const containerActionBtn = e.target.closest('[data-container-action]');
                 render();
                 return;
             }
-  if (action === 'dur-delta' && key) {
+            if (action === 'dur-delta' && key) {
                 const [kind, id] = key.split(':');
                 const delta = Number(containerActionBtn.dataset.delta) || 0;
                 if (kind === 'task') {
@@ -2782,6 +2789,7 @@ const containerActionBtn = e.target.closest('[data-container-action]');
                 return;
             }
         }
+
         const spineEl = e.target.closest('[data-container-spine-key]');
         if (spineEl) {
             e.preventDefault();
@@ -2792,6 +2800,7 @@ const containerActionBtn = e.target.closest('[data-container-action]');
             render();
             return;
         }
+
         const taskPlusBtn = e.target.closest('[data-dl-task-plus]');
         if (taskPlusBtn) {
             e.stopPropagation();
@@ -2837,7 +2846,7 @@ const containerActionBtn = e.target.closest('[data-container-action]');
             return;
         }
 
-const unblockBtn = e.target.closest('[data-unblock-id]');
+        const unblockBtn = e.target.closest('[data-unblock-id]');
         if (unblockBtn) {
             e.preventDefault();
             e.stopPropagation();
@@ -2862,17 +2871,17 @@ const unblockBtn = e.target.closest('[data-unblock-id]');
         }
     };
 
-const onBodyPointerDown = (e) => {
-    const containerDrag = e.target.closest('[data-container-drag-key]');
-    if (containerDrag) {
-        beginDrag(e, 'task', containerDrag.dataset.dragId);
-        return;
-    }
-    if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], [data-dl-task-plus], [data-container-action], [data-container-spine-key], [data-container-move-key], #dlContainerMovePopover, #dlPausedWrap, #dlPausedBody')) return;
-    const handle = e.target.closest('[data-drag-kind]');
-    if (!handle) return;
-    beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
-};
+    const onBodyPointerDown = (e) => {
+        const containerDrag = e.target.closest('[data-container-drag-key]');
+        if (containerDrag) {
+            beginDrag(e, 'task', containerDrag.dataset.dragId);
+            return;
+        }
+        if (e.target.closest('[data-unblock-id], [data-toggle-id], [data-unpause-id], [data-focus-id], [data-dl-task-plus], [data-container-action], [data-container-spine-key], [data-container-move-key], #dlContainerMovePopover, #dlPausedWrap, #dlPausedBody')) return;
+        const handle = e.target.closest('[data-drag-kind]');
+        if (!handle) return;
+        beginDrag(e, handle.dataset.dragKind, handle.dataset.dragId);
+    };
 
     body.addEventListener('click', onBodyClick);
     body.addEventListener('pointerdown', onBodyPointerDown);
@@ -2896,25 +2905,4 @@ const onBodyPointerDown = (e) => {
             } catch {}
         }
 
-        pendingBatchIds = null;
-        armedContainerMove = null;
-        migrationTray.close();
-        destroyPausedPopover();
-        destroyContainerMovePopover();
-        destroyMorphNodes();
-        dayArch?.close()
-        dayArch?.destroy()
-        clearGhost();
-        drag = null;
-        lastPointer = null;
-        body.removeEventListener('click', onBodyClick);
-        body.removeEventListener('pointerdown', onBodyPointerDown);
-        document.removeEventListener('click', onDocumentClick);
-        window.removeEventListener('pointermove', onDragMove, { passive: false });
-        window.removeEventListener('pointerup', onDragEnd);
-        window.removeEventListener('pointercancel', onDragEnd);
-        window.removeEventListener('resize', onResize);
-        releaseScrollLock();
-        destroy();
-    };
-}
+        pendingBatchIds =
