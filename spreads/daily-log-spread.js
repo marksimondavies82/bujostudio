@@ -2905,4 +2905,26 @@ export function mount(el, ctx = {}) {
             } catch {}
         }
 
-        pendingBatchIds =
+        pendingBatchIds = null;
+        armedContainerMove = null;
+        offRouteChange?.();
+        edgeDock.destroy();
+        destroyPausedPopover();
+        destroyContainerMovePopover();
+        destroyMorphNodes();
+        dayArch?.close();
+        dayArch?.destroy();
+        clearGhost();
+        drag = null;
+        lastPointer = null;
+        body.removeEventListener('click', onBodyClick);
+        body.removeEventListener('pointerdown', onBodyPointerDown);
+        document.removeEventListener('click', onDocumentClick);
+        window.removeEventListener('pointermove', onDragMove, { passive: false });
+        window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('pointercancel', onDragEnd);
+        window.removeEventListener('resize', onResize);
+        releaseScrollLock();
+        destroy();
+    };
+}
