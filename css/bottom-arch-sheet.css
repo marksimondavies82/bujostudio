@@ -116,12 +116,7 @@ html.dark-theme {
 .bottom-arch-sheet.is-stage-1.has-active-timer {
     height: calc(var(--arch-stage1-h) + 14px + var(--arch-timer-stage-pad));
 }
-.bottom-arch-sheet.is-stage-1.has-inline-undo {
-    height: calc(var(--arch-stage1-h) + 14px + var(--arch-timer-stage-pad) + var(--arch-undo-strip-h));
-}
-.bottom-arch-sheet.is-stage-1.is-timer-done {
-    height: calc(var(--arch-stage1-h) + 14px + var(--arch-timer-stage-pad) + var(--arch-done-stage-pad));
-}
+
 
 /* Stage 2: flattens top edge to straight */
 .bottom-arch-sheet.is-stage-2 {
@@ -204,71 +199,96 @@ html.dark-theme {
 .bottom-arch-sheet.is-timer-done .arch-progress-bar-group { animation: archDonePulse 3s ease-in-out infinite; }
 .bottom-arch-sheet.is-timer-done .arch-progress-glow-group { animation: archDoneGlowPulse 3s ease-in-out infinite; }
 
-/* Inline Undo / Flash bar: sits inside the main sheet, below top progress bar & above timer readout */
+/* Inline Undo & Timer-Shift Block (single paste) */
+.bottom-arch-sheet.is-stage-1.has-inline-undo {
+    height: calc(var(--arch-stage1-h) + 14px);
+}
+.bottom-arch-sheet.is-stage-1.has-active-timer.has-inline-undo {
+    height: calc(var(--arch-stage1-h) + 14px + var(--arch-timer-stage-pad));
+}
+
 .arch-inline-undo {
     position: fixed;
     left: 50%;
-    bottom: calc(var(--arch-dock-h) + 12px);
+    bottom: calc(var(--arch-dock-h) + 8px);
     width: min(394px, calc(100vw - 36px));
-    padding: 4px 4px 6px;
     transform: translateX(-50%);
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
     opacity: 0;
     pointer-events: none;
     z-index: 206;
-    transition: opacity 180ms ease, bottom 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 180ms ease;
 }
-.arch-inline-undo.is-active { opacity: 1; pointer-events: auto; }
-
-.arch-inline-undo-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+.arch-inline-undo.is-active {
+    opacity: 1;
+    pointer-events: auto;
 }
 
-/* When a timer is active (at rest or locked Stage 1), drop Undo just above timer title */
-.bottom-arch-sheet.has-active-timer ~ .arch-inline-undo {
-    bottom: calc(var(--arch-dock-h) + 46px);
-}
-
-.arch-inline-undo-track {
-    width: 100%;
-    height: 3px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--arch-focus) 18%, transparent);
-    overflow: hidden;
-}
-.arch-inline-undo-fill {
-    width: 100%;
-    height: 100%;
-    transform-origin: left center;
-    transform: scaleX(1);
-    background: var(--arch-focus);
-}
-.arch-inline-undo.is-active .arch-inline-undo-fill {
-    animation: archUndoScale var(--undo-duration, 4000ms) linear forwards;
-}
-@keyframes archUndoScale { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-
+.arch-inline-undo-msg,
 .arch-stacked-msg {
-    font-size: 12.5px;
+    grid-column: 1;
+    justify-self: start;
+    font-size: 12px;
     font-weight: 700;
     color: var(--arch-ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    max-width: 100%;
 }
-.arch-undo-btn {
+
+.arch-inline-undo-ring-wrap {
+    grid-column: 2;
+    justify-self: center;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 4px 11px;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
     border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--arch-focus) 38%, transparent);
-    background: color-mix(in srgb, var(--arch-focus) 12%, var(--arch-toast-bg));
+    background: color-mix(in srgb, var(--arch-focus) 10%, var(--arch-toast-bg));
+    border: 1px solid color-mix(in srgb, var(--arch-focus) 28%, transparent);
+}
+.arch-inline-undo-ring {
+    width: 22px;
+    height: 22px;
+    transform: rotate(-90deg);
+}
+.arch-inline-undo-ring circle.track {
+    fill: none;
+    stroke: var(--arch-focus);
+    stroke-opacity: 0.2;
+    stroke-width: 2.6;
+}
+.arch-inline-undo-ring circle.progress {
+    fill: none;
+    stroke: var(--arch-focus);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-dasharray: 56.55;
+    stroke-dashoffset: 0;
+}
+.arch-inline-undo.is-active .arch-inline-undo-ring circle.progress {
+    animation: archUndoRingDrain var(--undo-duration, 4000ms) linear forwards;
+}
+@keyframes archUndoRingDrain {
+    from { stroke-dashoffset: 0; }
+    to   { stroke-dashoffset: 56.55; }
+}
+
+.arch-undo-btn {
+    grid-column: 3;
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--arch-focus) 42%, transparent);
+    background: color-mix(in srgb, var(--arch-focus) 14%, var(--arch-toast-bg));
     color: var(--arch-focus);
     font-size: 11.5px;
     font-weight: 800;
@@ -276,6 +296,22 @@ html.dark-theme {
     flex-shrink: 0;
 }
 .arch-undo-btn[hidden] { display: none; }
+
+.bottom-arch-sheet.has-active-timer.has-inline-undo ~ .arch-inline-undo .arch-inline-undo-msg,
+.bottom-arch-sheet.has-active-timer.has-inline-undo ~ .arch-inline-undo .arch-stacked-msg {
+    opacity: 0;
+    pointer-events: none;
+}
+.bottom-arch-sheet.has-active-timer.has-inline-undo ~ .arch-mini-timer .mini-timer-title {
+    opacity: 0;
+}
+.bottom-arch-sheet.has-active-timer.has-inline-undo ~ .arch-mini-timer .mini-timer-time {
+    position: fixed;
+    left: calc(50% - 92px);
+    bottom: calc(var(--arch-dock-h) + 12px);
+    transform: translateX(-50%);
+    transition: left 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 /* Stationary timer title + remaining time readout */
 .arch-mini-timer {
