@@ -5,11 +5,12 @@
 
 :root {
     --arch-dock-h: 82px;
-    --arch-timer-strip-h: 74px;          /* extra top clearance so title clears progress fade */
-    --arch-undo-strip-h: 52px;           /* lift added to main sheet for inline Undo */
-    --arch-timer-stage-pad: 16px;        /* minimal extra height when timer + menu are open */
-    --arch-stage1-h: max(206px, 24dvh);  /* Stage 1 height (asymmetric orb gap) */
-    --arch-stage2-h: min(548px, 71dvh);  /* generous height so sub-menus stay static */
+    --arch-timer-strip-h: 76px;
+    --arch-undo-strip-h: 76px;          /* matches minimized timer lift */
+    --arch-timer-stage-pad: 16px;
+    --arch-done-stage-pad: 28px;        /* extra lift when timer completes with menu open */
+    --arch-stage1-h: max(206px, 24dvh);
+    --arch-stage2-h: min(548px, 71dvh);
 
     --arch-sheet-bg: rgba(255, 255, 255, 0.96);
     --arch-sheet-border: rgba(15, 23, 42, 0.11);
@@ -48,12 +49,7 @@ html.dark-theme {
     opacity: 1;
     transition: opacity 260ms ease;
 }
-
-#menu-backdrop.is-hidden {
-    opacity: 0;
-    pointer-events: none;
-}
-
+#menu-backdrop.is-hidden { opacity: 0; pointer-events: none; }
 #menu-backdrop.is-unlocked-passthrough {
     opacity: 0;
     pointer-events: none;
@@ -61,7 +57,6 @@ html.dark-theme {
     -webkit-backdrop-filter: none;
 }
 
-/* Main unified curved sheet — z-index 200 clears Daily Log morph blur (180/190) */
 .bottom-arch-sheet {
     position: fixed;
     left: 50%;
@@ -87,51 +82,59 @@ html.dark-theme {
         opacity 280ms ease;
 }
 
-/* Inline Undo / Flash lifts the main card directly instead of a separate card */
+/* Inline Undo / Flash lifts the main sheet to match minimized timer height */
 .bottom-arch-sheet.has-inline-undo:not(.is-open):not(.is-stage-1):not(.is-stage-2) {
     height: calc(var(--arch-dock-h) + var(--arch-undo-strip-h));
     pointer-events: auto;
 }
 
-/* Minimized live timer strip (taller so title clears progress fade) */
+/* Minimized live timer strip */
 .bottom-arch-sheet.has-mini-timer:not(.is-open):not(.is-stage-1):not(.is-stage-2):not(.is-timer-done) {
     height: calc(var(--arch-dock-h) + var(--arch-timer-strip-h));
     pointer-events: auto;
     cursor: pointer;
 }
 
+/* Minimized timer + Undo stacked inside the main sheet */
 .bottom-arch-sheet.has-mini-timer.has-inline-undo:not(.is-open):not(.is-stage-1):not(.is-stage-2):not(.is-timer-done) {
-    height: calc(var(--arch-dock-h) + var(--arch-timer-strip-h) + var(--arch-undo-strip-h));
+    height: calc(var(--arch-dock-h) + var(--arch-timer-strip-h) + 46px);
 }
 
 .bottom-arch-sheet.has-mini-timer.is-timer-done:not(.is-open):not(.is-stage-1):not(.is-stage-2) {
-    height: calc(var(--arch-dock-h) + 92px);
+    height: calc(var(--arch-dock-h) + 96px);
     pointer-events: auto;
     cursor: pointer;
 }
 
-/* Stage 1: curved arch; minimal extra lift when timer is active */
+/* Stage 1: curved arch */
 .bottom-arch-sheet.is-stage-1 {
     height: calc(var(--arch-stage1-h) + 14px);
     border-top-left-radius: 52% 62px;
     border-top-right-radius: 52% 62px;
     pointer-events: auto;
 }
-
 .bottom-arch-sheet.is-stage-1.has-active-timer {
     height: calc(var(--arch-stage1-h) + 14px + var(--arch-timer-stage-pad));
 }
+.bottom-arch-sheet.is-stage-1.has-inline-undo {
+    height: calc(var(--arch-stage1-h) + 14px + var(--arch-timer-stage-pad) + var(--arch-undo-strip-h));
+}
+.bottom-arch-sheet.is-stage-1.is-timer-done {
+    height: calc(var(--arch-stage1-h) + 14px + var(--arch-timer-stage-pad) + var(--arch-done-stage-pad));
+}
 
-/* Stage 2: flattens top edge to straight; minimal extra lift when timer is active */
+/* Stage 2: flattens top edge to straight */
 .bottom-arch-sheet.is-stage-2 {
     height: var(--arch-stage2-h);
     border-top-left-radius: 0px 0px;
     border-top-right-radius: 0px 0px;
     pointer-events: auto;
 }
-
 .bottom-arch-sheet.is-stage-2.has-active-timer {
     height: calc(var(--arch-stage2-h) + var(--arch-timer-stage-pad));
+}
+.bottom-arch-sheet.is-stage-2.is-timer-done {
+    height: calc(var(--arch-stage2-h) + var(--arch-timer-stage-pad) + var(--arch-done-stage-pad));
 }
 
 /* Expanded timer card fallback */
@@ -164,26 +167,28 @@ html.dark-theme {
     );
     transition: opacity 260ms ease, background 220ms ease;
 }
-.bottom-arch-sheet.is-stage-2 .arch-top-grad-wash {
-    opacity: 1;
-}
+.bottom-arch-sheet.is-stage-2 .arch-top-grad-wash { opacity: 1; }
 
-/* Top-locked SVG progress band — tighter mask so it doesn't wash over the timer title */
+/* Top-locked SVG progress band: feather horizontal edges so Stage 1/2 never clips harshly */
 .arch-progress-svg {
     position: absolute;
-    left: -1px;
-    right: -1px;
-    top: -1px;
-    width: calc(100% + 2px);
-    height: 84px;
+    left: 0;
+    right: 0;
+    top: 0;
+    width: 100%;
+    height: 112px;
     opacity: 0;
     pointer-events: none;
-    overflow: hidden;
-    border-top-left-radius: inherit;
-    border-top-right-radius: inherit;
+    overflow: visible;
     z-index: 4;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 18%, rgba(0, 0, 0, 0.16) 44%, transparent 72%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 18%, rgba(0, 0, 0, 0.16) 44%, transparent 72%);
+    -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
+        linear-gradient(to bottom, #000 0%, #000 22%, rgba(0, 0, 0, 0.24) 50%, transparent 78%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
+        linear-gradient(to bottom, #000 0%, #000 22%, rgba(0, 0, 0, 0.24) 50%, transparent 78%);
+    mask-composite: intersect;
     transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -194,60 +199,48 @@ html.dark-theme {
     opacity: 1;
 }
 
-@keyframes archDonePulse {
-    0%, 100% { opacity: 1; }
-    50%      { opacity: 0.42; }
-}
-@keyframes archDoneGlowPulse {
-    0%, 100% { opacity: 0.95; }
-    50%      { opacity: 0.24; }
-}
-.bottom-arch-sheet.is-timer-done .arch-progress-bar-group {
-    animation: archDonePulse 3s ease-in-out infinite;
-}
-.bottom-arch-sheet.is-timer-done .arch-progress-glow-group {
-    animation: archDoneGlowPulse 3s ease-in-out infinite;
-}
+@keyframes archDonePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.42; } }
+@keyframes archDoneGlowPulse { 0%, 100% { opacity: 0.95; } 50% { opacity: 0.24; } }
+.bottom-arch-sheet.is-timer-done .arch-progress-bar-group { animation: archDonePulse 3s ease-in-out infinite; }
+.bottom-arch-sheet.is-timer-done .arch-progress-glow-group { animation: archDoneGlowPulse 3s ease-in-out infinite; }
 
-/* Inline Undo / Flash bar inside the main sheet (never clashes with top timer bar) */
+/* Inline Undo / Flash bar: sits inside the main sheet, below top progress bar & above timer readout */
 .arch-inline-undo {
     position: fixed;
     left: 50%;
-    bottom: var(--arch-dock-h);
-    width: min(430px, 100vw);
-    height: var(--arch-undo-strip-h);
+    bottom: calc(var(--arch-dock-h) + 12px);
+    width: min(394px, calc(100vw - 36px));
+    padding: 4px 4px 6px;
     transform: translateX(-50%);
-    padding: 6px 18px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 206;
+    transition: opacity 180ms ease, bottom 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.arch-inline-undo.is-active { opacity: 1; pointer-events: auto; }
+
+.arch-inline-undo-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 205;
-    transition: opacity 180ms ease;
 }
 
-.arch-inline-undo.is-active {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-.bottom-arch-sheet.has-mini-timer:not(.is-stage-1):not(.is-stage-2):not(.is-open) ~ .arch-inline-undo {
-    bottom: calc(var(--arch-dock-h) + var(--arch-timer-strip-h));
+/* When a timer is active (at rest or locked Stage 1), drop Undo just above timer title */
+.bottom-arch-sheet.has-active-timer ~ .arch-inline-undo {
+    bottom: calc(var(--arch-dock-h) + 46px);
 }
 
 .arch-inline-undo-track {
-    position: absolute;
-    left: 18px;
-    right: 18px;
-    bottom: 2px;
-    height: 2.5px;
+    width: 100%;
+    height: 3px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--arch-focus) 16%, transparent);
+    background: color-mix(in srgb, var(--arch-focus) 18%, transparent);
     overflow: hidden;
 }
-
 .arch-inline-undo-fill {
     width: 100%;
     height: 100%;
@@ -255,15 +248,10 @@ html.dark-theme {
     transform: scaleX(1);
     background: var(--arch-focus);
 }
-
 .arch-inline-undo.is-active .arch-inline-undo-fill {
     animation: archUndoScale var(--undo-duration, 4000ms) linear forwards;
 }
-
-@keyframes archUndoScale {
-    from { transform: scaleX(1); }
-    to   { transform: scaleX(0); }
-}
+@keyframes archUndoScale { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 .arch-stacked-msg {
     font-size: 12.5px;
@@ -273,12 +261,11 @@ html.dark-theme {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
 .arch-undo-btn {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 11px;
+    padding: 4px 11px;
     border-radius: 999px;
     border: 1px solid color-mix(in srgb, var(--arch-focus) 38%, transparent);
     background: color-mix(in srgb, var(--arch-focus) 12%, var(--arch-toast-bg));
@@ -297,36 +284,22 @@ html.dark-theme {
     bottom: calc(var(--arch-dock-h) + 2px);
     transform: translateX(-50%);
     min-width: 164px;
-    padding: 6px 16px 4px;
+    padding: 2px 14px 4px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 1px;
     opacity: 0;
     pointer-events: none;
     cursor: pointer;
     z-index: 205;
     transition: opacity 200ms ease;
 }
-
 .arch-mini-timer.is-visible,
-.bottom-arch-sheet.has-mini-timer ~ .arch-mini-timer {
-    opacity: 1;
-    pointer-events: auto;
-}
+.bottom-arch-sheet.has-mini-timer ~ .arch-mini-timer { opacity: 1; pointer-events: auto; }
+.bottom-arch-sheet.is-timer-done ~ .arch-mini-timer { bottom: calc(var(--arch-dock-h) + 8px); gap: 3px; }
 
-.bottom-arch-sheet.is-timer-done ~ .arch-mini-timer {
-    bottom: calc(var(--arch-dock-h) + 10px);
-    gap: 3px;
-}
-
-.mini-timer-title {
-    font-size: 10.5px;
-    font-weight: 700;
-    color: var(--arch-muted);
-    white-space: nowrap;
-}
-
+.mini-timer-title { font-size: 10.5px; font-weight: 700; color: var(--arch-muted); white-space: nowrap; }
 .mini-timer-time {
     font-size: 13.5px;
     font-weight: 800;
@@ -334,11 +307,10 @@ html.dark-theme {
     color: var(--arch-focus);
     line-height: 1.1;
 }
-
 .arch-done-dismiss {
     display: none;
-    margin-top: 3px;
-    padding: 4px 14px;
+    margin-top: 2px;
+    padding: 3px 14px;
     border-radius: 999px;
     border: 1px solid color-mix(in srgb, var(--arch-done) 38%, transparent);
     background: color-mix(in srgb, var(--arch-done) 12%, transparent);
@@ -353,7 +325,7 @@ html.dark-theme {
     justify-content: center;
 }
 
-/* Padlock button just above the left shoulder of the open orb menu */
+/* Padlock button just above the left shoulder of Stage 1 */
 .arch-lock-btn {
     position: fixed;
     left: max(16px, calc(50% - min(430px, 100vw) / 2 + 16px));
@@ -373,17 +345,14 @@ html.dark-theme {
     pointer-events: none;
     transform: translateY(8px);
     z-index: 206;
-    transition:
-        opacity 200ms ease,
-        transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-        bottom 360ms cubic-bezier(0.22, 1, 0.36, 1),
-        color 160ms ease,
-        border-color 160ms ease,
-        background-color 160ms ease;
+    transition: opacity 200ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1), bottom 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .arch-lock-btn.is-visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
 .bottom-arch-sheet.is-stage-1.has-active-timer ~ .arch-lock-btn {
     bottom: calc(var(--arch-stage1-h) + var(--arch-timer-stage-pad) + 24px);
+}
+.bottom-arch-sheet.is-stage-1.is-timer-done ~ .arch-lock-btn {
+    bottom: calc(var(--arch-stage1-h) + var(--arch-timer-stage-pad) + var(--arch-done-stage-pad) + 24px);
 }
 .arch-lock-btn.is-locked {
     color: var(--arch-focus);
@@ -391,7 +360,7 @@ html.dark-theme {
     background: color-mix(in srgb, var(--arch-focus) 12%, var(--arch-sheet-bg));
 }
 
-/* 4 spherical orbs: drop slightly when timer is active so height stays compact */
+/* 4 spherical orbs */
 .arch-orb-arc {
     position: absolute;
     left: 0;
@@ -407,22 +376,12 @@ html.dark-theme {
     pointer-events: none;
     transform: translateY(14px);
     z-index: 3;
-    transition:
-        bottom 320ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 220ms ease,
-        transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: bottom 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-.bottom-arch-sheet.has-active-timer .arch-orb-arc {
-    bottom: calc(var(--arch-dock-h) + 34px);
-}
-
+.bottom-arch-sheet.has-active-timer .arch-orb-arc { bottom: calc(var(--arch-dock-h) + 34px); }
+.bottom-arch-sheet.is-timer-done .arch-orb-arc { bottom: calc(var(--arch-dock-h) + 52px); }
 .bottom-arch-sheet.is-stage-1 .arch-orb-arc,
-.bottom-arch-sheet.is-stage-2 .arch-orb-arc {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translateY(0);
-}
+.bottom-arch-sheet.is-stage-2 .arch-orb-arc { opacity: 1; pointer-events: auto; transform: translateY(0); }
 
 .arch-orb-btn {
     --orb-color: var(--arch-focus);
@@ -439,44 +398,20 @@ html.dark-theme {
     border: 1px solid color-mix(in srgb, var(--orb-color) 34%, transparent);
     color: var(--arch-ink);
     cursor: pointer;
-    transition:
-        border-color 180ms ease,
-        background-color 180ms ease,
-        color 180ms ease,
-        box-shadow 180ms ease;
 }
-
 .arch-orb-btn:nth-child(1) { transform: translateY(-2px); }
 .arch-orb-btn:nth-child(2) { transform: translateY(-30px); }
 .arch-orb-btn:nth-child(3) { transform: translateY(-30px); }
 .arch-orb-btn:nth-child(4) { transform: translateY(-2px); }
-
 .arch-orb-btn.is-selected {
     border: 1.5px solid var(--orb-color);
     background: color-mix(in srgb, var(--orb-color) 11%, transparent);
     color: var(--orb-color);
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--orb-color) 16%, transparent);
 }
+.arch-orb-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.arch-orb-btn span { font-size: 9.5px; font-weight: 700; line-height: 1.1; text-align: center; }
 
-.arch-orb-btn svg {
-    width: 19px;
-    height: 19px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    flex-shrink: 0;
-}
-
-.arch-orb-btn span {
-    font-size: 9.5px;
-    font-weight: 700;
-    line-height: 1.1;
-    text-align: center;
-}
-
-/* Static, non-scrolling Stage 2 sub-menu pane */
+/* Static Stage 2 sub-menu pane */
 .arch-sheet-pane {
     position: absolute;
     inset: 0 0 calc(var(--arch-dock-h) + 106px);
@@ -486,71 +421,22 @@ html.dark-theme {
     overflow: visible;
     color: var(--arch-ink);
     z-index: 3;
-    transform: translateY(12px);
-    transition: opacity 220ms ease, transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-.bottom-arch-sheet.has-active-timer .arch-sheet-pane {
-    bottom: calc(var(--arch-dock-h) + 132px);
-}
-
+.bottom-arch-sheet.has-active-timer .arch-sheet-pane { bottom: calc(var(--arch-dock-h) + 132px); }
 .bottom-arch-sheet.is-stage-2 .arch-sheet-pane,
-.bottom-arch-sheet.is-open .arch-sheet-pane {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translateY(0);
-}
-
+.bottom-arch-sheet.is-open .arch-sheet-pane { opacity: 1; pointer-events: auto; }
 .bottom-arch-sheet.is-open .arch-sheet-pane { inset: 0 0 var(--arch-dock-h); }
-.bottom-arch-sheet.is-open.has-active-timer .arch-sheet-pane { padding-top: 66px; }
-
-.arch-sheet-pane.is-animating { animation: archPaneIn 220ms cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes archPaneIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-.arch-submenu-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 10px 13px;
-    border-radius: 14px;
-    border: 1px solid color-mix(in srgb, var(--active-orb-color) 36%, transparent);
-    background: color-mix(in srgb, var(--active-orb-color) 3.5%, var(--arch-surface));
-    color: var(--arch-ink);
-    text-align: left;
-    cursor: pointer;
-    transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
-}
-.arch-submenu-item:hover {
-    border-color: color-mix(in srgb, var(--active-orb-color) 72%, transparent);
-    background: color-mix(in srgb, var(--active-orb-color) 8%, transparent);
-}
-.arch-submenu-item:active { transform: scale(0.985); }
 
 .arch-section-title { font-size: 13.5px; font-weight: 800; margin-bottom: 12px; color: var(--arch-ink); }
-.arch-bento-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-
-.arch-card-btn {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
-    width: 100%; padding: 12px 13px; border-radius: 16px;
-    border: 1px solid var(--arch-line); background: var(--arch-surface); color: var(--arch-ink);
-    text-align: left; font-size: 12.5px; font-weight: 700; cursor: pointer;
+.arch-submenu-item {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    padding: 10px 13px; border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--active-orb-color) 36%, transparent);
+    background: color-mix(in srgb, var(--active-orb-color) 3.5%, var(--arch-surface));
+    color: var(--arch-ink); text-align: left; cursor: pointer;
 }
-.arch-card-btn span.sub { font-size: 11px; font-weight: 500; color: var(--arch-muted); }
 
-.arch-pill-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.arch-pill {
-    padding: 7px 13px; border-radius: 999px; border: 1px solid var(--arch-line);
-    background: var(--arch-surface); color: var(--arch-ink); font-size: 12px; font-weight: 700; cursor: pointer;
-}
-.arch-pill.is-primary { background: var(--arch-ink); color: var(--arch-toast-bg); border-color: transparent; }
-.arch-pill.is-active  { border-color: var(--arch-focus); color: var(--arch-focus); background: color-mix(in srgb, var(--arch-focus) 11%, transparent); }
-.arch-pill.is-danger  { color: var(--arch-done); border-color: color-mix(in srgb, var(--arch-done) 38%, transparent); background: color-mix(in srgb, var(--arch-done) 11%, transparent); }
-
-/* Static 5-icon bottom dock bar — straight row, lifted slightly, z-index 210 */
+/* Static 5-icon dock */
 .arch-bar-nav {
     position: fixed;
     left: 50%;
@@ -567,41 +453,17 @@ html.dark-theme {
 }
 .arch-bar-nav > button {
     pointer-events: auto;
-    width: 44px;
-    height: 44px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--arch-muted);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
+    width: 44px; height: 44px; border-radius: 999px;
+    border: 1px solid transparent; background: transparent; color: var(--arch-muted);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .arch-bar-nav > button.is-active {
     color: var(--arch-focus);
     background: color-mix(in srgb, var(--arch-focus) 12%, transparent);
 }
 .arch-bar-nav > button.is-center {
-    width: 50px;
-    height: 50px;
-    background: var(--arch-toast-bg);
-    border: 1.5px solid var(--arch-line);
-    color: var(--arch-ink);
+    width: 50px; height: 50px;
+    background: var(--arch-toast-bg); border: 1.5px solid var(--arch-line); color: var(--arch-ink);
     box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
 }
-.arch-bar-nav > button.is-center.is-active {
-    border-color: var(--arch-focus);
-    color: var(--arch-focus);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .bottom-arch-sheet,
-    .arch-orb-arc,
-    .arch-sheet-pane,
-    .arch-inline-undo,
-    .arch-inline-undo-fill {
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-    }
-}
+.arch-bar-nav > button.is-center.is-active { border-color: var(--arch-focus); color: var(--arch-focus); }
