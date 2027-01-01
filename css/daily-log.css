@@ -1338,6 +1338,7 @@ body.is-stage1-locked .dl-day-trigger-wrap {
     bottom: calc(100% + 10px);
     width: 42px;
     height: 42px;
+    font-size: 16px;
     opacity: 0;
     pointer-events: none;
     z-index: 1;
