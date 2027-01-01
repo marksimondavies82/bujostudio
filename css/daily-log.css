@@ -1155,6 +1155,7 @@
 .dl-day-blur.is-open {
     opacity: 1;
 }
+
 .dl-day-arch-stage {
     position: fixed;
     left: 50%;
@@ -1197,45 +1198,6 @@
     pointer-events: none;
     overflow: visible;
     transition: bottom 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
-}
-
-.dl-day-trigger {
-    position: relative;
-    z-index: 3;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: var(--ink-primary);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    pointer-events: auto;
-}
-
-.dl-day-trigger-wrap:not(.is-open) .dl-day-picker-btn,
-.dl-day-trigger-wrap:not(.is-open) .dl-day-today-btn,
-.dl-day-trigger-wrap:not(.is-open) .dl-day-picker-input {
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-}
-
-.dl-day-picker-input {
-    position: absolute;
-    right: 7px;
-    bottom: calc(100% + 10px);
-    width: 42px;
-    height: 42px;
-    opacity: 0;
-    pointer-events: none;
-    z-index: -1;
-}
-
-.dl-day-trigger-wrap.is-open .dl-day-picker-input {
-    z-index: 2;
-    pointer-events: auto;
 }
 
 /* Stage 1 open & UNLOCKED: keep blur & arch behind backdrop, disable swiping */
@@ -1282,8 +1244,6 @@ body.is-stage1-locked .dl-day-trigger-wrap {
 }
 
 .dl-day-trigger-blur {
-
-.dl-day-trigger-blur {
     position: absolute;
     inset: 2px;
     border-radius: 999px;
@@ -1296,7 +1256,7 @@ body.is-stage1-locked .dl-day-trigger-wrap {
 
 .dl-day-trigger {
     position: relative;
-    z-index: 1;
+    z-index: 3;
     width: 44px;
     height: 44px;
     padding: 0;
@@ -1313,6 +1273,7 @@ body.is-stage1-locked .dl-day-trigger-wrap {
 .dl-day-today-btn {
     position: absolute;
     right: 7px;
+    z-index: 3;
     border: 1px solid var(--card-border);
     border-radius: 999px;
     background: var(--pill-active-bg);
@@ -1353,6 +1314,7 @@ body.is-stage1-locked .dl-day-trigger-wrap {
     transform: translateY(0) scale(1);
 }
 
+/* Keep the native date input behind the buttons unless explicitly focused */
 .dl-day-picker-input {
     position: absolute;
     right: 7px;
@@ -1361,12 +1323,21 @@ body.is-stage1-locked .dl-day-trigger-wrap {
     height: 42px;
     opacity: 0;
     pointer-events: none;
-    z-index: 2;
+    z-index: 1;
 }
-.dl-day-trigger-wrap.is-open .dl-day-picker-input {
+
+.dl-day-trigger-wrap.is-open .dl-day-picker-input:focus {
+    z-index: 4;
     pointer-events: auto;
 }
 
+.dl-day-trigger-wrap:not(.is-open) .dl-day-picker-btn,
+.dl-day-trigger-wrap:not(.is-open) .dl-day-today-btn,
+.dl-day-trigger-wrap:not(.is-open) .dl-day-picker-input {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
 /* =====================================================================
    PATCH: Tasks '+' Orb, Colored Morph Borders, Lighter Blur & Collapse
    ===================================================================== */
