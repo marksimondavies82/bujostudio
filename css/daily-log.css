@@ -1227,6 +1227,22 @@ body.is-stage1-locked .dl-day-trigger-wrap {
     z-index: 208;
 }
 
+.dl-day-node {
+    position: absolute;
+    left: 50%;
+    right: auto;
+    bottom: 0;
+    transform-origin: bottom center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+    will-change: transform, opacity;
+}
+
+.dl-day-trigger-blur {
+
 .dl-day-trigger-blur {
     position: absolute;
     inset: 2px;
