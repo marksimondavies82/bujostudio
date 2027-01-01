@@ -1138,75 +1138,44 @@
 .dl-day-blur {
     position: fixed;
     left: 50%;
-    bottom: calc(var(--dl-arch-rest-bottom) + 128px);
-    width: min(460px, 100vw);
-    height: 104px;
+    bottom: calc(var(--dl-arch-rest-bottom) - 18px);
+    width: min(480px, 100vw);
+    height: 235px;
     transform: translateX(-50%);
-    z-index: 150;
+    z-index: 148; /* behind .dl-day-arch-stage (155), lifts the dates */
     pointer-events: none;
     opacity: 0;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     background: linear-gradient(
         to top,
-        rgba(238, 248, 252, 0.55) 0%,
-        rgba(238, 248, 252, 0.18) 55%,
+        rgba(238, 248, 252, 0.72) 0%,
+        rgba(238, 248, 252, 0.42) 55%,
         transparent 100%
     );
     -webkit-mask-image: linear-gradient(
         to top,
         #000 0%,
-        rgba(0, 0, 0, 0.65) 45%,
+        #000 58%,
+        rgba(0, 0, 0, 0.55) 80%,
         transparent 100%
     );
     mask-image: linear-gradient(
         to top,
         #000 0%,
-        rgba(0, 0, 0, 0.65) 45%,
+        #000 58%,
+        rgba(0, 0, 0, 0.55) 80%,
         transparent 100%
     );
-    transition: bottom 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: bottom 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .dl-day-blur.is-open { opacity: 1; }
 
+/* Stage 1 open & UNLOCKED: keep blur + arch + trigger behind full-page backdrop */
 body.is-stage1-open:not(.is-stage1-locked) .dl-day-blur {
     z-index: 108;
-}
-
-body.is-stage1-locked .dl-day-blur {
-    bottom: calc(var(--dl-arch-locked-bottom) + 132px);
-    z-index: 202;
-}
-
-.dl-day-arch-stage {
-    position: fixed;
-    left: 50%;
-    bottom: var(--dl-arch-rest-bottom);
-    width: min(460px, 100vw);
-    height: 124px;
-    overflow: visible;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    z-index: 155;
-    pointer-events: none;
     opacity: 0;
-    transform: translateX(-50%) translateY(18px);
-    transition:
-        bottom 320ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-        transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-    touch-action: none;
-    user-select: none;
 }
-.dl-day-arch-stage.is-open {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-    pointer-events: auto;
-    cursor: grab;
-}
-
-/* Stage 1 open & UNLOCKED: stay behind full-page blur and disable swiping */
 body.is-stage1-open:not(.is-stage1-locked) .dl-day-arch-stage {
     z-index: 110;
     pointer-events: none !important;
@@ -1218,91 +1187,16 @@ body.is-stage1-open:not(.is-stage1-locked) .dl-day-trigger-wrap {
     opacity: 0.45;
 }
 
-/* Stage 1 LOCKED: lift arch above Stage 1 crest and keep swipeable */
+/* Stage 1 LOCKED: tuck blur into the crest curve, lift arch & controls above Stage 1 */
+body.is-stage1-locked .dl-day-blur {
+    bottom: calc(var(--dl-stage1-crest) - 48px); /* dips into the curve behind the sheet */
+    height: 255px;
+    z-index: 199; /* below .bottom-arch-sheet (200), above backdrop */
+    opacity: 1;
+}
 body.is-stage1-locked .dl-day-arch-stage {
     bottom: var(--dl-arch-locked-bottom);
     z-index: 204;
-}
-body.is-stage1-locked .dl-day-arch-stage.is-open {
-    pointer-events: auto;
-    cursor: grab;
-}
-
-.dl-day-settle-badge {
-    position: fixed;
-    left: 50%;
-    bottom: calc(var(--dl-arch-rest-bottom) + 132px);
-    transform: translateX(-50%);
-    z-index: 203;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--ink-primary);
-    background: var(--card-bg);
-    border: 1px solid var(--card-border);
-    padding: 3px 10px;
-    border-radius: 999px;
-    opacity: 0;
-    pointer-events: none;
-    transition: bottom 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
-}
-.dl-day-settle-badge.is-visible { opacity: 1; }
-body.is-stage1-locked .dl-day-settle-badge {
-    bottom: calc(var(--dl-arch-locked-bottom) + 136px);
-    z-index: 207;
-}
-
-.dl-day-node {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    transform-origin: bottom center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    white-space: nowrap;
-    will-change: transform, opacity;
-}
-.dl-day-dow {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--ink-secondary);
-}
-.dl-day-label {
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: var(--ink-primary);
-}
-.dl-day-node.is-center .dl-day-label {
-    color: var(--accent);
-}
-
-.dl-day-dots {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    margin-top: 3px;
-    min-height: 6px;
-}
-.dl-day-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
-.dl-day-dot.is-task { background: #0284c7; }
-.dl-day-dot.is-event { background: #d97706; }
-
-.dl-day-trigger-wrap {
-    position: fixed;
-    right: 14px;
-    bottom: var(--dl-trigger-rest-bottom);
-    z-index: 168;
-    width: 56px;
-    height: 56px;
-    display: grid;
-    place-items: center;
-    pointer-events: none;
-    transition: bottom 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
 }
 body.is-stage1-locked .dl-day-trigger-wrap {
     bottom: var(--dl-trigger-locked-bottom);
