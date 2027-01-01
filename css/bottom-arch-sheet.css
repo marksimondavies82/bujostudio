@@ -1,13 +1,13 @@
 /* ==========================================================================
    Bottom Arch Sheet & Static 5-Icon Dock (Multi-Stage Orb Edition)
-   Replaces css/bottom-arch-sheet.css
+   File: css/bottom-arch-sheet.css
    ========================================================================== */
 
 :root {
     --arch-dock-h: 82px;
-    --arch-timer-strip-h: 36px;
-    --arch-stage1-h: max(226px, 28dvh);
-    --arch-stage2-h: min(532px, 68dvh);
+    --arch-timer-strip-h: 52px;         /* taller minimized timer strip */
+    --arch-stage1-h: max(198px, 23dvh); /* lower Stage 1 card top */
+    --arch-stage2-h: min(540px, 70dvh); /* generous height so sub-menus never scroll */
 
     --arch-sheet-bg: rgba(255, 255, 255, 0.96);
     --arch-sheet-border: rgba(15, 23, 42, 0.11);
@@ -81,16 +81,18 @@ html.dark-theme {
         opacity 280ms ease;
 }
 
-/* Compact minimized running timer strip */
+/* Compact minimized running timer strip (slightly higher for breathing room) */
 .bottom-arch-sheet.has-mini-timer:not(.is-open):not(.is-stage-1):not(.is-stage-2):not(.is-timer-done) {
     height: calc(var(--arch-dock-h) + var(--arch-timer-strip-h));
     pointer-events: auto;
+    cursor: pointer;
 }
 
 /* Completion raises slightly to make room for the Done pill */
 .bottom-arch-sheet.has-mini-timer.is-timer-done:not(.is-open):not(.is-stage-1):not(.is-stage-2) {
-    height: calc(var(--arch-dock-h) + 72px);
+    height: calc(var(--arch-dock-h) + 78px);
     pointer-events: auto;
+    cursor: pointer;
 }
 
 /* Tucked back behind stacked undo/notification toast */
@@ -99,7 +101,7 @@ html.dark-theme {
     opacity: 0.9;
 }
 
-/* Stage 1: raises to ~1/5+ screen, KEEPS arch curvature */
+/* Stage 1: raises smoothly, KEEPS arch curvature */
 .bottom-arch-sheet.is-stage-1 {
     height: var(--arch-stage1-h);
     border-top-left-radius: 52% 48px;
@@ -115,7 +117,7 @@ html.dark-theme {
     pointer-events: auto;
 }
 
-/* Legacy full-open state fallback */
+/* Legacy full-open state (used by expanded timer card) */
 .bottom-arch-sheet.is-open {
     height: 416px;
     border-top-left-radius: 26px;
@@ -151,7 +153,7 @@ html.dark-theme {
     opacity: 1;
 }
 
-/* Top-locked SVG progress band (rides the curved top edge at rest & Stage 1, flattens in Stage 2) */
+/* Top-locked SVG progress band (rides curved top edge at rest & Stage 1, flattens in Stage 2) */
 .arch-progress-svg {
     position: absolute;
     left: -1px;
@@ -201,12 +203,14 @@ html.dark-theme {
 .arch-mini-timer {
     position: fixed;
     left: 50%;
-    bottom: calc(var(--arch-dock-h) + 2px);
+    bottom: calc(var(--arch-dock-h) + 8px);
     transform: translateX(-50%);
+    min-width: 160px;
+    padding: 4px 16px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1px;
+    gap: 2px;
     opacity: 0;
     pointer-events: none;
     cursor: pointer;
@@ -221,7 +225,7 @@ html.dark-theme {
 }
 
 .bottom-arch-sheet.is-timer-done ~ .arch-mini-timer {
-    bottom: calc(var(--arch-dock-h) + 8px);
+    bottom: calc(var(--arch-dock-h) + 10px);
     gap: 3px;
 }
 
@@ -259,18 +263,18 @@ html.dark-theme {
     justify-content: center;
 }
 
-/* 4 spherical orbs parked along the arch curve (Stage 1 & Stage 2) */
+/* 4 spherical orbs parked along the arch curve (lowered closer to dock) */
 .arch-orb-arc {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: calc(var(--arch-dock-h) + 32px);
-    height: 108px;
+    bottom: calc(var(--arch-dock-h) + 18px);
+    height: 100px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     align-items: end;
     justify-items: center;
-    padding: 0 14px 10px;
+    padding: 0 14px 8px;
     opacity: 0;
     pointer-events: none;
     transform: translateY(18px);
@@ -337,15 +341,14 @@ html.dark-theme {
     text-align: center;
 }
 
-/* Main open / Stage 2 sub-menu pane */
+/* Static, non-scrolling Stage 2 sub-menu pane */
 .arch-sheet-pane {
     position: absolute;
-    inset: 0 0 calc(var(--arch-dock-h) + 140px);
-    padding: 20px 18px 14px;
+    inset: 0 0 calc(var(--arch-dock-h) + 122px);
+    padding: 18px 18px 10px;
     opacity: 0;
     pointer-events: none;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: visible;
     color: var(--arch-ink);
     z-index: 3;
     transform: translateY(12px);
@@ -382,7 +385,7 @@ html.dark-theme {
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    padding: 12px 14px;
+    padding: 10px 13px;
     border-radius: 14px;
     border: 1px solid color-mix(in srgb, var(--active-orb-color) 36%, transparent);
     background: color-mix(in srgb, var(--active-orb-color) 3.5%, var(--arch-surface));
