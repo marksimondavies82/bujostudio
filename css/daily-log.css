@@ -5,8 +5,8 @@
 
 :root {
     --dl-stage1-crest: calc(max(206px, 24dvh) + 14px);
-    --dl-arch-rest-bottom: calc(var(--arch-dock-h, 82px) + 30px);
-    --dl-arch-locked-bottom: calc(var(--dl-stage1-crest) + 33px);
+    --dl-arch-rest-bottom: calc(var(--arch-dock-h, 82px) + 33px);
+    --dl-arch-locked-bottom: calc(var(--dl-stage1-crest) + 36px);
     --dl-trigger-rest-bottom: 98px;
     --dl-trigger-locked-bottom: calc(var(--dl-stage1-crest) + 28px);
 }
@@ -1643,4 +1643,21 @@ body {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     touch-action: pan-y;
+}
+/* Purple text for the date selector arch */
+.dl-day-arch-stage .dl-day-node {
+    color: #7c3aed;
+}
+
+.dl-day-arch-stage .dl-day-node.is-center {
+    color: #6d28d9;
+}
+
+.dl-day-arch-stage .dl-day-dow,
+.dl-day-arch-stage .dl-day-label {
+    color: currentColor;
+}
+
+.dl-day-arch-stage .dl-day-dot.is-task {
+    background: currentColor;
 }
