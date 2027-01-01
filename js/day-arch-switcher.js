@@ -214,16 +214,19 @@ export function createDayArchSwitcher({
         jumpToDateKey(getTodayKey?.() || toDateKey(new Date()));
     }
 
-    function onPickerBtnClick(e) {
-        e.stopPropagation();
-        if (!isOpen || !pickerInput) return;
-        syncPickerValue();
-        try {
-            if (typeof pickerInput.showPicker === 'function') {
-                pickerInput.showPicker();
-            }
-        } catch {}
-    }
+function onPickerBtnClick(e) {
+    e.stopPropagation();
+    if (!isOpen || !pickerInput) return;
+    syncPickerValue();
+    try {
+        if (typeof pickerInput.showPicker === 'function') {
+            pickerInput.showPicker();
+            return;
+        }
+    } catch {}
+    pickerInput.focus({ preventScroll: true });
+    pickerInput.click?.();
+}
 
     function onPickerChange() {
         const nextKey = pickerInput?.value;
