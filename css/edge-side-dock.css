@@ -9,6 +9,24 @@
     --esd-danger: #dc2626;
 }
 
+/* Full-screen priority backdrop when the side dock is open */
+.esd-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(15, 23, 42, 0.14);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+}
+
+.esd-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
 /* Neutral frosted peek rail: no purple tint until the hold beam fills it */
 .esd-peek-rail {
     position: fixed;
@@ -16,7 +34,7 @@
     top: 0;
     bottom: 0;
     width: var(--esd-rail-w);
-    z-index: 170;
+    z-index: 990;
     pointer-events: none;
     opacity: 0;
     transform: translateX(-100%);
@@ -51,7 +69,7 @@ body.is-dragging .esd-peek-rail.is-dock-open {
     width: var(--esd-beam-w);
     top: 0;
     height: 0;
-    z-index: 195;
+    z-index: 1015;
     pointer-events: none;
     opacity: 0;
     background: var(--esd-accent);
@@ -71,7 +89,7 @@ body.is-dragging .esd-peek-rail.is-dock-open {
     top: var(--esd-dock-top);
     bottom: var(--esd-dock-bottom);
     width: min(276px, calc(100vw - 84px));
-    z-index: 185;
+    z-index: 1010;
     padding: 14px 12px 14px calc(var(--esd-beam-w) + 12px);
     border-radius: 0 22px 22px 0;
     background: var(--pill-active-bg, rgba(255, 255, 255, 0.92));
@@ -79,7 +97,7 @@ body.is-dragging .esd-peek-rail.is-dock-open {
     border-left: none;
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
-    box-shadow: 14px 16px 38px rgba(15, 23, 42, 0.16);
+    box-shadow: 14px 16px 38px rgba(15, 23, 42, 0.18);
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -103,7 +121,7 @@ body.is-dragging .esd-peek-rail.is-dock-open {
     top: var(--esd-dock-top);
     bottom: var(--esd-dock-bottom);
     width: var(--esd-beam-w);
-    z-index: 186;
+    z-index: 1012;
     pointer-events: none;
     background: var(--esd-accent);
     border-radius: 0 4px 4px 0;
@@ -188,3 +206,21 @@ body.is-dragging .esd-peek-rail.is-dock-open {
 }
 .esd-target[data-tone="danger"].is-over strong { color: #991b1b; }
 .esd-target[data-tone="danger"].is-over span { color: #b91c1c; }
+
+/* Keep dragged task ghosts above the side dock without stealing pointer hit-tests */
+body.is-edge-dock-open .dl-drag-ghost,
+body.is-edge-dock-open .drag-ghost {
+    z-index: 2147483647 !important;
+    pointer-events: none !important;
+}
+
+/* Suppress competing overlays & scroll while the side dock owns the screen */
+body.is-edge-dock-open .dl-day-blur,
+body.is-edge-dock-open .dl-day-arch-stage,
+body.is-edge-dock-open .dl-day-trigger-wrap,
+body.is-edge-dock-open .dl-morph-backdrop,
+body.is-edge-dock-open .dl-morph-card,
+body.is-edge-dock-open .dl-paused-popover {
+    pointer-events: none !important;
+    opacity: 0.15 !important;
+}
