@@ -17,6 +17,8 @@ const ICONS = {
     menu:  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>',
     tools: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z"/></svg>',
     voice: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>',
+    lockClosed: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    lockOpen: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>',
 };
 
 const ORB_COLORS = ['#0284c7', '#6d28d9', '#0d9488', '#d97706'];
@@ -109,9 +111,10 @@ export function mountBottomArchShell() {
     const ORB_MENUS = buildOrbMenus();
 
     const state = {
-        stage: 0,           // 0 = rest, 1 = curved ~20%+ with orbs, 2 = straight edge with sub-menu
-        activeTab: null,    // 'index' | 'focus' | 'tools'
+        stage: 0,            // 0 = rest, 1 = curved with orbs, 2 = straight edge with sub-menu
+        activeTab: null,     // 'index' | 'focus' | 'tools'
         activeOrb: null,
+        menuLocked: false,   // Stage 1 lock: unblurs backdrop & keeps app interactive
         overlayMode: 'none', // 'none' | 'menu' | 'timer-card'
         draft: '',
         flash: '',
@@ -176,6 +179,15 @@ export function mountBottomArchShell() {
         <button id="archDoneDismissBtn" type="button" class="arch-done-dismiss">Done</button>
     `;
 
+    // Padlock toggle: sits just above the left shoulder of the Stage 1 orb menu
+    const lockBtn = document.createElement('button');
+    lockBtn.id = 'archLockBtn';
+    lockBtn.type = 'button';
+    lockBtn.className = 'arch-lock-btn';
+    lockBtn.setAttribute('aria-label', 'Lock menu in place');
+    lockBtn.setAttribute('aria-pressed', 'false');
+    lockBtn.innerHTML = ICONS.lockOpen;
+
     const toast = document.createElement('div');
     toast.id = 'archStackedToast';
     toast.className = 'arch-stacked-toast';
@@ -204,7 +216,7 @@ export function mountBottomArchShell() {
         <button type="button" data-arch-tab="voice" aria-label="Voice">${ICONS.voice}</button>
     `;
 
-    document.body.append(backdrop, sheet, miniTimer, toast, nav);
+    document.body.append(backdrop, sheet, miniTimer, lockBtn, toast, nav);
     const pane = sheet.querySelector('#archSheetPane');
     const orbArc = sheet.querySelector('#archOrbArc');
 
@@ -213,6 +225,7 @@ export function mountBottomArchShell() {
         state.stage = 0;
         state.activeOrb = null;
         state.activeTab = null;
+        state.menuLocked = false;
         sync(false);
     }
 
@@ -280,6 +293,7 @@ export function mountBottomArchShell() {
                 clearInterval(state.timer.handle);
                 state.overlayMode = 'none';
                 state.stage = 0;
+                state.menuLocked = false;
                 sync(false);
             }
         }, 1000);
@@ -291,6 +305,7 @@ export function mountBottomArchShell() {
         state.timer = { active: true, paused: false, done: false, sec: total, total, title, handle: null };
         state.overlayMode = 'none';
         state.stage = 0;
+        state.menuLocked = false;
         runTimerLoop();
         sync(false);
     }
@@ -301,6 +316,7 @@ export function mountBottomArchShell() {
         state.timer.done = false;
         state.overlayMode = 'none';
         state.stage = 0;
+        state.menuLocked = false;
         sync(false);
     }
 
@@ -391,6 +407,9 @@ export function mountBottomArchShell() {
         const hasMini = Boolean(state.timer.active && !isTimerOpen);
         const hasToast = Boolean(!isAnyOpen && (state.undo.active || state.flash));
 
+        const showLock = isStage1;
+        const passthroughBackdrop = showLock && state.menuLocked;
+
         sheet.dataset.sheetMode = isTimerOpen ? 'timer' : (state.activeTab || 'index');
         sheet.classList.toggle('is-open', isTimerOpen);
         sheet.classList.toggle('is-stage-1', isStage1);
@@ -399,8 +418,17 @@ export function mountBottomArchShell() {
         sheet.classList.toggle('has-active-timer', Boolean(state.timer.active));
         sheet.classList.toggle('is-timer-done', Boolean(state.timer.active && state.timer.done));
         sheet.classList.toggle('has-stacked-toast', hasToast && hasMini);
+
         miniTimer.classList.toggle('is-visible', Boolean(state.timer.active && !isTimerOpen));
-        backdrop.classList.toggle('is-hidden', !isAnyOpen);
+
+        lockBtn.classList.toggle('is-visible', showLock);
+        lockBtn.classList.toggle('is-locked', state.menuLocked);
+        lockBtn.setAttribute('aria-pressed', String(state.menuLocked));
+        lockBtn.setAttribute('aria-label', state.menuLocked ? 'Unlock menu' : 'Lock menu in place');
+        lockBtn.innerHTML = state.menuLocked ? ICONS.lockClosed : ICONS.lockOpen;
+
+        backdrop.classList.toggle('is-hidden', !isAnyOpen || passthroughBackdrop);
+        backdrop.classList.toggle('is-unlocked-passthrough', passthroughBackdrop);
 
         nav.querySelectorAll('[data-arch-tab]').forEach((btn) => {
             btn.classList.toggle('is-active', isAnyOpen && !isTimerOpen && btn.dataset.archTab === state.activeTab);
@@ -449,7 +477,18 @@ export function mountBottomArchShell() {
     }
 
     // Event bindings
-    backdrop.addEventListener('click', dismiss);
+    backdrop.addEventListener('click', () => {
+        if (state.stage === 1 && state.menuLocked) return;
+        dismiss();
+    });
+
+    lockBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.stage !== 1) return;
+        state.menuLocked = !state.menuLocked;
+        sync(false);
+    });
+
     nav.querySelectorAll('[data-arch-tab]').forEach((btn) => {
         btn.addEventListener('click', () => openTab(btn.dataset.archTab));
     });
@@ -466,6 +505,16 @@ export function mountBottomArchShell() {
             state.stage = 2;
         }
         sync(true);
+    });
+
+    sheet.addEventListener('click', (e) => {
+        // Clicking the raised minimized timer strip maximizes the timer card
+        if (state.timer.active && state.stage === 0 && state.overlayMode === 'none') {
+            if (!e.target.closest('button')) {
+                state.overlayMode = 'timer-card';
+                sync(true);
+            }
+        }
     });
 
     miniTimer.querySelector('#archDoneDismissBtn')?.addEventListener('click', (e) => {
@@ -533,6 +582,7 @@ export function mountBottomArchShell() {
         backdrop.remove();
         sheet.remove();
         miniTimer.remove();
+        lockBtn.remove();
         toast.remove();
         nav.remove();
     };
