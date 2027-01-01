@@ -516,52 +516,60 @@ let morphEntryType = null;
         });
     }
 
-// Inside dailylog-spread.js
-closeMorphCard(originPill = this.activeMorphPill) {
-    const card = this.morphCardEl;
-    if (!card || card.hidden) return;
+function closeMorph({ returnToTasks = false } = {}) {
+        clearMorphReturnTimer();
+        if (!morphCardEl || morphCardEl.hidden) return;
 
-    const currentRect = card.getBoundingClientRect();
-    const targetRect = originPill?.getBoundingClientRect();
+        const sourcePill = body.querySelector(`.dl-col-pill[data-col="${morphSourceCol ?? 0}"]`);
+        const currentRect = morphCardEl.getBoundingClientRect();
+        const targetRect = sourcePill?.getBoundingClientRect();
 
-    card.style.transition = "none";
-    card.style.left = `${currentRect.left}px`;
-    card.style.top = `${currentRect.top}px`;
-    card.style.width = `${currentRect.width}px`;
-    card.style.height = `${currentRect.height}px`;
-    card.classList.add("is-collapsing");
+        morphCardEl.style.transition = 'none';
+        morphCardEl.style.left = `${currentRect.left}px`;
+        morphCardEl.style.top = `${currentRect.top}px`;
+        morphCardEl.style.width = `${currentRect.width}px`;
+        morphCardEl.style.height = `${currentRect.height}px`;
+        morphCardEl.classList.add('is-collapsing');
 
-    card.getBoundingClientRect();
-    card.style.transition = "";
+        morphCardEl.getBoundingClientRect();
+        morphCardEl.style.transition = '';
 
-    requestAnimationFrame(() => {
-        if (targetRect) {
-            card.style.left = `${targetRect.left}px`;
-            card.style.top = `${targetRect.top}px`;
-            card.style.width = `${targetRect.width}px`;
-            card.style.height = `${targetRect.height}px`;
-        }
-        card.style.opacity = "0";
-    });
+        requestAnimationFrame(() => {
+            if (targetRect) {
+                morphCardEl.style.left = `${targetRect.left}px`;
+                morphCardEl.style.top = `${targetRect.top}px`;
+                morphCardEl.style.width = `${targetRect.width}px`;
+                morphCardEl.style.height = `${targetRect.height}px`;
+            }
+            morphCardEl.style.opacity = '0';
+        });
 
-    let settled = false;
-    const finish = (e) => {
-        if (settled || (e && e.target !== card)) return;
-        settled = true;
-        card.removeEventListener("transitionend", finish);
-        clearTimeout(fallbackTimer);
-        card.hidden = true;
-        card.classList.remove("is-collapsing");
-        card.style.cssText = "";
-        originPill?.classList.remove("is-expanded-label", "is-expanded", "is-morph-hidden");
-        this.backdropEl?.classList.remove("is-open", "is-passthrough");
-        this.activeMorphPill = null;
-    };
+        morphBackdropEl?.classList.remove('is-open', 'is-passthrough');
 
-    card.addEventListener("transitionend", finish);
-    const fallbackTimer = setTimeout(finish, 340);
-}
+        let settled = false;
+        const finish = (e) => {
+            if (settled || (e && e.target !== morphCardEl)) return;
+            settled = true;
+            morphCardEl?.removeEventListener('transitionend', finish);
+            clearTimeout(fallbackTimer);
+            if (!morphCardEl) return;
+            morphCardEl.hidden = true;
+            morphCardEl.classList.remove('is-collapsing');
+            morphCardEl.style.cssText = '';
+            morphCardEl.innerHTML = '';
+            delete morphCardEl.dataset.morphKind;
+            body.querySelectorAll('.dl-col-pill.is-morph-hidden, .dl-col-pill.is-expanded-label')
+                .forEach((p) => p.classList.remove('is-morph-hidden', 'is-expanded-label'));
+            morphKind = null;
+            morphSourceCol = null;
+            routineDropMode = null;
+            routineDropTargetId = null;
+            if (returnToTasks && state.activeCol !== 0) setCol(0);
+        };
 
+        morphCardEl.addEventListener('transitionend', finish);
+        const fallbackTimer = setTimeout(finish, 340);
+    }
     function destroyMorphNodes() {
         clearMorphReturnTimer();
         if (morphCloseTimer) {
