@@ -197,13 +197,14 @@ export function mountBottomArchShell() {
     inlineUndo.setAttribute('role', 'status');
     inlineUndo.setAttribute('aria-live', 'polite');
 inlineUndo.innerHTML = `
-    <div class="arch-inline-undo-row">
-        <span id="archStackedMsg" class="arch-stacked-msg">Saved</span>
-        <button id="stackedUndoBtn" type="button" class="arch-undo-btn" hidden>Undo</button>
+    <span id="archStackedMsg" class="arch-inline-undo-msg">Saved</span>
+    <div class="arch-inline-undo-ring-wrap" aria-hidden="true">
+        <svg class="arch-inline-undo-ring" viewBox="0 0 24 24">
+            <circle class="track" cx="12" cy="12" r="9"/>
+            <circle class="progress" cx="12" cy="12" r="9"/>
+        </svg>
     </div>
-    <div class="arch-inline-undo-track" aria-hidden="true">
-        <div class="arch-inline-undo-fill"></div>
-    </div>
+    <button id="stackedUndoBtn" type="button" class="arch-undo-btn" hidden>Undo</button>
 `;
 
     const nav = document.createElement('nav');
@@ -264,10 +265,10 @@ inlineUndo.innerHTML = `
                 if (Date.now() >= state.undo.expiresAt) clearUndo();
             }, 120),
         };
-        inlineUndo.style.setProperty('--undo-duration', `${durationMs}ms`);
-        inlineUndo.classList.remove('is-active');
-        void inlineUndo.offsetWidth;
-        sync(false);
+    inlineUndo.style.setProperty('--undo-duration', `${durationMs}ms`);
+inlineUndo.classList.remove('is-active');
+void inlineUndo.offsetWidth;
+sync(false);
     }
 
     function showFlash(label, durationMs = UNDO_DURATION_MS) {
@@ -475,9 +476,11 @@ const hasInlineUndo = Boolean((!isAnyOpen || isLockedStage1) && (state.undo.acti
         if (state.undo.active) {
             if (msgEl) msgEl.textContent = state.undo.label;
             if (undoBtn) undoBtn.hidden = false;
+            if (ringWrap) ringWrap.hidden = false;
         } else if (state.flash) {
             if (msgEl) msgEl.textContent = state.flash;
             if (undoBtn) undoBtn.hidden = true;
+            if (ringWrap) ringWrap.hidden = true;
         }
         inlineUndo.classList.toggle('is-active', hasInlineUndo);
         updateTimerDom();
