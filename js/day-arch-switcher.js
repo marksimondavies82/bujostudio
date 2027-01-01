@@ -11,6 +11,8 @@ const ARCH_DROP_RATE = 7.2;        // shallower shoulder falloff than the old 19
 const ARCH_CREST_LIFT = 0;         // keep peak aligned with the dock crest
 const CENTER_LIFT_PX = 14;         // raise slightly (e.g. 18-22) for more lift, or lower toward 0
 
+const CREST_SELECTORS = ['#bottomArchSheet', '#archMiniTimer', '#archInlineUndo'];
+
 function parseDateKey(dateKey) {
     const [y, m, d] = String(dateKey || '').split('-').map(Number);
     if (!y || !m || !d) return new Date();
@@ -85,6 +87,81 @@ export function createDayArchSwitcher({
     let velocityOffset = 0;
     let coastRaf = null;
     let settleTimer = null;
+    let clearanceRaf = null;
+
+    function measureDockClearance() {
+        const sheetEl = document.getElementById('bottomArchSheet');
+        const lockEl = document.getElementById('archLockBtn');
+
+        const isStage1 = Boolean(sheetEl?.classList.contains('is-stage-1'));
+        const isLocked = Boolean(isStage1 && lockEl?.classList.contains('is-locked'));
+        const isFullOrExpanded = Boolean(
+            sheetEl?.classList.contains('is-stage-2') ||
+            sheetEl?.classList.contains('is-open')
+        );
+
+        document.body.classList.toggle('is-stage1-open', isStage1);
+        document.body.classList.toggle('is-stage1-locked', isLocked);
+        document.body.classList.toggle('is-dock-full', isFullOrExpanded);
+
+        if (isFullOrExpanded) {
+            document.documentElement.style.removeProperty('--dl-dock-clearance');
+            return;
+        }
+
+        let highestTop = window.innerHeight;
+        for (const selector of CREST_SELECTORS) {
+            const node = document.querySelector(selector);
+            if (!node) continue;
+            const style = getComputedStyle(node);
+            if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) {
+                continue;
+            }
+            const rect = node.getBoundingClientRect();
+            if (rect.height > 0 && rect.top < highestTop) {
+                highestTop = rect.top;
+            }
+        }
+
+        const activeCrestHeight = Math.max(0, Math.round(window.innerHeight - highestTop));
+        if (activeCrestHeight > 0) {
+            const bufferPx = isLocked ? 14 : 24;
+            document.documentElement.style.setProperty(
+                '--dl-dock-clearance',
+                `${activeCrestHeight + bufferPx}px`
+            );
+        }
+    }
+
+    function scheduleClearanceSync() {
+        if (clearanceRaf) return;
+        clearanceRaf = requestAnimationFrame(() => {
+            clearanceRaf = null;
+            measureDockClearance();
+        });
+    }
+
+    const mutationObserver = new MutationObserver(scheduleClearanceSync);
+    for (const id of ['bottomArchSheet', 'archMiniTimer', 'archInlineUndo', 'archLockBtn']) {
+        const target = document.getElementById(id);
+        if (target) {
+            mutationObserver.observe(target, {
+                attributes: true,
+                attributeFilter: ['class', 'style', 'data-sheet-mode'],
+            });
+        }
+    }
+
+    const resizeObserver = typeof ResizeObserver === 'function'
+        ? new ResizeObserver(scheduleClearanceSync)
+        : null;
+    const observedSheet = document.getElementById('bottomArchSheet');
+    if (resizeObserver && observedSheet) {
+        resizeObserver.observe(observedSheet);
+    }
+
+    window.addEventListener('resize', scheduleClearanceSync);
+    measureDockClearance();
 
     function stopCoast() {
         if (coastRaf) {
@@ -110,6 +187,7 @@ export function createDayArchSwitcher({
         stageEl.classList.toggle('is-open', isOpen);
         triggerWrapEl.classList.toggle('is-open', isOpen);
         triggerBtn?.setAttribute('aria-expanded', String(isOpen));
+        scheduleClearanceSync();
     }
 
     function renderArch() {
@@ -124,7 +202,7 @@ export function createDayArchSwitcher({
 
             const dateKey = addDays(anchorKey, i);
             const dt = parseDateKey(dateKey);
-  const x = delta * ARCH_SPAN_X;
+            const x = delta * ARCH_SPAN_X;
             const isCenter = dist < 0.35;
 
             // Unclamped curve: peak sits at 0 (aligned with dock crest), shoulders fall continuously.
@@ -195,6 +273,9 @@ export function createDayArchSwitcher({
         dragStartX = null;
         lastMoveX = null;
         activePointerId = null;
+        if (!isOpen && pickerInput) {
+            pickerInput.style.pointerEvents = '';
+        }
         if (isOpen) {
             anchorKey = getActiveDate?.() || anchorKey;
             scrollOffset = 0;
@@ -215,23 +296,24 @@ export function createDayArchSwitcher({
         jumpToDateKey(getTodayKey?.() || toDateKey(new Date()));
     }
 
-function onPickerBtnClick(e) {
-    e.stopPropagation();
-    if (!isOpen || !pickerInput) return;
-    syncPickerValue();
-    try {
-        if (typeof pickerInput.showPicker === 'function') {
-            pickerInput.showPicker();
-            return;
-        }
-    } catch {}
-    pickerInput.style.pointerEvents = 'auto';
-    pickerInput.focus({ preventScroll: true });
-    pickerInput.click?.();
-}
+    function onPickerBtnClick(e) {
+        e.stopPropagation();
+        if (!isOpen || !pickerInput) return;
+        syncPickerValue();
+        try {
+            if (typeof pickerInput.showPicker === 'function') {
+                pickerInput.showPicker();
+                return;
+            }
+        } catch {}
+        pickerInput.style.pointerEvents = 'auto';
+        pickerInput.focus({ preventScroll: true });
+        pickerInput.click?.();
+    }
 
     function onPickerChange() {
         const nextKey = pickerInput?.value;
+        if (pickerInput) pickerInput.style.pointerEvents = '';
         if (!nextKey) return;
         jumpToDateKey(nextKey);
     }
@@ -330,12 +412,21 @@ function onPickerBtnClick(e) {
             }
             syncPickerValue();
             if (isOpen) renderArch();
+            scheduleClearanceSync();
         },
         close() {
             setOpen(false);
         },
         destroy() {
             clearTimers();
+            if (clearanceRaf) {
+                cancelAnimationFrame(clearanceRaf);
+                clearanceRaf = null;
+            }
+            mutationObserver.disconnect();
+            resizeObserver?.disconnect();
+            window.removeEventListener('resize', scheduleClearanceSync);
+            document.documentElement.style.removeProperty('--dl-dock-clearance');
             if (activePointerId != null) {
                 try {
                     stageEl.releasePointerCapture?.(activePointerId);
