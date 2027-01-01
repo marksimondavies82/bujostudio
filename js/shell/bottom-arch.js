@@ -188,21 +188,18 @@ export function mountBottomArchShell() {
     lockBtn.setAttribute('aria-pressed', 'false');
     lockBtn.innerHTML = ICONS.lockOpen;
 
-    const toast = document.createElement('div');
-    toast.id = 'archStackedToast';
-    toast.className = 'arch-stacked-toast';
-    toast.setAttribute('role', 'status');
-    toast.setAttribute('aria-live', 'polite');
-    toast.innerHTML = `
-        <span id="archStackedMsg" class="arch-stacked-msg">Saved</span>
-        <button id="stackedUndoBtn" type="button" class="arch-undo-btn" hidden>
-            <svg class="arch-undo-ring" viewBox="0 0 16 16" aria-hidden="true">
-                <circle class="track" cx="8" cy="8" r="6"/>
-                <circle class="progress" cx="8" cy="8" r="6"/>
-            </svg>
-            <span>Undo</span>
-        </button>
-    `;
+const inlineUndo = document.createElement('div');
+inlineUndo.id = 'archInlineUndo';
+inlineUndo.className = 'arch-inline-undo';
+inlineUndo.setAttribute('role', 'status');
+inlineUndo.setAttribute('aria-live', 'polite');
+inlineUndo.innerHTML = `
+    <span id="archStackedMsg" class="arch-stacked-msg">Saved</span>
+    <button id="stackedUndoBtn" type="button" class="arch-undo-btn" hidden>Undo</button>
+    <div class="arch-inline-undo-track" aria-hidden="true">
+        <div class="arch-inline-undo-fill"></div>
+    </div>
+`;
 
     const nav = document.createElement('nav');
     nav.id = 'archBarNav';
@@ -216,7 +213,7 @@ export function mountBottomArchShell() {
         <button type="button" data-arch-tab="voice" aria-label="Voice">${ICONS.voice}</button>
     `;
 
-    document.body.append(backdrop, sheet, miniTimer, lockBtn, toast, nav);
+   document.body.append(backdrop, sheet, miniTimer, lockBtn, inlineUndo, nav);
     const pane = sheet.querySelector('#archSheetPane');
     const orbArc = sheet.querySelector('#archOrbArc');
 
@@ -262,9 +259,9 @@ export function mountBottomArchShell() {
                 if (Date.now() >= state.undo.expiresAt) clearUndo();
             }, 120),
         };
-        toast.style.setProperty('--undo-duration', `${durationMs}ms`);
-        toast.classList.remove('is-active');
-        void toast.offsetWidth;
+     inlineUndo.style.setProperty('--undo-duration', `${durationMs}ms`);
+        inlineUndo.classList.remove('is-active');
+        void inlineUndo.offsetWidth;
         sync(false);
     }
 
@@ -405,8 +402,7 @@ export function mountBottomArchShell() {
         const isStage2 = state.overlayMode === 'menu' && state.stage === 2;
         const isAnyOpen = isTimerOpen || isStage1 || isStage2;
         const hasMini = Boolean(state.timer.active && !isTimerOpen);
-        const hasToast = Boolean(!isAnyOpen && (state.undo.active || state.flash));
-
+        const hasInlineUndo = Boolean(!isAnyOpen && (state.undo.active || state.flash));
         const showLock = isStage1;
         const passthroughBackdrop = showLock && state.menuLocked;
 
@@ -417,7 +413,7 @@ export function mountBottomArchShell() {
         sheet.classList.toggle('has-mini-timer', hasMini && !isStage1 && !isStage2);
         sheet.classList.toggle('has-active-timer', Boolean(state.timer.active));
         sheet.classList.toggle('is-timer-done', Boolean(state.timer.active && state.timer.done));
-        sheet.classList.toggle('has-stacked-toast', hasToast && hasMini);
+        sheet.classList.toggle('has-inline-undo', hasInlineUndo);
 
         miniTimer.classList.toggle('is-visible', Boolean(state.timer.active && !isTimerOpen));
 
@@ -463,8 +459,8 @@ export function mountBottomArchShell() {
             }
         }
 
-        const msgEl = toast.querySelector('#archStackedMsg');
-        const undoBtn = toast.querySelector('#stackedUndoBtn');
+const msgEl = inlineUndo.querySelector('#archStackedMsg');
+        const undoBtn = inlineUndo.querySelector('#stackedUndoBtn');
         if (state.undo.active) {
             if (msgEl) msgEl.textContent = state.undo.label;
             if (undoBtn) undoBtn.hidden = false;
@@ -472,7 +468,7 @@ export function mountBottomArchShell() {
             if (msgEl) msgEl.textContent = state.flash;
             if (undoBtn) undoBtn.hidden = true;
         }
-        toast.classList.toggle('is-active', hasToast);
+        inlineUndo.classList.toggle('is-active', hasInlineUndo);
         updateTimerDom();
     }
 
@@ -526,7 +522,7 @@ export function mountBottomArchShell() {
         state.overlayMode = 'timer-card';
         sync(true);
     });
-    toast.querySelector('#stackedUndoBtn')?.addEventListener('click', (e) => {
+   inlineUndo.querySelector('#stackedUndoBtn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         const cb = state.undo.callback;
         clearUndo();
@@ -583,7 +579,7 @@ export function mountBottomArchShell() {
         sheet.remove();
         miniTimer.remove();
         lockBtn.remove();
-        toast.remove();
+        inlineUndo.remove();
         nav.remove();
     };
 }
