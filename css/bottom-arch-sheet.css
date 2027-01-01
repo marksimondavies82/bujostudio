@@ -95,13 +95,10 @@ html.dark-theme {
     cursor: pointer;
 }
 
-/* Minimized timer + Undo stacked inside the main sheet */
-.bottom-arch-sheet.has-mini-timer.has-inline-undo:not(.is-open):not(.is-stage-1):not(.is-stage-2):not(.is-timer-done) {
-    height: calc(var(--arch-dock-h) + var(--arch-timer-strip-h) + 46px);
-}
-
+/* Keep minimized timer strip height unchanged during inline Undo / completion flash */
+.bottom-arch-sheet.has-mini-timer.has-inline-undo:not(.is-open):not(.is-stage-1):not(.is-stage-2):not(.is-timer-done),
 .bottom-arch-sheet.has-mini-timer.is-timer-done:not(.is-open):not(.is-stage-1):not(.is-stage-2) {
-    height: calc(var(--arch-dock-h) + 96px);
+    height: calc(var(--arch-dock-h) + var(--arch-timer-strip-h));
     pointer-events: auto;
     cursor: pointer;
 }
@@ -209,16 +206,19 @@ html.dark-theme {
     grid-template-columns: 1fr auto auto 1fr;
     grid-template-rows: auto auto;
     align-items: center;
-    column-gap: 14px;
+    column-gap: 18px;
     row-gap: 3px;
     opacity: 0;
     pointer-events: none;
     z-index: 206;
-    transition: opacity 180ms ease;
+    transition: opacity 180ms ease 0ms;
 }
 .arch-inline-undo.is-active {
     opacity: 1;
     pointer-events: auto;
+}
+.bottom-arch-sheet.is-stage-1.has-inline-undo:not(.has-active-timer) ~ .arch-inline-undo.is-active {
+    transition-delay: 180ms;
 }
 
 .arch-inline-undo-ring-wrap {
@@ -275,10 +275,12 @@ html.dark-theme {
     border-radius: 999px;
     background: radial-gradient(circle at 35% 30%, #a78bfa, var(--arch-focus));
     box-shadow: 0 6px 18px color-mix(in srgb, var(--arch-focus) 38%, transparent);
-    transform: scale(0);
+    opacity: 0;
+    transform: scale(0.2);
 }
 .arch-inline-undo.is-complete-flash .arch-complete-orb {
     display: inline-flex;
+    opacity: 1;
     animation: archCompleteOrbBounce 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .arch-inline-undo.is-complete-flash .arch-inline-undo-ring-wrap {
@@ -314,7 +316,7 @@ html.dark-theme {
     grid-column: 3;
     grid-row: 1;
     justify-self: start;
-    margin-left: 6px;
+    margin-left: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -466,7 +468,7 @@ html.dark-theme {
     opacity: 0;
 }
 .bottom-arch-sheet.has-active-timer.has-inline-undo ~ .arch-mini-timer .mini-timer-time {
-    transform: translate(-88px, -14px);
+    transform: translateX(-88px);
     transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
