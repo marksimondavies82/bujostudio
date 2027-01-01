@@ -10,6 +10,8 @@ const PATH_CRESCENT_BAR = 'M 0 0 L 412 0 L 412 46 A 214 46 0 0 0 0 46 Z';
 const PATH_CRESCENT_GLOW = 'M 0 46 A 214 46 0 0 1 412 46 L 412 112 L 0 112 Z';
 const PATH_FLAT_BAR = 'M 0 0 L 412 0 L 412 12 L 0 12 Z';
 const PATH_FLAT_GLOW = 'M 0 12 L 412 12 L 412 112 L 0 112 Z';
+const PATH_STAGE1_BAR = 'M 0 0 L 412 0 L 412 62 A 214 62 0 0 0 0 62 Z';
+const PATH_STAGE1_GLOW = 'M 0 62 A 214 62 0 0 1 412 62 L 412 112 L 0 112 Z';
 
 const ICONS = {
     focus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>',
@@ -194,13 +196,15 @@ export function mountBottomArchShell() {
     inlineUndo.className = 'arch-inline-undo';
     inlineUndo.setAttribute('role', 'status');
     inlineUndo.setAttribute('aria-live', 'polite');
-    inlineUndo.innerHTML = `
+inlineUndo.innerHTML = `
+    <div class="arch-inline-undo-row">
         <span id="archStackedMsg" class="arch-stacked-msg">Saved</span>
         <button id="stackedUndoBtn" type="button" class="arch-undo-btn" hidden>Undo</button>
-        <div class="arch-inline-undo-track" aria-hidden="true">
-            <div class="arch-inline-undo-fill"></div>
-        </div>
-    `;
+    </div>
+    <div class="arch-inline-undo-track" aria-hidden="true">
+        <div class="arch-inline-undo-fill"></div>
+    </div>
+`;
 
     const nav = document.createElement('nav');
     nav.id = 'archBarNav';
@@ -320,9 +324,14 @@ export function mountBottomArchShell() {
 
     function updateTimerDom() {
         const t = state.timer;
-        const isFlat = state.stage === 2 || state.overlayMode === 'timer-card';
-        const targetBar = isFlat ? PATH_FLAT_BAR : PATH_CRESCENT_BAR;
-        const targetGlow = isFlat ? PATH_FLAT_GLOW : PATH_CRESCENT_GLOW;
+       const isFlat = state.stage === 2 || state.overlayMode === 'timer-card';
+const isStage1 = state.stage === 1 && state.overlayMode !== 'timer-card';
+const targetBar = isFlat
+    ? PATH_FLAT_BAR
+    : (isStage1 ? PATH_STAGE1_BAR : PATH_CRESCENT_BAR);
+const targetGlow = isFlat
+    ? PATH_FLAT_GLOW
+    : (isStage1 ? PATH_STAGE1_GLOW : PATH_CRESCENT_GLOW);
         sheet.querySelector('#archTrackPath')?.setAttribute('d', targetBar);
         sheet.querySelector('#archBarPath')?.setAttribute('d', targetBar);
         sheet.querySelector('#archGlowPath')?.setAttribute('d', targetGlow);
@@ -403,8 +412,8 @@ export function mountBottomArchShell() {
         const isStage2 = state.overlayMode === 'menu' && state.stage === 2;
         const isAnyOpen = isTimerOpen || isStage1 || isStage2;
         const hasMini = Boolean(state.timer.active && !isTimerOpen);
-        const hasInlineUndo = Boolean(!isAnyOpen && (state.undo.active || state.flash));
-
+        const isLockedStage1 = state.overlayMode === 'menu' && state.stage === 1 && state.menuLocked;
+const hasInlineUndo = Boolean((!isAnyOpen || isLockedStage1) && (state.undo.active || state.flash));
         const showLock = isStage1;
         const passthroughBackdrop = showLock && state.menuLocked;
 
