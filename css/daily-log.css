@@ -3,6 +3,14 @@
    Themes & top segmented bar shell live in theme.css.
    ===================================================================== */
 
+:root {
+    --dl-stage1-crest: calc(max(206px, 24dvh) + 14px);
+    --dl-arch-rest-bottom: calc(var(--arch-dock-h, 82px) + 10px);
+    --dl-arch-locked-bottom: calc(var(--dl-stage1-crest) + 14px);
+    --dl-trigger-rest-bottom: 98px;
+    --dl-trigger-locked-bottom: calc(var(--dl-stage1-crest) + 28px);
+}
+
 .dl-shell {
     position: relative;
     display: flex;
@@ -949,7 +957,6 @@
 
 .dl-morph-card[data-morph-kind="tasks"],
 .dl-morph-card[data-morph-kind="routines"] {
- 
     min-height: 0 !important;
     max-height: calc(100dvh - 48px);
 }
@@ -1125,46 +1132,68 @@
 .dl-edge-glow.is-active { opacity: 1; }
 
 /* =====================================================================
-   DAY-ARCH SWITCHER & BOTTOM BLUR (Preserved)
+   DAY-ARCH SWITCHER & GRADUATED BLUR
    ===================================================================== */
 
 .dl-day-blur {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 32%;
+    left: 50%;
+    bottom: calc(var(--dl-arch-rest-bottom) + 128px);
+    width: min(460px, 100vw);
+    height: 104px;
+    transform: translateX(-50%);
     z-index: 150;
     pointer-events: none;
     opacity: 0;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     background: linear-gradient(
         to top,
-        rgba(238, 248, 252, 0.9) 0%,
-        rgba(238, 248, 252, 0.45) 55%,
+        rgba(238, 248, 252, 0.55) 0%,
+        rgba(238, 248, 252, 0.18) 55%,
         transparent 100%
     );
-    transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    -webkit-mask-image: linear-gradient(
+        to top,
+        #000 0%,
+        rgba(0, 0, 0, 0.65) 45%,
+        transparent 100%
+    );
+    mask-image: linear-gradient(
+        to top,
+        #000 0%,
+        rgba(0, 0, 0, 0.65) 45%,
+        transparent 100%
+    );
+    transition: bottom 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .dl-day-blur.is-open { opacity: 1; }
 
+body.is-stage1-open:not(.is-stage1-locked) .dl-day-blur {
+    z-index: 108;
+}
+
+body.is-stage1-locked .dl-day-blur {
+    bottom: calc(var(--dl-arch-locked-bottom) + 132px);
+    z-index: 202;
+}
+
 .dl-day-arch-stage {
-    --dl-ref-crest: calc(max(206px, 24dvh) + 14px);
     position: fixed;
     left: 50%;
-    bottom: calc(var(--dl-ref-crest) + 10px);
+    bottom: var(--dl-arch-rest-bottom);
     width: min(460px, 100vw);
     height: 124px;
     overflow: visible;
     background: transparent;
     border: none;
     box-shadow: none;
-    z-index: 155; /* sits above .dl-day-blur (150), underneath open menu blur/sheet */
+    z-index: 155;
     pointer-events: none;
     opacity: 0;
     transform: translateX(-50%) translateY(18px);
     transition:
+        bottom 320ms cubic-bezier(0.22, 1, 0.36, 1),
         opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
         transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
     touch-action: none;
@@ -1177,10 +1206,32 @@
     cursor: grab;
 }
 
+/* Stage 1 open & UNLOCKED: stay behind full-page blur and disable swiping */
+body.is-stage1-open:not(.is-stage1-locked) .dl-day-arch-stage {
+    z-index: 110;
+    pointer-events: none !important;
+    touch-action: none !important;
+    cursor: default !important;
+}
+body.is-stage1-open:not(.is-stage1-locked) .dl-day-trigger-wrap {
+    pointer-events: none;
+    opacity: 0.45;
+}
+
+/* Stage 1 LOCKED: lift arch above Stage 1 crest and keep swipeable */
+body.is-stage1-locked .dl-day-arch-stage {
+    bottom: var(--dl-arch-locked-bottom);
+    z-index: 204;
+}
+body.is-stage1-locked .dl-day-arch-stage.is-open {
+    pointer-events: auto;
+    cursor: grab;
+}
+
 .dl-day-settle-badge {
     position: fixed;
     left: 50%;
-    bottom: calc(max(206px, 24dvh) + 148px);
+    bottom: calc(var(--dl-arch-rest-bottom) + 132px);
     transform: translateX(-50%);
     z-index: 203;
     font-size: 11px;
@@ -1192,9 +1243,13 @@
     border-radius: 999px;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 160ms ease;
+    transition: bottom 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
 }
 .dl-day-settle-badge.is-visible { opacity: 1; }
+body.is-stage1-locked .dl-day-settle-badge {
+    bottom: calc(var(--dl-arch-locked-bottom) + 136px);
+    z-index: 207;
+}
 
 .dl-day-node {
     position: absolute;
@@ -1240,13 +1295,18 @@
 .dl-day-trigger-wrap {
     position: fixed;
     right: 14px;
-    bottom: 98px;
+    bottom: var(--dl-trigger-rest-bottom);
     z-index: 168;
     width: 56px;
     height: 56px;
     display: grid;
     place-items: center;
     pointer-events: none;
+    transition: bottom 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+body.is-stage1-locked .dl-day-trigger-wrap {
+    bottom: var(--dl-trigger-locked-bottom);
+    z-index: 208;
 }
 
 .dl-day-trigger-blur {
@@ -1423,6 +1483,7 @@
     opacity: 0;
     transition: opacity 110ms ease;
 }
+
 /* =====================================================================
    PATCH: Fixed Shell/Background, Inner Scroll Panels & Crisp Hour Lines
    ===================================================================== */
@@ -1522,6 +1583,7 @@ body {
 #dlMorphTimeline .tb-block-card.is-slot-container {
     z-index: 1;
 }
+
 /* =====================================================================
    PATCH 2: Restore Independent Inner Scrolling Across All 3 Columns
    ===================================================================== */
