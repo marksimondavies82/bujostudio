@@ -204,6 +204,11 @@ inlineUndo.innerHTML = `
             <circle class="progress" cx="12" cy="12" r="9"/>
         </svg>
     </div>
+    <div class="arch-complete-orb" aria-hidden="true">
+        <svg class="arch-complete-tick" viewBox="0 0 24 24">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+        </svg>
+    </div>
     <button id="stackedUndoBtn" type="button" class="arch-undo-btn" hidden>Undo</button>
 `;
 
@@ -265,21 +270,23 @@ inlineUndo.innerHTML = `
                 if (Date.now() >= state.undo.expiresAt) clearUndo();
             }, 120),
         };
-    inlineUndo.style.setProperty('--undo-duration', `${durationMs}ms`);
+inlineUndo.style.setProperty('--undo-duration', `${durationMs}ms`);
 inlineUndo.classList.remove('is-active');
 void inlineUndo.offsetWidth;
 sync(false);
     }
 
     function showFlash(label, durationMs = UNDO_DURATION_MS) {
-        clearTimeout(state.flashTimer);
-        state.flash = label || '';
-        sync(false);
-        if (!state.flash) return;
-        state.flashTimer = setTimeout(() => {
-            state.flash = '';
-            sync(false);
-        }, durationMs);
+   clearTimeout(state.flashTimer);
+state.flash = label || '';
+inlineUndo.classList.remove('is-complete-flash');
+void inlineUndo.offsetWidth;
+sync(false);
+if (!state.flash) return;
+state.flashTimer = setTimeout(() => {
+    state.flash = '';
+    sync(false);
+}, durationMs);
     }
 
     function runTimerLoop() {
@@ -325,7 +332,7 @@ sync(false);
 
     function updateTimerDom() {
         const t = state.timer;
-       const isFlat = state.stage === 2 || state.overlayMode === 'timer-card';
+const isFlat = state.stage === 2 || state.overlayMode === 'timer-card';
 const isStage1 = state.stage === 1 && state.overlayMode !== 'timer-card';
 const targetBar = isFlat
     ? PATH_FLAT_BAR
@@ -413,7 +420,7 @@ const targetGlow = isFlat
         const isStage2 = state.overlayMode === 'menu' && state.stage === 2;
         const isAnyOpen = isTimerOpen || isStage1 || isStage2;
         const hasMini = Boolean(state.timer.active && !isTimerOpen);
-        const isLockedStage1 = state.overlayMode === 'menu' && state.stage === 1 && state.menuLocked;
+    const isLockedStage1 = state.overlayMode === 'menu' && state.stage === 1 && state.menuLocked;
 const hasInlineUndo = Boolean((!isAnyOpen || isLockedStage1) && (state.undo.active || state.flash));
         const showLock = isStage1;
         const passthroughBackdrop = showLock && state.menuLocked;
@@ -471,20 +478,24 @@ const hasInlineUndo = Boolean((!isAnyOpen || isLockedStage1) && (state.undo.acti
             }
         }
 
-        const msgEl = inlineUndo.querySelector('#archStackedMsg');
-        const undoBtn = inlineUndo.querySelector('#stackedUndoBtn');
-        const ringWrap = inlineUndo.querySelector('.arch-inline-undo-ring-wrap');
-        if (state.undo.active) {
-            if (msgEl) msgEl.textContent = state.undo.label;
-            if (undoBtn) undoBtn.hidden = false;
-            if (ringWrap) ringWrap.hidden = false;
-        } else if (state.flash) {
-            if (msgEl) msgEl.textContent = state.flash;
-            if (undoBtn) undoBtn.hidden = true;
-            if (ringWrap) ringWrap.hidden = true;
-        }
-        inlineUndo.classList.toggle('is-active', hasInlineUndo);
-        updateTimerDom();
+const msgEl = inlineUndo.querySelector('#archStackedMsg');
+const undoBtn = inlineUndo.querySelector('#stackedUndoBtn');
+const ringWrap = inlineUndo.querySelector('.arch-inline-undo-ring-wrap');
+const isCompleteFlash = Boolean(!state.undo.active && /complete|completed/i.test(state.flash || ''));
+
+if (state.undo.active) {
+    if (msgEl) msgEl.textContent = state.undo.label;
+    if (undoBtn) undoBtn.hidden = false;
+    if (ringWrap) ringWrap.hidden = false;
+} else if (state.flash) {
+    if (msgEl) msgEl.textContent = state.flash;
+    if (undoBtn) undoBtn.hidden = true;
+    if (ringWrap) ringWrap.hidden = true;
+}
+
+inlineUndo.classList.toggle('is-complete-flash', isCompleteFlash);
+inlineUndo.classList.toggle('is-active', hasInlineUndo);
+updateTimerDom();
     }
 
     // Event bindings
