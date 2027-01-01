@@ -1515,3 +1515,100 @@ body {
 #dlMorphTimeline .tb-block-card.is-slot-container {
     z-index: 1;
 }
+/* =====================================================================
+   PATCH 2: Restore Independent Inner Scrolling Across All 3 Columns
+   ===================================================================== */
+
+/* Complete the bounded height chain from .dl-shell down to the active column */
+.dl-shell {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 88px);
+    min-height: 0;
+    overflow: hidden;
+}
+
+.dl-spread-top {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 30;
+}
+
+.dl-board-viewport {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.dl-board-track {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Override the older fixed clamp height so the active column fills the shell */
+.dl-board-track[data-active-col="0"] .dl-col[data-col="0"],
+.dl-board-track[data-active-col="1"] .dl-col[data-col="1"],
+.dl-board-track[data-active-col="2"] .dl-col[data-col="2"],
+.dl-board-track:not([data-active-col]) .dl-col.is-active {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    max-height: none;
+    overflow: hidden;
+}
+
+/* 1. Tasks column scroll */
+.dl-col[data-col="0"] .dl-tasks-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+
+/* 2. Time Blocks column scroll */
+.dl-col[data-col="1"] .tb-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+
+/* 3. Routines column scroll */
+.dl-col[data-col="2"] #dlRoutineList {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding-bottom: 96px;
+}
+
+/* Morph pop-up timeline keeps its own inner scroll */
+.dl-morph-card[data-morph-kind="blocks"] .tb-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
