@@ -5,6 +5,11 @@ const MIN_COAST_VEL = 0.00035;
 const FLICK_THRESHOLD_VEL = 0.0012;
 const MAX_COAST_VEL = 0.022;
 
+// Continuous arch geometry: no Math.max(0, ...) clamp so outer nodes keep curving.
+const ARCH_SPAN_X = STEP_PX * 1.12;
+const ARCH_DROP_RATE = 7.2;        // shallower shoulder falloff than the old 19
+const ARCH_CREST_LIFT = 0;         // keep peak aligned with the dock crest
+
 function parseDateKey(dateKey) {
     const [y, m, d] = String(dateKey || '').split('-').map(Number);
     if (!y || !m || !d) return new Date();
@@ -118,9 +123,12 @@ export function createDayArchSwitcher({
 
             const dateKey = addDays(anchorKey, i);
             const dt = parseDateKey(dateKey);
-            const x = delta * STEP_PX;
+            const x = delta * ARCH_SPAN_X;
             const isCenter = dist < 0.35;
-            const archY = -Math.max(0, 94 - dist * dist * 19) - (isCenter ? 8 : 0);
+
+            // Unclamped curve: peak sits at 0 (aligned with dock crest), shoulders fall continuously.
+            const archY = dist * dist * ARCH_DROP_RATE - ARCH_CREST_LIFT;
+
             const scale = isCenter
                 ? Math.max(1.22, 1.36 - dist * 0.35)
                 : Math.max(0.46, 1.12 - dist * 0.24);
@@ -190,8 +198,8 @@ export function createDayArchSwitcher({
             anchorKey = getActiveDate?.() || anchorKey;
             scrollOffset = 0;
             syncPickerValue();
-     requestAnimationFrame(renderArch);
-}
+            requestAnimationFrame(renderArch);
+        }
         syncVisibility();
     }
 
