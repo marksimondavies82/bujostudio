@@ -1416,3 +1416,102 @@
     opacity: 0;
     transition: opacity 110ms ease;
 }
+/* =====================================================================
+   PATCH: Fixed Shell/Background, Inner Scroll Panels & Crisp Hour Lines
+   ===================================================================== */
+
+/* 1. Keep the background fixed and prevent the whole page from scrolling */
+html,
+body {
+    height: 100%;
+    overflow: hidden;
+}
+
+.dl-shell {
+    height: calc(100dvh - 88px); /* leaves room for spread header + bottom dock */
+    min-height: 0;
+    overflow: hidden;
+}
+
+.dl-spread-top {
+    flex: 0 0 auto;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+}
+
+.dl-board-viewport,
+.dl-board-track,
+.dl-col {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Only task cards and the time-block panels scroll */
+.dl-tasks-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.dl-col[data-col="1"] .tb-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Keep the morph pop-up's timeline scrollable while the card header stays pinned */
+.dl-morph-card[data-morph-kind="blocks"] {
+    display: flex;
+    flex-direction: column;
+}
+
+.dl-morph-card .tb-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 2. Crisp hour lines across both #dlTimeline and #dlMorphTimeline */
+#dlTimeline .tb-hour-row,
+#dlMorphTimeline .tb-hour-row {
+    position: relative;
+    z-index: 2;
+}
+
+#dlTimeline .tb-hour-line,
+#dlMorphTimeline .tb-hour-line {
+    height: 0;
+    border-top: 1px solid color-mix(in srgb, var(--ink-primary) 16%, transparent);
+    background: none;
+}
+
+/* Subtle half-hour guide without cluttering the hour labels */
+#dlTimeline .tb-hour-row::after,
+#dlMorphTimeline .tb-hour-row::after {
+    content: "";
+    position: absolute;
+    left: 54px;
+    right: 0;
+    top: 50%;
+    border-top: 1px dashed color-mix(in srgb, var(--ink-primary) 7%, transparent);
+    pointer-events: none;
+}
+
+/* Keep container backdrops behind the hour lines */
+#dlTimeline .tb-block-card.is-slot-container,
+#dlMorphTimeline .tb-block-card.is-slot-container {
+    z-index: 1;
+}
