@@ -481,7 +481,11 @@ const hasInlineUndo = Boolean((!isAnyOpen || isLockedStage1) && (state.undo.acti
 const msgEl = inlineUndo.querySelector('#archStackedMsg');
 const undoBtn = inlineUndo.querySelector('#stackedUndoBtn');
 const ringWrap = inlineUndo.querySelector('.arch-inline-undo-ring-wrap');
-const isCompleteFlash = Boolean(!state.undo.active && /complete|completed/i.test(state.flash || ''));
+const flashText = state.flash || '';
+    const isCompleteFlash = Boolean(
+        !state.undo.active &&
+        /complete|completed|cleared|all tasks handled/i.test(flashText)
+    );
 
 if (state.undo.active) {
     if (msgEl) msgEl.textContent = state.undo.label;
