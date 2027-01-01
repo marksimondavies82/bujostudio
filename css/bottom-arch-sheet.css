@@ -199,7 +199,7 @@ html.dark-theme {
 .arch-inline-undo {
     position: fixed;
     left: 50%;
-    bottom: calc(var(--arch-dock-h) + 8px);
+    bottom: calc(var(--arch-dock-h) + 6px);
     width: min(394px, calc(100vw - 36px));
     transform: translateX(-50%);
     display: grid;
@@ -207,7 +207,7 @@ html.dark-theme {
     grid-template-rows: auto auto;
     align-items: center;
     column-gap: 18px;
-    row-gap: 3px;
+    row-gap: 2px;
     opacity: 0;
     pointer-events: none;
     z-index: 206;
@@ -297,8 +297,10 @@ html.dark-theme {
     stroke-linejoin: round;
     stroke-dasharray: 28;
     stroke-dashoffset: 28;
+    opacity: 0;
 }
 .arch-inline-undo.is-complete-flash .arch-complete-tick {
+    opacity: 1;
     animation: archTickDraw 380ms cubic-bezier(0.22, 1, 0.36, 1) 160ms forwards;
 }
 @keyframes archCompleteOrbBounce {
@@ -351,7 +353,7 @@ html.dark-theme {
 .arch-mini-timer {
     position: fixed;
     left: 50%;
-    bottom: calc(var(--arch-dock-h) + 2px);
+    bottom: calc(var(--arch-dock-h) - 8px);
     transform: translateX(-50%);
     min-width: 164px;
     padding: 2px 14px 4px;
@@ -371,11 +373,12 @@ html.dark-theme {
 
 .mini-timer-title { font-size: 10.5px; font-weight: 700; color: var(--arch-muted); white-space: nowrap; }
 .mini-timer-time {
-    font-size: 13.5px;
+    font-size: 18px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     color: var(--arch-focus);
-    line-height: 1.1;
+    line-height: 1.05;
+   letter-spacing: -0.01em;
 }
 .arch-done-dismiss {
     display: none;
@@ -468,6 +471,7 @@ html.dark-theme {
     opacity: 0;
 }
 .bottom-arch-sheet.has-active-timer.has-inline-undo ~ .arch-mini-timer .mini-timer-time {
+   font-size: 14.5px;
     transform: translateX(-88px);
     transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
