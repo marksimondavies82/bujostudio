@@ -473,6 +473,7 @@ const hasInlineUndo = Boolean((!isAnyOpen || isLockedStage1) && (state.undo.acti
 
         const msgEl = inlineUndo.querySelector('#archStackedMsg');
         const undoBtn = inlineUndo.querySelector('#stackedUndoBtn');
+        const ringWrap = inlineUndo.querySelector('.arch-inline-undo-ring-wrap');
         if (state.undo.active) {
             if (msgEl) msgEl.textContent = state.undo.label;
             if (undoBtn) undoBtn.hidden = false;
