@@ -949,7 +949,7 @@
 
 .dl-morph-card[data-morph-kind="tasks"],
 .dl-morph-card[data-morph-kind="routines"] {
-    height: auto !important;
+ 
     min-height: 0 !important;
     max-height: calc(100dvh - 48px);
 }
@@ -1324,4 +1324,95 @@
 }
 .dl-day-trigger-wrap.is-open .dl-day-picker-input {
     pointer-events: auto;
+}
+
+/* =====================================================================
+   PATCH: Tasks '+' Orb, Colored Morph Borders, Lighter Blur & Collapse
+   ===================================================================== */
+
+/* 1. Pin '+' to the right side of the Tasks pill with a crisp hairline */
+#main-view .dl-col-pill[data-col="0"] .dl-pill-top {
+    justify-content: space-between;
+    padding-right: 2px;
+}
+
+#main-view .dl-col-pill[data-col="0"] .dl-pill-add-btn,
+#main-view .dl-col-pill[data-col="0"] .dl-add-orb {
+    order: 2;
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    border: 1px solid var(--pill-active-border, rgba(109, 40, 217, 0.52));
+    background: var(--pill-active-bg);
+    color: var(--ink-primary);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+/* 2. Lighter backdrop blur so the floating card still pops via shadow */
+.dl-morph-backdrop {
+    background: rgba(15, 23, 42, 0.08);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    transition: opacity 180ms ease;
+}
+
+.dl-morph-backdrop.is-passthrough {
+    background: rgba(15, 23, 42, 0.04);
+}
+
+/* 3. Colored hairline border on all expanded morph cards + no auto-height bounce */
+.dl-morph-card {
+    --morph-accent: var(--pill-active-border, rgba(109, 40, 217, 0.65));
+    --morph-ring: var(--drop-glow, rgba(109, 40, 217, 0.14));
+    border: 1.5px solid var(--morph-accent) !important;
+    box-shadow:
+        0 0 0 1px var(--morph-ring),
+        0 22px 48px -14px rgba(15, 23, 42, 0.24),
+        var(--shadow-inset);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    overflow: hidden;
+    will-change: left, top, width, height, opacity;
+    transition:
+        left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 170ms ease;
+}
+
+.dl-morph-card[data-morph-kind="tasks"] {
+    --morph-accent: rgba(2, 132, 199, 0.72);
+    --morph-ring: rgba(2, 132, 199, 0.16);
+}
+
+.dl-morph-card[data-morph-kind="blocks"] {
+    --morph-accent: rgba(217, 119, 6, 0.72);
+    --morph-ring: rgba(217, 119, 6, 0.16);
+}
+
+.dl-morph-card[data-morph-kind="routines"] {
+    --morph-accent: rgba(5, 150, 105, 0.72);
+    --morph-ring: rgba(5, 150, 105, 0.16);
+}
+
+/* During collapse, lock content height so it shrinks cleanly into the pill */
+.dl-morph-card.is-collapsing {
+    pointer-events: none;
+}
+
+.dl-morph-card.is-collapsing .dl-morph-head,
+.dl-morph-card.is-collapsing .dl-composer,
+.dl-morph-card.is-collapsing .dl-routine-zones,
+.dl-morph-card.is-collapsing .dl-routine-existing-list {
+    opacity: 0;
+    transition: opacity 110ms ease;
 }
