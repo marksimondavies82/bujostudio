@@ -105,7 +105,6 @@ html.dark-theme {
     border-top-right-radius: 52% 62px;
     pointer-events: auto;
 }
-}
 .bottom-arch-sheet.is-stage-1.has-active-timer {
     height: calc(var(--arch-stage1-h) + var(--arch-timer-stage-pad));
 }
@@ -115,6 +114,7 @@ html.dark-theme {
     pointer-events: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+}
 
    /* Padlock button just above the left shoulder of the open orb menu */
 .arch-lock-btn {
