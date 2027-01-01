@@ -225,6 +225,7 @@ function onPickerBtnClick(e) {
             return;
         }
     } catch {}
+    pickerInput.style.pointerEvents = 'auto';
     pickerInput.focus({ preventScroll: true });
     pickerInput.click?.();
 }
