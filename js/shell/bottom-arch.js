@@ -205,9 +205,9 @@ inlineUndo.innerHTML = `
         </svg>
     </div>
     <div class="arch-complete-orb" aria-hidden="true">
-        <svg class="arch-complete-tick" viewBox="0 0 24 24">
-            <path d="M5 12.5l4.5 4.5L19 7.5"/>
-        </svg>
+  <svg class="arch-complete-tick" viewBox="0 0 24 24">
+    <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="28"/>
+</svg>
     </div>
     <button id="stackedUndoBtn" type="button" class="arch-undo-btn" hidden>Undo</button>
 `;
