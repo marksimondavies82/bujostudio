@@ -1,5 +1,5 @@
-import { edgeDock } from './edge-side-dock.js';
-import { createMigrationActions } from './migration-actions.js';
+import { edgeDock } from '../js/edge-side-dock.js';
+import { createMigrationActions } from '../js/migration-actions.js';
 
 const STORAGE_KEY = 'bujo_daily_log_v2';
 const RETENTION_DAYS = 730; // Rolling 2-year active window
